@@ -13,7 +13,7 @@ describe('treeStage', () => {
 		expect(treeStage(h(45))).toMatchObject({ kind: 'tree', age: 1, from: h(45), next: h(65) });
 		expect(treeStage(h(64))).toMatchObject({ kind: 'tree', age: 1 });
 		expect(treeStage(h(65))).toMatchObject({ kind: 'tree', age: 2, next: h(85) });
-		expect(treeStage(h(245))).toMatchObject({ kind: 'tree', age: 11, from: h(245) });
+		expect(treeStage(h(245))).toMatchObject({ kind: 'tree', age: 11, complete: false, from: h(245) });
 		expect(treeStage(0)).toMatchObject({ grove: 0, species: 'apple' });
 	});
 
@@ -35,7 +35,7 @@ describe('treeStage', () => {
 	});
 
 	it('completes the tree after 12 rings and starts the next kind as a seed, the grove keeping the old ones', () => {
-		expect(treeStage(h(265))).toMatchObject({ kind: 'tree', age: 12, grove: 0, species: 'apple', next: h(285) });
+		expect(treeStage(h(265))).toMatchObject({ kind: 'tree', age: 12, complete: true, grove: 0, species: 'apple', next: h(285) });
 		expect(treeStage(h(285))).toMatchObject({ kind: 'seed', step: 0, grove: 1, species: 'cherry', from: h(285), next: h(289) });
 		expect(treeStage(h(285 + 45))).toMatchObject({ kind: 'tree', age: 1, grove: 1 });
 		expect(treeStage(h(6 * 285))).toMatchObject({ kind: 'seed', grove: 6, species: 'apple' });

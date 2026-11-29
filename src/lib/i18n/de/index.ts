@@ -58,6 +58,7 @@ export { install } from './install.ts';
 export { myData } from './myData.ts';
 export { drills } from './drills.ts';
 export { practice } from './practice.ts';
+export { practiceTree } from './practiceTree.ts';
 export { partSet } from './partSet.ts';
 export { print } from './print.ts';
 export { facts } from './facts.ts';

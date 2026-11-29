@@ -43,7 +43,7 @@
 	const label = (day: string, i: number) => (view === 'week' ? weekday.format(dayDate(day)) : i % 7 === 0 ? String(Number(day.slice(8))) : '');
 	/** The bars' room in pixels, under the 140px of the chart less the labels; for the minutes inside. */
 	const BAR_HEIGHT = 120;
-	const stageName = (s: TreeStage) => t.practice.tree.name(s);
+	const stageName = (s: TreeStage) => t.practiceTree.name(s);
 </script>
 
 <section class="ui-card practice" id="probenzeit">
@@ -70,18 +70,18 @@
 				<PracticeTree {stage} />
 			</div>
 			<div class="stage">
-				<span class="ui-label">{t.practice.tree.title}</span>
+				<span class="ui-label">{t.practiceTree.title}</span>
 				<strong>{stageName(stage)}</strong>
-				<em class="about">{t.practice.tree.about(stage)}</em>
-				{#if stage.grove}<span class="ui-hint small">{t.practice.tree.grove(stage.grove)}</span>{/if}
-				<span class="ui-hint">{t.practice.tree.all(t.practice.duration(total))}</span>
+				<em class="about">{t.practiceTree.about(stage)}</em>
+				{#if stage.grove}<span class="ui-hint small">{t.practiceTree.grove(stage.grove)}</span>{/if}
+				<span class="ui-hint">{t.practiceTree.all(t.practice.duration(total))}</span>
 				<div class="progress" role="progressbar" aria-labelledby="practice-next" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stage.progress * 100)}>
 					<span style:width="{stage.progress * 100}%"></span>
 				</div>
-				<span class="ui-hint small" id="practice-next">{t.practice.tree.next(t.practice.duration(stage.next - total), stageName(nextStage))}</span>
+				<span class="ui-hint small" id="practice-next">{t.practiceTree.next(t.practice.duration(stage.next - total), stageName(nextStage))}</span>
 			</div>
 		</div>
-		<p class="ui-hint small">{t.practice.tree.hint}</p>
+		<p class="ui-hint small">{t.practiceTree.hint}</p>
 
 		<div class="overview">
 			<div class="head">

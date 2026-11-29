@@ -75,6 +75,8 @@ export interface TreeStage {
 	step: number;
 	/** For the big tree: 1 to FULL_GROWN_AGE (its "age"); 0 before. */
 	age: number;
+	/** The big tree has all FULL_GROWN_AGE rings: it moves into the grove with its next ring. */
+	complete: boolean;
 	/** What the big tree's crown carries besides leaves. */
 	crown: 'leaves' | 'blossoms' | 'fruit';
 	/** How many trees are complete before this one (0 for the first), and this tree's kind. */
@@ -112,7 +114,7 @@ export function treeStage(seconds: number): TreeStage {
 	const early = EARLY[within];
 	const age = early ? 0 : within - EARLY.length + 1;
 	const crown = age >= FRUIT_AGE ? 'fruit' : age >= BLOSSOM_AGE ? 'blossoms' : 'leaves';
-	return { kind: early?.kind ?? 'tree', level, step: early?.step ?? 0, age, crown, grove, species: speciesOf(grove), from, next, progress: (total - from) / (next - from) };
+	return { kind: early?.kind ?? 'tree', level, step: early?.step ?? 0, age, complete: age >= FULL_GROWN_AGE, crown, grove, species: speciesOf(grove), from, next, progress: (total - from) / (next - from) };
 }
 
 /** Days as "YYYY-MM-DD", counted in UTC so no time zone or summer time shifts them. */

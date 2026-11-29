@@ -324,7 +324,7 @@
 	const treeTime = $derived(treeSeconds(data.treeSeconds, sent, drills.unsent, !!data.practising));
 	const tree = $derived(treeStage(treeTime));
 	const nextTree = $derived(treeStage(tree.next));
-	const treeName = (stage: TreeStage) => t.practice.tree.name(stage);
+	const treeName = (stage: TreeStage) => t.practiceTree.name(stage);
 	const treeLeft = $derived(Math.max(0, tree.next - treeTime));
 
 	const bx = tx.badges;
