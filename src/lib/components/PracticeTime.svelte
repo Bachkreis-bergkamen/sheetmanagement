@@ -43,7 +43,7 @@
 	const label = (day: string, i: number) => (view === 'week' ? weekday.format(dayDate(day)) : i % 7 === 0 ? String(Number(day.slice(8))) : '');
 	/** The bars' room in pixels, under the 140px of the chart less the labels; for the minutes inside. */
 	const BAR_HEIGHT = 120;
-	const stageName = (s: TreeStage) => (s.kind === 'tree' ? t.practice.tree.tree(s.age) : t.practice.tree[s.kind]);
+	const stageName = (s: TreeStage) => t.practice.tree.name(s);
 </script>
 
 <section class="ui-card practice" id="probenzeit">
@@ -72,6 +72,8 @@
 			<div class="stage">
 				<span class="ui-label">{t.practice.tree.title}</span>
 				<strong>{stageName(stage)}</strong>
+				<em class="about">{t.practice.tree.about(stage)}</em>
+				{#if stage.grove}<span class="ui-hint small">{t.practice.tree.grove(stage.grove)}</span>{/if}
 				<span class="ui-hint">{t.practice.tree.all(t.practice.duration(total))}</span>
 				<div class="progress" role="progressbar" aria-labelledby="practice-next" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stage.progress * 100)}>
 					<span style:width="{stage.progress * 100}%"></span>
@@ -186,6 +188,11 @@
 		font-family: var(--font-display);
 		font-size: var(--text-2xl);
 		line-height: 1.1;
+	}
+
+	.about {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
 	}
 
 	.progress {
