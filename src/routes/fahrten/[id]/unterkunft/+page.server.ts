@@ -1,10 +1,20 @@
 import { fail } from '@sveltejs/kit';
+import * as v from 'valibot';
+import { line, plain, readForm, whole } from '#lib/form-schema.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { arrangementOf, organisersOnly, organisingReader, youngGoing } from '#lib/server/trip-organising.ts';
 import { openTrip } from '#lib/server/trips.ts';
 import { newTripId } from '#lib/server/trips-store.ts';
-import { ROOMS_MAX, roomBoard, roomFromForm } from '#lib/trips/organising.ts';
+import { ROOMS_MAX, roomBoard, roomFromForm, type OrganisingProblem } from '#lib/trips/organising.ts';
 import type { Actions, PageServerLoad } from './$types';
+
+const withId = v.object({ id: plain });
+const many = v.object({
+	count: whole(1, ROOMS_MAX, 'too-many'),
+	beds: whole(1, 100, 'beds'),
+	prefix: line
+});
+const assignment = v.object({ unit: plain, email: plain });
 
 /** Zimmerverteilung (#334, step 3): rooms with beds, people into them, with the wishes beside. */
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -28,7 +38,8 @@ export const actions: Actions = {
 		organisersOnly(opened);
 		const form = await request.formData();
 		const parsed = roomFromForm(form);
-		const id = String(form.get('id') ?? '');
+		const read = readForm(withId, form);
+		const id = 'values' in read ? read.values.id : '';
 		if ('problem' in parsed) return fail(400, { error: t.trips.organising.problems[parsed.problem], id });
 		const rooms = opened.trip.rooms ?? [];
 		if (!id && rooms.length >= ROOMS_MAX) return fail(400, { error: t.trips.organising.problems['too-many'], id });
@@ -41,13 +52,12 @@ export const actions: Actions = {
 	addMany: async ({ locals, params, request }) => {
 		const opened = await openTrip(locals, params.id);
 		organisersOnly(opened);
-		const form = await request.formData();
-		const count = Number(form.get('count'));
-		const beds = Number(form.get('beds'));
-		const prefix = String(form.get('prefix') ?? '').trim() || t.trips.organising.stays.room;
+		const read = readForm<typeof many, OrganisingProblem>(many, await request.formData());
+		if ('problem' in read) return fail(400, { error: t.trips.organising.problems[read.problem], id: '' });
+		const { count, beds } = read.values;
+		const prefix = read.values.prefix || t.trips.organising.stays.room;
 		const rooms = opened.trip.rooms ?? [];
-		if (!Number.isInteger(count) || count < 1 || rooms.length + count > ROOMS_MAX) return fail(400, { error: t.trips.organising.problems['too-many'], id: '' });
-		if (!Number.isInteger(beds) || beds < 1 || beds > 100) return fail(400, { error: t.trips.organising.problems.beds, id: '' });
+		if (rooms.length + count > ROOMS_MAX) return fail(400, { error: t.trips.organising.problems['too-many'], id: '' });
 		const start = rooms.length + 1;
 		const added = Array.from({ length: count }, (_, i) => ({ id: newTripId(), name: `${prefix} ${start + i}`.slice(0, 80), beds }));
 		await opened.store.setOrganising(opened.trip.id, { rooms: [...rooms, ...added] });
@@ -57,7 +67,9 @@ export const actions: Actions = {
 	remove: async ({ locals, params, request }) => {
 		const opened = await openTrip(locals, params.id);
 		organisersOnly(opened);
-		const id = String((await request.formData()).get('id') ?? '');
+		const read = readForm(withId, await request.formData());
+		if ('problem' in read) return fail(400, { error: t.trips.organising.problems.gone, id: '' });
+		const { id } = read.values;
 		await opened.store.setOrganising(opened.trip.id, { rooms: (opened.trip.rooms ?? []).filter((room) => room.id !== id) });
 		// Those in it have no bed now; their arrangement forgets the room.
 		for (const one of await opened.store.arrangements(opened.trip.id)) if (one.room === id) await opened.store.saveArrangement({ ...one, room: undefined });
@@ -68,9 +80,10 @@ export const actions: Actions = {
 	assign: async ({ locals, params, request }) => {
 		const opened = await openTrip(locals, params.id);
 		organisersOnly(opened);
-		const form = await request.formData();
-		const room = String(form.get('unit') ?? '');
-		const arrangement = await arrangementOf(opened, String(form.get('email') ?? ''));
+		const read = readForm(assignment, await request.formData());
+		if ('problem' in read) return fail(400, { error: t.trips.organising.problems.gone, id: '' });
+		const { unit: room, email } = read.values;
+		const arrangement = await arrangementOf(opened, email);
 		if (!arrangement || (room && !(opened.trip.rooms ?? []).some((one) => one.id === room))) return fail(400, { error: t.trips.organising.problems.gone, id: '' });
 		await opened.store.saveArrangement({ ...arrangement, room: room || undefined });
 		return { saved: true };
