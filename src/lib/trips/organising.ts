@@ -1,3 +1,5 @@
+import * as v from 'valibot';
+import { line, plain, readForm, whole } from '#lib/form-schema.ts';
 import type { InstrumentRow, ListAnswers, ListEntry } from './lists.ts';
 import type { Participant, Trip } from './trips.ts';
 
@@ -118,17 +120,23 @@ const text = (form: FormData, name: string) =>
 
 export type OrganisingProblem = 'name' | 'beds' | 'seats' | 'legs' | 'kind' | 'pickup' | 'fee' | 'day' | 'too-long' | 'too-many';
 
+const roomSchema = /* @__PURE__ */ v.object({
+	kind: v.pipe(
+		line,
+		v.transform((kind) => kind || 'zimmer'),
+		v.picklist(STAY_KINDS, 'kind')
+	),
+	name: v.pipe(line, v.nonEmpty('name'), v.maxLength(NAME_MAX, 'too-long')),
+	beds: /* @__PURE__ */ whole(1, 100, 'beds'),
+	note: v.pipe(plain, v.maxLength(NOTE_MAX, 'too-long'))
+});
+
 /** A room or host family from its form: what it is, a name and its beds. */
 export function roomFromForm(form: FormData): { room: Omit<Room, 'id'> } | { problem: OrganisingProblem } {
-	const kind = (text(form, 'kind') || 'zimmer') as StayKind;
-	const name = text(form, 'name');
-	const beds = Number(text(form, 'beds'));
-	const note = String(form.get('note') ?? '').trim();
-	if (!STAY_KINDS.includes(kind)) return { problem: 'kind' };
-	if (!name) return { problem: 'name' };
-	if (!Number.isInteger(beds) || beds < 1 || beds > 100) return { problem: 'beds' };
-	if (name.length > NAME_MAX || note.length > NOTE_MAX) return { problem: 'too-long' };
-	return { room: { kind, name, beds, ...(note ? { note } : {}) } };
+	const read = readForm<typeof roomSchema, OrganisingProblem>(roomSchema, form);
+	if ('problem' in read) return read;
+	const { note, ...room } = read.values;
+	return { room: { ...room, ...(note ? { note } : {}) } };
 }
 
 /**
