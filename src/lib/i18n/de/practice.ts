@@ -29,16 +29,6 @@ export const practice = {
 		const hours = Math.floor(minutes / 60);
 		return hours ? `${hours} Std.${minutes % 60 ? ` ${minutes % 60} Min.` : ''}` : `${minutes} Min.`;
 	},
-	tree: {
-		title: 'Dein Baum',
-		seed: 'Samen',
-		seedling: 'Setzling',
-		sapling: 'Kleiner Baum',
-		tree: (age: number) => (age === 1 ? 'Baum' : `Baum, ${age} Jahresringe`),
-		all: (duration: string) => `Insgesamt ${duration} geübt`,
-		next: (duration: string, stage: string) => `Noch ${duration} bis zur nächsten Stufe: ${stage}`,
-		hint: 'Ab 10 Stunden wird aus dem Samen ein Setzling, nach 15 weiteren ein kleiner Baum, danach alle 20 Stunden ein größerer, älterer Baum.'
-	},
 	viewer: {
 		back: 'Meine Noten',
 		counting: 'Zählt als Probenzeit',

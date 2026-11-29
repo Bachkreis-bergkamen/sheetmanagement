@@ -29,16 +29,6 @@ export const practice: Texts['practice'] = {
 		const hours = Math.floor(minutes / 60);
 		return hours ? `${hours} h${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`;
 	},
-	tree: {
-		title: 'Your tree',
-		seed: 'Seed',
-		seedling: 'Seedling',
-		sapling: 'Small tree',
-		tree: (age: number) => (age === 1 ? 'Tree' : `Tree, ${age} rings`),
-		all: (duration: string) => `${duration} practised in all`,
-		next: (duration: string, stage: string) => `${duration} to the next stage: ${stage}`,
-		hint: 'After 10 hours the seed becomes a seedling, after 15 more a small tree, then a bigger, older tree every 20 hours.'
-	},
 	viewer: {
 		back: 'My parts',
 		counting: 'Counts as practice time',

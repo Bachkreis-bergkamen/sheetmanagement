@@ -34,19 +34,54 @@ export function beatSeconds(value: unknown, max = MAX_BEAT_SECONDS): number {
 
 const HOUR = 3600;
 
-/** The tree's stages: a seed, a seedling at 10 h, a small tree at 25 h, then a bigger, older tree every 20 h. */
+/**
+ * The tree's stages. The big steps stay where they were (a seedling at 10 h, a small tree at
+ * 25 h, the first big tree at 45 h, then a ring every 20 h); in between, each early stage has
+ * three steps of its own, and the big tree blossoms and later bears fruit. With its last ring
+ * the tree is complete: it moves into the member's grove and a new seed of the next kind of
+ * fruit tree starts (a "prestige"). Everything follows from the total time alone, so new
+ * steps never take anyone's tree back.
+ */
 export const SEEDLING_HOURS = 10;
-export const SAPLING_HOURS = SEEDLING_HOURS + 15;
+export const SAPLING_HOURS = 25;
+export const TREE_HOURS = 45;
 export const TREE_STEP_HOURS = 20;
+/** Where each step of the seed, the seedling and the small tree starts, in hours. */
+const EARLY_STEPS: Record<Exclude<TreeKind, 'tree'>, number[]> = {
+	seed: [0, 4, 7],
+	seedling: [SEEDLING_HOURS, 15, 20],
+	sapling: [SAPLING_HOURS, 32, 38]
+};
+const EARLY = (['seed', 'seedling', 'sapling'] as const).flatMap((kind) => EARLY_STEPS[kind].map((hours, step) => ({ kind, step, hours })));
+/** The big tree blossoms from this many rings on, and bears fruit from this many. */
+export const BLOSSOM_AGE = 5;
+export const FRUIT_AGE = 9;
+/** With this many rings the tree is complete and grows no more; the next tree starts after its last ring. */
+export const FULL_GROWN_AGE = 12;
+/** Levels in one tree's life, and the hours until it is complete: 285 h. */
+export const CYCLE_LEVELS = EARLY.length + FULL_GROWN_AGE;
+export const CYCLE_HOURS = TREE_HOURS + FULL_GROWN_AGE * TREE_STEP_HOURS;
+/** The kinds of fruit tree, one after the other; after the last the first comes again. */
+export const SPECIES = ['apple', 'cherry', 'pear', 'plum', 'quince', 'walnut'] as const;
+export type Species = (typeof SPECIES)[number];
 
 export type TreeKind = 'seed' | 'seedling' | 'sapling' | 'tree';
 
 export interface TreeStage {
 	kind: TreeKind;
-	/** 0 seed, 1 seedling, 2 small tree, 3 the first big tree, and one more every 20 h. */
+	/** Counts every step over all trees: 0 to 8 for the seed, seedling and small tree, 9 the big tree, one more every 20 h. */
 	level: number;
-	/** For the big tree: 1, 2, 3 … (its "age"); 0 before. */
+	/** The step within the seed, the seedling or the small tree: 0, 1 or 2; 0 for the big tree. */
+	step: number;
+	/** For the big tree: 1 to FULL_GROWN_AGE (its "age"); 0 before. */
 	age: number;
+	/** The big tree has all FULL_GROWN_AGE rings: it moves into the grove with its next ring. */
+	complete: boolean;
+	/** What the big tree's crown carries besides leaves. */
+	crown: 'leaves' | 'blossoms' | 'fruit';
+	/** How many trees are complete before this one (0 for the first), and this tree's kind. */
+	grove: number;
+	species: Species;
 	/** Where this stage started and the next one starts, in seconds. */
 	from: number;
 	next: number;
@@ -54,22 +89,32 @@ export interface TreeStage {
 	progress: number;
 }
 
+/** The kind of the tree that completes as the `index`th (0 for the first). */
+export const speciesOf = (index: number): Species => SPECIES[index % SPECIES.length];
+
 /** Seconds of practice at which a level starts. */
 export function levelStart(level: number): number {
 	if (level <= 0) return 0;
-	if (level === 1) return SEEDLING_HOURS * HOUR;
-	return (SAPLING_HOURS + (level - 2) * TREE_STEP_HOURS) * HOUR;
+	const cycle = Math.floor(level / CYCLE_LEVELS);
+	const within = level % CYCLE_LEVELS;
+	const hours = within < EARLY.length ? EARLY[within].hours : TREE_HOURS + (within - EARLY.length) * TREE_STEP_HOURS;
+	return (cycle * CYCLE_HOURS + hours) * HOUR;
 }
 
 export function treeStage(seconds: number): TreeStage {
 	const total = Math.max(0, seconds);
-	let level = 0;
-	if (total >= levelStart(2)) level = 2 + Math.floor((total - levelStart(2)) / (TREE_STEP_HOURS * HOUR));
-	else if (total >= levelStart(1)) level = 1;
+	const grove = Math.floor(total / (CYCLE_HOURS * HOUR));
+	const rest = total - grove * CYCLE_HOURS * HOUR;
+	let within = 0;
+	if (rest >= TREE_HOURS * HOUR) within = EARLY.length + Math.floor((rest - TREE_HOURS * HOUR) / (TREE_STEP_HOURS * HOUR));
+	else while (within + 1 < EARLY.length && rest >= EARLY[within + 1].hours * HOUR) within++;
+	const level = grove * CYCLE_LEVELS + within;
 	const from = levelStart(level);
 	const next = levelStart(level + 1);
-	const kind: TreeKind = level === 0 ? 'seed' : level === 1 ? 'seedling' : level === 2 ? 'sapling' : 'tree';
-	return { kind, level, age: Math.max(0, level - 2), from, next, progress: (total - from) / (next - from) };
+	const early = EARLY[within];
+	const age = early ? 0 : within - EARLY.length + 1;
+	const crown = age >= FRUIT_AGE ? 'fruit' : age >= BLOSSOM_AGE ? 'blossoms' : 'leaves';
+	return { kind: early?.kind ?? 'tree', level, step: early?.step ?? 0, age, complete: age >= FULL_GROWN_AGE, crown, grove, species: speciesOf(grove), from, next, progress: (total - from) / (next - from) };
 }
 
 /** Days as "YYYY-MM-DD", counted in UTC so no time zone or summer time shifts them. */
