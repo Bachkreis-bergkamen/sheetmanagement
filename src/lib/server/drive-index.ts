@@ -66,6 +66,11 @@ export interface IndexedFile {
 	name: string;
 	mimeType: string;
 	modifiedTime?: string;
+	/**
+	 * When it was put in Drive, for what's new in the archive. Missing in an index from before it
+	 * was read; the daily full read fills it in.
+	 */
+	createdTime?: string;
 	size?: number;
 	/** Name of the subfolder inside the piece folder, if the file is not directly in it. */
 	subfolder?: string;
@@ -104,6 +109,7 @@ function toIndexedFile(file: DriveFile, subfolder?: { id: string; name: string }
 		name: file.name,
 		mimeType: isShortcut ? file.shortcutDetails!.targetMimeType : file.mimeType,
 		modifiedTime: file.modifiedTime,
+		...(file.createdTime ? { createdTime: file.createdTime } : {}),
 		size: file.size ? Number(file.size) : undefined,
 		...(subfolder ? { subfolder: subfolder.name, subfolderId: subfolder.id } : {})
 	};

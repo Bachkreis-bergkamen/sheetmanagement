@@ -14,6 +14,10 @@ export const home = {
 	/** Over the answer buttons docked above the tab bar: "Bist du am Samstag dabei?". */
 	areYouIn: (day: string) => `Bist du am ${day} dabei?`,
 	/** The dates after the next one. */
+	// "Neu im Archiv": music put in Drive in the last two weeks (#lib/server/archive-news.ts).
+	newInArchive: 'Neu im Archiv',
+	newForYou: (parts: string) => `Für dich: ${parts}`,
+	allNew: 'Alles Neue im Archiv',
 	later: 'Danach',
 	/** After "Antwort fehlt" on a later date: opens it to answer. */
 	answerNow: 'Jetzt antworten',

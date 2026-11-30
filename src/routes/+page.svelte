@@ -9,11 +9,16 @@
 	import { pendingAnswers } from '#lib/offline/answers.svelte.ts';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { ShownEvent } from '#lib/events/schedule.ts';
-	import { splitTrailingEmoji } from '#lib/events/format.ts';
+	import { dateFormat, splitTrailingEmoji } from '#lib/events/format.ts';
+	import { config } from '#lib/config/index.ts';
+	import { newsLine } from '#lib/music/news-line.ts';
 	import { instrumentLabel } from '#lib/music/instrument-label.ts';
 	import { tour } from '#lib/tour/state.svelte.ts';
 
 	let { data } = $props();
+
+	/** "28. Nov.", when music was put in the archive. */
+	const addedDay = (at: string) => dateFormat(config.locale, { day: 'numeric', month: 'short', timeZone: config.timeZone }).format(new Date(at));
 
 	/** A few pieces as chips; the whole list is one click away on the event's page. */
 	const CHIPS = 4;
@@ -232,7 +237,7 @@
 	<!-- Below the next date, not above it: on phones, until the app is on the home screen or the member said no (#279). -->
 	<InstallHint name={data.orchestraShortName} logo={data.logo} />
 
-	{#if later.length || todoCount || data.help.length}
+	{#if later.length || todoCount || data.help.length || data.news.pieces.length}
 		<div class="side">
 			{#if later.length}
 				<section aria-labelledby="later-title">
@@ -264,6 +269,29 @@
 							{/if}
 						</article>
 					{/each}
+				</section>
+			{/if}
+
+			{#if data.news.pieces.length}
+				<!-- Music put in Drive in the last two weeks, the member's own parts first; the rest is on /stuecke?neu. -->
+				<section class="news" aria-labelledby="news-title">
+					<h2 class="section-title" id="news-title">{t.home.newInArchive}</h2>
+					<ul>
+						{#each data.news.pieces as piece (piece.id)}
+							{@const mine = piece.news.parts.filter((part) => part.mine).map((part) => part.label)}
+							<li>
+								<a class="summary" href="/stuecke/{piece.id}">
+									<Icon name="music" size={18} />
+									<span class="help-body">
+										<span class="help-what">{piece.title}</span>
+										<small>{mine.length && !piece.news.newPiece ? t.home.newForYou(mine.join(', ')) : newsLine(piece.news)} · {addedDay(piece.news.at)}</small>
+									</span>
+									<span class="chevron"><Icon name="chevron" size={16} /></span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+					<a class="more-news" href="/stuecke?neu">{t.home.allNew} →</a>
 				</section>
 			{/if}
 
@@ -777,7 +805,8 @@
 		background: var(--surface-2);
 	}
 
-	.help ul {
+	.help ul,
+	.news ul {
 		display: grid;
 		gap: var(--space-2);
 		margin: 0;
@@ -785,7 +814,8 @@
 		list-style: none;
 	}
 
-	.help .summary {
+	.help .summary,
+	.news .summary {
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
@@ -798,8 +828,23 @@
 		transition: background var(--fast) var(--ease);
 	}
 
-	.help .summary:hover {
+	.help .summary:hover,
+	.news .summary:hover {
 		background: var(--surface-2);
+	}
+
+	.news .summary > :global(svg) {
+		flex: none;
+		color: var(--accent);
+	}
+
+	.more-news {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		color: var(--accent);
+		font-size: var(--text-sm);
+		font-weight: 600;
 	}
 
 	.help-body {
@@ -812,12 +857,14 @@
 		overflow-wrap: anywhere;
 	}
 
-	.help small {
+	.help small,
+	.news small {
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 	}
 
-	.help .chevron {
+	.help .chevron,
+	.news .chevron {
 		display: grid;
 		margin-left: auto;
 		color: var(--text-muted);

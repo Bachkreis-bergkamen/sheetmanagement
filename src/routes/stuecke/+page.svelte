@@ -15,16 +15,28 @@
 	import Nothing from '#lib/components/Nothing.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
+	import { config } from '#lib/config/index.ts';
+	import { dateFormat } from '#lib/events/format.ts';
+	import { readLocal, writeLocal } from '#lib/local-storage.ts';
+	import { newSince, periodOf } from '#lib/music/recent.ts';
+	import { newsLine } from '#lib/music/news-line.ts';
 
 	let { data, form } = $props();
 
 	type Piece = (typeof data.pieces)[number];
 	const NEEDS_WORK = 'zustand:luecken';
+	const NEW_PIECES = 'neu:stuecke';
+	const NEW_PARTS = 'neu:stimmen';
+	const NEW_FOR_ME = 'ich:neu';
+	/** The last visit to the archive, in this browser: what's new since then gets a mark. */
+	const LAST_VISIT = 'archiv:letzter-besuch';
 	// "/stuecke?suche=Bariton", from the quick search's "Alle im Archiv" or a shared link.
 	// svelte-ignore state_referenced_locally
 	let query = $state(page.url.searchParams.get('suche') ?? '');
 	/** Several at once: any within a group, all across groups (#lib/filters.ts). */
-	let chosen = $state<string[]>([]);
+	// "/stuecke?neu", from the start page's "Neu im Archiv": what arrived lately, newest first.
+	// svelte-ignore state_referenced_locally
+	let chosen = $state<string[]>(page.url.searchParams.has('neu') ? ['neu:stuecke', 'neu:stimmen'] : []);
 	let input: HTMLInputElement | undefined = $state();
 
 	// Keep search and filters when coming back from a piece.
@@ -39,12 +51,21 @@
 	const filterGroups = $derived(
 		[
 			{
+				key: 'news',
+				label: t.pieces.filterGroups.news,
+				options: some([
+					option(NEW_PIECES, t.pieces.newPieces, (piece) => !!piece.news?.newPiece),
+					option(NEW_PARTS, t.pieces.newParts, (piece) => !!piece.news && !piece.news.newPiece)
+				])
+			},
+			{
 				key: 'mine',
 				label: t.pieces.filterGroups.mine,
 				options: some([
 					option('ich:stimme', t.pieces.myPart, (piece) => piece.mine),
 					option('ich:zugeteilt', t.pieces.assigned, (piece) => piece.assigned),
-					option('ich:konzerte', t.pieces.coming, (piece) => piece.coming)
+					option('ich:konzerte', t.pieces.coming, (piece) => piece.coming),
+					option(NEW_FOR_ME, t.pieces.newForMe, (piece) => !!piece.news?.parts.some((part) => part.mine))
 				])
 			},
 			{
@@ -112,15 +133,34 @@
 		return /[A-Z]/.test(first) ? first : '#';
 	};
 
+	/** With a "Neu" filter on, the newest first, by week; else A to Z. */
+	const newestFirst = $derived(chosen.some((value) => value.startsWith('neu:') || value === NEW_FOR_ME));
+
 	const groups = $derived.by(() => {
-		const result: { letter: string; pieces: typeof visible }[] = [];
-		for (const piece of visible) {
-			const letter = letterOf(piece.title);
-			if (result.at(-1)?.letter !== letter) result.push({ letter, pieces: [] });
+		const result: { key: string; heading: string; pieces: typeof visible }[] = [];
+		const ordered = newestFirst ? [...visible].sort((a, b) => (b.news?.at ?? '').localeCompare(a.news?.at ?? '')) : visible;
+		for (const piece of ordered) {
+			const key = newestFirst ? (piece.news ? periodOf(piece.news.at, data.now) : 'earlier') : letterOf(piece.title);
+			if (result.at(-1)?.key !== key) result.push({ key, heading: newestFirst ? t.pieces.periods[key as keyof typeof t.pieces.periods] : key, pieces: [] });
 			result.at(-1)!.pieces.push(piece);
 		}
 		return result;
 	});
+
+	/** Since when things are new for this visitor; known only in the browser. */
+	let since = $state<number | null>(null);
+	const isNew = (piece: Piece) => since !== null && !!piece.news && Date.parse(piece.news.at) > since;
+	const unseen = $derived(since === null ? 0 : data.pieces.filter(isNew).length);
+
+	const addedDay = (at: string) => dateFormat(config.locale, { day: 'numeric', month: 'short', timeZone: config.timeZone }).format(new Date(at));
+
+	function readSession(key: string): string | null {
+		try {
+			return sessionStorage.getItem(key);
+		} catch {
+			return null;
+		}
+	}
 
 	// The address follows the search, so it can be shared and survives a reload; no new history entry.
 	let mounted = $state(false);
@@ -136,6 +176,14 @@
 
 	onMount(() => {
 		mounted = true;
+		const kept = newSince({ lastVisit: readLocal(LAST_VISIT), session: readSession(LAST_VISIT) }, Date.now());
+		since = kept.since;
+		writeLocal(LAST_VISIT, kept.lastVisit);
+		try {
+			sessionStorage.setItem(LAST_VISIT, kept.session);
+		} catch {
+			// Without session storage the marks go with the next visit to the list.
+		}
 		// "/" jumps to the search field, like on many sites.
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key === '/' && document.activeElement?.tagName !== 'INPUT') {
@@ -204,6 +252,14 @@
 		</div>
 	{/if}
 
+	{#if unseen && !newestFirst}
+		<p class="news-hint">
+			<span class="new-mark">{t.pieces.newMark}</span>
+			<span>{t.pieces.newSinceVisit(unseen)}</span>
+			<button class="link" onclick={() => (chosen = [...chosen.filter((value) => !value.startsWith('neu:')), NEW_PIECES, NEW_PARTS])}>{t.pieces.showNew} →</button>
+		</p>
+	{/if}
+
 	<p class="count" aria-live="polite">
 		{t.pieces.count(visible.length)}
 		{#if chosen.includes(NEEDS_WORK)}· <a class="gaps-link" href="/fehlende-stimmen">{t.gaps.link} →</a>{/if}
@@ -214,9 +270,9 @@
 			{#if query || chosen.length}<button class="btn secondary" onclick={() => ((query = ''), (chosen = []))}>{t.pieces.clearSearch}</button>{/if}
 		</Nothing>
 	{:else}
-		{#each groups as group (group.letter)}
+		{#each groups as group (group.key)}
 			<section class="group">
-				<h2 class="letter">{group.letter}</h2>
+				<h2 class="letter" class:period={newestFirst}>{group.heading}</h2>
 				<ul class="ui-list">
 					{#each group.pieces as piece (piece.id)}
 						<li>
@@ -225,7 +281,11 @@
 									<span class="title">
 										{piece.title}
 										{#if piece.recording}<span class="listen" title={t.piece.recording}><Icon name="headphones" size={14} /></span>{/if}
+										{#if isNew(piece)}<span class="new-mark" title={t.pieces.newMarkLabel}>{t.pieces.newMark}</span>{/if}
 									</span>
+									{#if newestFirst && piece.news}
+										<span class="news">{newsLine(piece.news)} · {addedDay(piece.news.at)}</span>
+									{/if}
 									{#if piece.composer || piece.catalogue || piece.category || piece.programs.length}
 										<span class="meta">
 											<!-- A medley names two composers "und mehr"; its songs are in "Inhalt". -->
@@ -270,6 +330,55 @@
 		vertical-align: -2px;
 		margin-left: var(--space-1);
 		color: var(--accent);
+	}
+
+	.new-mark {
+		display: inline-block;
+		margin-left: var(--space-1);
+		padding: 0 var(--space-2);
+		border-radius: var(--radius-pill);
+		background: var(--accent);
+		color: var(--accent-contrast);
+		font-size: var(--text-2xs);
+		font-weight: 700;
+		vertical-align: 1px;
+	}
+
+	.news-hint {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin: var(--space-3) 0 0;
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-l);
+		background: var(--accent-soft);
+		font-size: var(--text-md);
+	}
+
+	.news-hint .new-mark {
+		margin-left: 0;
+	}
+
+	.news-hint .link {
+		min-height: 44px;
+		margin-left: auto;
+		padding: 0 var(--space-2);
+		border: 0;
+		background: none;
+		color: var(--accent);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.news {
+		color: var(--accent);
+		font-size: var(--text-sm);
+	}
+
+	.letter.period {
+		font-size: var(--text-md);
 	}
 
 	.gaps-link {

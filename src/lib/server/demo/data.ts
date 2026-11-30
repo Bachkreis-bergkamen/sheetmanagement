@@ -29,6 +29,7 @@ export interface DemoFile {
 	mimeType: string;
 	parents: string[];
 	modifiedTime: string;
+	createdTime?: string;
 	shortcutDetails?: { targetId: string; targetMimeType: string };
 	/** For the generated PDF. */
 	pdf?: { title: string; composer?: string; arranger?: string; part: string; pages?: number; staves?: string[] };
@@ -209,6 +210,16 @@ const PIECES: SamplePiece[] = [
 	}
 ];
 
+/**
+ * What arrived lately, so the archive's "Neu" has something to show: a whole piece, two parts
+ * for an older one (one of them the demo member's), and a movement scanned at last.
+ */
+const RECENT: Record<string, { days: number; parts?: string[]; set?: string }> = {
+	'demo-007': { days: 2 },
+	'demo-sleigh': { days: 9, parts: ['Geige II', 'Trompete in B'] },
+	'demo-dvorak': { days: 20, set: 'demo-dvorak-satz-4' }
+};
+
 /** The archive: piece folders, a Christmas category folder, and a current-programme folder with shortcuts. */
 export function demoFiles(): DemoFile[] {
 	const christmas = 'demo-category-christmas';
@@ -219,6 +230,11 @@ export function demoFiles(): DemoFile[] {
 		{ id: christmas, name: '00 | Weihnachtsstücke', mimeType: FOLDER, parents: [DEMO_IDS.archive], modifiedTime: MODIFIED },
 		{ id: eo, name: 'Programm Ehemaligenorchester', mimeType: FOLDER, parents: [DEMO_IDS.program], modifiedTime: MODIFIED }
 	];
+	const createdFor = (pieceId: string, setId: string, part?: string) => {
+		const recent = RECENT[pieceId];
+		const lately = recent && (!recent.parts || (part && recent.parts.includes(part))) && (!recent.set || recent.set === setId);
+		return lately ? new Date(Date.now() - recent.days * 86_400_000).toISOString() : MODIFIED;
+	};
 	for (const piece of PIECES) {
 		files.push({
 			id: piece.id,
@@ -234,6 +250,7 @@ export function demoFiles(): DemoFile[] {
 				mimeType: PDF,
 				parents: [piece.id],
 				modifiedTime: MODIFIED,
+				createdTime: createdFor(piece.id, piece.id),
 				pdf: { title: piece.title, composer: piece.composer, part: name.replace(/\.pdf$/i, '') }
 			});
 		});
@@ -251,6 +268,7 @@ export function demoFiles(): DemoFile[] {
 				mimeType: gap === 'FEHLT' ? DOC : PDF,
 				parents: [set.id],
 				modifiedTime: MODIFIED,
+				createdTime: createdFor(piece.id, set.id, part),
 				pdf:
 					gap === 'FEHLT'
 						? undefined
