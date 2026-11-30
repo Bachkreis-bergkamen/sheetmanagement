@@ -35,7 +35,8 @@ export default defineConfig({
 		{ name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: ['pages.spec.ts', 'tour.spec.ts', 'practice.spec.ts', 'install.spec.ts'] }
 	],
 	webServer: Array.from({ length: DEMO_SERVERS }, (_, index) => ({
-		command: `pnpm exec vite dev --mode demo --port ${DEMO_PORT + index} --strictPort`,
+		// Since Vite 8.4 a second dev server of the same project refuses to start; these run side by side on purpose.
+		command: `pnpm exec vite dev --mode demo --port ${DEMO_PORT + index} --strictPort --bypass-lock`,
 		url: `http://localhost:${DEMO_PORT + index}/api/health`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000

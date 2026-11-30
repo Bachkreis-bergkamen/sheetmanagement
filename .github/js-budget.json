@@ -56,7 +56,7 @@
 		"/profil": 175,
 		"/stuecke": 150,
 		"/stuecke/[id]": 205,
-		"/stuecke/[id]/bearbeiten": 170,
+		"/stuecke/[id]/bearbeiten": 175,
 		"/stuecke/[id]/stimmensatz": 140,
 		"/stuecke/angaben": 140,
 		"/termine": 140,
