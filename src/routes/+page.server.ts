@@ -7,6 +7,7 @@ import { openDutiesFor } from '#lib/server/duties.ts';
 import { config } from '#lib/config/index.ts';
 import { formatDay } from '#lib/events/format.ts';
 import { today } from '#lib/server/members.ts';
+import { homeNews } from '#lib/server/archive-news.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -21,18 +22,24 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const helpRead = locals.access.user
 		? openDutiesFor(seenRead.then(({ upcoming }) => new Set(upcoming.map((event) => event.id))), locals.access.user.email, today())
 		: [];
-	const [library, { shown, upcoming }, open, plan, notes, answers, wanted] = await Promise.all([
+	// "Neu im Archiv": what was put in Drive lately, the member's own parts first.
+	const newsRead = libraryRead.then((library) => homeNews(library, locals)).catch((error) => {
+		console.error('Reading what is new in the archive failed:', error);
+		return { pieces: [] };
+	});
+	const [library, { shown, upcoming }, open, plan, notes, answers, wanted, news] = await Promise.all([
 		libraryRead,
 		seenRead,
 		openWork(locals),
 		getRehearsalPlan(),
 		getRehearsalNotes(),
 		myAnswers(locals),
-		helpRead
+		helpRead,
+		newsRead
 	]);
 	const result = library.schedule;
 	if (!result.ok)
-		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [] };
+		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [], news };
 
 	const nextConcert = upcoming.find((event) => event.type === 'konzert') ?? null;
 	const nextRehearsal = upcoming.find((event) => event.type === 'probe' || event.type === 'generalprobe') ?? null;
@@ -74,6 +81,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		program,
 		todo: open,
 		help,
+		news,
 		// "Bist du dabei?" right on the cards: the member's answers, null without sign-ups.
 		answers
 	};

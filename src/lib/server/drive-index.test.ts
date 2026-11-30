@@ -78,6 +78,13 @@ describe('buildDriveIndex', () => {
 		expect(index.pieces.find((p) => p.name === 'Superman Returns')?.files[0].mimeType).toBe(DOC);
 	});
 
+	it('keeps when each file was put in Drive, for what is new in the archive', async () => {
+		const added = '2026-11-28T09:00:00.000Z';
+		const index = await buildDriveIndex(fakeDrive([...tree.filter((f) => f.id !== 'f2'), { ...file('f2', 'BWV 147 - Geige I.pdf', 'p-bach'), createdTime: added }]), options);
+		const bach = index.pieces.find((p) => p.folderId === 'p-bach')!;
+		expect(bach.files.map((f) => f.createdTime)).toEqual([undefined, added]);
+	});
+
 	it('stays within the Workers subrequest limit for a large archive', async () => {
 		const big: DriveFile[] = [];
 		for (let i = 0; i < 150; i++) {

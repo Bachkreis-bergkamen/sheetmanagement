@@ -2,7 +2,7 @@ import { fileUrl } from '#lib/server/catalog.ts';
 import { getLibrary, isPastConcert } from '#lib/server/library.ts';
 import { normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
-import { parseInstruments, sharedPartsFor } from '#lib/music/my-parts.ts';
+import { playedBy } from '#lib/server/archive-news.ts';
 import { forMember } from '#lib/music/part-assignments.ts';
 import type { PieceSummary } from '#lib/music/types.ts';
 import { addPiece } from '#lib/server/archive.ts';
@@ -11,6 +11,7 @@ import { getAccessList, getPartAssignments, getPieceNotes } from '#lib/server/re
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { pieceFindables } from '#lib/server/piece-search.ts';
 import { difficultyOptions, genreOptions, lengthOf, pieceGenres, type Length } from '#lib/music/piece-filters.ts';
+import { pieceNews, type PieceNews } from '#lib/music/recent.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -18,6 +19,7 @@ import type { Actions, PageServerLoad } from './$types';
  * `instruments` (those with a part) and `notes`: the sheet's "Notiz" and the piece's Hinweise.
  * For the filters "Für mich": `mine` has a part for one of the member's instruments, `assigned`
  * has a part assigned to them (#262), `coming` is in a coming concert's programme.
+ * `news`: the parts put in Drive in the last weeks, for "Neu".
  */
 type ListedPiece = PieceSummary & {
 	recording: boolean;
@@ -31,6 +33,7 @@ type ListedPiece = PieceSummary & {
 	genres: string[];
 	difficulty?: string;
 	length?: Length;
+	news?: PieceNews;
 };
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -44,6 +47,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			canAddMusic,
 			error: library.catalog.reason,
 			pieces: [] as ListedPiece[],
+			now: Date.now(),
 			categories: [] as string[],
 			difficulties: [] as string[],
 			programs: [] as string[],
@@ -57,8 +61,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	// What's the member's: their instruments (and the parts they share, "Streicher"), the pieces
 	// a part was assigned to them in, and what the coming concerts play.
 	const email = locals.access.user ? normalizeEmail(locals.access.user.email) : null;
-	const member = email ? access?.membersByEmail.get(email) : undefined;
-	const played = new Set(parseInstruments(member?.instrument ?? '', config).flatMap((choice) => [choice.instrument, ...sharedPartsFor(choice.instrument, config)]));
+	const played = playedBy(locals, access);
 	const assignedTitles = new Set(
 		assignments.assignments
 			.filter((assignment) => email && forMember(assignment) && normalizeEmail(assignment.who) === email && assignment.pieceName)
@@ -67,7 +70,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const coming = new Set(library.concerts.filter((concert) => !isPastConcert(concert, library.today)).flatMap((concert) => concert.program.map((item) => item.pieceId)));
 
 	// Only what the list shows; of the parts just their instruments, for the search.
-	const pieces: ListedPiece[] = library.pieces.map(({ id, title, composer, catalogue, category, programs, partCount, status, noScore, search, sheet }) => ({
+	const now = Date.now();
+	const pieces: ListedPiece[] = library.pieces.map(({ id, title, composer, catalogue, category, programs, partCount, status, noScore, search, sheet, detail }) => ({
 		id,
 		title,
 		composer,
@@ -87,7 +91,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		coming: coming.has(id),
 		genres: pieceGenres({ genre: sheet?.genre, category }, config.genres ?? []),
 		...(sheet?.difficulty ? { difficulty: sheet.difficulty.trim() } : {}),
-		...(lengthOf(sheet?.duration) ? { length: lengthOf(sheet?.duration) } : {})
+		...(lengthOf(sheet?.duration) ? { length: lengthOf(sheet?.duration) } : {}),
+		...newsOf(detail?.parts, now, played)
 	}));
 	const categories = genreOptions(pieces.flatMap((piece) => piece.genres), config.genres ?? []);
 	// The Drive folders behind a genre ("Weihnachten" → "Weihnachtsstücke"), for their loose files.
@@ -110,6 +115,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		error: null,
 		pieces,
+		now,
 		categories,
 		categoryFolders,
 		difficulties: difficultyOptions(pieces.flatMap((piece) => (piece.difficulty ? [piece.difficulty] : []))),
@@ -119,6 +125,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 		canAddMusic
 	};
 };
+
+/** Only for pieces with something new, so the list's data stays small. */
+function newsOf(parts: Parameters<typeof pieceNews>[0] | undefined, now: number, played: Set<string>): { news?: PieceNews } {
+	const news = parts && pieceNews(parts, now, played);
+	return news ? { news } : {};
+}
 
 export const actions: Actions = {
 	addPiece: ({ locals, request }) => addPiece(locals, request)

@@ -1,0 +1,43 @@
+import { normalizeEmail, type AccessList } from '#lib/access/access.ts';
+import { config } from '#lib/config/index.ts';
+import { parseInstruments, sharedPartsFor } from '#lib/music/my-parts.ts';
+import { pieceNews, type PieceNews } from '#lib/music/recent.ts';
+import type { PieceDetail } from '#lib/music/types.ts';
+import type { Library } from './library.ts';
+import { getAccessList } from './repertoire.ts';
+
+/** The instruments whose parts are the member's: their own and those they share ("Streicher"). */
+export function playedBy(locals: App.Locals, access: AccessList | null): Set<string> {
+	const email = locals.access.user ? normalizeEmail(locals.access.user.email) : null;
+	const member = email ? access?.membersByEmail.get(email) : undefined;
+	return new Set(parseInstruments(member?.instrument ?? '', config).flatMap((choice) => [choice.instrument, ...sharedPartsFor(choice.instrument, config)]));
+}
+
+export interface NewInArchive {
+	id: string;
+	title: string;
+	news: PieceNews;
+}
+
+/** How many the start page shows, and how far back it looks. */
+const HOME_PIECES = 3;
+const HOME_DAYS = 14;
+
+/**
+ * "Neu im Archiv" on the start page: the pieces with music put in Drive in the last two weeks,
+ * those with a new part for the member first, then the newest.
+ */
+export async function homeNews(library: Library, locals: App.Locals, now = Date.now()): Promise<{ pieces: NewInArchive[] }> {
+	if (!library.catalog.ok) return { pieces: [] };
+	const played = playedBy(locals, await getAccessList().catch(() => null));
+	return { pieces: pickHomeNews(library.catalog.catalog.pieces, played, now) };
+}
+
+export function pickHomeNews(pieces: readonly Pick<PieceDetail, 'id' | 'title' | 'parts'>[], played: ReadonlySet<string>, now: number): NewInArchive[] {
+	const found = pieces.flatMap((piece) => {
+		const news = pieceNews(piece.parts, now, played, HOME_DAYS);
+		return news ? [{ id: piece.id, title: piece.title, news }] : [];
+	});
+	const mine = (item: NewInArchive) => item.news.parts.some((part) => part.mine);
+	return found.sort((a, b) => Number(mine(b)) - Number(mine(a)) || b.news.at.localeCompare(a.news.at)).slice(0, HOME_PIECES);
+}

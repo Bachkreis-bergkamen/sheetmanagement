@@ -33,6 +33,8 @@ export interface Part {
 	status: PartStatus;
 	mimeType: string;
 	subfolder?: string;
+	/** When the file was put in Drive (its createdTime), for what's new in the archive. */
+	addedAt?: string;
 	/** Key of the section it belongs to (see PieceDetail.sections). */
 	section: string;
 	/** For sorting within a piece. */

@@ -59,6 +59,7 @@ function buildPiece(piece: IndexedPiece, config: OrchestraConfig, matcher: Instr
 					status: parsed.status,
 					mimeType: file.mimeType,
 					...(file.subfolder ? { subfolder: file.subfolder } : {}),
+					...(file.createdTime ? { addedAt: file.createdTime } : {}),
 					section: key,
 					order: parsed.order
 				};

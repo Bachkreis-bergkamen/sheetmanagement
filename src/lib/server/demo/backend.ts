@@ -167,7 +167,8 @@ function drive(url: URL, method: string, body: Record<string, unknown> | undefin
 			name: String(body?.name ?? ''),
 			mimeType: String(body?.mimeType ?? ''),
 			parents: (body?.parents as string[]) ?? [],
-			modifiedTime: new Date().toISOString()
+			modifiedTime: new Date().toISOString(),
+			createdTime: new Date().toISOString()
 		};
 		const target = (body?.shortcutDetails as { targetId?: string } | undefined)?.targetId;
 		if (target) file.shortcutDetails = { targetId: target, targetMimeType: current.files.get(target)?.mimeType ?? '' };
@@ -213,6 +214,7 @@ export function finishDemoUpload(sessionId: string): { id: string; name: string 
 	const file: DemoFile = old ?? { id: `demo-new-${current.nextFileId++}`, name: '', mimeType: 'application/pdf', parents: session.parents, modifiedTime: '' };
 	file.name = session.name || file.name;
 	file.modifiedTime = new Date().toISOString();
+	file.createdTime ??= file.modifiedTime;
 	file.pdf = { title: file.name.replace(/\.pdf$/i, ''), part: '' };
 	current.files.set(file.id, file);
 	return { id: file.id, name: file.name };

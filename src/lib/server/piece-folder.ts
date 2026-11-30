@@ -165,7 +165,7 @@ export async function refreshPieceFolder(locals: App.Locals, pieceId: string): P
 	const gone = new Set(filled.map((entry) => entry.id));
 	const files: IndexedFile[] = entries
 		.filter((entry) => !gone.has(entry.id))
-		.map((entry) => ({ id: entry.id, name: entry.name, mimeType: entry.mimeType, modifiedTime: entry.modifiedTime, size: entry.size ? Number(entry.size) : undefined }));
+		.map((entry) => ({ id: entry.id, name: entry.name, mimeType: entry.mimeType, modifiedTime: entry.modifiedTime, ...(entry.createdTime ? { createdTime: entry.createdTime } : {}), size: entry.size ? Number(entry.size) : undefined }));
 	await putInArchiveIndex({ ...indexed, files: [...files, ...indexed.files.filter((file) => file.subfolder)] }).catch((cause) => console.error('Updating the cached archive failed:', cause));
 }
 

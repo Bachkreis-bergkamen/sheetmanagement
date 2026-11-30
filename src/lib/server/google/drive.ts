@@ -10,6 +10,8 @@ export interface DriveFile {
 	name: string;
 	mimeType: string;
 	modifiedTime?: string;
+	/** When the file was made in Drive: uploaded, copied or created there. */
+	createdTime?: string;
 	size?: string;
 	parents?: string[];
 	shortcutDetails?: { targetId: string; targetMimeType: string };
@@ -21,7 +23,7 @@ interface FileListPage {
 }
 
 const FIELDS =
-	'nextPageToken, files(id, name, mimeType, modifiedTime, size, parents, shortcutDetails(targetId, targetMimeType))';
+	'nextPageToken, files(id, name, mimeType, modifiedTime, createdTime, size, parents, shortcutDetails(targetId, targetMimeType))';
 
 /**
  * Drive's query language has no "descendants of" filter, and Workers on the free plan
@@ -107,7 +109,7 @@ export async function listChanges(
 				spaces: 'drive',
 				supportsAllDrives: true,
 				includeItemsFromAllDrives: true,
-				fields: `nextPageToken, newStartPageToken, changes(fileId, removed, file(id, name, mimeType, modifiedTime, size, parents, trashed, shortcutDetails(targetId, targetMimeType)))`
+				fields: `nextPageToken, newStartPageToken, changes(fileId, removed, file(id, name, mimeType, modifiedTime, createdTime, size, parents, trashed, shortcutDetails(targetId, targetMimeType)))`
 			}
 		});
 		changes.push(...(answer.changes ?? []));
