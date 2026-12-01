@@ -1,16 +1,16 @@
-/** Practice time ("Probenzeit"): opt-in on /profil, only visible to the member. */
+/** Practice time ("Übezeit"): opt-in on /profil, only visible to the member. */
 export const practice = {
-	title: 'Probenzeit',
+	title: 'Übezeit',
 	lead: 'Wie lange du die Noten deines Instruments geöffnet hattest, nach Woche und Monat, und ein Baum, der damit wächst.',
-	private: 'Nur du siehst deine Probenzeit: nicht die Verwaltung, nicht andere Mitglieder, in keiner Auswertung.',
+	private: 'Nur du siehst deine Übezeit: nicht die Verwaltung, nicht andere Mitglieder, in keiner Auswertung.',
 	how: 'Gezählt wird, solange eine Stimme deines Instruments aus „Meine Noten“ in der App offen und die Seite sichtbar ist. Nach 20 Minuten ohne Tippen, Blättern oder Taste pausiert die Zählung; ein Öffnen zählt höchstens 3 Stunden, ein Tag höchstens 12. Runden im Übebereich zählen auch, mit der Zeit, in der du antwortest. Noten in Drive oder auf Papier zählen nicht.',
-	question: 'Möchtest du deine Probenzeit aufzeichnen?',
-	turnOn: 'Probenzeit aufzeichnen',
+	question: 'Möchtest du deine Übezeit aufzeichnen?',
+	turnOn: 'Übezeit aufzeichnen',
 	turnOff: 'Aufzeichnen ausschalten',
 	on: 'Wird aufgezeichnet, solange eine Stimme aus „Meine Noten“ in der Probenansicht offen ist.',
 	off: 'Ausgeschaltet. Deine bisherige Zeit bleibt, bis du sie löschst.',
 	delete: 'Aufgezeichnete Zeit löschen',
-	confirmDelete: 'Deine ganze aufgezeichnete Probenzeit löschen? Das lässt sich nicht rückgängig machen; der Baum fängt wieder als Samen an.',
+	confirmDelete: 'Deine ganze aufgezeichnete Übezeit löschen? Das lässt sich nicht rückgängig machen; der Baum fängt wieder als Samen an.',
 	deleted: 'Gelöscht.',
 	failed: 'Das hat nicht geklappt. Bitte gleich noch einmal versuchen.',
 	week: 'Woche',
@@ -22,7 +22,7 @@ export const practice = {
 	thisMonth: 'Dieser Monat',
 	total: (duration: string) => `Zusammen ${duration}`,
 	perDay: (day: string, duration: string) => `${day}: ${duration}`,
-	nothing: 'In diesem Zeitraum noch keine Probenzeit.',
+	nothing: 'In diesem Zeitraum noch keine Übezeit.',
 	/** "1 Std. 5 Min.", "25 Min.", "0 Min." */
 	duration: (seconds: number) => {
 		const minutes = Math.floor(seconds / 60);
@@ -31,13 +31,13 @@ export const practice = {
 	},
 	viewer: {
 		back: 'Meine Noten',
-		counting: 'Zählt als Probenzeit',
+		counting: 'Zählt als Übezeit',
 		today: (duration: string) => `Heute ${duration}`,
 		idle: 'Noch am Üben? Hier tippen: die Pause zählt dann mit.',
 		paused: 'Pausiert: tippe auf die Noten, um weiterzuzählen.',
 		full: 'Dieses Öffnen hat 3 Stunden gezählt. Öffne die Stimme neu, um weiterzuzählen.',
-		stopped: 'Probenzeit ist ausgeschaltet; hier zählt nichts mehr.',
-		notCounting: 'Probenzeit ist aus.',
+		stopped: 'Übezeit ist ausgeschaltet; hier zählt nichts mehr.',
+		notCounting: 'Übezeit ist aus.',
 		turnOn: 'Im Profil einschalten',
 		elsewhere: 'In Drive öffnen (zählt nicht)',
 		failed: 'Die Noten ließen sich nicht laden.',
@@ -169,7 +169,7 @@ export const practice = {
 		skipped: (count: number) => (count === 1 ? 'Eine Notiz passte nicht mehr auf die Seite.' : `${count} Notizen passten nicht mehr auf die Seite.`)
 	},
 	/** In "Meine Daten herunterladen". */
-	data: 'Probenzeit',
+	data: 'Übezeit',
 	dataOn: 'Aufzeichnen',
 	dataDay: 'Tag',
 	dataMinutes: 'Minuten',

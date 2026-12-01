@@ -436,7 +436,6 @@ export const drills: Texts['drills'] = {
 			: 'The exercises use your instrument’s clef. Set one only to learn to read another.',
 	auto: 'automatic',
 	treeTitle: 'Practice tree',
-	treeNext: (duration: string, stage: string) => `${duration} to go to ${stage}`,
 	treeStart: 'Turn it on in your profile',
 	treeOff: 'Turn on “Record practice time” in your profile and your practice tree grows with these rounds too.',
 	reset: 'Delete progress',
