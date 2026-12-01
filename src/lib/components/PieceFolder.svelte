@@ -5,7 +5,6 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from './Icon.svelte';
 	import InstrumentSelect from './InstrumentSelect.svelte';
-	import PartBoard from './PartBoard.svelte';
 	import type { Board } from '#lib/music/part-board.ts';
 
 	/**
@@ -147,7 +146,10 @@
 		{#if tools.owner}<p class="muted owner">{t.pieceFolder.owner(tools.owner)}</p>{/if}
 	{/if}
 	{#if tools.mode === 'upload' && board}
-		<PartBoard {pieceId} {board} {canEditBesetzung} maxBytes={tools.maxBytes} />
+		<!-- Its own chunk: only librarians see the board, the piece page stays within its JS budget. -->
+		{#await import('./PartBoard.svelte') then { default: PartBoard }}
+			<PartBoard {pieceId} {board} {canEditBesetzung} maxBytes={tools.maxBytes} />
+		{/await}
 	{:else if tools.mode === 'upload'}
 
 		<div
