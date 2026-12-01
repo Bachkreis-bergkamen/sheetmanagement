@@ -28,7 +28,7 @@ export const practiceTree = {
 		if (stage.kind === 'seed') return ['Liegt in der Erde und wartet auf die ersten Töne.', 'Jede Übestunde ist ein Schluck Wasser: der Samen quillt auf.', 'Ein erster Trieb sucht den Weg nach oben.'][stage.step];
 		if (stage.kind === 'seedling') return ['Zwei Blätter, noch ganz zart. Dranbleiben!', 'Neue Blätter, und die Wurzeln greifen fester.', 'Steht schon gerade, wie eine gute Haltung beim Spielen.'][stage.step];
 		if (stage.kind === 'sapling') return ['Der erste richtige Stamm.', 'Die ersten Äste wachsen zur Seite.', 'Fast ein richtiger Baum, nur noch etwas Geduld.'][stage.step];
-		if (stage.complete) return 'Vollendet. Nach dem nächsten Ring zieht er in deinen Hain, und ein neuer Samen kommt in die Erde.';
+		if (stage.complete) return 'Vollendet. Mit der nächsten Stufe zieht er in deinen Hain, und ein neuer Samen kommt in die Erde.';
 		if (stage.crown === 'fruit') return 'Erntezeit: Die Arbeit trägt Früchte.';
 		if (stage.crown === 'blossoms') return 'Er blüht! Bald kommen die ersten Früchte.';
 		return 'Jeder Jahresring steht für 20 Stunden Üben.';
@@ -37,5 +37,5 @@ export const practiceTree = {
 	grove: (count: number) => (count === 1 ? 'Dein Hain: 1 vollendeter Baum' : `Dein Hain: ${count} vollendete Bäume`),
 	all: (duration: string) => `Insgesamt ${duration} geübt`,
 	next: (duration: string, stage: string) => `Noch ${duration} bis zur nächsten Stufe: ${stage}`,
-	hint: 'Ab 10 Stunden wird aus dem Samen ein Setzling, ab 25 ein kleiner Baum, ab 45 ein Apfelbaum. Er bekommt alle 20 Stunden einen Jahresring, blüht ab 5 Ringen und trägt ab 9 Früchte. Nach 12 Ringen, bei 285 Stunden, ist er vollendet und zieht in deinen Hain um; dann wächst der nächste Obstbaum heran: Kirsche, Birne, Pflaume, Quitte, Walnuss.'
+	hint: 'Jeder Baum fängt als Samen an, und die Stunden zählen ab da: Nach 10 Stunden wird er ein Setzling, nach 25 ein kleiner Baum, nach 45 ein Obstbaum. Der bekommt alle 20 Stunden einen Jahresring, blüht ab 5 Ringen und trägt ab 9 Früchte. Mit dem 12. Ring, nach 265 Stunden, ist er vollendet; 20 Stunden später zieht er in deinen Hain um, und der nächste Obstbaum wächst heran. Die Sorten kommen der Reihe nach: Apfel, Kirsche, Birne, Pflaume, Quitte, Walnuss, dann wieder Apfel.'
 };
