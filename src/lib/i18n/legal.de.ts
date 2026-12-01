@@ -86,9 +86,9 @@ export const legal = {
 				]
 			},
 			{
-				heading: 'Probenzeit',
+				heading: 'Übezeit',
 				paragraphs: [
-					'Im Profil kannst du „Probenzeit aufzeichnen“ einschalten. Dann zählt die App, wie lange eine Stimme deines Instruments aus „Meine Noten“ in der App geöffnet und sichtbar ist, und speichert je Tag deine E-Mail-Adresse, das Datum und die Sekunden in der Datenbank bei Cloudflare (D1), nicht in der Google-Tabelle. Welche Stimme du geöffnet hattest, gehört nicht zur Zeit.',
+					'Im Profil kannst du „Übezeit aufzeichnen“ einschalten. Dann zählt die App, wie lange eine Stimme deines Instruments aus „Meine Noten“ in der App geöffnet und sichtbar ist, und speichert je Tag deine E-Mail-Adresse, das Datum und die Sekunden in der Datenbank bei Cloudflare (D1), nicht in der Google-Tabelle. Welche Stimme du geöffnet hattest, gehört nicht zur Zeit.',
 					'Was du beim Üben in eine Stimme zeichnest, speichert die App mit deiner E-Mail-Adresse, der Stimme und der Seite in derselben Datenbank, damit du es beim nächsten Öffnen wiederfindest.',
 					'Beides siehst nur du selbst, nicht die Verwaltung, nicht die anderen Mitglieder und in keiner Auswertung. Nur wenn du deine Notizen in einer Stimme mit deiner Stimmgruppe teilst, sehen die, die diese Stimme spielen, eine Kopie davon und können sie übernehmen; mit „Nicht mehr teilen“ endet das Angebot, Übernommenes bleibt bei ihnen. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Mit „Aufzeichnen ausschalten“ zählt nichts mehr; „Aufgezeichnete Zeit löschen“ und „Alle Notizen löschen“ im Profil löschen sofort alles.',
 					'Deinen Fortschritt im Übebereich (welche Übungen du wie gut kannst, wie viel du an welchem Tag geübt hast, deine Einstellungen, Abzeichen und deine Notiz nach der Tagesrunde) speichert die App in deinem Browser und mit deiner E-Mail-Adresse in derselben Datenbank, damit du auf jedem deiner Geräte weitermachen kannst. Auch ihn siehst nur du selbst; das Mikrofon und was es hört verlassen dein Gerät nie. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (die Übungen, die du nutzt). „Fortschritt löschen“ im Übebereich löscht ihn überall.'
@@ -163,7 +163,7 @@ export const legal = {
 				paragraphs: ['Ein Überblick über die Abschnitte oben:'],
 				list: [
 					'Google-Tabelle des Orchesters: Mitgliederliste, Rechte, Zugangsanfragen, Zu- und Absagen, Anwesenheit, Meldungen, Wünsche, Hinweise und Probennotizen. Bis du austrittst oder die Löschung verlangst; Zugangsanfragen nur, bis über sie entschieden ist. Stellt das Orchester eine Aufbewahrungsfrist ein, verlieren Zu- und Absagen und Anwesenheit nach so vielen Saisons deinen Namen.',
-					'Datenbank bei Cloudflare (D1): Geräte für Benachrichtigungen (bis du sie ausschaltest), verschickte Erinnerungen (ein Jahr), ob du E-Mails abbestellt und die Tour beendet hast, Probenzeit und Eintragungen in Noten (bis du sie löschst), Terminumfragen (bis die Umfrage gelöscht wird) und Zähler gegen Missbrauch der Anmeldung (ein Tag).',
+					'Datenbank bei Cloudflare (D1): Geräte für Benachrichtigungen (bis du sie ausschaltest), verschickte Erinnerungen (ein Jahr), ob du E-Mails abbestellt und die Tour beendet hast, Übezeit und Eintragungen in Noten (bis du sie löschst), Terminumfragen (bis die Umfrage gelöscht wird) und Zähler gegen Missbrauch der Anmeldung (ein Tag).',
 					'Google Drive und Google Kalender: die Noten und die Termine. Daten über dich stehen dort nicht; Kommentare zu gemeldeten Dateien erscheinen ohne deinen Namen. Ist die Datenbank die Quelle, legt die App außerdem jede Woche eine Sicherung aller gepflegten Daten in einem Drive-Ordner ab, den nur die Verwaltung öffnen kann; die letzten acht bleiben, ältere kommen in den Papierkorb.',
 					'Zwischenspeicher bei Cloudflare (KV): kurzlebige Kopien von Archiv, Kalender und Tabelle, damit Seiten schnell laden. Sie werden laufend durch neue ersetzt.',
 					'Dein Browser: die Cookies und Einstellungen aus dem Abschnitt „Cookies und Speicher im Browser“.',

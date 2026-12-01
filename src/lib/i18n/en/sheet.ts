@@ -259,7 +259,8 @@ export const sheet: Texts['sheet'] = {
 		columns: {
 			name: 'Instrument',
 			label: 'Shown as',
-			aliases: 'More spellings'
+			aliases: 'More spellings',
+			perCopy: 'Per copy'
 		}
 	},
 	settings: {

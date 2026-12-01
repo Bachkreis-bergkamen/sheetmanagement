@@ -19,7 +19,7 @@ export const reminders = {
 	checkFailedBody: (what: string) => `Nicht erreichbar: ${what}. Mehr auf der Status-Seite.`,
 	checkOkTitle: 'Verbindung zu Google wieder in Ordnung',
 	checkOkBody: 'Archiv, Kalender und Tabelle sind wieder erreichbar.',
-	adminsTold: (n: number) => (n === 1 ? '1 Admin benachrichtigt.' : `${n} Admins benachrichtigt.`),
+	adminsTold: (n: number) => (n === 1 ? '1 Person aus der Verwaltung benachrichtigt.' : `${n} Personen aus der Verwaltung benachrichtigt.`),
 	errorsNone: 'Keine neuen Fehler.',
 	errorsNew: (n: number) => (n === 1 ? '1 neue Fehlerart.' : `${n} neue Fehlerarten.`),
 	errorsTitle: (n: number) => (n === 1 ? 'Ein neuer Fehler in der App' : `${n} neue Fehler in der App`),

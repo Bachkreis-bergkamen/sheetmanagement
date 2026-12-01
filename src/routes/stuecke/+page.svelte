@@ -17,7 +17,7 @@
 	import Title from '#lib/components/Title.svelte';
 	import { config } from '#lib/config/index.ts';
 	import { dateFormat } from '#lib/events/format.ts';
-	import { readLocal, writeLocal } from '#lib/local-storage.ts';
+	import { readLocal, readLocalJson, writeLocal } from '#lib/local-storage.ts';
 	import { newSince, newsPeriod } from '#lib/music/recent.ts';
 	import { newsLine } from '#lib/music/news-line.ts';
 
@@ -30,6 +30,8 @@
 	const NEW_FOR_ME = 'ich:neu';
 	/** The last visit to the archive, in this browser: what's new since then gets a mark. */
 	const LAST_VISIT = 'archiv:letzter-besuch';
+	/** This visit's start and when the list was last open, shared by the tabs (#434). */
+	const VISIT = 'archiv:besuch';
 	// "/stuecke?suche=Bariton", from the quick search's "Alle im Archiv" or a shared link.
 	// svelte-ignore state_referenced_locally
 	let query = $state(page.url.searchParams.get('suche') ?? '');
@@ -128,9 +130,12 @@
 	// Why a piece was found, when only by a part or a note ("Bariton", "Goldfinger").
 	const foundBy = $derived(searched.found);
 
+	/** Letters NFD doesn't take apart, by the one the collator sorts them with (#431). */
+	const BASE_LETTERS: Record<string, string> = { Ø: 'O', Œ: 'O', Æ: 'A', Ł: 'L', Đ: 'D', Ð: 'D', Þ: 'T' };
 	const letterOf = (title: string) => {
-		const first = searchText(title.charAt(0)).toUpperCase();
-		return /[A-Z]/.test(first) ? first : '#';
+		const char = title.charAt(0).toUpperCase();
+		const first = BASE_LETTERS[char] ?? searchText(char).toUpperCase();
+		return /^[A-Z]$/.test(first) ? first : '#';
 	};
 
 	/**
@@ -145,8 +150,10 @@
 		for (const piece of ordered) {
 			// Pieces with nothing new (let in by another option of the same group) come last, A to Z.
 			const key = newestFirst ? newsPeriod(piece.news, data.now) : letterOf(piece.title);
-			if (result.at(-1)?.key !== key) result.push({ key, heading: newestFirst ? t.pieces.periods[key as keyof typeof t.pieces.periods] : key, pieces: [] });
-			result.at(-1)!.pieces.push(piece);
+			// One group per key, even if the collator puts a title elsewhere: the list is keyed by it.
+			let group = result.find((each) => each.key === key);
+			if (!group) result.push((group = { key, heading: newestFirst ? t.pieces.periods[key as keyof typeof t.pieces.periods] : key, pieces: [] }));
+			group.pieces.push(piece);
 		}
 		return result;
 	});
@@ -180,9 +187,12 @@
 
 	onMount(() => {
 		mounted = true;
-		const kept = newSince({ lastVisit: readLocal(LAST_VISIT), session: readSession(LAST_VISIT) }, Date.now());
+		const stored = readLocalJson(VISIT);
+		const visit = stored && typeof stored === 'object' ? (stored as { since?: unknown; at?: unknown }) : null;
+		const kept = newSince({ lastVisit: readLocal(LAST_VISIT), session: readSession(LAST_VISIT), visit }, Date.now(), data.asOf ?? undefined);
 		since = kept.since;
 		writeLocal(LAST_VISIT, kept.lastVisit);
+		writeLocal(VISIT, JSON.stringify(kept.visit));
 		try {
 			sessionStorage.setItem(LAST_VISIT, kept.session);
 		} catch {

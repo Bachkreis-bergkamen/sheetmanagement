@@ -651,7 +651,7 @@
 							<span class="tree-bar" role="progressbar" aria-label={tx.treeTitle} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(tree.progress * 100)}>
 								<span style:width="{tree.progress * 100}%"></span>
 							</span>
-							<small>{tx.treeNext(t.practice.duration(treeLeft), treeName(nextTree))}</small>
+							<small>{t.practiceTree.next(t.practice.duration(treeLeft), treeName(nextTree))}</small>
 						{:else}
 							<strong class="tree-name">{tx.treeStart}</strong>
 							{#if data.practising === false}<a class="tree-on" href="/profil">{tx.treeOff}</a>{/if}

@@ -32,6 +32,8 @@ export interface Instrument {
 	 * words, ignoring case, so "Alt-Sax" also matches "Alt Sax" and "AltSax".
 	 */
 	aliases?: string[];
+	/** Players per printed copy in the Stimmensatz (#251), set on /einstellungen; unset: two for strings, else one. */
+	perCopy?: number;
 	/**
 	 * Specific instruments filed under this one, matched like aliases but kept in the
 	 * part's name as a note, so they don't all end up with the same name: a "Triangle"

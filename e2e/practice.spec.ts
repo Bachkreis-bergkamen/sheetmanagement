@@ -45,7 +45,7 @@ test('Meine Noten opens the part in the practice viewer, which draws it', async 
 	await open(page, PART);
 	await expect(page.locator('.slot canvas')).toHaveCount(1);
 	await expect(page.getByText('Seite 1 von 1')).toBeVisible();
-	await expect(page.getByText(/Zählt als Probenzeit/)).toBeVisible();
+	await expect(page.getByText(/Zählt als Übezeit/)).toBeVisible();
 	await expectAccessible(page);
 });
 

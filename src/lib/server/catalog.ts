@@ -36,7 +36,8 @@ async function catalogFor(index: DriveIndex): Promise<Catalog> {
 	const signature = signatureOf(config.instruments);
 	const stored = (await kv?.get(CATALOG_KEY, 'json').catch(() => null)) as StoredCatalog | null | undefined;
 	if (stored?.builtAt === index.builtAt && stored.signature === signature) {
-		return { ...stored.catalog, byId: new Map(stored.catalog.pieces.map((piece) => [piece.id, piece])) };
+		// builtAt from the entry itself: catalogs stored before it was part of them lack it.
+		return { ...stored.catalog, builtAt: stored.builtAt, byId: new Map(stored.catalog.pieces.map((piece) => [piece.id, piece])) };
 	}
 	const catalog = buildCatalog(index, config);
 	if (kv) {

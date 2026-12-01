@@ -18,6 +18,8 @@ export interface InstrumentOverride {
 	label?: string;
 	/** Added to the preset's aliases. */
 	aliases?: string[];
+	/** Players per printed copy in the Stimmensatz (#251), instead of two at a string desk and one elsewhere. */
+	perCopy?: number;
 }
 
 let applied = '';
@@ -48,7 +50,8 @@ export function useInstrumentOverrides(overrides: Record<string, InstrumentOverr
 		return {
 			...instrument,
 			label: label ? (label === instrument.name ? undefined : label) : instrument.label,
-			aliases: [...(instrument.aliases ?? []), ...(override.aliases ?? [])]
+			aliases: [...(instrument.aliases ?? []), ...(override.aliases ?? [])],
+			...(override.perCopy ? { perCopy: override.perCopy } : {})
 		};
 	});
 }

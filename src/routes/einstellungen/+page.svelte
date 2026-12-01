@@ -217,12 +217,13 @@
 	<form method="POST" action="?/instruments" use:enhance={savingInstruments.submit()}>
 		<details class="ui-card card instruments" open={!!form && ('instrumentsMessage' in form || 'instrumentsSaved' in form)}>
 			<summary><h2><Icon name="music" size={18} />{t.settings.instruments}</h2></summary>
-			<p class="hint">{t.settings.instrumentsLead} {t.settings.moreSpellingsHint}</p>
+			<p class="hint">{t.settings.instrumentsLead} {t.settings.moreSpellingsHint} {t.settings.perCopyHint}</p>
 			<div class="table" role="table" aria-label={t.settings.instruments}>
 				<div class="row head" role="row">
 					<span role="columnheader">{t.settings.fileWord}</span>
 					<span role="columnheader">{t.settings.shownAs}</span>
 					<span role="columnheader">{t.settings.moreSpellings}</span>
+					<span role="columnheader">{t.settings.perCopy}</span>
 				</div>
 				{#each data.instruments as instrument (instrument.name)}
 					<div class="row" role="row">
@@ -247,6 +248,12 @@
 									{t.settings.known(instrument.presetAliases.slice(0, 4).join(', ') + (instrument.presetAliases.length > 4 ? ' …' : ''))}
 								</span>
 							{/if}
+						</span>
+						<span role="cell">
+							<select name="perCopy:{instrument.name}" value={instrument.perCopy} aria-label="{t.settings.perCopy}: {instrument.name}">
+								<option value="">{t.settings.perCopyDefault(instrument.perCopyDefault)}</option>
+								{#each [1, 2, 3, 4] as n (n)}<option value={String(n)}>{n}</option>{/each}
+							</select>
 						</span>
 					</div>
 				{/each}
@@ -489,7 +496,7 @@
 
 	.row {
 		display: grid;
-		grid-template-columns: minmax(110px, 1fr) minmax(120px, 1fr) minmax(160px, 2fr);
+		grid-template-columns: minmax(110px, 1fr) minmax(120px, 1fr) minmax(160px, 2fr) minmax(96px, auto);
 		gap: var(--space-2) var(--space-3);
 		align-items: start;
 		padding: var(--space-2) 0;
@@ -511,7 +518,8 @@
 		overflow-wrap: anywhere;
 	}
 
-	.row input {
+	.row input,
+	.row select {
 		width: 100%;
 		min-width: 0;
 		padding: 7px var(--space-2);
@@ -536,7 +544,7 @@
 		white-space: nowrap;
 	}
 
-	/* Phones: the word above its two fields. */
+	/* Phones: the word above its fields, two to a line. */
 	@media (max-width: 560px) {
 		.row {
 			grid-template-columns: 1fr 1fr;

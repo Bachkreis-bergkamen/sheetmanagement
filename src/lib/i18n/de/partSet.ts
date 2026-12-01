@@ -3,7 +3,7 @@ export const partSet = {
 	link: 'Stimmensatz',
 	title: 'Stimmensatz',
 	lead: (players: number) =>
-		`Wie viele Ausdrucke jede Stimme braucht, aus ${players === 1 ? '1 aktiven Mitglied' : `${players} aktiven Mitgliedern`} und ihren Instrumenten: eine pro Person, bei Streichern eine pro Pult, die Partitur einmal. Zum Prüfen und Ändern, dann als eine PDF zum Drucken.`,
+		`Wie viele Ausdrucke jede Stimme braucht, aus ${players === 1 ? '1 aktiven Mitglied' : `${players} aktiven Mitgliedern`} und ihren Instrumenten: eine pro Person, bei Streichern eine pro Pult (je Instrument einstellbar unter Einstellungen → Instrumente), die Partitur einmal. Zum Prüfen und Ändern, dann als eine PDF zum Drucken.`,
 	players: (n: number) => (n === 1 ? '1 spielt' : n ? `${n} spielen` : 'niemand'),
 	copies: (part: string) => `Ausdrucke von ${part}`,
 	noMusic: 'Keine Noten im Archiv.',

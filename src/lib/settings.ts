@@ -121,11 +121,15 @@ const MAX_ALIAS = 40;
 /** Words that can be part of a file name: letters, digits, spaces and a few joiners. */
 const WORD = /^[\p{L}\p{N}][\p{L}\p{N} .'-]*$/u;
 
+/** Players per printed copy (#251): 1 to 4; "" or anything else keeps the rule. */
+const MAX_PER_COPY = 4;
+export const perCopyOf = (text: string | undefined) => (/^\d$/.test(text?.trim() ?? '') && Number(text) >= 1 && Number(text) <= MAX_PER_COPY ? Number(text) : undefined);
+
 const splitAliases = (text: string) => [...new Set(text.split(/[,;]/).map((alias) => alias.trim()).filter(Boolean))];
 
 /** The rows of "Instrumente" by instrument name; unknown instruments and unusable words are left out. */
 export function readInstrumentOverrides(
-	rows: { values: { name: string; label: string; aliases: string } }[],
+	rows: { values: { name: string; label: string; aliases: string; perCopy?: string } }[],
 	known: readonly string[]
 ): Record<string, InstrumentOverride> {
 	const result: Record<string, InstrumentOverride> = {};
@@ -134,11 +138,13 @@ export function readInstrumentOverrides(
 		if (!name || result[name]) continue;
 		const label = values.label.trim();
 		const aliases = splitAliases(values.aliases).filter((alias) => alias.length <= MAX_ALIAS && WORD.test(alias)).slice(0, MAX_ALIASES);
+		const perCopy = perCopyOf(values.perCopy);
 		const override: InstrumentOverride = {
 			...(label && label.length <= MAX_LABEL && WORD.test(label) ? { label } : {}),
-			...(aliases.length ? { aliases } : {})
+			...(aliases.length ? { aliases } : {}),
+			...(perCopy ? { perCopy } : {})
 		};
-		if (override.label || override.aliases) result[name] = override;
+		if (override.label || override.aliases || override.perCopy) result[name] = override;
 	}
 	return result;
 }
@@ -147,13 +153,16 @@ export interface InstrumentFormRow {
 	name: string;
 	label: string;
 	aliases: string;
+	/** Players per printed copy, "" for the rule (#251). */
+	perCopy: string;
 }
 
-/** The first instrument whose label or spellings can't be saved. */
+/** The first instrument whose label, spellings or players per copy can't be saved. */
 export function checkInstruments(rows: InstrumentFormRow[]): string | undefined {
-	return rows.find(({ label, aliases }) => {
+	return rows.find(({ label, aliases, perCopy }) => {
 		const words = splitAliases(aliases);
 		return (
+			(perCopy.trim() && !perCopyOf(perCopy)) ||
 			(label.trim() && (label.trim().length > MAX_LABEL || !WORD.test(label.trim()))) ||
 			words.length > MAX_ALIASES ||
 			words.some((alias) => alias.length > MAX_ALIAS || !WORD.test(alias))
@@ -162,15 +171,15 @@ export function checkInstruments(rows: InstrumentFormRow[]): string | undefined 
 }
 
 /** Rows to change and add so "Instrumente" holds the form; instruments without anything of their own get empty cells. */
-export function planInstrumentSave(table: Table<'name' | 'label' | 'aliases'>, rows: InstrumentFormRow[]) {
-	const updates: { row: number; values: { label: string; aliases: string } }[] = [];
-	const append: { name: string; label: string; aliases: string }[] = [];
-	for (const { name, label, aliases } of rows) {
-		const values = { label: label.trim(), aliases: splitAliases(aliases).join(', ') };
+export function planInstrumentSave(table: Table<'name' | 'label' | 'aliases' | 'perCopy'>, rows: InstrumentFormRow[]) {
+	const updates: { row: number; values: { label: string; aliases: string; perCopy: string } }[] = [];
+	const append: { name: string; label: string; aliases: string; perCopy: string }[] = [];
+	for (const { name, label, aliases, perCopy } of rows) {
+		const values = { label: label.trim(), aliases: splitAliases(aliases).join(', '), perCopy: String(perCopyOf(perCopy) ?? '') };
 		const existing = table.rows.find((row) => row.values.name.trim().toLowerCase() === name.toLowerCase());
 		if (existing) {
-			if (existing.values.label !== values.label || existing.values.aliases !== values.aliases) updates.push({ row: existing.row, values });
-		} else if (values.label || values.aliases) {
+			if (existing.values.label !== values.label || existing.values.aliases !== values.aliases || existing.values.perCopy !== values.perCopy) updates.push({ row: existing.row, values });
+		} else if (values.label || values.aliases || values.perCopy) {
 			append.push({ name, ...values });
 		}
 	}

@@ -151,7 +151,7 @@ export const status = {
 		currentProgram: 'Zeigt, was im aktuellen Programm ist, und hält die Programm-Ordner im Drive aktuell (DRIVE_CURRENT_PROGRAM_FOLDER_ID).',
 		driveWrite: 'Meldungen als Kommentare an den Dateien, Statuswörter im Dateinamen, Programm-Ordner abgleichen (DRIVE_WRITE).',
 		youtube: 'Schlägt die Dauer eines Stücks aus seinem Hörbeispiel vor (YOUTUBE_API_KEY).',
-		push: 'Erinnerungen aufs Handy und Hinweise an die Admins bei Störungen (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY).',
+		push: 'Erinnerungen aufs Handy und Hinweise an die Verwaltung bei Störungen (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY).',
 		database: 'Speichert Benachrichtigungen, Erinnerungen und Terminumfragen dauerhaft (DB in wrangler.toml).',
 		legal: 'Name, Anschrift und E-Mail für Datenschutz und Nutzungsbedingungen (LEGAL_ADDRESS, LEGAL_EMAIL).',
 		email: 'Anmeldelinks und Erinnerungen per E-Mail, verschickt vom Google-Konto des Orchesters; oben auf dieser Seite verbinden.'

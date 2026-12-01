@@ -5,6 +5,7 @@
 	import { loadPendingAnswers, sendQueuedAnswers } from '#lib/offline/answers.svelte.ts';
 	import '../app.css';
 	import { afterNavigate, invalidateAll, onNavigate } from '$app/navigation';
+	import { untrack } from 'svelte';
 	import { navigating, page } from '$app/state';
 	import { DEFAULT_LOGO, shownLogo } from '#lib/branding.ts';
 	import { config, useInstrumentOverrides } from '#lib/config/index.ts';
@@ -90,6 +91,21 @@
 			navigator.serviceWorker.ready.then((registration) => registration.active?.postMessage('warm')).catch(() => {});
 		}, 15_000);
 		return () => clearTimeout(later);
+	});
+
+	// The start page may come from the device at once (#187): once the fresh one is there, its data is
+	// loaded again, so the next date and the answers are today's. Asked once, for the page opened.
+	$effect(() => {
+		const worker = 'serviceWorker' in navigator ? navigator.serviceWorker.controller : null;
+		if (!worker || untrack(() => page.url.pathname) !== '/') return;
+		const channel = new MessageChannel();
+		const quiet = setTimeout(() => channel.port1.close(), 30_000);
+		channel.port1.onmessage = (event) => {
+			clearTimeout(quiet);
+			channel.port1.close();
+			if (event.data === true && page.url.pathname === '/') void invalidateAll();
+		};
+		worker.postMessage({ type: 'fresh?' }, [channel.port2]);
 	});
 
 	// Pen marks drawn without a connection go to the server once the device is online again, on any page.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { networkOr, PATIENCE_MS } from './patience.ts';
+import { AT_ONCE_MAX_AGE_MS, networkOr, PATIENCE_MS, showAtOnce } from './patience.ts';
 
 describe('networkOr (#303)', () => {
 	beforeEach(() => vi.useFakeTimers());
@@ -29,5 +29,31 @@ describe('networkOr (#303)', () => {
 	it('falls back to the copy at once when the request fails, and rejects without one', async () => {
 		expect(await networkOr(Promise.reject(new TypeError('offline')), async () => copy)).toBe(copy);
 		await expect(networkOr(Promise.reject(new TypeError('offline')), async () => undefined)).rejects.toThrow('offline');
+	});
+});
+
+describe('showAtOnce (#187)', () => {
+	const now = Date.parse('2026-12-01T12:00:00Z');
+	const start = { path: '/', search: '', cache: 'default' as RequestCache };
+
+	it('opens the start page from a copy kept within a week, online', () => {
+		expect(showAtOnce(start, now - 3_600_000, now, true)).toBe(true);
+		expect(showAtOnce(start, now - AT_ONCE_MAX_AGE_MS + 1, now, true)).toBe(true);
+	});
+
+	it('waits for the network for an old copy, none, or one from the future', () => {
+		expect(showAtOnce(start, now - AT_ONCE_MAX_AGE_MS, now, true)).toBe(false);
+		expect(showAtOnce(start, null, now, true)).toBe(false);
+		expect(showAtOnce(start, Number.NaN, now, true)).toBe(false);
+		expect(showAtOnce(start, now + 60_000, now, true)).toBe(false);
+	});
+
+	it('only for the start page, opened plainly and online', () => {
+		expect(showAtOnce({ ...start, path: '/meine-noten' }, now, now, true)).toBe(false);
+		expect(showAtOnce({ ...start, search: '?probe=1' }, now, now, true)).toBe(false);
+		expect(showAtOnce({ ...start, cache: 'reload' }, now, now, true)).toBe(false);
+		expect(showAtOnce({ ...start, cache: 'no-cache' }, now, now, true)).toBe(false);
+		// Offline the copy comes anyway, through the usual fallback.
+		expect(showAtOnce(start, now, now, false)).toBe(false);
 	});
 });
