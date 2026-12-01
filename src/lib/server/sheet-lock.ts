@@ -3,6 +3,7 @@ import { dev } from '$app/env';
 import { error } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
 import { appEnv, isDemo } from './env.ts';
+import { recordError } from './errors.ts';
 
 /**
  * Runs writes to the sheet one after another (#156). Deployed, the turn comes from the
@@ -27,7 +28,8 @@ const WAIT_MS = 15_000;
 
 interface LockStub {
 	acquire(leaseMs: number, waitMs: number): Promise<string | undefined>;
-	release(ticket: string): Promise<void>;
+	/** False when the lease had run out: the next turn may have overlapped this one. */
+	release(ticket: string): Promise<boolean>;
 }
 
 export interface LockNamespace {
@@ -55,9 +57,27 @@ async function withDurableLock<T>(namespace: LockNamespace, fn: () => Promise<T>
 	const lock = namespace.get(namespace.idFromName('sheet'));
 	const ticket = await lock.acquire(LEASE_MS, WAIT_MS);
 	if (!ticket) error(503, t.common.sheetBusy);
+	const started = Date.now();
 	try {
 		return await inTurn.run(true, fn);
 	} finally {
-		await lock.release(ticket).catch((cause: unknown) => console.error('Releasing the sheet lock failed:', cause));
+		const held = await lock.release(ticket).catch((cause: unknown) => {
+			console.error('Releasing the sheet lock failed:', cause);
+			return true;
+		});
+		if (!held) await reportOverlap(Date.now() - started);
 	}
 }
+
+/**
+ * A write that outlasted its lease (#450): the lock went to the next one while it still ran, so
+ * the two may have overlapped. Logged, so it shows on /einstellungen/status.
+ */
+async function reportOverlap(ms: number) {
+	const message = overlapMessage(ms);
+	console.warn(message);
+	await recordError({ source: 'server', place: 'sheet-lock', message });
+}
+
+const overlapMessage = (ms: number) =>
+	`A sheet write held the lock ${Math.round(ms / 1000)} s, past its ${LEASE_MS / 1000} s lease: the next write may have overlapped it.`;

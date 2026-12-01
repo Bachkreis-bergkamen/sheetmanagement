@@ -17,7 +17,7 @@ export class SheetWriteLock extends DurableObject {
 		return this.#queue.acquire(leaseMs, waitMs);
 	}
 
-	release(ticket: string): void {
-		this.#queue.release(ticket);
+	release(ticket: string): boolean {
+		return this.#queue.release(ticket);
 	}
 }

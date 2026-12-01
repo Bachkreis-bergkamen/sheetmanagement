@@ -21,6 +21,18 @@ describe('LockQueue', () => {
 		expect(order).toEqual(['second', 'third']);
 	});
 
+	it('says whether a release came in time, so an overlap can be reported (#450)', async () => {
+		const queue = new LockQueue();
+		const quick = await queue.acquire(500, 1000);
+		expect(queue.release(quick!)).toBe(true);
+		const slow = await queue.acquire(500, 1000);
+		const next = queue.acquire(500, 1000);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(await next).toBeTruthy();
+		// The lease ran out and the next one has the turn: releasing late changes nothing.
+		expect(queue.release(slow!)).toBe(false);
+	});
+
 	it('frees the lock when the holder never releases it', async () => {
 		const queue = new LockQueue();
 		await queue.acquire(500, 1000);

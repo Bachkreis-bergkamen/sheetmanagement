@@ -31,15 +31,21 @@ export class LockQueue {
 		});
 	}
 
-	/** Hands the lock to the next waiter. A stale ticket (lease ran out) does nothing. */
-	release(ticket: string): void {
-		if (this.#holder?.ticket !== ticket) return;
+	/**
+	 * Hands the lock to the next waiter, and says whether the ticket still held it. A stale
+	 * ticket (its lease ran out, so the next one may have run meanwhile) changes nothing and
+	 * answers false, for the caller to report the overlap (#450).
+	 */
+	release(ticket: string): boolean {
+		if (this.#holder?.ticket !== ticket) return false;
 		clearTimeout(this.#holder.timer);
 		this.#holder = undefined;
 		const next = this.#waiting.shift();
-		if (!next) return;
-		this.#hold(next.ticket, next.leaseMs);
-		next.grant();
+		if (next) {
+			this.#hold(next.ticket, next.leaseMs);
+			next.grant();
+		}
+		return true;
 	}
 
 	#hold(ticket: string, leaseMs: number) {
