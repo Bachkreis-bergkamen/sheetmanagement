@@ -8,32 +8,33 @@ import { config } from '#lib/config/index.ts';
 import { formatDay } from '#lib/events/format.ts';
 import { today } from '#lib/server/members.ts';
 import { homeNews } from '#lib/server/archive-news.ts';
+import { timed } from '#lib/server/timing.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	// Everything starts at once (#349): the cached sheet and calendar, and the reads from D1, which
 	// used to wait for the library first. The Dienste only wait for the dates to filter them by.
 	// A member's next rehearsal is one of their own orchestras.
-	const libraryRead = getLibrary();
+	const libraryRead = timed(locals, 'library', getLibrary());
 	const seenRead = libraryRead.then(async (library) => {
-		const shown = await shownDates(library, locals);
+		const shown = await timed(locals, 'shown', shownDates(library, locals));
 		return { shown, upcoming: library.schedule.ok ? library.schedule.events.filter((event) => !event.past && shown(event)) : [] };
 	});
 	const helpRead = locals.access.user
-		? openDutiesFor(seenRead.then(({ upcoming }) => new Set(upcoming.map((event) => event.id))), locals.access.user.email, today())
+		? timed(locals, 'duties', openDutiesFor(seenRead.then(({ upcoming }) => new Set(upcoming.map((event) => event.id))), locals.access.user.email, today()))
 		: [];
 	// "Neu im Archiv": what was put in Drive lately, the member's own parts first.
-	const newsRead = libraryRead.then((library) => homeNews(library, locals)).catch((error) => {
+	const newsRead = libraryRead.then((library) => timed(locals, 'news', homeNews(library, locals))).catch((error) => {
 		console.error('Reading what is new in the archive failed:', error);
 		return { pieces: [] };
 	});
 	const [library, { shown, upcoming }, open, plan, notes, answers, wanted, news] = await Promise.all([
 		libraryRead,
 		seenRead,
-		openWork(locals),
-		getRehearsalPlan(),
-		getRehearsalNotes(),
-		myAnswers(locals),
+		timed(locals, 'work', openWork(locals)),
+		timed(locals, 'plan', getRehearsalPlan()),
+		timed(locals, 'notes', getRehearsalNotes()),
+		timed(locals, 'answers', myAnswers(locals)),
 		helpRead,
 		newsRead
 	]);
