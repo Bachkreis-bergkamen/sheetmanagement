@@ -181,6 +181,14 @@ export function isPublicPath(path: string): boolean {
 		// Answering a sign-up from a reminder email (#123): the signed link is the proof.
 		path.startsWith('/antwort/') ||
 		path === '/api/health' ||
+		// The deploy's smoke test warms the caches without a session; it reports only what loaded.
+		path === '/api/warm' ||
+		// Browsers fetch the manifest without cookies.
+		path === '/manifest.webmanifest' ||
+		// pdf.js's WebAssembly files: only redirects to the bundled ones.
+		path.startsWith('/pdfjs-wasm/') ||
+		// A member's calendar feed (#122): calendar apps have no session; the signed token in the address is the key.
+		/^\/kalender\/[^/]+\.ics$/.test(path) ||
 		// The browser's reports of what the script policy would block (#358) come without the sign-in.
 		path === '/api/csp' ||
 		// Published concerts for the orchestra's website (#197): only what an organiser published.
