@@ -1,5 +1,6 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 import type { Access } from '#lib/access/access.ts';
+import type { Reads } from '#lib/server/timing.ts';
 
 declare global {
 	/** The version in package.json, set by Vite at build time. */
@@ -15,6 +16,8 @@ declare global {
 			/** Whether Google sign-in is configured; see authConfig(). */
 			auth: 'on' | 'off';
 			access: Access;
+			/** How long each timed read of this request's loads took (#187); see timing.ts. */
+			reads?: Reads;
 		}
 		// interface PageData {}
 		// interface PageState {}

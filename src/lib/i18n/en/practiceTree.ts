@@ -13,7 +13,7 @@ const enSpecies: Record<Species, { tree: string; fruit: string }> = {
 
 /** The practice tree on /profil and /ueben: its stages, the fruit trees and the grove. Only those pages load these. */
 export const practiceTree: Texts['practiceTree'] = {
-	title: 'Your tree',
+	title: 'Your practice tree',
 	/** The stage's name: each early stage in three steps, then the fruit tree with its rings. */
 	name: (stage: TreeStage) => {
 		const tree = enSpecies[stage.species];

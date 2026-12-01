@@ -1,5 +1,5 @@
 /**
- * Practice time ("Probenzeit"): how long a member had a part of their own instrument open in
+ * Practice time ("Übezeit"): how long a member had a part of their own instrument open in
  * the app's practice viewer. Opt-in on /profil, kept per day in D1 and shown only to the member.
  */
 
@@ -58,9 +58,9 @@ const EARLY = (['seed', 'seedling', 'sapling'] as const).flatMap((kind) => EARLY
 /** The big tree blossoms from this many rings on, and bears fruit from this many. */
 export const BLOSSOM_AGE = 5;
 export const FRUIT_AGE = 9;
-/** With this many rings the tree is complete and grows no more; the next tree starts after its last ring. */
+/** With this many rings the tree is complete (265 h) and grows no more; at the next stage, 20 h later, it moves into the grove and the next tree's seed starts. */
 export const FULL_GROWN_AGE = 12;
-/** Levels in one tree's life, and the hours until it is complete: 285 h. */
+/** Levels in one tree's life, and its hours until it moves into the grove: 285 h (complete at 265 h, 20 h before). */
 export const CYCLE_LEVELS = EARLY.length + FULL_GROWN_AGE;
 export const CYCLE_HOURS = TREE_HOURS + FULL_GROWN_AGE * TREE_STEP_HOURS;
 /** The kinds of fruit tree, one after the other; after the last the first comes again. */
@@ -77,7 +77,7 @@ export interface TreeStage {
 	step: number;
 	/** For the big tree: 1 to FULL_GROWN_AGE (its "age"); 0 before. */
 	age: number;
-	/** The big tree has all FULL_GROWN_AGE rings: it moves into the grove with its next ring. */
+	/** The big tree has all FULL_GROWN_AGE rings: at the next stage, the next tree's seed, it moves into the grove. */
 	complete: boolean;
 	/** What the big tree's crown carries besides leaves. */
 	crown: 'leaves' | 'blossoms' | 'fruit';

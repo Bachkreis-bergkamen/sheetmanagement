@@ -2,7 +2,7 @@ import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 import { self as sw } from '$app/service-worker';
 import { sendPending } from '#lib/offline/marks.ts';
-import { networkOr } from '#lib/offline/patience.ts';
+import { networkOr, showAtOnce } from '#lib/offline/patience.ts';
 import jbig2 from 'pdfjs-dist/wasm/jbig2.wasm?url';
 import openjpeg from 'pdfjs-dist/wasm/openjpeg.wasm?url';
 import qcms from 'pdfjs-dist/wasm/qcms_bg.wasm?url';
@@ -71,11 +71,34 @@ sw.addEventListener('message', (event) => {
 	// A part just saved on "Meine Noten" or a piece page: its viewer's page too, so it opens offline
 	// straight away, not only after the next keeping of the library. The page waits for the answer.
 	const data = event.data as { type?: string; ids?: unknown } | null;
+	// A page shown from its copy asks whether the fresh one came (#187): then it loads its data again.
+	if (data?.type === 'fresh?') {
+		const id = (event.source as Client | null)?.id ?? '';
+		const coming = shownFromCopy.get(id);
+		shownFromCopy.delete(id);
+		event.waitUntil(
+			(coming ?? Promise.resolve(false)).then((fresh) => {
+				// Its next page data waits for the network: cut short, it would show an error page instead.
+				if (fresh) awaitingData.add(id);
+				event.ports[0]?.postMessage(fresh);
+			})
+		);
+	}
 	if (data?.type === 'keep-viewers' && Array.isArray(data.ids)) {
 		const ids = data.ids.filter((id): id is string => typeof id === 'string');
 		event.waitUntil(keepViewers(ids).finally(() => event.ports[0]?.postMessage('kept')));
 	}
 });
+
+/**
+ * Pages shown from their copy at once (#187), by the window showing them: whether the fresh page
+ * came and was kept. The page asks once it runs ("fresh?") and then loads its data again.
+ */
+const shownFromCopy = new Map<string, Promise<boolean>>();
+/** Windows whose next page data was asked for after a copy: it waits for the network. */
+const awaitingData = new Set<string>();
+/** How long an answer for a window waits to be asked for; a page that never asks lets it go. */
+const SHOWN_FOR_MS = 60_000;
 
 /** The page a path belongs to: "/stuecke/x/__data.json" → "/stuecke/x". */
 const pageOf = (path: string) => (path.endsWith('/__data.json') ? path.slice(0, -'/__data.json'.length) || '/' : path);
@@ -434,6 +457,20 @@ sw.addEventListener('fetch', (event) => {
 			event.waitUntil(fresh.then(() => stored).catch(() => undefined));
 			try {
 				if (!library) return await fresh;
+				// The start page from the device at once (#187); the fresh one is kept meanwhile and the page
+				// asks for its data once it runs. Only a page opened in a window: one fetched ahead has none.
+				if (!data && event.resultingClientId) {
+					const shown = await cache.match(key);
+					const keptAt = shown ? Number(shown.headers.get(KEPT_AT)) : null;
+					if (shown && showAtOnce({ path: url.pathname, search: url.search, cache: request.cache }, keptAt, Date.now(), navigator.onLine)) {
+						const id = event.resultingClientId;
+						const came = fresh.then((response) => keepable(response)).catch(() => false);
+						shownFromCopy.set(id, came.then((ok) => stored.then(() => ok, () => ok)));
+						setTimeout(() => shownFromCopy.delete(id), SHOWN_FOR_MS);
+						return shown;
+					}
+				}
+				if (data && awaitingData.delete(event.clientId)) return await fresh;
 				// A kept page that takes too long: its copy (#303). Page data is never kept, so a slow
 				// one gives way to loading the page itself, which then comes from the device.
 				if (!data) return await networkOr(fresh, copy);

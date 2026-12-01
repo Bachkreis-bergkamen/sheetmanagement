@@ -30,12 +30,17 @@ const HOME_DAYS = 14;
 export async function homeNews(library: Library, locals: App.Locals, now = Date.now()): Promise<{ pieces: NewInArchive[] }> {
 	if (!library.catalog.ok) return { pieces: [] };
 	const played = playedBy(locals, await getAccessList().catch(() => null));
-	return { pieces: pickHomeNews(library.catalog.catalog.pieces, played, now) };
+	// The library's pieces, not the catalog's: their titles as corrected in the sheet (#430).
+	return { pieces: pickHomeNews(library.pieces, played, now) };
 }
 
-export function pickHomeNews(pieces: readonly Pick<PieceDetail, 'id' | 'title' | 'parts'>[], played: ReadonlySet<string>, now: number): NewInArchive[] {
+export function pickHomeNews(
+	pieces: readonly { id: string; title: string; detail?: Pick<PieceDetail, 'parts'> }[],
+	played: ReadonlySet<string>,
+	now: number
+): NewInArchive[] {
 	const found = pieces.flatMap((piece) => {
-		const news = pieceNews(piece.parts, now, played, HOME_DAYS);
+		const news = piece.detail && pieceNews(piece.detail.parts, now, played, HOME_DAYS);
 		return news ? [{ id: piece.id, title: piece.title, news }] : [];
 	});
 	const mine = (item: NewInArchive) => item.news.parts.some((part) => part.mine);

@@ -52,6 +52,18 @@ describe('partSet', () => {
 		});
 	});
 
+	it('takes the players per copy set for an instrument (#251)', () => {
+		const own = {
+			...config,
+			instruments: config.instruments.map((instrument) =>
+				instrument.name === 'Violoncello' ? { ...instrument, perCopy: 1 } : instrument.name === 'Oboe' ? { ...instrument, perCopy: 2 } : instrument
+			)
+		};
+		const set = partSet(parts, players('Geige I', 'Geige I', 'Geige I', 'Cello', 'Cello', 'Oboe', 'Oboe', 'Oboe'), own);
+		// Cello one each now, Oboe shares, Geige keeps the rule.
+		expect(copies(set)).toMatchObject({ 'Geige I': [3, 2], Cello: [2, 2], Oboe: [3, 2] });
+	});
+
 	it('spreads players without a number over their instrument’s parts', () => {
 		expect(copies(partSet(parts, players('Geige', 'Geige', 'Geige', 'Geige'), config))).toMatchObject({ 'Geige I': [2, 1], 'Geige II': [2, 1] });
 	});

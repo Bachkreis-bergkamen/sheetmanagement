@@ -95,7 +95,7 @@ describe('storedData', () => {
 	it('includes the member’s own practice time, nothing while it was never on', () => {
 		expect(storedData([], [], false, null, { on: false, days: [] })).toEqual({});
 		expect(storedData([], [], false, null, { on: true, days: [{ day: '2026-10-24', seconds: 1830 }] })).toEqual({
-			Probenzeit: [{ Aufzeichnen: 'ja' }, { Tag: '2026-10-24', Minuten: '31' }]
+			Übezeit: [{ Aufzeichnen: 'ja' }, { Tag: '2026-10-24', Minuten: '31' }]
 		});
 	});
 });

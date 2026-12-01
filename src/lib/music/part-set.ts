@@ -1,6 +1,7 @@
 /**
  * A full set of parts to print for a programme (#195): how many copies of each part, from who
- * plays what. One copy per player; strings share a desk, so one per two; the score once.
+ * plays what. One copy per player; strings share a desk, so one per two; the score once. An
+ * orchestra can set the players per copy for each instrument on /einstellungen (#251).
  */
 
 import type { OrchestraConfig } from '#lib/config/index.ts';
@@ -18,8 +19,17 @@ export interface SetPart {
 	copies: number;
 }
 
-/** Players per copy: two at a string desk, one everywhere else. */
-const perCopy = (part: Part) => (part.family === 'streicher' ? 2 : 1);
+/**
+ * Players per copy: as set for the part's instrument (#251), else two at a string desk and one
+ * everywhere else. A part for several instruments goes by the first one that has a setting.
+ */
+function perCopy(part: Part, config: OrchestraConfig): number {
+	for (const name of part.instruments) {
+		const set = config.instruments.find((instrument) => instrument.name === name)?.perCopy;
+		if (set) return set;
+	}
+	return part.family === 'streicher' ? 2 : 1;
+}
 
 /**
  * The parts of one piece with players and copies. Each entry of `players` is one person's
@@ -51,7 +61,7 @@ export function partSet(parts: Part[], players: InstrumentChoice[], config: Orch
 				status: part.status,
 				pdf: part.mimeType === 'application/pdf',
 				players: count,
-				copies: part.status !== 'ok' ? 0 : part.kind === 'partitur' ? 1 : Math.ceil(count / perCopy(part))
+				copies: part.status !== 'ok' ? 0 : part.kind === 'partitur' ? 1 : Math.ceil(count / perCopy(part, config))
 			};
 		});
 }

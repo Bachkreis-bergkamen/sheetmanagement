@@ -12,7 +12,7 @@ import { isScheduledCall } from '#lib/server/jobs/token.ts';
 import { accessForDate } from '#lib/server/library.ts';
 import { refreshStoredSettings } from '#lib/server/repertoire.ts';
 import { once, peekRequestId, requestKey } from '#lib/server/requests.ts';
-import { serverTiming } from '#lib/server/timing.ts';
+import { readMarks, serverTiming, SLOW_PAGE_MS, slowPageLine } from '#lib/server/timing.ts';
 
 /** Sent with every response: no framing (clickjacking on the admin forms), no MIME sniffing. */
 const SECURITY_HEADERS = {
@@ -84,9 +84,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// Without sign-in (demo, dev) everyone is one account; the ids are random, so they don't meet.
 	const account = event.locals.access.user?.email ?? (auth.mode === 'on' ? null : 'anonymous');
 	const requestId = write && account && event.request.headers.get('x-sveltekit-action') === 'true' ? await peekRequestId(event.request) : null;
+	// The loads time their reads in here (#187), so a slow page says which one held it up.
+	const reads = (event.locals.reads = new Map());
 	const response = requestId ? await once(await requestKey(account!, requestId), render) : await render();
 	mark('page');
-	const headers: Record<string, string> = { ...SECURITY_HEADERS, 'server-timing': serverTiming(marks) };
+	if (!write && marks[marks.length - 1][1] > SLOW_PAGE_MS) console.warn(slowPageLine(event.route.id ?? event.url.pathname, marks, reads));
+	const headers: Record<string, string> = { ...SECURITY_HEADERS, 'server-timing': serverTiming([...marks, ...readMarks(reads)]) };
 	for (const [name, value] of Object.entries(headers)) {
 		// Redirects and some responses have immutable headers; those carry no page anyway.
 		try {

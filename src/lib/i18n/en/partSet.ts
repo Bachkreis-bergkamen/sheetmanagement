@@ -4,7 +4,7 @@ export const partSet: Texts['partSet'] = {
 	link: 'Set of parts',
 	title: 'Set of parts',
 	lead: (players: number) =>
-		`How many prints each part needs, from ${players === 1 ? '1 active member' : `${players} active members`} and their instruments: one per person, one per desk for strings, the score once. Check and change them, then print as one PDF.`,
+		`How many prints each part needs, from ${players === 1 ? '1 active member' : `${players} active members`} and their instruments: one per person, one per desk for strings (set per instrument under Settings → Instruments), the score once. Check and change them, then print as one PDF.`,
 	players: (n: number) => (n === 1 ? '1 plays' : n ? `${n} play` : 'nobody'),
 	copies: (part: string) => `Prints of ${part}`,
 	noMusic: 'No music in the library.',

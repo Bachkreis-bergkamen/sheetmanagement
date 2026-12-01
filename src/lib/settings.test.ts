@@ -135,8 +135,8 @@ describe('look (#163)', () => {
 });
 
 describe('instrument overrides (#143)', () => {
-	const columns = { name: 'Instrument', label: 'Anzeige', aliases: 'Weitere Schreibweisen' };
-	const instruments = (rows: string[][]) => readTable([['Instrument', 'Anzeige', 'Weitere Schreibweisen'], ...rows], columns);
+	const columns = { name: 'Instrument', label: 'Anzeige', aliases: 'Weitere Schreibweisen', perCopy: 'Pro Exemplar' };
+	const instruments = (rows: string[][], header = ['Instrument', 'Anzeige', 'Weitere Schreibweisen', 'Pro Exemplar']) => readTable([header, ...rows], columns);
 
 	it('reads labels and spellings of known instruments only', () => {
 		expect(
@@ -151,22 +151,44 @@ describe('instrument overrides (#143)', () => {
 		).toEqual({ Geige: { label: 'Violine', aliases: ['Vl.', 'Violine I'] }, Viola: { aliases: ['ok'] } });
 	});
 
+	it('reads players per copy from 1 to 4, and a tab from before the column (#251)', () => {
+		expect(
+			readInstrumentOverrides(
+				instruments([
+					['Geige', '', '', '3'],
+					['Viola', '', '', '1'],
+					['Cello', '', '', '7'],
+					['Flöte', '', '', 'zwei']
+				]).rows,
+				['Geige', 'Viola', 'Cello', 'Flöte']
+			)
+		).toEqual({ Geige: { perCopy: 3 }, Viola: { perCopy: 1 } });
+		expect(readInstrumentOverrides(instruments([['Geige', 'Violine', '']], ['Instrument', 'Anzeige', 'Weitere Schreibweisen']).rows, ['Geige'])).toEqual({
+			Geige: { label: 'Violine' }
+		});
+	});
+
 	it('names the first instrument that cannot be saved', () => {
-		expect(checkInstruments([{ name: 'Geige', label: 'Violine', aliases: 'Vl.' }])).toBeUndefined();
-		expect(checkInstruments([{ name: 'Viola', label: 'Bratsche<', aliases: '' }])).toBe('Viola');
+		expect(checkInstruments([{ name: 'Geige', label: 'Violine', aliases: 'Vl.', perCopy: '3' }])).toBeUndefined();
+		expect(checkInstruments([{ name: 'Viola', label: 'Bratsche<', aliases: '', perCopy: '' }])).toBe('Viola');
+		expect(checkInstruments([{ name: 'Cello', label: '', aliases: '', perCopy: '5' }])).toBe('Cello');
 	});
 
 	it('changes rows that differ and adds instruments that have something of their own', () => {
-		const table = instruments([['Geige', 'Violine', '']]);
+		const table = instruments([['Geige', 'Violine', '', '']]);
 		expect(
 			planInstrumentSave(table, [
-				{ name: 'Geige', label: '', aliases: '' },
-				{ name: 'Viola', label: 'Bratsche', aliases: 'Br, Br' },
-				{ name: 'Flöte', label: '', aliases: '' }
+				{ name: 'Geige', label: '', aliases: '', perCopy: '' },
+				{ name: 'Viola', label: 'Bratsche', aliases: 'Br, Br', perCopy: '' },
+				{ name: 'Cello', label: '', aliases: '', perCopy: ' 1 ' },
+				{ name: 'Flöte', label: '', aliases: '', perCopy: '' }
 			])
 		).toEqual({
-			updates: [{ row: 2, values: { label: '', aliases: '' } }],
-			append: [{ name: 'Viola', label: 'Bratsche', aliases: 'Br' }]
+			updates: [{ row: 2, values: { label: '', aliases: '', perCopy: '' } }],
+			append: [
+				{ name: 'Viola', label: 'Bratsche', aliases: 'Br', perCopy: '' },
+				{ name: 'Cello', label: '', aliases: '', perCopy: '1' }
+			]
 		});
 	});
 });

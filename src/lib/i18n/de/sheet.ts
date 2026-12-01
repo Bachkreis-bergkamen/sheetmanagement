@@ -281,7 +281,9 @@ export const sheet = {
 		columns: {
 			name: 'Instrument',
 			label: 'Anzeige',
-			aliases: 'Weitere Schreibweisen'
+			aliases: 'Weitere Schreibweisen',
+			/** How many players read from one printed copy in the Stimmensatz (#251): 2 at a string desk. */
+			perCopy: 'Pro Exemplar'
 		}
 	},
 	/** Name, look and features set on /einstellungen; one row per setting. */

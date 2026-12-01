@@ -12,7 +12,7 @@ const deSpecies: Record<Species, { tree: string; fruit: string }> = {
 
 /** The practice tree on /profil and /ueben: its stages, the fruit trees and the grove. Only those pages load these. */
 export const practiceTree = {
-	title: 'Dein Baum',
+	title: 'Dein Übebaum',
 	/** The stage's name: each early stage in three steps, then the fruit tree with its rings. */
 	name: (stage: TreeStage) => {
 		const tree = deSpecies[stage.species];
