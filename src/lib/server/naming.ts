@@ -1,7 +1,9 @@
 import { config } from '#lib/config/index.ts';
 import type { Catalog } from '#lib/music/catalog.ts';
+import { fileWords } from '#lib/music/instrument-label.ts';
 import { checkSection, guessShortTitle, type NameCheck, type NamingFile } from '#lib/music/naming.ts';
-import { createInstrumentMatcher, type InstrumentMatcher } from '#lib/music/part-name.ts';
+import { instrumentationFromParts } from '#lib/music/instrumentation.ts';
+import { createInstrumentMatcher, parsePartName, type InstrumentMatcher } from '#lib/music/part-name.ts';
 import type { PieceDetail } from '#lib/music/types.ts';
 import { folderUrl } from './catalog.ts';
 import type { Library } from './library.ts';
@@ -67,6 +69,31 @@ function sectionsOf(detail: PieceDetail): NamingSection[] {
 
 export function checkNamingSection(section: NamingSection, shortTitle = section.shortTitle): NameCheck[] {
 	return checkSection(section.files, shortTitle, config.naming, matcher(), { movement: section.movement, titles: section.titles });
+}
+
+/**
+ * The convention name for one part of the Besetzung board: "Flöte 2" → "Fame - Flöte II.pdf",
+ * "Partitur" with the featured prefix. Read like an uploaded file's name, so it is exactly what
+ * the batch rename would make of it. Undefined when the words name no part.
+ */
+export function slotName(detail: PieceDetail, part: string): string | undefined {
+	const existing = detail.parts.filter((p) => p.section === '').map(({ id, fileName, mimeType }) => ({ id, name: fileName, mimeType }));
+	const shortTitle = guessShortTitle(existing, detail.title, config.naming, detail);
+	const draft = `${shortTitle}${config.naming.separator}${fileWords(part.trim())}.pdf`;
+	const [check] = checkSection([{ id: '0', name: draft, mimeType: 'application/pdf' }], shortTitle, config.naming, matcher(), { titles: [detail.folderName, detail.title] });
+	if (check.state === 'ok') return check.name;
+	return check.state === 'rename' ? check.suggested : undefined;
+}
+
+/**
+ * The part a convention name stands for, as the Besetzung board writes its rows: "Partitur",
+ * "Flöte 2", "Flöte 1 & 2". Empty for a name that names no instrument.
+ */
+export function partOfName(name: string, shortTitle: string): string {
+	const parsed = parsePartName(name, 'application/pdf', config.naming, matcher(), shortTitle + config.naming.separator);
+	if (parsed.kind === 'partitur') return 'Partitur';
+	if (parsed.kind === 'audio' || parsed.kind === 'sonstiges') return '';
+	return instrumentationFromParts([parsed]);
 }
 
 /**

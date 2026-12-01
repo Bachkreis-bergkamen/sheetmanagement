@@ -468,6 +468,8 @@
 		onlevel={(state) => setting(entry ? { entry: { ...drills.settings.entry, [instrument]: state } } : { sight: { ...drills.settings.sight, [instrument]: state } })}
 		onreadahead={(readAhead) => setting({ readAhead })}
 		onduet={(duet) => setting({ duet })}
+		auto={drills.settings.autoAdvance !== false}
+		onauto={(autoAdvance) => setting({ autoAdvance })}
 		onpractice={(ms, good) => practised(good, ms, entry ? 'entry' : 'sight')}
 		onexit={exit}
 	/>
@@ -497,6 +499,8 @@
 					onlevel={(state) => setting({ sight: { ...drills.settings.sight, [instrument]: state } })}
 					onreadahead={(readAhead) => setting({ readAhead })}
 					onpractice={(ms, good) => practised(good, ms, 'sight')}
+					auto={drills.settings.autoAdvance !== false}
+					onauto={(autoAdvance) => setting({ autoAdvance })}
 					onfinish={nextDaily}
 					onexit={exit}
 				/>

@@ -50,7 +50,9 @@
 		onpractice,
 		onexit,
 		length = SIGHT_ROUND,
-		onfinish
+		onfinish,
+		auto = true,
+		onauto = () => {}
 	}: {
 		mode?: 'sight' | 'entry';
 		duet?: boolean;
@@ -69,6 +71,12 @@
 		length?: number;
 		/** Instead of the round's summary, for the daily round's next step. */
 		onfinish?: () => void;
+		/**
+		 * "Automatisch weiter" (see DrillRound): the take starts once the look is over, and the
+		 * next melody comes by itself once the result has been read.
+		 */
+		auto?: boolean;
+		onauto?: (on: boolean) => void;
 	} = $props();
 
 	const tx = t.drills;
@@ -103,6 +111,27 @@
 	let ticker: ReturnType<typeof setInterval> | undefined;
 	let prepTimer: ReturnType<typeof setInterval> | undefined;
 	let stopPlayback: (() => void) | null = null;
+	let autoNext: ReturnType<typeof setTimeout> | undefined;
+	/** How long until the next melody comes by itself, for the bar under "Weiter"; null while it waits. */
+	let autoWait = $state<number | null>(null);
+	let waits = $state(0);
+
+	function goOnIn(wait: number) {
+		clearTimeout(autoNext);
+		autoNext = setTimeout(nextMelody, wait);
+		autoWait = wait;
+		waits++;
+	}
+
+	function setAuto(on: boolean) {
+		onauto(on);
+		if (on) {
+			if (phase === 'prep' && !prepLeft) play();
+			return;
+		}
+		clearTimeout(autoNext);
+		autoWait = null;
+	}
 
 	const noteLabel = (pitch: Pitch) => `${tx.noteName(pitch.step, pitch.alter)}${pitch.octave}`;
 	const keyLabel = (m: Melody) => {
@@ -112,6 +141,8 @@
 
 	/** The instrument's clefs it has a range in, one at random: a cellist meets tenor clef too, once it's open. */
 	function nextMelody() {
+		clearTimeout(autoNext);
+		autoWait = null;
 		stopPlayback?.();
 		verdict = null;
 		change = 0;
@@ -139,7 +170,9 @@
 		clearInterval(prepTimer);
 		prepTimer = setInterval(() => {
 			prepLeft = Math.max(0, prepLeft - 1);
-			if (!prepLeft) clearInterval(prepTimer);
+			if (prepLeft) return;
+			clearInterval(prepTimer);
+			if (auto) play();
 		}, 1000);
 	}
 
@@ -225,6 +258,8 @@
 		onlevel(level);
 		onpractice(performance.now() - shownAt, score >= GOOD);
 		scores = [...scores, score];
+		// Time to read the marks under the notes; less after saying how it went.
+		if (auto) goOnIn(verdict ? 6000 + (change ? 1500 : 0) : 1500);
 	}
 
 	/** Without a microphone: how it went, in the player's own words. */
@@ -254,6 +289,11 @@
 		const sixteenth = beatMs(melody.bpm) / beatLength(melody.meter) / 1000;
 		// From the first note: the rests before an entry aren't worth waiting through to hear it.
 		const from = melody.notes.find((note) => note.pitch)?.at ?? 0;
+		// Heard again: the next melody waits until it's over.
+		if (autoWait !== null) {
+			const last = melody.notes.reduce((end, note) => Math.max(end, note.at + note.len), 0);
+			goOnIn(Math.max(autoWait, (last - from) * sixteenth * 1000 + 1500));
+		}
 		stopPlayback = playMelody(
 			melody.notes
 				.filter((note) => note.pitch)
@@ -298,6 +338,7 @@
 
 	nextMelody();
 	$effect(() => () => {
+		clearTimeout(autoNext);
 		clearInterval(prepTimer);
 		stopTake();
 		stopMic?.();
@@ -310,7 +351,13 @@
 <section class="round ui-card" aria-labelledby="sight-title" bind:this={roundBox}>
 	<header class="top">
 		<h2 id="sight-title">{title}</h2>
-		{#if phase !== 'done'}<span class="count">{tx.question(count, length)} · {tx.level(level.level, maxLevel)}</span>{/if}
+		{#if phase !== 'done'}
+			<span class="count">{tx.question(count, length)} · {tx.level(level.level, maxLevel)}</span>
+			<label class="check auto" title={tx.autoAdvanceHint}>
+				<input type="checkbox" checked={auto} onchange={(event) => setAuto(event.currentTarget.checked)} />
+				{tx.autoAdvance}
+			</label>
+		{/if}
 		<button type="button" class="btn ghost small" onclick={onexit}>{phase === 'done' ? tx.back : tx.stop}</button>
 	</header>
 
@@ -384,7 +431,12 @@
 				{#if verdict || scores.length >= count}
 					<div class="row">
 						<button type="button" class="btn ghost small" onclick={listen}>{tx.listen}</button>
-						<button type="button" class="btn" onclick={nextMelody}>{tx.next}</button>
+						<button type="button" class="btn go" onclick={nextMelody}>
+							{tx.next}
+							{#if autoWait !== null}
+								{#key waits}<span class="drain" style:animation-duration="{autoWait}ms" aria-hidden="true"></span>{/key}
+							{/if}
+						</button>
 					</div>
 				{/if}
 			{/if}
@@ -446,6 +498,42 @@
 	.top h2 {
 		flex: 1;
 		font-size: var(--text-lg);
+	}
+
+	.check.auto {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+	}
+
+	/* "Weiter" with a line that runs out when the next melody comes by itself. */
+	.btn.go {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.drain {
+		position: absolute;
+		inset: auto 0 0 0;
+		height: 3px;
+		background: currentColor;
+		opacity: 0.5;
+		transform-origin: left;
+		animation: drain linear forwards;
+	}
+
+	@keyframes drain {
+		to {
+			transform: scaleX(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.drain {
+			animation: none;
+		}
 	}
 
 	.count {

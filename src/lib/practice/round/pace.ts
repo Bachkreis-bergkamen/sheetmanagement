@@ -25,14 +25,36 @@ export function replaysAfter(q: Question, correct: boolean, withSound: boolean, 
 	return withSound && q.kind !== 'pulse' && (q.kind !== 'rhythm' || !correct) && (!isHeard(q) || replayHeard);
 }
 
+/** Time to read what went wrong, or a scale's notes and cents, or the pulse's line, before going on by itself. */
+export const READ_MS = { wrong: 3500, scale: 4500, pulse: 4500 } as const;
+
 /**
- * How long a right answer stays before the round goes on by itself, in milliseconds; null
- * when it waits for the member: after a scale, whose notes and cents take a moment to read,
- * after the pulse, and after a wrong answer. A little longer for a new item to look at, taps
- * to see, or the try at a new note; after a replayed heard question once it has died away.
+ * How long an answer stays before the round goes on by itself, in milliseconds. A right one
+ * goes on quickly, a little later for a new item to look at, taps to see, or the try at a new
+ * note. With `auto` off (the member turned "Automatisch weiter" off), null after a scale, the
+ * pulse and a wrong answer: it waits for "Weiter". With it on (the default), these get time to
+ * be read instead. Whatever is replayed (`sounding`: how long it plays, else a heard
+ * question's ring) has died away before the next one, with a moment between.
  */
-export function autoNextMs(q: Question, correct: boolean, { trying, isNew, replayed }: { trying: boolean; isNew: boolean; replayed: boolean }): number | null {
-	if (!correct || q.kind === 'scale' || q.kind === 'pulse') return null;
-	const wait = trying ? 2600 : q.kind === 'rhythm' ? 1800 : isNew ? 1600 : 800;
-	return replayed && isHeard(q) ? Math.max(wait, soundMs(q) + PAUSE_MS) : wait;
+export function autoNextMs(
+	q: Question,
+	correct: boolean,
+	{ trying, isNew, replayed, auto = false, sounding }: { trying: boolean; isNew: boolean; replayed: boolean; auto?: boolean; sounding?: number }
+): number | null {
+	const reading = !correct || q.kind === 'scale' || q.kind === 'pulse';
+	if (reading && !auto) return null;
+	const wait = reading
+		? q.kind === 'scale' || q.kind === 'pulse'
+			? READ_MS[q.kind] + (correct ? 0 : 1500)
+			: READ_MS.wrong
+		: trying
+			? 2600
+			: q.kind === 'rhythm'
+				? 1800
+				: isNew
+					? 1600
+					: 800;
+	if (!replayed) return wait;
+	const ring = sounding ?? (isHeard(q) ? soundMs(q) : null);
+	return ring === null ? wait : Math.max(wait, ring + PAUSE_MS);
 }

@@ -160,6 +160,8 @@ export const drills = {
 	sounding: (written: string, sounding: string) => `Geschrieben ${written}, klingt ${sounding}.`,
 	skip: 'Weiß ich nicht',
 	next: 'Weiter',
+	autoAdvance: 'Automatisch weiter',
+	autoAdvanceHint: 'Geht nach jeder Antwort von selbst weiter, startet die Melodie nach dem Ansehen und schaltet das Mikrofon wieder ein, sobald du es einmal an hattest.',
 	sound: 'Nach der Antwort anspielen (Ton oder Dreiklang)',
 	replay: 'Ton anhören',
 	replayChord: 'Dreiklang anhören',

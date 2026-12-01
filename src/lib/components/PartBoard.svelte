@@ -1,0 +1,776 @@
+<script lang="ts">
+	import { invalidateAll } from '$app/navigation';
+	import { config } from '#lib/config/index.ts';
+	import * as t from '#lib/i18n/texts.ts';
+	import { readInstrumentation, writeInstrumentation } from '#lib/music/instrumentation.ts';
+	import { evenPages, parsePages } from '#lib/music/page-ranges.ts';
+	import type { Board, BoardFile, BoardSlot } from '#lib/music/part-board.ts';
+	import Icon from './Icon.svelte';
+
+	/**
+	 * The Stimmen board for librarians: the Besetzung row by row with the PDFs that fill it.
+	 * A file is on a row by its name only, so everything here ends in Drive: dropping a PDF on a
+	 * row uploads it under that part's name (replacing the one there as a new revision), moving
+	 * a file renames it (swapping names with the one on the row, or binning that one), and
+	 * splitting or merging cuts and joins the pages in the browser, then uploads the result.
+	 */
+	let {
+		pieceId,
+		board,
+		canEditBesetzung,
+		maxBytes
+	}: {
+		pieceId: string;
+		board: Board;
+		canEditBesetzung: boolean;
+		maxBytes: number;
+	} = $props();
+
+	const b = t.pieceFolder.board;
+	const endpoint = $derived(`/stuecke/${encodeURIComponent(pieceId)}/hochladen`);
+	/** The drag of a file already in the folder, as opposed to files from the computer. */
+	const DRAG = 'application/x-board-file';
+
+	let busy = $state('');
+	let message = $state<{ ok: boolean; text: string } | null>(null);
+	let over = $state<string | null>(null);
+	let conflict = $state<{ fileId: string; part: string; from?: string; taken: string } | null>(null);
+
+	interface Staged {
+		file: File;
+		part: string;
+	}
+	let staged = $state<Staged[]>([]);
+	let selected = $state<string[]>([]);
+
+	const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+	const slotTexts = $derived(board.slots.map((slot) => slot.text));
+	/** The rows each file is on, to know where a moved or merged file came from. */
+	const rowsOf = $derived.by(() => {
+		const rows = new Map<string, string[]>();
+		for (const slot of board.slots) for (const file of slot.files) rows.set(file.id, [...(rows.get(file.id) ?? []), slot.text]);
+		return rows;
+	});
+	const allFiles = $derived.by(() => {
+		const files = new Map<string, BoardFile>();
+		for (const slot of board.slots) for (const file of slot.files) files.set(file.id, file);
+		for (const file of board.loose) files.set(file.id, file);
+		return files;
+	});
+	/** "Flöte 1" and "Flöte 2" → "Flöte 1 & 2": what a file for several rows is called. */
+	const combined = (parts: string[]) => writeInstrumentation(readInstrumentation(parts.join('; '), config));
+	const partOf = (fileId: string) => {
+		const rows = rowsOf.get(fileId) ?? [];
+		if (rows.length) return rows.includes('Partitur') ? 'Partitur' : combined(rows);
+		return board.loose.find((file) => file.id === fileId)?.voices ?? '';
+	};
+
+	async function post<T>(body: Record<string, unknown>): Promise<T> {
+		const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+		if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { message?: string } | null)?.message ?? t.pieceFolder.failed);
+		return response.json() as Promise<T>;
+	}
+
+	/** One piece of work at a time: a status while it runs, the board read again after. */
+	async function run(label: string, work: () => Promise<string | void>) {
+		busy = label;
+		message = null;
+		try {
+			const done = await work();
+			await invalidateAll();
+			if (done) message = { ok: true, text: done };
+		} catch (error) {
+			console.error(error);
+			message = { ok: false, text: (error as Error).message || t.pieceFolder.failed };
+			await invalidateAll();
+		} finally {
+			busy = '';
+		}
+	}
+
+	/** Uploads a PDF under a part's convention name; the browser sends it to Drive itself. */
+	/** `replace`: the files it may take the place of; another file already on the row is refused. */
+	async function send(blob: Blob, part: string, fileName: string, replace: string[] = []): Promise<string | undefined> {
+		if (!(blob.size > 0) || blob.size > maxBytes) throw new Error(t.pieceFolder.tooLarge);
+		// No part yet (a name the app couldn't read): the server names it from the file's own name.
+		const { url, replacedId } = await post<{ url: string; replacedId?: string }>({ step: 'start', name: fileName, size: blob.size, part: part.trim() || undefined, replace });
+		const sent = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/pdf' }, body: blob });
+		if (!sent.ok) {
+			const answer = (await sent.json().catch(() => null)) as { error?: { message?: string; errors?: { reason?: string }[] } } | null;
+			const quota = answer?.error?.errors?.some((e) => /quota/i.test(e.reason ?? '')) || /quota/i.test(answer?.error?.message ?? '');
+			throw new Error(quota ? t.pieceFolder.noQuota : (answer?.error?.message ?? `Drive ${sent.status}`));
+		}
+		return replacedId;
+	}
+
+	/** Bins the originals of a split or merge, except one a result was uploaded into (same name: a new revision of it). */
+	async function binOriginals(ids: string[], replaced: (string | undefined)[]) {
+		const gone = ids.filter((id) => !replaced.includes(id));
+		if (gone.length) await post({ step: 'bin', fileIds: gone });
+	}
+
+	/** PDFs from the computer onto the board: the parts the app reads from their names, to check before uploading. */
+	async function stage(files: FileList | File[] | null | undefined, part?: string) {
+		const all = [...(files ?? [])];
+		const pdfs = all.filter(isPdf);
+		message = all.length > pdfs.length ? { ok: false, text: t.pieceFolder.notPdf(all.filter((file) => !isPdf(file)).map((file) => file.name).join(', ')) } : null;
+		if (!pdfs.length) return;
+		if (part !== undefined) {
+			staged = [...staged, ...pdfs.map((file) => ({ file, part }))];
+			return;
+		}
+		try {
+			const answer = await post<{ files: { part?: string }[] }>({ step: 'names', names: pdfs.map((file) => file.name) });
+			staged = [...staged, ...pdfs.map((file, i) => ({ file, part: answer.files[i]?.part ?? '' }))];
+		} catch (error) {
+			message = { ok: false, text: (error as Error).message };
+		}
+	}
+
+	function uploadStaged() {
+		const files = staged;
+		run(b.uploading, async () => {
+			const failed: string[] = [];
+			const left: typeof files = [];
+			for (const [i, item] of files.entries()) {
+				busy = t.pieceFolder.uploading(i + 1, files.length);
+				try {
+					await send(item.file, item.part, item.file.name);
+				} catch (error) {
+					console.error(error);
+					failed.push(`${item.file.name} (${(error as Error).message})`);
+					left.push(item);
+				}
+			}
+			await post({ step: 'done' });
+			staged = left;
+			if (failed.length) throw new Error(t.pieceFolder.notUploaded(failed.join(', ')));
+			return t.pieceFolder.uploaded(files.length);
+		});
+	}
+
+	/** A single PDF dropped on a row goes up at once: the row says which part it is. */
+	/** `replace`: chosen with "Ersetzen", so the row's file may be replaced; a drop on a taken row is refused. */
+	function uploadTo(slot: BoardSlot, file: File, replace = false) {
+		run(b.uploadingTo(slot.text), async () => {
+			await send(file, slot.text, file.name, replace ? slot.files.map((own) => own.id) : []);
+			await post({ step: 'done' });
+			return b.uploadedTo(slot.text);
+		});
+	}
+
+	function assign(fileId: string, part: string, from?: string, then?: 'swap' | 'replace') {
+		if (from === part) return;
+		run(b.moving, async () => {
+			const answer = await post<{ name: string; taken?: string }>({ step: 'assign', fileId, part, from, then });
+			if (answer.taken) {
+				conflict = { fileId, part, from, taken: answer.taken };
+				return;
+			}
+			conflict = null;
+			return b.renamed(answer.name);
+		});
+	}
+
+	function dragFile(event: DragEvent, fileId: string, from?: string) {
+		event.dataTransfer?.setData(DRAG, JSON.stringify({ fileId, from }));
+		if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+	}
+
+	function dropOn(event: DragEvent, slot: BoardSlot) {
+		event.preventDefault();
+		over = null;
+		const moved = event.dataTransfer?.getData(DRAG);
+		if (moved) {
+			const { fileId, from } = JSON.parse(moved) as { fileId: string; from?: string };
+			assign(fileId, slot.text, from);
+			return;
+		}
+		const staging = event.dataTransfer?.getData('text/x-staged');
+		if (staging) {
+			const item = staged[Number(staging)];
+			if (item) item.part = slot.text;
+			return;
+		}
+		const files = [...(event.dataTransfer?.files ?? [])].filter(isPdf);
+		if (files.length === 1) uploadTo(slot, files[0]);
+		else if (files.length) stage(files, slot.text);
+	}
+
+	function dropOnBoard(event: DragEvent) {
+		event.preventDefault();
+		over = null;
+		if (event.dataTransfer?.files.length) stage(event.dataTransfer.files);
+	}
+
+	const allowDrop = (event: DragEvent, key: string) => {
+		event.preventDefault();
+		over = key;
+	};
+
+	function markMissing(slot: BoardSlot) {
+		run(b.marking, async () => t.pieceFolder.placeholderCreated((await post<{ name: string }>({ step: 'placeholder', part: slot.text })).name));
+	}
+
+	function addToBesetzung(voices: string) {
+		run(b.addingVoice, async () => {
+			await post({ step: 'besetzung', voices });
+			return b.voiceAdded(voices);
+		});
+	}
+
+	function toggle(fileId: string) {
+		selected = selected.includes(fileId) ? selected.filter((id) => id !== fileId) : [...selected, fileId];
+	}
+
+	// Splitting and merging: pages cut and joined in the browser (Workers on the free plan have too little CPU for it).
+	type PdfLib = typeof import('@cantoo/pdf-lib');
+	async function loadPdf(lib: PdfLib, fileId: string) {
+		const response = await fetch(`/api/noten/${encodeURIComponent(fileId)}`);
+		if (!response.ok) throw new Error(b.cantRead(allFiles.get(fileId)?.fileName ?? fileId));
+		return lib.PDFDocument.load(await response.arrayBuffer(), { password: '' });
+	}
+	const blobOf = async (doc: import('@cantoo/pdf-lib').PDFDocument) => new Blob([(await doc.save()) as BlobPart], { type: 'application/pdf' });
+
+	let dialog = $state<HTMLDialogElement>();
+	let job = $state<
+		| { kind: 'split'; file: BoardFile; pages: number; targets: { part: string; pages: string }[]; bin: boolean }
+		| { kind: 'merge'; files: BoardFile[]; part: string; bin: boolean }
+		| null
+	>(null);
+	let jobError = $state('');
+
+	async function openSplit(file: BoardFile) {
+		jobError = '';
+		busy = b.reading;
+		try {
+			const doc = await loadPdf(await import('@cantoo/pdf-lib'), file.id);
+			const pages = doc.getPageCount();
+			const rows = rowsOf.get(file.id) ?? [];
+			const parts = rows.length >= 2 ? rows : ['', ''];
+			const ranges = evenPages(pages, parts.length);
+			job = { kind: 'split', file, pages, targets: parts.map((part, i) => ({ part, pages: ranges[i] })), bin: true };
+			dialog?.showModal();
+		} catch (error) {
+			message = { ok: false, text: (error as Error).message };
+		} finally {
+			busy = '';
+		}
+	}
+
+	function openMerge() {
+		jobError = '';
+		// Top to bottom as the board shows them: Flöte 1 before Flöte 2.
+		const order = [...allFiles.keys()];
+		const files = [...selected].sort((a, c) => order.indexOf(a) - order.indexOf(c)).map((id) => allFiles.get(id)!);
+		job = { kind: 'merge', files, part: combined(files.map((file) => partOf(file.id)).filter(Boolean)), bin: false };
+		dialog?.showModal();
+	}
+
+	async function runJob() {
+		const current = job;
+		if (!current) return;
+		jobError = '';
+		if (current.kind === 'split') {
+			const cuts = current.targets.map((target) => ({ ...target, indices: parsePages(target.pages, current.pages) }));
+			if (cuts.some((cut) => !cut.part.trim() || !cut.indices)) {
+				jobError = b.checkTargets(current.pages);
+				return;
+			}
+			// Two cuts for one part: the second would overwrite the first.
+			const parts = cuts.map((cut) => cut.part.trim().toLowerCase());
+			if (new Set(parts).size < parts.length) {
+				jobError = b.samePart;
+				return;
+			}
+			dialog?.close();
+			await run(b.splitting, async () => {
+				const lib = await import('@cantoo/pdf-lib');
+				const source = await loadPdf(lib, current.file.id);
+				const replaced: (string | undefined)[] = [];
+				for (const cut of cuts) {
+					const doc = await lib.PDFDocument.create();
+					for (const page of await doc.copyPages(source, cut.indices!)) doc.addPage(page);
+					replaced.push(await send(await blobOf(doc), cut.part.trim(), `${cut.part}.pdf`, [current.file.id]));
+				}
+				if (current.bin) await binOriginals([current.file.id], replaced);
+				await post({ step: 'done' });
+				return b.split(cuts.length);
+			});
+		} else {
+			if (!current.part.trim()) {
+				jobError = b.namePart;
+				return;
+			}
+			dialog?.close();
+			await run(b.merging, async () => {
+				const lib = await import('@cantoo/pdf-lib');
+				const doc = await lib.PDFDocument.create();
+				for (const file of current.files) {
+					const source = await loadPdf(lib, file.id);
+					for (const page of await doc.copyPages(source, source.getPageIndices())) doc.addPage(page);
+				}
+				const replaced = await send(
+					await blobOf(doc),
+					current.part.trim(),
+					`${current.part}.pdf`,
+					current.files.map((file) => file.id)
+				);
+				if (current.bin) await binOriginals(current.files.map((file) => file.id), [replaced]);
+				await post({ step: 'done' });
+				selected = [];
+				return b.merged(current.part.trim());
+			});
+		}
+		job = null;
+	}
+</script>
+
+{#snippet fileChip(file: BoardFile, from?: string)}
+	<li class="file" class:placeholder={file.status === 'missing'} draggable={!busy} ondragstart={(event) => dragFile(event, file.id, from)}>
+		<span class="grip" aria-hidden="true"><Icon name="grip" size={14} /></span>
+		{#if file.status !== 'missing'}
+			<input type="checkbox" checked={selected.includes(file.id)} onchange={() => toggle(file.id)} aria-label={b.select(file.fileName)} disabled={!!busy} />
+		{/if}
+		<span class="name">{file.fileName}</span>
+		{#if file.status === 'missing'}<span class="tag missing">{b.markedMissing}</span>{/if}
+		<span class="file-actions">
+			<select
+				aria-label={b.moveTo(file.fileName)}
+				title={b.moveTo(file.fileName)}
+				disabled={!!busy}
+				value=""
+				onchange={(event) => {
+					const part = event.currentTarget.value;
+					event.currentTarget.value = '';
+					if (part) assign(file.id, part, from);
+				}}
+			>
+				<option value="">{b.move}</option>
+				{#each slotTexts.filter((text) => text !== from) as text (text)}<option value={text}>{text}</option>{/each}
+			</select>
+			{#if file.status !== 'missing' && file.mimeType === 'application/pdf'}
+				<button class="btn ghost small" type="button" disabled={!!busy} onclick={() => openSplit(file)} title={b.splitTitle(file.fileName)}>{b.splitButton}</button>
+			{/if}
+		</span>
+	</li>
+{/snippet}
+
+<div class="board" class:dragging={over === 'board'} role="region" aria-label={b.title} ondragover={(event) => allowDrop(event, 'board')} ondragleave={() => (over = null)} ondrop={dropOnBoard}>
+	<div class="head">
+		<p class="muted">{b.lead}</p>
+		<label class="btn">
+			<Icon name="up" size={16} />{t.pieceFolder.choose}
+			<input
+				class="sr-only"
+				type="file"
+				accept="application/pdf,.pdf"
+				multiple
+				disabled={!!busy}
+				onchange={(event) => {
+					stage(event.currentTarget.files);
+					event.currentTarget.value = '';
+				}}
+			/>
+		</label>
+	</div>
+
+	{#if board.fromFiles}
+		<p class="msg info">
+			{b.fromFiles}
+			{#if canEditBesetzung}<a href="/stuecke/{encodeURIComponent(pieceId)}/bearbeiten#besetzung">{b.setBesetzung}</a>{/if}
+		</p>
+	{/if}
+
+	{#if busy}<p class="msg info" role="status">{busy}</p>{/if}
+	{#if message}<p class="msg {message.ok ? 'ok' : 'error'}" role={message.ok ? 'status' : 'alert'}>{#if message.ok}<Icon name="check" size={16} />{/if}{message.text}</p>{/if}
+
+	{#if conflict}
+		<div class="msg info conflict" role="alert">
+			<p>{b.taken(conflict.part, conflict.taken)}</p>
+			<div class="actions">
+				{#if conflict.from}
+					<button class="btn primary" type="button" onclick={() => assign(conflict!.fileId, conflict!.part, conflict!.from, 'swap')}>{b.swap(conflict.from)}</button>
+				{/if}
+				<button class="btn" type="button" onclick={() => assign(conflict!.fileId, conflict!.part, conflict!.from, 'replace')}>{b.replace}</button>
+				<button class="btn" type="button" onclick={() => (conflict = null)}>{b.cancel}</button>
+			</div>
+		</div>
+	{/if}
+
+	{#if staged.length}
+		<div class="staged">
+			<h3 class="ui-label">{b.newFiles}</h3>
+			<datalist id="board-parts-{pieceId}">
+				{#each slotTexts as text (text)}<option value={text}></option>{/each}
+			</datalist>
+			<ul>
+				{#each staged as item, i (item.file)}
+					<li draggable="true" ondragstart={(event) => event.dataTransfer?.setData('text/x-staged', String(i))}>
+						<span class="name">{item.file.name}</span>
+						<Icon name="arrow" size={14} />
+						<input list="board-parts-{pieceId}" bind:value={item.part} placeholder={b.whichPart} aria-label={b.partFor(item.file.name)} disabled={!!busy} />
+						{#if !item.part.trim()}<span class="tag warn">{t.pieceFolder.unclear}</span>{:else if !slotTexts.includes(item.part.trim())}<span class="tag">{b.notARow}</span>{/if}
+						<button class="remove" type="button" aria-label={t.pieceFolder.discard} title={t.pieceFolder.discard} disabled={!!busy} onclick={() => (staged = staged.filter((_, j) => j !== i))}>
+							<Icon name="x" size={16} />
+						</button>
+					</li>
+				{/each}
+			</ul>
+			<div class="actions">
+				<button class="btn primary" type="button" disabled={!!busy || staged.some((item) => !item.part.trim())} onclick={uploadStaged}>
+					<Icon name="up" size={16} />{t.pieceFolder.upload(staged.length)}
+				</button>
+				<button class="btn" type="button" disabled={!!busy} onclick={() => (staged = [])}>{t.pieceFolder.discard}</button>
+			</div>
+		</div>
+	{/if}
+
+	<ol class="rows">
+		{#each board.slots as slot (slot.text)}
+			{@const empty = !slot.files.length}
+			<li
+				class="row"
+				class:over={over === slot.text}
+				class:empty={empty && !slot.shared.length}
+				ondragover={(event) => {
+					event.stopPropagation();
+					allowDrop(event, slot.text);
+				}}
+				ondragleave={() => (over = null)}
+				ondrop={(event) => {
+					event.stopPropagation();
+					dropOn(event, slot);
+				}}
+			>
+				<div class="slot">
+					<strong>{slot.text}</strong>
+					{#if empty && slot.shared.length}
+						<span class="tag">{b.sharedFrom(slot.shared.map((file) => file.label).join(', '))}</span>
+					{:else if empty}
+						<span class="tag missing">{b.noFile}</span>
+					{/if}
+				</div>
+				{#if slot.files.length}
+					<ul class="files">
+						{#each slot.files as file (file.id)}{@render fileChip(file, slot.text)}{/each}
+					</ul>
+				{:else}
+					<p class="drop-hint">{b.dropHint}</p>
+				{/if}
+				<div class="row-actions">
+					<label class="btn ghost small">
+						<Icon name="up" size={14} />{empty ? b.uploadHere : b.replaceFile}
+						<input
+							class="sr-only"
+							type="file"
+							accept="application/pdf,.pdf"
+							disabled={!!busy}
+							onchange={(event) => {
+								const file = event.currentTarget.files?.[0];
+								event.currentTarget.value = '';
+								if (file) uploadTo(slot, file, !empty);
+							}}
+						/>
+					</label>
+					{#if empty && slot.kind !== 'partitur'}
+						<button class="btn ghost small" type="button" disabled={!!busy} onclick={() => markMissing(slot)}>{b.markMissing}</button>
+					{/if}
+				</div>
+			</li>
+		{/each}
+	</ol>
+
+	{#if board.loose.length}
+		<div class="loose">
+			<h3 class="ui-label">{b.loose}</h3>
+			<p class="muted">{b.looseLead}</p>
+			<ul class="files">
+				{#each board.loose as file (file.id)}
+					{@render fileChip(file)}
+					<li class="why">
+						{#if file.reason === 'unread'}
+							{b.unread}
+						{:else}
+							{b.unlisted(file.voices ?? file.label)}
+							{#if canEditBesetzung && file.voices}
+								<button class="btn ghost small" type="button" disabled={!!busy} onclick={() => addToBesetzung(file.voices!)}><Icon name="plus" size={14} />{b.addVoice}</button>
+							{/if}
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+
+	{#if selected.length}
+		<div class="selection" role="status">
+			<span>{b.selected(selected.length)}</span>
+			<button class="btn primary" type="button" disabled={!!busy || selected.length < 2} onclick={openMerge}>{b.mergeButton}</button>
+			<button class="btn" type="button" onclick={() => (selected = [])}>{b.clear}</button>
+		</div>
+	{/if}
+</div>
+
+<dialog bind:this={dialog} class="job" aria-labelledby="board-job-title" onclose={() => (job = null)}>
+	{#if job?.kind === 'split'}
+		<h2 id="board-job-title">{b.splitTitle(job.file.fileName)}</h2>
+		<p class="muted">{b.splitLead(job.pages)}</p>
+		<datalist id="board-job-parts-{pieceId}">
+			{#each slotTexts as text (text)}<option value={text}></option>{/each}
+		</datalist>
+		<ul class="targets">
+			{#each job.targets as target, i (i)}
+				<li>
+					<label class="field">{b.part}<input list="board-job-parts-{pieceId}" bind:value={target.part} /></label>
+					<label class="field pages">{b.pages}<input bind:value={target.pages} inputmode="numeric" placeholder="1-2" /></label>
+					{#if job.targets.length > 2}
+						<button class="remove" type="button" aria-label={b.removeTarget} title={b.removeTarget} onclick={() => job?.kind === 'split' && job.targets.splice(i, 1)}><Icon name="x" size={16} /></button>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+		<button class="btn ghost small" type="button" onclick={() => job?.kind === 'split' && job.targets.push({ part: '', pages: '' })}><Icon name="plus" size={14} />{b.addTarget}</button>
+		<label class="check"><input type="checkbox" bind:checked={job.bin} />{b.binOriginal}</label>
+	{:else if job?.kind === 'merge'}
+		<h2 id="board-job-title">{b.mergeTitle(job.files.length)}</h2>
+		<ol class="order">
+			{#each job.files as file (file.id)}<li>{file.fileName}</li>{/each}
+		</ol>
+		<datalist id="board-job-parts-{pieceId}">
+			{#each slotTexts as text (text)}<option value={text}></option>{/each}
+		</datalist>
+		<label class="field">{b.mergedPart}<input list="board-job-parts-{pieceId}" bind:value={job.part} /></label>
+		<label class="check"><input type="checkbox" bind:checked={job.bin} />{b.binOriginals}</label>
+	{/if}
+	{#if jobError}<p class="msg error" role="alert">{jobError}</p>{/if}
+	<div class="actions">
+		<button class="btn primary" type="button" onclick={runJob}>{job?.kind === 'merge' ? b.mergeButton : b.splitButton}</button>
+		<button class="btn" type="button" onclick={() => dialog?.close()}>{b.cancel}</button>
+	</div>
+</dialog>
+
+<style>
+	.board {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-3);
+		border: 2px dashed var(--hairline);
+		border-radius: var(--radius-m);
+	}
+	.board.dragging {
+		border-color: var(--accent);
+	}
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+	.head p {
+		margin: 0;
+		flex: 1 1 16rem;
+	}
+	label.btn {
+		cursor: pointer;
+	}
+	ol,
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.rows {
+		display: grid;
+		gap: var(--space-2);
+	}
+	.row {
+		display: grid;
+		grid-template-columns: minmax(8rem, 12rem) 1fr auto;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-m);
+		transition: background var(--fast) var(--ease);
+	}
+	.row.empty {
+		border-style: dashed;
+	}
+	.row.over {
+		border-color: var(--accent);
+		background: var(--accent-soft);
+	}
+	.slot {
+		display: grid;
+		gap: 0.15rem;
+		justify-items: start;
+	}
+	.files {
+		display: grid;
+		gap: 0.35rem;
+		min-width: 0;
+	}
+	.file {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		min-width: 0;
+		cursor: grab;
+	}
+	.file.placeholder .name {
+		color: var(--text-muted);
+	}
+	.grip {
+		display: grid;
+		color: var(--text-muted);
+	}
+	.name {
+		overflow-wrap: anywhere;
+		min-width: 0;
+	}
+	.file-actions {
+		display: inline-flex;
+		gap: 0.35rem;
+		margin-left: auto;
+	}
+	.file-actions select {
+		max-width: 9rem;
+	}
+	.drop-hint {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 0.9em;
+	}
+	.row-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		justify-content: end;
+	}
+	.btn.small {
+		min-height: 2.75rem;
+		padding-inline: 0.75rem;
+		font-size: 0.9em;
+	}
+	.tag {
+		padding: 0.1rem 0.45rem;
+		border-radius: 999px;
+		font-size: var(--text-2xs);
+		font-weight: 600;
+		color: var(--text-muted);
+		background: color-mix(in oklab, var(--text-muted) 12%, transparent);
+	}
+	.tag.missing {
+		color: var(--danger);
+		background: color-mix(in oklab, var(--danger) 12%, transparent);
+	}
+	.tag.warn {
+		color: var(--warn);
+		background: color-mix(in oklab, var(--warn) 14%, transparent);
+	}
+	.staged,
+	.loose {
+		display: grid;
+		gap: var(--space-2);
+	}
+	.staged h3,
+	.loose h3,
+	.loose p {
+		margin: 0;
+	}
+	.staged li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		cursor: grab;
+	}
+	.staged input {
+		flex: 1 1 10rem;
+	}
+	.why {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		margin: -0.2rem 0 0.4rem 1.6rem;
+		font-size: 0.9em;
+		color: var(--text-muted);
+	}
+	.remove {
+		background: none;
+		border: 0;
+		padding: 0.5rem;
+		cursor: pointer;
+		color: inherit;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+	.conflict p {
+		margin: 0 0 var(--space-2);
+	}
+	.selection {
+		position: sticky;
+		bottom: var(--space-2);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-m);
+		background: var(--surface, Canvas);
+		box-shadow: 0 2px 12px color-mix(in oklab, black 18%, transparent);
+	}
+	.selection span {
+		margin-right: auto;
+	}
+	.job {
+		width: min(32rem, calc(100vw - 2rem));
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-m);
+		padding: var(--space-4);
+		color: inherit;
+		background: var(--surface, Canvas);
+	}
+	.job[open] {
+		display: grid;
+		gap: var(--space-3);
+	}
+	.job h2 {
+		margin: 0;
+		font-size: 1.1rem;
+	}
+	.targets {
+		display: grid;
+		gap: var(--space-2);
+	}
+	.targets li {
+		display: grid;
+		grid-template-columns: 1fr 6rem auto;
+		align-items: end;
+		gap: var(--space-2);
+	}
+	.order {
+		list-style: decimal;
+		padding-left: 1.5rem;
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	@media (max-width: 40rem) {
+		.row {
+			grid-template-columns: 1fr;
+		}
+		.row-actions {
+			justify-content: start;
+		}
+	}
+</style>

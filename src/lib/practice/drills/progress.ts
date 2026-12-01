@@ -35,6 +35,11 @@ export interface DrillSettings {
 	sound?: boolean;
 	/** Intervals, chords and melodies heard once more after the answer; on unless turned off. */
 	replay?: boolean;
+	/**
+	 * "Automatisch weiter": a round goes on by itself after every answer, a melody starts once
+	 * its look is over, and the microphone comes back on by itself once started; on unless turned off.
+	 */
+	autoAdvance?: boolean;
 	/** Milliseconds from a click to a tap on this device, measured once for the rhythm drill. */
 	tapOffset?: number;
 	/** Who beats time for rhythms, the pulse and count-ins: J. S. Bach (unless chosen otherwise), the figure alone, or nobody. */
