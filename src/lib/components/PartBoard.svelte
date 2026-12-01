@@ -266,7 +266,45 @@
 		}
 	}
 
+	/** The page shown large to read it (null: all pages small), and how far it is zoomed in. */
+	let looking = $state<number | null>(null);
+	let zoom = $state(1);
+	const ZOOMS = [1, 1.5, 2, 3];
+
+	function look(page: number | null) {
+		looking = page;
+		zoom = 1;
+	}
+
+	/** Draws the page being read as wide as the view, times the zoom; wider scrolls sideways. */
+	function bigPage(canvas: HTMLCanvasElement, { page, times }: { page: number; times: number }) {
+		const open = preview;
+		const width = canvas.parentElement?.clientWidth ?? 600;
+		if (!open) return;
+		import('#lib/music/score-reader.ts')
+			.then(({ renderPage }) => renderPage(open, page + 1, canvas, Math.floor((width - 8) * times)))
+			.catch((error) => console.error('A page failed to draw:', error));
+	}
+
+	/** Arrow keys turn the pages of the large view, plus and minus zoom. */
+	function lookKeys(event: KeyboardEvent) {
+		if (looking === null || job?.kind !== 'split') return;
+		const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+		if (step && looking + step >= 0 && looking + step < job.pages) {
+			event.preventDefault();
+			looking += step;
+		} else if (event.key === '+' || event.key === '-') {
+			event.preventDefault();
+			zoomBy(event.key === '+' ? 1 : -1);
+		}
+	}
+
+	function zoomBy(step: number) {
+		zoom = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(zoom) + step))];
+	}
+
 	function closeJob() {
+		looking = null;
 		job = null;
 		preview?.destroy();
 		preview = null;
@@ -559,28 +597,76 @@
 	{/if}
 </div>
 
-<dialog bind:this={dialog} class="job" aria-labelledby="board-job-title" onclose={closeJob}>
+<dialog
+	bind:this={dialog}
+	class="job"
+	aria-labelledby="board-job-title"
+	onclose={closeJob}
+	oncancel={(event) => {
+		// Escape in the large view goes back to all pages, not out of the dialog.
+		if (looking !== null) {
+			event.preventDefault();
+			look(null);
+		}
+	}}
+>
 	{#if job?.kind === 'split'}
 		<h2 id="board-job-title">{b.splitTitle(job.file.fileName)}</h2>
 		<p class="muted">{b.splitLead(job.pages)} {b.pageHint}</p>
-		<ol class="thumbs">
-			{#each owners as owner, page (page)}
-				<li>
+		{#if looking !== null}
+			{@const owner = owners[looking]}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<section class="reader" aria-label={b.pageOf(looking + 1, job.pages)} tabindex="0" onkeydown={lookKeys} {@attach (node) => node.focus()}>
+				<div class="reader-bar">
+					<button class="btn ghost small" type="button" onclick={() => look(null)}><Icon name="back" size={14} />{b.allPages}</button>
+					<span class="reader-nav">
+						<button class="icon-btn" type="button" aria-label={b.prevPage} title={b.prevPage} disabled={looking === 0} onclick={() => looking !== null && (looking -= 1)}><Icon name="back" size={16} /></button>
+						<span>{b.pageOf(looking + 1, job.pages)}</span>
+						<button class="icon-btn" type="button" aria-label={b.nextPage} title={b.nextPage} disabled={looking === job.pages - 1} onclick={() => looking !== null && (looking += 1)}><Icon name="chevron" size={16} /></button>
+					</span>
+					<span class="reader-nav">
+						<button class="icon-btn" type="button" aria-label={b.zoomOut} title={b.zoomOut} disabled={zoom === ZOOMS[0]} onclick={() => zoomBy(-1)}><Icon name="minus" size={16} /></button>
+						<span>{Math.round(zoom * 100)} %</span>
+						<button class="icon-btn" type="button" aria-label={b.zoomIn} title={b.zoomIn} disabled={zoom === ZOOMS[ZOOMS.length - 1]} onclick={() => zoomBy(1)}><Icon name="plus" size={16} /></button>
+					</span>
 					<button
 						type="button"
-						class="thumb"
+						class="goes-to"
 						class:unused={owner < 0}
 						style="--hue: {HUES[owner % HUES.length] ?? 0}"
-						aria-label={b.pageGoesTo(page + 1, owner < 0 ? '' : job.targets[owner].part)}
-						onclick={() => cyclePage(page)}
+						aria-label={b.pageGoesTo(looking + 1, owner < 0 ? '' : job.targets[owner].part)}
+						onclick={() => looking !== null && cyclePage(looking)}
 					>
-						<canvas use:thumb={page}></canvas>
-						<span class="page-no">{page + 1}</span>
-						<span class="goes">{owner < 0 ? b.noPart : job.targets[owner].part || `${b.part} ${owner + 1}`}</span>
+						{owner < 0 ? b.noPart : job.targets[owner].part || `${b.part} ${owner + 1}`}
 					</button>
-				</li>
-			{/each}
-		</ol>
+				</div>
+				<div class="reader-page" style="--hue: {HUES[owner % HUES.length] ?? 0}" class:unused={owner < 0}>
+					{#key `${looking}:${zoom}`}
+						<canvas use:bigPage={{ page: looking, times: zoom }}></canvas>
+					{/key}
+				</div>
+			</section>
+		{:else}
+			<ol class="thumbs">
+				{#each owners as owner, page (page)}
+					<li>
+						<button
+							type="button"
+							class="thumb"
+							class:unused={owner < 0}
+							style="--hue: {HUES[owner % HUES.length] ?? 0}"
+							aria-label={b.pageGoesTo(page + 1, owner < 0 ? '' : job.targets[owner].part)}
+							onclick={() => cyclePage(page)}
+						>
+							<canvas use:thumb={page}></canvas>
+							<span class="page-no">{page + 1}</span>
+							<span class="goes">{owner < 0 ? b.noPart : job.targets[owner].part || `${b.part} ${owner + 1}`}</span>
+						</button>
+						<button class="lens" type="button" aria-label={b.lookAt(page + 1)} title={b.lookAt(page + 1)} onclick={() => look(page)}><Icon name="search" size={14} /></button>
+					</li>
+				{/each}
+			</ol>
+		{/if}
 		<datalist id="board-job-parts-{pieceId}">
 			{#each slotTexts as text (text)}<option value={text}></option>{/each}
 		</datalist>
@@ -875,6 +961,89 @@
 	}
 	.thumb.unused .page-no {
 		background: var(--text-muted);
+	}
+	.thumbs li {
+		position: relative;
+	}
+	.lens {
+		position: absolute;
+		top: 0.45rem;
+		right: 0.45rem;
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border: 1px solid var(--hairline);
+		border-radius: 50%;
+		background: var(--surface);
+		color: inherit;
+		cursor: zoom-in;
+	}
+	.lens:hover,
+	.lens:focus-visible {
+		background: var(--surface-2, var(--surface));
+		border-color: currentColor;
+	}
+	.reader {
+		display: grid;
+		gap: var(--space-2);
+		outline: none;
+	}
+	.reader-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.reader-nav {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: var(--text-xs);
+		font-variant-numeric: tabular-nums;
+	}
+	.icon-btn {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-m);
+		background: var(--surface);
+		color: inherit;
+		cursor: pointer;
+	}
+	.icon-btn:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.goes-to {
+		margin-left: auto;
+		padding: 0.25rem 0.75rem;
+		border: 3px solid oklch(62% 0.15 var(--hue));
+		border-radius: 999px;
+		background: var(--surface);
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.goes-to.unused {
+		border-color: var(--hairline);
+	}
+	.reader-page {
+		max-height: 60vh;
+		overflow: auto;
+		padding: 0.25rem;
+		border: 3px solid oklch(62% 0.15 var(--hue));
+		border-radius: var(--radius-m);
+	}
+	.reader-page.unused {
+		border-color: var(--hairline);
+	}
+	.reader-page canvas {
+		display: block;
+		background: white;
 	}
 	.goes {
 		font-size: var(--text-2xs);
