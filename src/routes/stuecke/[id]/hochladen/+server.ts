@@ -1,7 +1,7 @@
 import { error, isHttpError, json } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
 import { GoogleApiError } from '#lib/server/google/client.ts';
-import { addPlaceholder, assignFile, beginUpload, binFiles, FolderError, refreshPieceFolder, suggestNames } from '#lib/server/piece-folder.ts';
+import { addPlaceholder, assignFile, beginUpload, binFiles, FolderError, liveBoard, suggestNames } from '#lib/server/piece-folder.ts';
 import { addToInstrumentation } from '#lib/server/piece-instrumentation.ts';
 import type { RequestHandler } from './$types';
 
@@ -12,6 +12,7 @@ import type { RequestHandler } from './$types';
  * folder again so the new parts show up. The Stimmen board adds: `start` with a `part` (the
  * file gets that part's name), `assign` (a file of the folder onto a row: renamed, swapped or
  * replacing), `bin` (the originals after splitting or merging) and `besetzung` (a voice added).
+ * Each step that changes the folder answers with the board as Drive has it now (`board`).
  */
 export const POST: RequestHandler = async ({ params, request, locals, url }) => {
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -27,22 +28,23 @@ export const POST: RequestHandler = async ({ params, request, locals, url }) => 
 		}
 		if (body?.step === 'assign' && text('fileId') && text('part')) {
 			const then = body.then === 'swap' || body.then === 'replace' ? body.then : undefined;
-			return json(await assignFile(locals, params.id, { fileId: text('fileId')!, part: text('part')!, then, from: text('from') }));
+			const answer = await assignFile(locals, params.id, { fileId: text('fileId')!, part: text('part')!, then, from: text('from') });
+			return json(answer.taken ? answer : { ...answer, board: await liveBoard(locals, params.id) });
 		}
 		if (body?.step === 'bin' && Array.isArray(body.fileIds) && body.fileIds.length <= 20 && body.fileIds.every((id) => typeof id === 'string')) {
 			await binFiles(locals, params.id, body.fileIds as string[]);
-			return json({ ok: true });
+			return json({ ok: true, board: await liveBoard(locals, params.id) });
 		}
 		if (body?.step === 'placeholder' && text('part')) {
-			return json({ name: await addPlaceholder(locals, params.id, text('part')!.slice(0, 120)) });
+			const name = await addPlaceholder(locals, params.id, text('part')!.slice(0, 120));
+			return json({ name, board: await liveBoard(locals, params.id) });
 		}
 		if (body?.step === 'besetzung' && text('voices')) {
-			await addToInstrumentation(locals, params.id, text('voices')!);
-			return json({ ok: true });
+			const instrumentation = await addToInstrumentation(locals, params.id, text('voices')!);
+			return json({ ok: true, board: await liveBoard(locals, params.id, instrumentation) });
 		}
 		if (body?.step === 'done') {
-			await refreshPieceFolder(locals, params.id);
-			return json({ ok: true });
+			return json({ ok: true, board: await liveBoard(locals, params.id) });
 		}
 	} catch (cause) {
 		if (cause instanceof FolderError) error(cause.status, cause.message);

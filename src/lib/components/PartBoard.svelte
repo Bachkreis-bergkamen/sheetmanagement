@@ -3,7 +3,7 @@
 	import { config } from '#lib/config/index.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { readInstrumentation, writeInstrumentation } from '#lib/music/instrumentation.ts';
-	import { evenPages, parsePages } from '#lib/music/page-ranges.ts';
+	import { evenPages, parsePages, rangesText } from '#lib/music/page-ranges.ts';
 	import type { Board, BoardFile, BoardSlot } from '#lib/music/part-board.ts';
 	import Icon from './Icon.svelte';
 
@@ -42,19 +42,26 @@
 	}
 	let staged = $state<Staged[]>([]);
 	let selected = $state<string[]>([]);
+	/**
+	 * The board as the server read Drive right after a change. The page read again may come from
+	 * a Worker instance whose cached archive is older for a while; until another piece is shown,
+	 * the board trusts what came back from the change.
+	 */
+	let live = $state<{ pieceId: string; board: Board } | null>(null);
+	const shown = $derived(live?.pieceId === pieceId ? live.board : board);
 
 	const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-	const slotTexts = $derived(board.slots.map((slot) => slot.text));
+	const slotTexts = $derived(shown.slots.map((slot) => slot.text));
 	/** The rows each file is on, to know where a moved or merged file came from. */
 	const rowsOf = $derived.by(() => {
 		const rows = new Map<string, string[]>();
-		for (const slot of board.slots) for (const file of slot.files) rows.set(file.id, [...(rows.get(file.id) ?? []), slot.text]);
+		for (const slot of shown.slots) for (const file of slot.files) rows.set(file.id, [...(rows.get(file.id) ?? []), slot.text]);
 		return rows;
 	});
 	const allFiles = $derived.by(() => {
 		const files = new Map<string, BoardFile>();
-		for (const slot of board.slots) for (const file of slot.files) files.set(file.id, file);
-		for (const file of board.loose) files.set(file.id, file);
+		for (const slot of shown.slots) for (const file of slot.files) files.set(file.id, file);
+		for (const file of shown.loose) files.set(file.id, file);
 		return files;
 	});
 	/** "Flöte 1" and "Flöte 2" → "Flöte 1 & 2": what a file for several rows is called. */
@@ -62,13 +69,15 @@
 	const partOf = (fileId: string) => {
 		const rows = rowsOf.get(fileId) ?? [];
 		if (rows.length) return rows.includes('Partitur') ? 'Partitur' : combined(rows);
-		return board.loose.find((file) => file.id === fileId)?.voices ?? '';
+		return shown.loose.find((file) => file.id === fileId)?.voices ?? '';
 	};
 
 	async function post<T>(body: Record<string, unknown>): Promise<T> {
 		const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 		if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { message?: string } | null)?.message ?? t.pieceFolder.failed);
-		return response.json() as Promise<T>;
+		const answer = (await response.json()) as T & { board?: Board | null };
+		if (answer.board) live = { pieceId, board: answer.board };
+		return answer;
 	}
 
 	/** One piece of work at a time: a status while it runs, the board read again after. */
@@ -240,12 +249,20 @@
 	>(null);
 	let jobError = $state('');
 
+	/** The file being cut, opened with pdf.js for the page previews; freed when the dialog closes. */
+	let preview: import('#lib/music/score-reader.ts').OpenScore | null = null;
+	/** Each part to cut out gets a colour, its pages in the preview too. */
+	const HUES = [250, 25, 150, 300, 70, 190];
+
 	async function openSplit(file: BoardFile) {
 		jobError = '';
 		busy = b.reading;
 		try {
-			const doc = await loadPdf(await import('@cantoo/pdf-lib'), file.id);
-			const pages = doc.getPageCount();
+			const { openScore } = await import('#lib/music/score-reader.ts');
+			preview = await openScore(file.id).catch(() => {
+				throw new Error(b.cantRead(file.fileName));
+			});
+			const pages = preview.doc.numPages;
 			const rows = rowsOf.get(file.id) ?? [];
 			const parts = rows.length >= 2 ? rows : ['', ''];
 			const ranges = evenPages(pages, parts.length);
@@ -256,6 +273,83 @@
 		} finally {
 			busy = '';
 		}
+	}
+
+	/** The page shown large to read it (null: all pages small), and how far it is zoomed in. */
+	let looking = $state<number | null>(null);
+	let zoom = $state(1);
+	const ZOOMS = [1, 1.5, 2, 3];
+
+	function look(page: number | null) {
+		looking = page;
+		zoom = 1;
+	}
+
+	/** Draws the page being read as wide as the view, times the zoom; wider scrolls sideways. */
+	function bigPage(canvas: HTMLCanvasElement, { page, times }: { page: number; times: number }) {
+		const open = preview;
+		const width = canvas.parentElement?.clientWidth ?? 600;
+		if (!open) return;
+		import('#lib/music/score-reader.ts')
+			.then(({ renderPage }) => renderPage(open, page + 1, canvas, Math.floor((width - 8) * times)))
+			.catch((error) => console.error('A page failed to draw:', error));
+	}
+
+	/** Arrow keys turn the pages of the large view, plus and minus zoom. */
+	function lookKeys(event: KeyboardEvent) {
+		if (looking === null || job?.kind !== 'split') return;
+		const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+		if (step && looking + step >= 0 && looking + step < job.pages) {
+			event.preventDefault();
+			looking += step;
+		} else if (event.key === '+' || event.key === '-') {
+			event.preventDefault();
+			zoomBy(event.key === '+' ? 1 : -1);
+		}
+	}
+
+	function zoomBy(step: number) {
+		zoom = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(zoom) + step))];
+	}
+
+	function closeJob() {
+		looking = null;
+		job = null;
+		preview?.destroy();
+		preview = null;
+	}
+
+	/** Draws a page of the file being cut, small. */
+	function thumb(canvas: HTMLCanvasElement, page: number) {
+		const open = preview;
+		if (!open) return;
+		import('#lib/music/score-reader.ts')
+			.then(({ renderPage }) => renderPage(open, page + 1, canvas, 240))
+			// Drawn sharp, then as wide as its tile, landscape pages as they are.
+			.then(() => {
+				canvas.style.width = '';
+				canvas.style.aspectRatio = 'auto';
+			})
+			.catch((error) => console.error('A page preview failed:', error));
+	}
+
+	/** Which part each page goes to (-1: none), as the page fields say. */
+	const owners = $derived.by(() => {
+		const current = job;
+		if (current?.kind !== 'split') return [];
+		const read = current.targets.map((target) => parsePages(target.pages, current.pages) ?? []);
+		return Array.from({ length: current.pages }, (_, page) => read.findIndex((pages) => pages.includes(page)));
+	});
+
+	/** A click on a page gives it to the next part, after the last to none, and writes the page fields anew. */
+	function cyclePage(page: number) {
+		const current = job;
+		if (current?.kind !== 'split') return;
+		const next = owners[page] + 1 < current.targets.length ? owners[page] + 1 : -1;
+		current.targets.forEach((target, i) => {
+			const pages = (parsePages(target.pages, current.pages) ?? []).filter((each) => each !== page);
+			target.pages = rangesText(i === next ? [...pages, page] : pages);
+		});
 	}
 
 	function openMerge() {
@@ -375,7 +469,7 @@
 		</label>
 	</div>
 
-	{#if board.fromFiles}
+	{#if shown.fromFiles}
 		<p class="msg info">
 			{b.fromFiles}
 			{#if canEditBesetzung}<a href="/stuecke/{encodeURIComponent(pieceId)}/bearbeiten#besetzung">{b.setBesetzung}</a>{/if}
@@ -427,7 +521,7 @@
 	{/if}
 
 	<ol class="rows">
-		{#each board.slots as slot (slot.text)}
+		{#each shown.slots as slot (slot.text)}
 			{@const empty = !slot.files.length}
 			<li
 				class="row"
@@ -481,12 +575,12 @@
 		{/each}
 	</ol>
 
-	{#if board.loose.length}
+	{#if shown.loose.length}
 		<div class="loose">
 			<h3 class="ui-label">{b.loose}</h3>
 			<p class="muted">{b.looseLead}</p>
 			<ul class="files">
-				{#each board.loose as file (file.id)}
+				{#each shown.loose as file (file.id)}
 					{@render fileChip(file)}
 					<li class="why">
 						{#if file.reason === 'unread'}
@@ -512,16 +606,83 @@
 	{/if}
 </div>
 
-<dialog bind:this={dialog} class="job" aria-labelledby="board-job-title" onclose={() => (job = null)}>
+<dialog
+	bind:this={dialog}
+	class="job"
+	aria-labelledby="board-job-title"
+	onclose={closeJob}
+	oncancel={(event) => {
+		// Escape in the large view goes back to all pages, not out of the dialog.
+		if (looking !== null) {
+			event.preventDefault();
+			look(null);
+		}
+	}}
+>
 	{#if job?.kind === 'split'}
 		<h2 id="board-job-title">{b.splitTitle(job.file.fileName)}</h2>
-		<p class="muted">{b.splitLead(job.pages)}</p>
+		<p class="muted">{b.splitLead(job.pages)} {b.pageHint}</p>
+		{#if looking !== null}
+			{@const owner = owners[looking]}
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<section class="reader" aria-label={b.pageOf(looking + 1, job.pages)} tabindex="0" onkeydown={lookKeys} {@attach (node) => node.focus()}>
+				<div class="reader-bar">
+					<button class="btn ghost small" type="button" onclick={() => look(null)}><Icon name="back" size={14} />{b.allPages}</button>
+					<span class="reader-nav">
+						<button class="icon-btn" type="button" aria-label={b.prevPage} title={b.prevPage} disabled={looking === 0} onclick={() => looking !== null && (looking -= 1)}><Icon name="back" size={16} /></button>
+						<span>{b.pageOf(looking + 1, job.pages)}</span>
+						<button class="icon-btn" type="button" aria-label={b.nextPage} title={b.nextPage} disabled={looking === job.pages - 1} onclick={() => looking !== null && (looking += 1)}><Icon name="chevron" size={16} /></button>
+					</span>
+					<span class="reader-nav">
+						<button class="icon-btn" type="button" aria-label={b.zoomOut} title={b.zoomOut} disabled={zoom === ZOOMS[0]} onclick={() => zoomBy(-1)}><Icon name="minus" size={16} /></button>
+						<span>{Math.round(zoom * 100)} %</span>
+						<button class="icon-btn" type="button" aria-label={b.zoomIn} title={b.zoomIn} disabled={zoom === ZOOMS[ZOOMS.length - 1]} onclick={() => zoomBy(1)}><Icon name="plus" size={16} /></button>
+					</span>
+					<button
+						type="button"
+						class="goes-to"
+						class:unused={owner < 0}
+						style="--hue: {HUES[owner % HUES.length] ?? 0}"
+						aria-label={b.pageGoesTo(looking + 1, owner < 0 ? '' : job.targets[owner].part)}
+						onclick={() => looking !== null && cyclePage(looking)}
+					>
+						{owner < 0 ? b.noPart : job.targets[owner].part || `${b.part} ${owner + 1}`}
+					</button>
+				</div>
+				<div class="reader-page" style="--hue: {HUES[owner % HUES.length] ?? 0}" class:unused={owner < 0}>
+					{#key `${looking}:${zoom}`}
+						<canvas use:bigPage={{ page: looking, times: zoom }}></canvas>
+					{/key}
+				</div>
+			</section>
+		{:else}
+			<ol class="thumbs">
+				{#each owners as owner, page (page)}
+					<li>
+						<button
+							type="button"
+							class="thumb"
+							class:unused={owner < 0}
+							style="--hue: {HUES[owner % HUES.length] ?? 0}"
+							aria-label={b.pageGoesTo(page + 1, owner < 0 ? '' : job.targets[owner].part)}
+							onclick={() => cyclePage(page)}
+						>
+							<canvas use:thumb={page}></canvas>
+							<span class="page-no">{page + 1}</span>
+							<span class="goes">{owner < 0 ? b.noPart : job.targets[owner].part || `${b.part} ${owner + 1}`}</span>
+						</button>
+						<button class="lens" type="button" aria-label={b.lookAt(page + 1)} title={b.lookAt(page + 1)} onclick={() => look(page)}><Icon name="search" size={14} /></button>
+					</li>
+				{/each}
+			</ol>
+		{/if}
 		<datalist id="board-job-parts-{pieceId}">
 			{#each slotTexts as text (text)}<option value={text}></option>{/each}
 		</datalist>
 		<ul class="targets">
 			{#each job.targets as target, i (i)}
-				<li>
+				<li style="--hue: {HUES[i % HUES.length]}">
+					<span class="swatch" aria-hidden="true"></span>
 					<label class="field">{b.part}<input list="board-job-parts-{pieceId}" bind:value={target.part} /></label>
 					<label class="field pages">{b.pages}<input bind:value={target.pages} inputmode="numeric" placeholder="1-2" /></label>
 					{#if job.targets.length > 2}
@@ -732,7 +893,7 @@
 		margin-right: auto;
 	}
 	.job {
-		width: min(32rem, calc(100vw - 2rem));
+		width: min(46rem, calc(100vw - 2rem));
 		border: 1px solid var(--hairline);
 		border-radius: var(--radius-m);
 		padding: var(--space-4);
@@ -753,9 +914,150 @@
 	}
 	.targets li {
 		display: grid;
-		grid-template-columns: 1fr 6rem auto;
+		grid-template-columns: auto 1fr 6rem auto;
 		align-items: end;
 		gap: var(--space-2);
+	}
+	.swatch {
+		align-self: center;
+		width: 0.9rem;
+		height: 0.9rem;
+		margin-top: 1.4rem;
+		border-radius: 50%;
+		background: oklch(62% 0.15 var(--hue));
+	}
+	.thumbs {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+		gap: var(--space-2);
+		max-height: 50vh;
+		overflow-y: auto;
+		padding: 0.25rem;
+	}
+	.thumb {
+		position: relative;
+		display: grid;
+		gap: 0.25rem;
+		width: 100%;
+		padding: 0.3rem;
+		border: 3px solid oklch(62% 0.15 var(--hue));
+		border-radius: var(--radius-m);
+		background: var(--surface);
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	.thumb.unused {
+		border-color: var(--hairline);
+		opacity: 0.55;
+	}
+	.thumb canvas {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 1 / 1.414;
+		background: white;
+	}
+	.page-no {
+		position: absolute;
+		top: 0.4rem;
+		left: 0.4rem;
+		padding: 0 0.35rem;
+		border-radius: 999px;
+		font-size: var(--text-2xs);
+		font-weight: 700;
+		color: white;
+		background: oklch(45% 0.12 var(--hue));
+	}
+	.thumb.unused .page-no {
+		background: var(--text-muted);
+	}
+	.thumbs li {
+		position: relative;
+	}
+	.lens {
+		position: absolute;
+		top: 0.45rem;
+		right: 0.45rem;
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border: 1px solid var(--hairline);
+		border-radius: 50%;
+		background: var(--surface);
+		color: inherit;
+		cursor: zoom-in;
+	}
+	.lens:hover,
+	.lens:focus-visible {
+		background: var(--surface-2, var(--surface));
+		border-color: currentColor;
+	}
+	.reader {
+		display: grid;
+		gap: var(--space-2);
+		outline: none;
+	}
+	.reader-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.reader-nav {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: var(--text-xs);
+		font-variant-numeric: tabular-nums;
+	}
+	.icon-btn {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-m);
+		background: var(--surface);
+		color: inherit;
+		cursor: pointer;
+	}
+	.icon-btn:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.goes-to {
+		margin-left: auto;
+		padding: 0.25rem 0.75rem;
+		border: 3px solid oklch(62% 0.15 var(--hue));
+		border-radius: 999px;
+		background: var(--surface);
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.goes-to.unused {
+		border-color: var(--hairline);
+	}
+	.reader-page {
+		max-height: 60vh;
+		overflow: auto;
+		padding: 0.25rem;
+		border: 3px solid oklch(62% 0.15 var(--hue));
+		border-radius: var(--radius-m);
+	}
+	.reader-page.unused {
+		border-color: var(--hairline);
+	}
+	.reader-page canvas {
+		display: block;
+		background: white;
+	}
+	.goes {
+		font-size: var(--text-2xs);
+		font-weight: 600;
+		overflow-wrap: anywhere;
 	}
 	.order {
 		list-style: decimal;

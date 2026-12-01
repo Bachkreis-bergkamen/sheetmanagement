@@ -10,9 +10,9 @@ import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from './sh
 /**
  * Adds voices to a piece's Besetzung from the Stimmen board: a file for an instrument the
  * Besetzung doesn't list ("Englischhorn") is mostly a Besetzung written too short. Entries the
- * app can't read stay as written, as when the Besetzung is edited on "Bearbeiten".
+ * app can't read stay as written, as when the Besetzung is edited on "Bearbeiten". Returns the new Besetzung.
  */
-export async function addToInstrumentation(locals: App.Locals, pieceId: string, voices: string): Promise<void> {
+export async function addToInstrumentation(locals: App.Locals, pieceId: string, voices: string): Promise<string> {
 	requireRight(locals, 'stuecke.bearbeiten');
 	const piece = (await getLibrary()).piecesById.get(pieceId);
 	if (!piece) throw new FolderError(404, t.messages.noPiece);
@@ -28,6 +28,7 @@ export async function addToInstrumentation(locals: App.Locals, pieceId: string, 
 		const next = writeInstrumentation([...readInstrumentation(text, music), ...added], unreadEntries(text, music));
 		if (next !== text) await updateRecord('pieces', table, row.row, { instrumentation: next });
 		await refreshAfterWrite();
+		return next;
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) throw new FolderError(409, cause.message);
 		throw cause;
