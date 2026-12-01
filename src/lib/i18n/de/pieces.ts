@@ -43,7 +43,7 @@ export const pieces = {
 	newSection: (section: string, parts: number) => (parts === 1 ? `Neu: ${section} mit 1 Stimme` : `Neu: ${section} mit ${parts} Stimmen`),
 	newSinceVisit: (n: number) => (n === 1 ? '1 Stück mit neuen Noten seit deinem letzten Besuch' : `${n} Stücke mit neuen Noten seit deinem letzten Besuch`),
 	showNew: 'Zeigen',
-	periods: { week: 'In den letzten 7 Tagen', lastWeek: 'Vor ein bis zwei Wochen', earlier: 'Vor zwei bis vier Wochen' },
+	periods: { week: 'In den letzten 7 Tagen', lastWeek: 'Vor ein bis zwei Wochen', earlier: 'Vor zwei bis vier Wochen', none: 'Ohne Neues' },
 	status: {
 		ok: '',
 		missing: 'Stimmen fehlen',

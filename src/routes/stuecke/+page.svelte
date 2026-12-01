@@ -10,7 +10,7 @@
 	import AddToArchive from '#lib/components/AddToArchive.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import FilterPanel from '#lib/components/FilterPanel.svelte';
-	import { applyFilters, type FilterGroup, type FilterOption } from '#lib/filters.ts';
+	import { applyFilters, known, type FilterGroup, type FilterOption } from '#lib/filters.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Nothing from '#lib/components/Nothing.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -18,7 +18,7 @@
 	import { config } from '#lib/config/index.ts';
 	import { dateFormat } from '#lib/events/format.ts';
 	import { readLocal, writeLocal } from '#lib/local-storage.ts';
-	import { newSince, periodOf } from '#lib/music/recent.ts';
+	import { newSince, newsPeriod } from '#lib/music/recent.ts';
 	import { newsLine } from '#lib/music/news-line.ts';
 
 	let { data, form } = $props();
@@ -36,7 +36,7 @@
 	/** Several at once: any within a group, all across groups (#lib/filters.ts). */
 	// "/stuecke?neu", from the start page's "Neu im Archiv": what arrived lately, newest first.
 	// svelte-ignore state_referenced_locally
-	let chosen = $state<string[]>(page.url.searchParams.has('neu') ? ['neu:stuecke', 'neu:stimmen'] : []);
+	let chosen = $state<string[]>(page.url.searchParams.has('neu') ? [NEW_PIECES, NEW_PARTS] : []);
 	let input: HTMLInputElement | undefined = $state();
 
 	// Keep search and filters when coming back from a piece.
@@ -133,14 +133,18 @@
 		return /[A-Z]/.test(first) ? first : '#';
 	};
 
-	/** With a "Neu" filter on, the newest first, by week; else A to Z. */
-	const newestFirst = $derived(chosen.some((value) => value.startsWith('neu:') || value === NEW_FOR_ME));
+	/**
+	 * With a "Neu" filter on, the newest first, by week; else A to Z. Only options that are
+	 * there count: "/stuecke?neu" when nothing is new, or an old snapshot, filters nothing (#427).
+	 */
+	const newestFirst = $derived(known(filterGroups, chosen).some((value) => value.startsWith('neu:') || value === NEW_FOR_ME));
 
 	const groups = $derived.by(() => {
 		const result: { key: string; heading: string; pieces: typeof visible }[] = [];
 		const ordered = newestFirst ? [...visible].sort((a, b) => (b.news?.at ?? '').localeCompare(a.news?.at ?? '')) : visible;
 		for (const piece of ordered) {
-			const key = newestFirst ? (piece.news ? periodOf(piece.news.at, data.now) : 'earlier') : letterOf(piece.title);
+			// Pieces with nothing new (let in by another option of the same group) come last, A to Z.
+			const key = newestFirst ? newsPeriod(piece.news, data.now) : letterOf(piece.title);
 			if (result.at(-1)?.key !== key) result.push({ key, heading: newestFirst ? t.pieces.periods[key as keyof typeof t.pieces.periods] : key, pieces: [] });
 			result.at(-1)!.pieces.push(piece);
 		}
