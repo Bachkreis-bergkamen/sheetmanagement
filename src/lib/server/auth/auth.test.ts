@@ -3,7 +3,7 @@ import { isRedirect, redirect } from '@sveltejs/kit';
 import { authorizationUrl, GOOGLE_SIGN_IN_ORIGIN, readIdToken, signIn, SignInError } from './google.ts';
 import { signInForced, signInRequired } from './index.ts';
 import { safeReturnPath } from './redirect.ts';
-import { base64url, signSession, verifySession } from './session.ts';
+import { base64url, signSession, signToken, verifySession, verifyToken } from './session.ts';
 
 const SECRET = 'x'.repeat(40);
 const NOW = Date.UTC(2026, 9, 18);
@@ -25,6 +25,18 @@ describe('session cookies', () => {
 		expect(await verifySession('nonsense', SECRET, NOW)).toBeNull();
 		expect(await verifySession('a.b.c', SECRET, NOW)).toBeNull();
 		expect(await verifySession(undefined, SECRET, NOW)).toBeNull();
+	});
+
+	it('neither signs nor accepts anything with a secret shorter than 32 characters (#449)', async () => {
+		const weak = 'x'.repeat(31);
+		await expect(signSession(session, weak)).rejects.toThrow();
+		await expect(signToken('link', { email: 'anna@example.org' }, weak)).rejects.toThrow();
+		// A cookie that would be valid under the weak secret: its own signature, made by hand.
+		const payload = base64url(new TextEncoder().encode(JSON.stringify(session)));
+		const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(weak), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+		const signed = `${payload}.${base64url(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload)))}`;
+		expect(await verifySession(signed, weak, NOW)).toBeNull();
+		expect(await verifyToken('link', signed, weak)).toBeNull();
 	});
 
 	it("keeps a password session's stamp, and refuses one that isn't text", async () => {

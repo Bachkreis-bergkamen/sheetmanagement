@@ -60,6 +60,12 @@ export async function requestKey(account: string, id: string): Promise<string> {
 /**
  * What of an action's answer is kept: success, failure and redirect as SvelteKit sent them.
  * Errors and anything that isn't an action result give null, and the request is forgotten.
+ *
+ * Only the status and the body are kept, never the headers (#451): a repeat gets none of the
+ * first answer's headers back, `set-cookie` included. That's on purpose, as a session cookie
+ * kept here would sit in the database for a day. So an action that sets a cookie (renewing a
+ * session, a preference) must not count on it reaching a retried request: the first answer
+ * usually got through, and the next page load can set it again.
  */
 export function storable(status: number, contentType: string | null, body: string): StoredResult | null {
 	if (status >= 500 || !(contentType ?? '').includes('application/json')) return null;
@@ -76,6 +82,7 @@ export function storable(status: number, contentType: string | null, body: strin
 	return { status, body: JSON.stringify({ type: result.type, status: result.status, ...(result.type === 'redirect' ? { location: result.location } : {}) }) };
 }
 
+/** A kept answer again: its status and body, with no other header of the first (see `storable`). */
 const replay = (result: StoredResult) =>
 	new Response(result.body, { status: result.status, headers: { 'content-type': 'application/json', 'x-request-replayed': '1' } });
 

@@ -37,7 +37,15 @@ export function randomToken(bytes = 24): string {
 	return base64url(crypto.getRandomValues(new Uint8Array(bytes)));
 }
 
+/** SESSION_SECRET must be at least this long; a shorter one signs and verifies nothing (#449). */
+export const MIN_SECRET_LENGTH = 32;
+
+/**
+ * The key for signing and checking. A secret that is too short is refused here, below every
+ * caller, so nothing signed with it is ever accepted: sessions, access links, feeds, answers.
+ */
 function hmacKey(secret: string, usage: 'sign' | 'verify') {
+	if (secret.length < MIN_SECRET_LENGTH) return Promise.reject(new Error(`SESSION_SECRET is shorter than ${MIN_SECRET_LENGTH} characters.`));
 	return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
 }
 

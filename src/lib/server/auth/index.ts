@@ -7,13 +7,12 @@ import { readAccessList } from '../repertoire.ts';
 import { linkValid } from './links.ts';
 import type { OidcConfig } from './oidc.ts';
 import { savedAccounts, withAccount, writeSaved } from './saved.ts';
-import { SESSION_DAYS, signSession, verifySession, type Session } from './session.ts';
+import { MIN_SECRET_LENGTH, SESSION_DAYS, signSession, verifySession, type Session } from './session.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { switchedOn } from '#lib/text.ts';
 
 export const SESSION_COOKIE = 'session';
 export const STATE_COOKIE = 'oauth_state';
-const MIN_SECRET_LENGTH = 32;
 
 export type AuthConfig =
 	| {
@@ -63,12 +62,14 @@ export function authConfig(): AuthConfig {
 	if (!signInForced(env.FORCE_AUTH)) return { mode: 'off', reason: 'disabled' };
 	const google = !!clientId;
 	const clientSecret = env.GOOGLE_OAUTH_CLIENT_SECRET?.trim() ?? '';
-	const sessionSecret = env.SESSION_SECRET?.trim() ?? '';
+	const givenSecret = env.SESSION_SECRET?.trim() ?? '';
+	// Too short counts as none (#449): no session, link or feed is checked with it until it's fixed.
+	const sessionSecret = givenSecret.length >= MIN_SECRET_LENGTH ? givenSecret : '';
 	const bootstrapAdmins = parseEmailList(env.BOOTSTRAP_ADMINS);
 	const problems = [
 		...(clientSecret || !google ? [] : [t.messages.notSet('GOOGLE_OAUTH_CLIENT_SECRET')]),
 		...oidcProblems(oidc),
-		...(sessionSecret.length >= MIN_SECRET_LENGTH ? [] : [t.messages.shortSecret(MIN_SECRET_LENGTH)]),
+		...(sessionSecret ? [] : [t.messages.shortSecret(MIN_SECRET_LENGTH)]),
 		...(bootstrapAdmins.length ? [] : [t.messages.noAdmins])
 	];
 	return { mode: 'on', google, clientId, clientSecret, oidc, sessionSecret, bootstrapAdmins, problems };
