@@ -1,15 +1,19 @@
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
+import { buildCatalog } from '#lib/music/catalog.ts';
 import { fileWords } from '#lib/music/instrument-label.ts';
 import { placeholderName } from '#lib/music/naming.ts';
+import { partBoard, type Board } from '#lib/music/part-board.ts';
 import { pieceFolderName } from '#lib/music/piece-name.ts';
 import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
 import { requireRight } from './auth/index.ts';
 import { canConnectDrive, driveAccount, driveAccountClient } from './drive-account.ts';
-import type { IndexedFile } from './drive-index.ts';
+import type { IndexedFile, IndexedPiece } from './drive-index.ts';
+import { GoogleApiError } from './google/client.ts';
 import { createFolder, createGoogleDoc, isFolderLike, listChildren, liveFile, renameFile, startUpload, trashFile } from './google/drive.ts';
 import { getLibrary, type LibraryPiece } from './library.ts';
 import { checkUploadNames, partOfName, slotName } from './naming.ts';
+import { getMusicConfig } from './repertoire.ts';
 import { driveWriteEnabled, getArchiveIndex, getGoogle, putInArchiveIndex, requireSetting } from './services.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from './sheet-writes.ts';
 
@@ -156,16 +160,14 @@ export async function beginUpload(
 /**
  * After uploads or a new placeholder: reads the folder again (one request) and puts it into
  * the cached archive. A "- FEHLT" placeholder whose part has just been uploaded goes into the bin.
+ * Returns the folder as it is now.
  */
-export async function refreshPieceFolder(locals: App.Locals, pieceId: string): Promise<void> {
+export async function refreshPieceFolder(locals: App.Locals, pieceId: string): Promise<IndexedPiece | undefined> {
 	const piece = await pieceFor(locals, pieceId);
 	if (!piece.detail) return;
 	const index = (await getArchiveIndex()).value;
 	const indexed = index.pieces.find((other) => other.folderId === piece.detail!.id);
-	if (!indexed) {
-		await getArchiveIndex({ force: true });
-		return;
-	}
+	if (!indexed) return (await getArchiveIndex({ force: true })).value.pieces.find((other) => other.folderId === piece.detail!.id);
 	const { client } = getGoogle();
 	const entries = (await listChildren(client, [indexed.folderId])).filter((entry) => !isFolderLike(entry));
 	const { separator, status } = config.naming;
@@ -173,12 +175,28 @@ export async function refreshPieceFolder(locals: App.Locals, pieceId: string): P
 	const filled = entries.filter(
 		(entry) => entry.mimeType === GOOGLE_DOC && entry.name.endsWith(separator + status.missing) && pdfs.has(entry.name.slice(0, -(separator + status.missing).length).toLowerCase())
 	);
-	await Promise.all(filled.map((entry) => trashFile(client, entry.id).catch((cause) => console.error('Moving a filled placeholder to the bin failed:', cause))));
+	await Promise.all(filled.map((entry) => binFile(entry.id).catch((cause) => console.error('Moving a filled placeholder to the bin failed:', cause))));
 	const gone = new Set(filled.map((entry) => entry.id));
 	const files: IndexedFile[] = entries
 		.filter((entry) => !gone.has(entry.id))
 		.map((entry) => ({ id: entry.id, name: entry.name, mimeType: entry.mimeType, modifiedTime: entry.modifiedTime, ...(entry.createdTime ? { createdTime: entry.createdTime } : {}), size: entry.size ? Number(entry.size) : undefined }));
-	await putInArchiveIndex({ ...indexed, files: [...files, ...indexed.files.filter((file) => file.subfolder)] }).catch((cause) => console.error('Updating the cached archive failed:', cause));
+	const now = { ...indexed, files: [...files, ...indexed.files.filter((file) => file.subfolder)] };
+	await putInArchiveIndex(now).catch((cause) => console.error('Updating the cached archive failed:', cause));
+	return now;
+}
+
+/**
+ * The Stimmen board as Drive has it right after a change. The cached archive is patched too,
+ * but another Worker instance keeps its own copy in memory for a while, so the page read again
+ * after the change may still show the old files: the board shows this one instead.
+ */
+export async function liveBoard(locals: App.Locals, pieceId: string, instrumentation?: string): Promise<Board | null> {
+	const folder = await refreshPieceFolder(locals, pieceId);
+	if (!folder) return null;
+	const music = await getMusicConfig();
+	const [detail] = buildCatalog({ version: 3, archiveFolderId: '', builtAt: '', requestCount: 0, pieces: [folder], programs: [], categoryFiles: [] }, config).pieces;
+	const piece = (await getLibrary()).piecesById.get(pieceId);
+	return detail ? partBoard(detail.parts, instrumentation ?? piece?.sheet?.instrumentation, music) : null;
 }
 
 /** "Stimme fehlt": the convention's placeholder, a Google Doc "<Kurztitel> - <Stimme> - FEHLT". */
@@ -193,6 +211,24 @@ export async function addPlaceholder(locals: App.Locals, pieceId: string, part: 
 	await createGoogleDoc(getGoogle().client, name, piece.detail.id);
 	await refreshPieceFolder(locals, pieceId);
 	return name;
+}
+
+/**
+ * Into the bin as whoever may do it. In a "My Drive" only a file's owner can bin it, and an editor
+ * like the service account is refused: the connected account (the archive's owner, #193) bins
+ * it. A file the service account owns itself (a "- FEHLT" placeholder it made) it bins itself.
+ */
+async function binFile(fileId: string): Promise<void> {
+	const owner = await driveAccountClient();
+	if (owner) {
+		try {
+			await trashFile(owner, fileId);
+			return;
+		} catch (cause) {
+			if (!(cause instanceof GoogleApiError && (cause.status === 403 || cause.status === 404))) throw cause;
+		}
+	}
+	await trashFile(getGoogle().client, fileId);
 }
 
 /** The convention name of a part of the board ("Flöte 2", "Flöte 1 & 2"), or a 400 when the words name none. */
@@ -213,7 +249,7 @@ function ownFile(piece: LibraryPiece, fileId: string) {
  * Puts a file of the folder on a row of the board: it gets that part's convention name. When
  * another file already has the name, `then` says what happens to it: "swap" gives it the name
  * of the row the file came from (`from`), "replace" moves it to the bin, and without either
- * nothing changes and the answer says the row is taken.
+ * nothing changes and the answer says the row is taken. The caller reads the folder again (liveBoard).
  */
 export async function assignFile(
 	locals: App.Locals,
@@ -241,22 +277,18 @@ export async function assignFile(
 				await renameFile(client, other.id, other.fileName).catch(() => {});
 				throw cause;
 			}
-			await refreshPieceFolder(locals, pieceId);
 			return { name };
 		}
-		if (move.then === 'replace') await trashFile(client, other.id);
+		if (move.then === 'replace') await binFile(other.id);
 		else return { name, taken: other.fileName };
 	}
 	await renameFile(client, file.id, name);
-	await refreshPieceFolder(locals, pieceId);
 	return { name };
 }
 
-/** Moves files of the folder to the bin, after splitting or merging them; Drive keeps them there for 30 days. */
+/** Moves files of the folder to the bin, after splitting or merging them; Drive keeps them there for 30 days. The caller reads the folder again (liveBoard). */
 export async function binFiles(locals: App.Locals, pieceId: string, fileIds: string[]): Promise<void> {
 	const piece = await pieceFor(locals, pieceId);
 	const files = fileIds.map((id) => ownFile(piece, id));
-	const { client } = getGoogle();
-	await Promise.all(files.map((file) => trashFile(client, file.id)));
-	await refreshPieceFolder(locals, pieceId);
+	await Promise.all(files.map((file) => binFile(file.id)));
 }

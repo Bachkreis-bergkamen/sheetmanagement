@@ -42,19 +42,26 @@
 	}
 	let staged = $state<Staged[]>([]);
 	let selected = $state<string[]>([]);
+	/**
+	 * The board as the server read Drive right after a change. The page read again may come from
+	 * a Worker instance whose cached archive is older for a while; until another piece is shown,
+	 * the board trusts what came back from the change.
+	 */
+	let live = $state<{ pieceId: string; board: Board } | null>(null);
+	const shown = $derived(live?.pieceId === pieceId ? live.board : board);
 
 	const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-	const slotTexts = $derived(board.slots.map((slot) => slot.text));
+	const slotTexts = $derived(shown.slots.map((slot) => slot.text));
 	/** The rows each file is on, to know where a moved or merged file came from. */
 	const rowsOf = $derived.by(() => {
 		const rows = new Map<string, string[]>();
-		for (const slot of board.slots) for (const file of slot.files) rows.set(file.id, [...(rows.get(file.id) ?? []), slot.text]);
+		for (const slot of shown.slots) for (const file of slot.files) rows.set(file.id, [...(rows.get(file.id) ?? []), slot.text]);
 		return rows;
 	});
 	const allFiles = $derived.by(() => {
 		const files = new Map<string, BoardFile>();
-		for (const slot of board.slots) for (const file of slot.files) files.set(file.id, file);
-		for (const file of board.loose) files.set(file.id, file);
+		for (const slot of shown.slots) for (const file of slot.files) files.set(file.id, file);
+		for (const file of shown.loose) files.set(file.id, file);
 		return files;
 	});
 	/** "Flöte 1" and "Flöte 2" → "Flöte 1 & 2": what a file for several rows is called. */
@@ -62,13 +69,15 @@
 	const partOf = (fileId: string) => {
 		const rows = rowsOf.get(fileId) ?? [];
 		if (rows.length) return rows.includes('Partitur') ? 'Partitur' : combined(rows);
-		return board.loose.find((file) => file.id === fileId)?.voices ?? '';
+		return shown.loose.find((file) => file.id === fileId)?.voices ?? '';
 	};
 
 	async function post<T>(body: Record<string, unknown>): Promise<T> {
 		const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 		if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { message?: string } | null)?.message ?? t.pieceFolder.failed);
-		return response.json() as Promise<T>;
+		const answer = (await response.json()) as T & { board?: Board | null };
+		if (answer.board) live = { pieceId, board: answer.board };
+		return answer;
 	}
 
 	/** One piece of work at a time: a status while it runs, the board read again after. */
@@ -460,7 +469,7 @@
 		</label>
 	</div>
 
-	{#if board.fromFiles}
+	{#if shown.fromFiles}
 		<p class="msg info">
 			{b.fromFiles}
 			{#if canEditBesetzung}<a href="/stuecke/{encodeURIComponent(pieceId)}/bearbeiten#besetzung">{b.setBesetzung}</a>{/if}
@@ -512,7 +521,7 @@
 	{/if}
 
 	<ol class="rows">
-		{#each board.slots as slot (slot.text)}
+		{#each shown.slots as slot (slot.text)}
 			{@const empty = !slot.files.length}
 			<li
 				class="row"
@@ -566,12 +575,12 @@
 		{/each}
 	</ol>
 
-	{#if board.loose.length}
+	{#if shown.loose.length}
 		<div class="loose">
 			<h3 class="ui-label">{b.loose}</h3>
 			<p class="muted">{b.looseLead}</p>
 			<ul class="files">
-				{#each board.loose as file (file.id)}
+				{#each shown.loose as file (file.id)}
 					{@render fileChip(file)}
 					<li class="why">
 						{#if file.reason === 'unread'}
