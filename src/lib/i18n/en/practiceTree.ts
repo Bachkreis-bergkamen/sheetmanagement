@@ -30,7 +30,7 @@ export const practiceTree: Texts['practiceTree'] = {
 		if (stage.kind === 'seed') return ['Lying in the soil, waiting for the first notes.', 'Every hour of practice is a sip of water: the seed swells.', 'A first shoot is finding its way up.'][stage.step];
 		if (stage.kind === 'seedling') return ['Two leaves, still very tender. Keep at it!', 'New leaves, and the roots take hold.', 'Standing up straight, like good posture when playing.'][stage.step];
 		if (stage.kind === 'sapling') return ['The first real trunk.', 'The first branches reach out.', 'Almost a real tree, just a little more patience.'][stage.step];
-		if (stage.complete) return 'Complete. After the next ring it moves into your grove, and a new seed goes into the soil.';
+		if (stage.complete) return 'Complete. With the next stage it moves into your grove, and a new seed goes into the soil.';
 		if (stage.crown === 'fruit') return 'Harvest time: the work bears fruit.';
 		if (stage.crown === 'blossoms') return 'It’s blossoming! The first fruit is on its way.';
 		return 'Every ring stands for 20 hours of practice.';
@@ -39,5 +39,5 @@ export const practiceTree: Texts['practiceTree'] = {
 	grove: (count: number) => (count === 1 ? 'Your grove: 1 complete tree' : `Your grove: ${count} complete trees`),
 	all: (duration: string) => `${duration} practised in all`,
 	next: (duration: string, stage: string) => `${duration} to the next stage: ${stage}`,
-	hint: 'After 10 hours the seed becomes a seedling, after 25 a small tree, after 45 an apple tree. It gains a ring every 20 hours, blossoms from 5 rings and bears fruit from 9. After 12 rings, at 285 hours, it is complete and moves into your grove; then the next fruit tree grows: cherry, pear, plum, quince, walnut.'
+	hint: 'Every tree starts as a seed, and the hours count from there: after 10 hours it becomes a seedling, after 25 a small tree, after 45 a fruit tree. That gains a ring every 20 hours, blossoms from 5 rings and bears fruit from 9. With its 12th ring, after 265 hours, it is complete; 20 hours later it moves into your grove and the next fruit tree grows. The kinds come in turn: apple, cherry, pear, plum, quince, walnut, then apple again.'
 };

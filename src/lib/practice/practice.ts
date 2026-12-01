@@ -39,8 +39,10 @@ const HOUR = 3600;
  * 25 h, the first big tree at 45 h, then a ring every 20 h); in between, each early stage has
  * three steps of its own, and the big tree blossoms and later bears fruit. With its last ring
  * the tree is complete: it moves into the member's grove and a new seed of the next kind of
- * fruit tree starts (a "prestige"). Everything follows from the total time alone, so new
- * steps never take anyone's tree back.
+ * fruit tree starts (a "prestige"). Everything follows from the total time alone, so the level
+ * never goes down as the time grows. The picture does start over with each new tree: a member
+ * past CYCLE_HOURS sees a seed beside their grove, not the old tree with all its rings, also
+ * when that total was practised before the grove existed.
  */
 export const SEEDLING_HOURS = 10;
 export const SAPLING_HOURS = 25;
