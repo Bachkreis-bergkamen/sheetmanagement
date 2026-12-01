@@ -36,7 +36,8 @@ export interface PollViewer {
 
 export async function pollViewer(locals: App.Locals): Promise<PollViewer | null> {
 	const user = locals.access.user;
-	if (!user) return null;
+	// Members only: a signed-in stranger with no groups isn't ruled out by canSeePoll (GHSA-j5xv-r2gr-2rpm).
+	if (!user || !locals.access.member) return null;
 	const member = (await getAccessList().catch(() => null))?.membersByEmail.get(normalizeEmail(user.email));
 	return { email: normalizeEmail(user.email), name: member?.name ?? user.name, groups: member?.groups ?? [], plans: locals.access.rights.has('termine.planen') };
 }

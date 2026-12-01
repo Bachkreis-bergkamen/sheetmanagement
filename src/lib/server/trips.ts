@@ -33,10 +33,11 @@ export function resetDemoTrips() {
 	demo = null;
 }
 
-/** Who's looking, as the trip's rules need it; null when nobody is signed in. */
+/** Who's looking, as the trip's rules need it; null unless a member (parents included) is signed in. */
 export async function tripViewer(locals: App.Locals, list?: AccessList | null): Promise<(TripViewer & { name: string }) | null> {
 	const user = locals.access.user;
-	if (!user) return null;
+	// A signed-in stranger with no orchestras isn't ruled out by canSeeTrip (GHSA-j5xv-r2gr-2rpm).
+	if (!user || !locals.access.member) return null;
 	const email = normalizeEmail(user.email);
 	const member = (list === undefined ? await getAccessList().catch(() => null) : list)?.membersByEmail.get(email);
 	return {

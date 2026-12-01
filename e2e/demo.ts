@@ -12,7 +12,7 @@ export { expect };
  * Back to the demo's sample data, signed in as the admin or as a member. The tour for new
  * members is skipped, so its card doesn't sit over the page; `tour: true` keeps it.
  */
-export async function resetDemo(page: Page, role: 'verwaltung' | 'mitglied' = 'verwaltung', { tour = false } = {}) {
+export async function resetDemo(page: Page, role: 'verwaltung' | 'mitglied' | 'eltern' = 'verwaltung', { tour = false } = {}) {
 	// Form posts from elsewhere are refused (CSRF): it comes from the app itself.
 	const origin = `http://localhost:${DEMO_PORT + test.info().parallelIndex}`;
 	const response = await page.request.post('/demo', {

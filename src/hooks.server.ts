@@ -1,10 +1,11 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
-import { parentMayOpen, resolveAccess, withoutParentArea } from '#lib/access/access.ts';
+import { resolveAccess, withoutParentArea } from '#lib/access/access.ts';
 import { LANGUAGE } from '#lib/i18n/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { featureOfPath } from '#lib/features.ts';
 import { movedPath } from '#lib/nav.ts';
 import { accessFromCookies, authConfig, isPublicPath } from '#lib/server/auth/index.ts';
+import { gate } from '#lib/server/auth/gate.ts';
 import { canonicalUrl } from '#lib/server/canonical.ts';
 import { appEnv, isOn, runInBackground } from '#lib/server/env.ts';
 import { messageOf, recordError } from '#lib/server/errors.ts';
@@ -53,24 +54,27 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	mark('access');
 
-	// Pages redirect to sign-in in the root layout's load. That doesn't cover form
-	// actions and endpoints, so anything that isn't a plain read is checked here.
+	// Every request, reads included, passes the sign-in check here (GHSA-j5xv-r2gr-2rpm): the root
+	// layout's load can be skipped by a data request, and endpoints never run it. The layout's
+	// redirects stay for the nicer page.
 	const write = event.request.method !== 'GET' && event.request.method !== 'HEAD';
 	// The Cron Trigger's own call to /api/jobs (#160) has no session; its token is the proof.
 	const scheduled = isScheduledCall(event.request);
-	if (auth.mode === 'on' && write && !isPublicPath(event.url.pathname) && !event.locals.access.member && !scheduled) {
-		const unavailable = event.locals.access.unavailable;
-		return new Response(unavailable ? t.error.unavailable : t.messages.signInFirst, {
-			status: unavailable ? 503 : 403,
-			headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS }
-		});
-	}
-	// A parent account sees only the parents' area: a page elsewhere leads there (the root
-	// layout does the same for client-side navigation), anything else is refused.
-	if (auth.mode === 'on' && event.locals.access.parent?.only && !isPublicPath(event.url.pathname) && !parentMayOpen(event.url.pathname) && !event.isDataRequest) {
-		const page = !write && (event.request.headers.get('accept') ?? '').includes('text/html');
-		if (page) return new Response(null, { status: 303, headers: { location: '/eltern', ...SECURITY_HEADERS } });
-		return new Response(t.error.forbidden, { status: 403, headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS } });
+	if (auth.mode === 'on' && !isPublicPath(event.url.pathname) && !scheduled) {
+		const verdict = gate(event.locals.access, event.url.pathname, event.url.search);
+		if (!verdict.pass) {
+			const { status, location } = verdict;
+			// Client-side navigation: the redirect as SvelteKit's own data answer, so the app follows it.
+			if (location && event.isDataRequest) {
+				return Response.json({ type: 'redirect', location }, { headers: { 'cache-control': 'private, no-store', ...SECURITY_HEADERS } });
+			}
+			// A page opened in the browser goes where the layout would send it; API calls and writes get the status.
+			if (location && !write && !event.url.pathname.startsWith('/api/')) {
+				return new Response(null, { status: 303, headers: { location, ...SECURITY_HEADERS } });
+			}
+			const text = status === 503 ? t.error.unavailable : status === 401 ? t.messages.signInFirst : t.error.forbidden;
+			return new Response(text, { status, headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS } });
+		}
 	}
 	// A part of the app this orchestra turned off (#134): its pages answer 404 from their load,
 	// its form actions and files (calendar feed, music list) here.
