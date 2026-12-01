@@ -78,6 +78,17 @@ describe('newSince', () => {
 		expect(newSince({}, now).since).toBe(Date.parse(daysAgo(14)));
 		expect(newSince({ lastVisit: 'kaputt', session: null }, now).since).toBe(Date.parse(daysAgo(14)));
 	});
+
+	it('keeps when the list was taken from Drive, so what is indexed later still counts as new (#428)', () => {
+		// Uploaded 2 days ago, the index from 3 days ago: the visit doesn't see it yet.
+		const visit = newSince({ lastVisit: daysAgo(10) }, now, daysAgo(3));
+		expect(visit.lastVisit).toBe(daysAgo(3));
+		const next = newSince({ lastVisit: visit.lastVisit }, now);
+		expect(Date.parse(daysAgo(2)) > next.since).toBe(true);
+		// An index time from the future (a skewed clock) or unreadable one counts as now.
+		expect(newSince({}, now, daysAgo(-1)).lastVisit).toBe(daysAgo(0));
+		expect(newSince({}, now, 'kaputt').lastVisit).toBe(daysAgo(0));
+	});
 });
 
 describe('newsPeriod', () => {

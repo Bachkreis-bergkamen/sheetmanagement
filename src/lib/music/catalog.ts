@@ -114,6 +114,8 @@ export interface Catalog {
 	/** Loose files in category folders, e.g. a running order for the Christmas concert. */
 	categoryFiles: Record<string, IndexedFile[]>;
 	byId: Map<string, PieceDetail>;
+	/** When the index it was built from was taken: everything in it was in Drive by then. */
+	builtAt: string;
 }
 
 export function buildCatalog(index: DriveIndex, config: OrchestraConfig): Catalog {
@@ -125,6 +127,7 @@ export function buildCatalog(index: DriveIndex, config: OrchestraConfig): Catalo
 		pieces,
 		programs: index.programs ?? [],
 		categoryFiles: Object.fromEntries((index.categoryFiles ?? []).map(({ category, files }) => [category, files])),
-		byId: new Map(pieces.map((piece) => [piece.id, piece]))
+		byId: new Map(pieces.map((piece) => [piece.id, piece])),
+		builtAt: index.builtAt
 	};
 }

@@ -77,12 +77,18 @@ export function newsPeriod(news: Pick<PieceNews, 'at'> | undefined, now: number)
  * Since when things count as new for this visitor: the last visit before this one, kept in
  * the browser. Within one visit (`session`) it stays put, so the marks don't vanish on
  * coming back from a piece. Returns the moment, and what to keep for the next visit.
+ *
+ * What's kept is when the list shown was taken from Drive (`asOf`, the index's time), not the
+ * visit's: the index catches up every few minutes, and a part uploaded just before a visit but
+ * indexed after it would otherwise be older than the next visit's `since` and never marked (#428).
  */
 export function newSince(
 	kept: { lastVisit?: string | null; session?: string | null },
-	now: number
+	now: number,
+	asOf?: string
 ): { since: number; lastVisit: string; session: string } {
 	const valid = (value?: string | null) => (value && Number.isFinite(Date.parse(value)) ? value : undefined);
 	const since = valid(kept.session) ?? valid(kept.lastVisit) ?? new Date(now - FIRST_VISIT_DAYS * DAY_MS).toISOString();
-	return { since: Date.parse(since), lastVisit: new Date(now).toISOString(), session: since };
+	const taken = valid(asOf) ? Math.min(Date.parse(asOf!), now) : now;
+	return { since: Date.parse(since), lastVisit: new Date(taken).toISOString(), session: since };
 }

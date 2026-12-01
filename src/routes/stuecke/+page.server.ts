@@ -48,6 +48,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			error: library.catalog.reason,
 			pieces: [] as ListedPiece[],
 			now: Date.now(),
+			asOf: null as string | null,
 			categories: [] as string[],
 			difficulties: [] as string[],
 			programs: [] as string[],
@@ -116,6 +117,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		error: null,
 		pieces,
 		now,
+		// When the list was taken from Drive: what a visit has seen (#428).
+		asOf: library.catalog.catalog.builtAt as string | null,
 		categories,
 		categoryFolders,
 		difficulties: difficultyOptions(pieces.flatMap((piece) => (piece.difficulty ? [piece.difficulty] : []))),
