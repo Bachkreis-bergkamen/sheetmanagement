@@ -37,3 +37,15 @@ export function evenPages(count: number, parts: number): string[] {
 	}
 	return ranges;
 }
+
+/** Page indices (from 0) back as a range text, in order and joined: [0, 1, 2, 4] → "1-3, 5". */
+export function rangesText(indices: number[]): string {
+	const pages = [...new Set(indices)].sort((a, b) => a - b).map((index) => index + 1);
+	const ranges: string[] = [];
+	for (let i = 0; i < pages.length; i++) {
+		const from = pages[i];
+		while (pages[i + 1] === pages[i] + 1) i++;
+		ranges.push(pagesText(from, pages[i]));
+	}
+	return ranges.join(', ');
+}

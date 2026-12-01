@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evenPages, parsePages } from './page-ranges.ts';
+import { evenPages, parsePages, rangesText } from './page-ranges.ts';
 
 describe('parsePages', () => {
 	it('reads single pages and ranges, counting from 1', () => {
@@ -21,5 +21,13 @@ describe('evenPages', () => {
 		expect(evenPages(4, 2)).toEqual(['1-2', '3-4']);
 		expect(evenPages(5, 2)).toEqual(['1-3', '4-5']);
 		expect(evenPages(1, 2)).toEqual(['1', '']);
+	});
+});
+
+describe('rangesText', () => {
+	it('writes pages back as joined ranges, in order', () => {
+		expect(rangesText([4, 0, 1, 2])).toBe('1-3, 5');
+		expect(rangesText([2])).toBe('3');
+		expect(rangesText([])).toBe('');
 	});
 });
