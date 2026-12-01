@@ -180,7 +180,7 @@
 
 	onMount(() => {
 		mounted = true;
-		const kept = newSince({ lastVisit: readLocal(LAST_VISIT), session: readSession(LAST_VISIT) }, Date.now());
+		const kept = newSince({ lastVisit: readLocal(LAST_VISIT), session: readSession(LAST_VISIT) }, Date.now(), data.asOf ?? undefined);
 		since = kept.since;
 		writeLocal(LAST_VISIT, kept.lastVisit);
 		try {
