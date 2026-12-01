@@ -65,6 +65,15 @@ export function periodOf(at: string, now: number): Period {
 }
 
 /**
+ * The heading a piece goes under in a newest-first list: its period, or `none` when nothing of
+ * it is new. Other filters OR-ed with a "Neu" one let such pieces in too, and they're not
+ * "two to four weeks" old (#426).
+ */
+export function newsPeriod(news: Pick<PieceNews, 'at'> | undefined, now: number): Period | 'none' {
+	return news ? periodOf(news.at, now) : 'none';
+}
+
+/**
  * Since when things count as new for this visitor: the last visit before this one, kept in
  * the browser. Within one visit (`session`) it stays put, so the marks don't vanish on
  * coming back from a piece. Returns the moment, and what to keep for the next visit.

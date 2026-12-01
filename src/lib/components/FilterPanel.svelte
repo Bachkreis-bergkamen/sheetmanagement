@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
 	import { tick } from 'svelte';
 	import * as t from '#lib/i18n/texts.ts';
-	import { applyFilters, countWith, type FilterGroup } from '#lib/filters.ts';
+	import { applyFilters, countWith, known, type FilterGroup } from '#lib/filters.ts';
 	import Icon from './Icon.svelte';
 
 	/**
@@ -33,6 +33,8 @@
 	let isOpen = $state(false);
 
 	const total = $derived(applyFilters(items, groups, value).length);
+	/** What's on: a value no option has (from a link or an earlier visit) filters nothing, so it isn't counted. */
+	const on = $derived(known(groups, value).length);
 
 	/** The card's width on wide screens, and the space it keeps from the window's edges. */
 	const CARD = 360;
@@ -69,15 +71,15 @@
 <button
 	bind:this={trigger}
 	class="trigger {size}"
-	class:on={value.length > 0}
+	class:on={on > 0}
 	aria-haspopup="dialog"
 	aria-expanded={isOpen}
-	aria-label={value.length ? t.filters.active(label, value.length) : label}
+	aria-label={on ? t.filters.active(label, on) : label}
 	onclick={open}
 >
 	<Icon name="sliders" size={16} />
 	<span class="text">{t.filters.button}</span>
-	{#if value.length}<span class="badge" aria-hidden="true">{value.length}</span>{/if}
+	{#if on}<span class="badge" aria-hidden="true">{on}</span>{/if}
 </button>
 
 <dialog

@@ -43,7 +43,7 @@ export const pieces: Texts['pieces'] = {
 	newSection: (section: string, parts: number) => (parts === 1 ? `New: ${section} with 1 part` : `New: ${section} with ${parts} parts`),
 	newSinceVisit: (n: number) => (n === 1 ? '1 piece with new music since your last visit' : `${n} pieces with new music since your last visit`),
 	showNew: 'Show',
-	periods: { week: 'In the last 7 days', lastWeek: 'One to two weeks ago', earlier: 'Two to four weeks ago' },
+	periods: { week: 'In the last 7 days', lastWeek: 'One to two weeks ago', earlier: 'Two to four weeks ago', none: 'Nothing new' },
 	status: {
 		ok: '',
 		missing: 'Parts missing',

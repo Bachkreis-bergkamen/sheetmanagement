@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newSince, periodOf, pieceNews } from './recent.ts';
+import { newSince, newsPeriod, periodOf, pieceNews } from './recent.ts';
 
 const now = Date.parse('2026-11-30T12:00:00Z');
 const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString();
@@ -77,5 +77,17 @@ describe('newSince', () => {
 	it('looks two weeks back on a first visit, or when what was kept is unreadable', () => {
 		expect(newSince({}, now).since).toBe(Date.parse(daysAgo(14)));
 		expect(newSince({ lastVisit: 'kaputt', session: null }, now).since).toBe(Date.parse(daysAgo(14)));
+	});
+});
+
+describe('newsPeriod', () => {
+	it('puts a piece by when its newest music came', () => {
+		expect(newsPeriod({ at: daysAgo(2) }, now)).toBe('week');
+		expect(newsPeriod({ at: daysAgo(10) }, now)).toBe('lastWeek');
+		expect(newsPeriod({ at: daysAgo(20) }, now)).toBe('earlier');
+	});
+
+	it('keeps a piece with nothing new apart from the periods (#426)', () => {
+		expect(newsPeriod(undefined, now)).toBe('none');
 	});
 });
