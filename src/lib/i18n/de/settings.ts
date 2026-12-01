@@ -68,10 +68,15 @@ export const settings = {
 	shownAs: 'In der App',
 	moreSpellings: 'Weitere Schreibweisen',
 	moreSpellingsHint: 'Weitere Schreibweisen durch Kommas trennen, z. B. „Violine, Vl.“.',
+	/** Players per printed copy, for the Stimmensatz (#251). */
+	perCopy: 'Pro Exemplar',
+	perCopyHint: '„Pro Exemplar“ sagt dem Stimmensatz, wie viele aus einer gedruckten Stimme spielen.',
+	perCopyDefault: (n: number) => `Vorgabe: ${n}`,
 	known: (words: string) => `Bekannt: ${words}`,
 	saveInstruments: 'Instrumente speichern',
 	instrumentsSaved: 'Gespeichert. Gilt sofort für alle.',
-	invalidInstrument: (name: string) => `Bei „${name}“: höchstens 30 Zeichen für den Namen, höchstens 12 Schreibweisen mit je 40 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, Punkt und Bindestrich.`,
+	invalidInstrument: (name: string) =>
+		`Bei „${name}“: höchstens 30 Zeichen für den Namen, höchstens 12 Schreibweisen mit je 40 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, Punkt und Bindestrich; pro Exemplar 1 bis 4.`,
 	emptyIsDefault: 'Leere Felder nehmen die Vorgabe der Installation, sie steht grau im Feld.',
 	save: 'Speichern',
 	saved: 'Gespeichert. Die Änderungen gelten sofort für alle.',

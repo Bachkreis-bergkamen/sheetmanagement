@@ -4,7 +4,7 @@ import * as t from '#lib/i18n/texts.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import { defaultSettings, features, offeredFeature } from '#lib/server/env.ts';
 import { refreshStoredSettings } from '#lib/server/repertoire.ts';
-import { appendRecords, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '#lib/server/sheet-writes.ts';
+import { appendRecords, ensureColumns, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '#lib/server/sheet-writes.ts';
 import { NotConfiguredError } from '#lib/server/services.ts';
 import { PRESET_INSTRUMENTS, type InstrumentOverride } from '#lib/config/index.ts';
 import { linksText } from '#lib/links.ts';
@@ -79,7 +79,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 			presetLabel: instrument.label ?? '',
 			presetAliases: instrument.aliases ?? [],
 			label: ownInstruments[instrument.name]?.label ?? '',
-			aliases: (ownInstruments[instrument.name]?.aliases ?? []).join(', ')
+			aliases: (ownInstruments[instrument.name]?.aliases ?? []).join(', '),
+			// Players per printed copy (#251): the orchestra's own, else the rule shown as the default.
+			perCopy: ownInstruments[instrument.name]?.perCopy ? String(ownInstruments[instrument.name]!.perCopy) : '',
+			perCopyDefault: instrument.family === 'streicher' ? 2 : 1
 		}))
 	};
 };
@@ -134,13 +137,15 @@ export const actions: Actions = {
 		const rows: InstrumentFormRow[] = instrumentNames().map((name) => ({
 			name,
 			label: String(data.get(`label:${name}`) ?? ''),
-			aliases: String(data.get(`aliases:${name}`) ?? '')
+			aliases: String(data.get(`aliases:${name}`) ?? ''),
+			perCopy: String(data.get(`perCopy:${name}`) ?? '')
 		}));
 		const invalid = checkInstruments(rows);
 		if (invalid) return fail(400, { instrumentsMessage: t.settings.invalidInstrument(instrumentLabel(invalid)) });
 		try {
 			await ensureTab('instruments');
-			const table = await readTab('instruments');
+			// A tab from before "Pro Exemplar" (#251) gets the column.
+			const table = await ensureColumns('instruments', ['perCopy']);
 			const plan = planInstrumentSave(table, rows);
 			await updateRecords('instruments', table, plan.updates);
 			await appendRecords('instruments', table, plan.append);
