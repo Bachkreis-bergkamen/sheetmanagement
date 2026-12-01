@@ -663,12 +663,13 @@
 		color: var(--text-muted);
 		background: color-mix(in oklab, var(--text-muted) 12%, transparent);
 	}
+	/* Small text on a tint: mixed toward the text colour so it keeps its contrast in both themes. */
 	.tag.missing {
-		color: var(--danger);
+		color: color-mix(in oklab, var(--danger) 70%, var(--text));
 		background: color-mix(in oklab, var(--danger) 12%, transparent);
 	}
 	.tag.warn {
-		color: var(--warn);
+		color: color-mix(in oklab, var(--warn) 60%, var(--text));
 		background: color-mix(in oklab, var(--warn) 14%, transparent);
 	}
 	.staged,
