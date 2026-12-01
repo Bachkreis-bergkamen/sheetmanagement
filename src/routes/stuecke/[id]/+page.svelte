@@ -610,6 +610,8 @@
 			common={data.reports.common}
 			created={data.folderCreated}
 			result={form}
+			board={data.board}
+			canEditBesetzung={data.canEditBesetzung}
 		/>
 	{/if}
 </div>

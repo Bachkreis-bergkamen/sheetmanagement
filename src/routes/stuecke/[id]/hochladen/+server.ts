@@ -1,24 +1,44 @@
 import { error, isHttpError, json } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
 import { GoogleApiError } from '#lib/server/google/client.ts';
-import { beginUpload, FolderError, refreshPieceFolder, suggestNames } from '#lib/server/piece-folder.ts';
+import { addPlaceholder, assignFile, beginUpload, binFiles, FolderError, refreshPieceFolder, suggestNames } from '#lib/server/piece-folder.ts';
+import { addToInstrumentation } from '#lib/server/piece-instrumentation.ts';
 import type { RequestHandler } from './$types';
 
 /**
  * Uploading parts into a piece folder (#193), in three steps the page takes one after the
  * other: `names` suggests convention names for the dropped files, `start` opens one Drive
  * upload per file (the browser then sends the file to Drive itself), `done` reads the
- * folder again so the new parts show up.
+ * folder again so the new parts show up. The Stimmen board adds: `start` with a `part` (the
+ * file gets that part's name), `assign` (a file of the folder onto a row: renamed, swapped or
+ * replacing), `bin` (the originals after splitting or merging) and `besetzung` (a voice added).
  */
 export const POST: RequestHandler = async ({ params, request, locals, url }) => {
-	const body = (await request.json().catch(() => null)) as { step?: unknown; names?: unknown; name?: unknown; size?: unknown } | null;
+	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+	const text = (key: string) => (typeof body?.[key] === 'string' ? (body[key] as string) : undefined);
 	try {
 		if (body?.step === 'names' && Array.isArray(body.names) && body.names.length <= 60) {
 			const names = body.names.filter((name): name is string => typeof name === 'string').map((name) => name.slice(0, 200));
 			return json(await suggestNames(locals, params.id, names));
 		}
 		if (body?.step === 'start' && typeof body.name === 'string' && typeof body.size === 'number') {
-			return json(await beginUpload(locals, params.id, { name: body.name, size: body.size }, url.origin));
+			const replace = Array.isArray(body.replace) ? body.replace.filter((id): id is string => typeof id === 'string').slice(0, 20) : undefined;
+			return json(await beginUpload(locals, params.id, { name: body.name, size: body.size, part: text('part'), replace }, url.origin));
+		}
+		if (body?.step === 'assign' && text('fileId') && text('part')) {
+			const then = body.then === 'swap' || body.then === 'replace' ? body.then : undefined;
+			return json(await assignFile(locals, params.id, { fileId: text('fileId')!, part: text('part')!, then, from: text('from') }));
+		}
+		if (body?.step === 'bin' && Array.isArray(body.fileIds) && body.fileIds.length <= 20 && body.fileIds.every((id) => typeof id === 'string')) {
+			await binFiles(locals, params.id, body.fileIds as string[]);
+			return json({ ok: true });
+		}
+		if (body?.step === 'placeholder' && text('part')) {
+			return json({ name: await addPlaceholder(locals, params.id, text('part')!.slice(0, 120)) });
+		}
+		if (body?.step === 'besetzung' && text('voices')) {
+			await addToInstrumentation(locals, params.id, text('voices')!);
+			return json({ ok: true });
 		}
 		if (body?.step === 'done') {
 			await refreshPieceFolder(locals, params.id);

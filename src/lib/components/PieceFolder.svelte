@@ -5,6 +5,8 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from './Icon.svelte';
 	import InstrumentSelect from './InstrumentSelect.svelte';
+	import PartBoard from './PartBoard.svelte';
+	import type { Board } from '#lib/music/part-board.ts';
 
 	/**
 	 * New sheet music from the app (#193), for librarians: create the piece's folder in Drive,
@@ -18,7 +20,9 @@
 		instruments,
 		common,
 		created,
-		result
+		result,
+		board = null,
+		canEditBesetzung = false
 	}: {
 		pieceId: string;
 		tools: { mode: 'create'; name: string } | { mode: 'upload'; maxBytes: number; owner?: string; needsAccount: boolean };
@@ -29,6 +33,9 @@
 		/** Just created: say what's next. */
 		created: boolean;
 		result?: { folderError?: string; folderName?: string; placeholderError?: string; placeholderCreated?: string } | null;
+		/** The Stimmen board: with it, files go onto the Besetzung's rows instead of a list of names. */
+		board?: Board | null;
+		canEditBesetzung?: boolean;
 	} = $props();
 
 	const saving = new FormState();
@@ -137,6 +144,11 @@
 	{:else}
 		{#if created}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.pieceFolder.created}</p>{/if}
 		{#if tools.needsAccount}<p class="msg info">{t.pieceFolder.needsAccount}</p>{/if}
+		{#if tools.owner}<p class="muted owner">{t.pieceFolder.owner(tools.owner)}</p>{/if}
+	{/if}
+	{#if tools.mode === 'upload' && board}
+		<PartBoard {pieceId} {board} {canEditBesetzung} maxBytes={tools.maxBytes} />
+	{:else if tools.mode === 'upload'}
 
 		<div
 			class="drop"
@@ -150,7 +162,7 @@
 			ondragleave={() => (dragging = false)}
 			ondrop={drop}
 		>
-			<p class="muted">{t.pieceFolder.uploadLead}{#if tools.owner}{' '}{t.pieceFolder.owner(tools.owner)}{/if}</p>
+			<p class="muted">{t.pieceFolder.uploadLead}</p>
 			<label class="btn">
 				<Icon name="up" size={16} />{t.pieceFolder.choose}
 				<input

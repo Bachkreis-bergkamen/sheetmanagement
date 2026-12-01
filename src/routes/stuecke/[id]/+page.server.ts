@@ -19,6 +19,7 @@ import { daysUntilDue, loanState, loansOf } from '#lib/loans/loans.ts';
 import { formatDay } from '#lib/events/format.ts';
 import { pieceArt } from '#lib/music/piece-art.ts';
 import { missingVoices, readInstrumentation } from '#lib/music/instrumentation.ts';
+import { partBoard } from '#lib/music/part-board.ts';
 import { bandFor, filmArt, filmSourceUrl, musicalArt } from '#lib/server/film-art.ts';
 import { portraitFor, portraitPageUrl } from '#lib/server/portraits.ts';
 import { appendRecords, deleteRows, ensureTab, readTab, refreshAfterWrite, SheetLayoutError } from '#lib/server/sheet-writes.ts';
@@ -262,6 +263,9 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		sheet: library.sheet,
 		// New sheet music from the app (#193): the folder to create, or uploads into it.
 		folder: await folderTools(locals, piece),
+		// The Stimmen board: the Besetzung row by row with the files that fill it.
+		board: detail && locals.access.rights.has('archiv.bearbeiten') ? partBoard(detail.parts, sheet?.instrumentation, music) : null,
+		canEditBesetzung: canClose,
 		folderCreated: url.searchParams.has('ordner'),
 		notes: notesFor(library, piece, pieceNotes.notes, locals),
 		assignments: assignmentEditor(library, piece, assignments.assignments, access, locals)

@@ -7,9 +7,9 @@ import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
 import { requireRight } from './auth/index.ts';
 import { canConnectDrive, driveAccount, driveAccountClient } from './drive-account.ts';
 import type { IndexedFile } from './drive-index.ts';
-import { createFolder, createGoogleDoc, isFolderLike, listChildren, liveFile, startUpload, trashFile } from './google/drive.ts';
+import { createFolder, createGoogleDoc, isFolderLike, listChildren, liveFile, renameFile, startUpload, trashFile } from './google/drive.ts';
 import { getLibrary, type LibraryPiece } from './library.ts';
-import { checkUploadNames } from './naming.ts';
+import { checkUploadNames, partOfName, slotName } from './naming.ts';
 import { driveWriteEnabled, getArchiveIndex, getGoogle, putInArchiveIndex, requireSetting } from './services.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from './sheet-writes.ts';
 
@@ -111,7 +111,9 @@ export async function suggestNames(locals: App.Locals, pieceId: string, names: s
 		files: checks.map((check) => ({
 			name: check.name,
 			suggested: check.state === 'ok' ? check.name : check.suggested,
-			label: check.label
+			label: check.label,
+			// The row of the Stimmen board it goes on; empty when a person has to say.
+			part: check.state === 'ok' || check.state === 'rename' ? partOfName(check.suggested ?? check.name, shortTitle) : ''
 		}))
 	};
 }
@@ -127,18 +129,28 @@ export function uploadName(name: string): string | undefined {
  * Opens an upload into the piece folder. A file of the same name there is replaced (a new
  * revision in Drive) instead of getting a second one next to it.
  */
-export async function beginUpload(locals: App.Locals, pieceId: string, file: { name: string; size: number }, origin: string) {
+export async function beginUpload(
+	locals: App.Locals,
+	pieceId: string,
+	file: { name: string; size: number; part?: string; replace?: string[] },
+	origin: string
+) {
 	const piece = await pieceFor(locals, pieceId);
 	if (!piece.detail) throw new FolderError(409, t.pieceFolder.noFolder);
-	const name = uploadName(file.name);
+	// Dropped on a row of the board (or made there by splitting or merging): that part's name.
+	// No part (a name the app couldn't read): named from the file's own name, as without the board.
+	const name = file.part ? partName(piece, file.part) : uploadName(file.name);
 	if (!name) throw new FolderError(400, t.pieceFolder.nameMissing);
 	if (!(file.size > 0) || file.size > MAX_UPLOAD_BYTES) throw new FolderError(400, t.pieceFolder.tooLarge);
 	const same = piece.detail.parts.find((part) => part.section === '' && part.mimeType === PDF && part.fileName.toLowerCase() === name.toLowerCase());
+	// On the board a row's file is replaced only when asked ("Ersetzen", or the originals of a split or merge).
+	if (same && file.part && !file.replace?.includes(same.id)) throw new FolderError(409, t.pieceFolder.board.taken(file.part, same.fileName));
 	// A new file belongs to whoever uploads it, and the service account has no storage: the
 	// connected account (the archive's owner) uploads it. Replacing keeps the file's owner.
 	const client = (!same && (await driveAccountClient())) || getGoogle().client;
 	const url = await startUpload(client, { name, mimeType: PDF, size: file.size, folderId: piece.detail.id, replaceId: same?.id }, origin);
-	return { url, name, replaces: !!same };
+	// Which file it replaces: splitting or merging must not bin the file that now holds the result.
+	return { url, name, replaces: !!same, replacedId: same?.id };
 }
 
 /**
@@ -181,4 +193,70 @@ export async function addPlaceholder(locals: App.Locals, pieceId: string, part: 
 	await createGoogleDoc(getGoogle().client, name, piece.detail.id);
 	await refreshPieceFolder(locals, pieceId);
 	return name;
+}
+
+/** The convention name of a part of the board ("Flöte 2", "Flöte 1 & 2"), or a 400 when the words name none. */
+function partName(piece: LibraryPiece, part: string): string {
+	const name = slotName(piece.detail!, part.slice(0, 120));
+	if (!name) throw new FolderError(400, t.pieceFolder.unknownPart(part));
+	return name;
+}
+
+/** A file directly in the piece folder, or a 404: nothing else in Drive may be renamed or binned from here. */
+function ownFile(piece: LibraryPiece, fileId: string) {
+	const file = piece.detail?.parts.find((part) => part.id === fileId && part.section === '');
+	if (!file) throw new FolderError(404, t.messages.noFile);
+	return file;
+}
+
+/**
+ * Puts a file of the folder on a row of the board: it gets that part's convention name. When
+ * another file already has the name, `then` says what happens to it: "swap" gives it the name
+ * of the row the file came from (`from`), "replace" moves it to the bin, and without either
+ * nothing changes and the answer says the row is taken.
+ */
+export async function assignFile(
+	locals: App.Locals,
+	pieceId: string,
+	move: { fileId: string; part: string; then?: 'swap' | 'replace'; from?: string }
+): Promise<{ name: string; taken?: string }> {
+	const piece = await pieceFor(locals, pieceId);
+	if (!piece.detail) throw new FolderError(409, t.pieceFolder.noFolder);
+	const file = ownFile(piece, move.fileId);
+	const name = partName(piece, move.part);
+	if (name === file.fileName) return { name };
+	const other = piece.detail.parts.find((part) => part.section === '' && part.id !== file.id && part.fileName.toLowerCase() === name.toLowerCase());
+	const { client } = getGoogle();
+	if (other) {
+		if (move.then === 'swap' && move.from) {
+			const back = partName(piece, move.from);
+			// The row the file came from must be free for the other one, or two files would share a name.
+			const third = piece.detail.parts.find((part) => part.section === '' && part.id !== file.id && part.id !== other.id && part.fileName.toLowerCase() === back.toLowerCase());
+			if (third) return { name, taken: other.fileName };
+			await renameFile(client, other.id, back);
+			try {
+				await renameFile(client, file.id, name);
+			} catch (cause) {
+				// Half a swap would leave both files under the old name: the other one gets its name back.
+				await renameFile(client, other.id, other.fileName).catch(() => {});
+				throw cause;
+			}
+			await refreshPieceFolder(locals, pieceId);
+			return { name };
+		}
+		if (move.then === 'replace') await trashFile(client, other.id);
+		else return { name, taken: other.fileName };
+	}
+	await renameFile(client, file.id, name);
+	await refreshPieceFolder(locals, pieceId);
+	return { name };
+}
+
+/** Moves files of the folder to the bin, after splitting or merging them; Drive keeps them there for 30 days. */
+export async function binFiles(locals: App.Locals, pieceId: string, fileIds: string[]): Promise<void> {
+	const piece = await pieceFor(locals, pieceId);
+	const files = fileIds.map((id) => ownFile(piece, id));
+	const { client } = getGoogle();
+	await Promise.all(files.map((file) => trashFile(client, file.id)));
+	await refreshPieceFolder(locals, pieceId);
 }
