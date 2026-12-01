@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Question } from '#lib/practice/drills/decks.ts';
-import { autoNextMs, isHeard, PAUSE_MS, replaysAfter, soundMs } from './pace.ts';
+import { autoNextMs, isHeard, PAUSE_MS, READ_MS, replaysAfter, soundMs } from './pace.ts';
 
 const q = (question: Partial<Question>) => question as Question;
 const ear = q({ kind: 'ear', harmonic: false });
@@ -37,6 +37,22 @@ describe('pace', () => {
 		expect(autoNextMs(q({ kind: 'notes' }), false, plain)).toBeNull();
 		expect(autoNextMs(q({ kind: 'scale' }), true, plain)).toBeNull();
 		expect(autoNextMs(q({ kind: 'pulse' }), true, plain)).toBeNull();
+	});
+
+	it('with "Automatisch weiter" goes on after wrong answers, scales and the pulse too, given time to read', () => {
+		const auto = { trying: false, isNew: false, replayed: false, auto: true };
+		expect(autoNextMs(q({ kind: 'notes' }), true, auto)).toBe(800);
+		expect(autoNextMs(q({ kind: 'notes' }), false, auto)).toBe(READ_MS.wrong);
+		expect(autoNextMs(q({ kind: 'scale' }), true, auto)).toBe(READ_MS.scale);
+		expect(autoNextMs(q({ kind: 'scale' }), false, auto)).toBe(READ_MS.scale + 1500);
+		expect(autoNextMs(q({ kind: 'pulse' }), true, auto)).toBe(READ_MS.pulse);
+	});
+
+	it('waits for a replayed rhythm or heard question to finish before going on', () => {
+		const auto = { trying: false, isNew: false, replayed: true, auto: true };
+		expect(autoNextMs(q({ kind: 'rhythm' }), false, { ...auto, sounding: 6000 })).toBe(6000 + PAUSE_MS);
+		expect(autoNextMs(dict, false, auto)).toBe(Math.max(READ_MS.wrong, 3000 + PAUSE_MS));
+		expect(autoNextMs(q({ kind: 'notes' }), true, auto)).toBe(800);
 	});
 
 	it('waits for a replayed heard question to die away, and a moment more', () => {

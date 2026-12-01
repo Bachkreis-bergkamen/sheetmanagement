@@ -81,6 +81,13 @@ export function clickFilter(times: () => readonly number[] = () => clicks) {
 }
 
 /**
+ * The microphone was on once on this visit: the member allowed it and tapped for it, so the
+ * next question, step or take may turn it on again by itself ("Automatisch weiter").
+ */
+let micAllowed = false;
+export const micWasOn = () => micAllowed;
+
+/**
  * Listen to the microphone: `onReading` gets a frequency (or null in silence) about twelve times
  * a second. Resolves to a function that stops listening; rejects with a MicProblem.
  */
@@ -97,6 +104,7 @@ export async function listenToPitch(onReading: (frequency: number | null, time: 
 		throw 'noMic' satisfies MicProblem;
 	}
 	await resumed;
+	micAllowed = true;
 	const analyser = context.createAnalyser();
 	analyser.fftSize = 4096;
 	context.createMediaStreamSource(stream).connect(analyser);

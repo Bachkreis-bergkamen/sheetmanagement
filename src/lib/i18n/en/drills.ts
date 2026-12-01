@@ -160,6 +160,8 @@ export const drills: Texts['drills'] = {
 	sounding: (written: string, sounding: string) => `Written ${written}, sounds ${sounding}.`,
 	skip: 'Don’t know',
 	next: 'Next',
+	autoAdvance: 'Go on by itself',
+	autoAdvanceHint: 'Moves on after every answer, starts the melody once you have looked at it, and turns the microphone back on once you have had it on.',
 	sound: 'Play it after answering (note or chord)',
 	replay: 'Hear the note',
 	replayChord: 'Hear the chord',

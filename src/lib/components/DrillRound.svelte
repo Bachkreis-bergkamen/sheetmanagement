@@ -10,7 +10,7 @@
 	import { beatMs, calibrate, CALIBRATION, firstSilent, judgePulse, judgeTaps, onsets, PULSE, pulseLoudness, tempoFor, toleranceFor, type PulseVerdict } from '#lib/practice/drills/rhythm.ts';
 	import type { DrillSettings } from '#lib/practice/drills/progress.ts';
 	import { droneMidi, isArpeggio, isMinor, scaleRows, scaleTempo } from '#lib/practice/drills/scales.ts';
-	import { listenToPitch, playArpeggio, playBar, playChord, playTone, rememberedA4, startChord, startDrone, tapTime, triad, type MicProblem } from '#lib/practice/drills/sound.ts';
+	import { listenToPitch, micWasOn, playArpeggio, playBar, playChord, playTone, rememberedA4, startChord, startDrone, tapTime, triad, type MicProblem } from '#lib/practice/drills/sound.ts';
 	import { TUNED } from '#lib/practice/drills/together.ts';
 	import { midiOf, tonic, type Clef } from '#lib/practice/drills/theory.ts';
 	import { BarClock } from '#lib/practice/round/bar-clock.svelte.ts';
@@ -32,7 +32,7 @@
 		tuneFeedback,
 		type Feedback
 	} from '#lib/practice/round/feedback.ts';
-	import { autoNextMs, isHeard, replaysAfter } from '#lib/practice/round/pace.ts';
+	import { autoNextMs, isHeard, PAUSE_MS, READ_MS, replaysAfter, soundMs } from '#lib/practice/round/pace.ts';
 	import { roundKey } from '#lib/practice/round/round-keys.ts';
 	import { scaleCaptions, scaleMarks, ScaleTake } from '#lib/practice/round/scale-take.svelte.ts';
 	import { RoundTally } from '#lib/practice/round/tally.svelte.ts';
@@ -120,10 +120,37 @@
 	let chosenChord = $state<ChordQuality | null>(null);
 	let chosenMelody = $state<number | null>(null);
 	let autoNext: ReturnType<typeof setTimeout> | undefined;
+	/**
+	 * "Automatisch weiter" (on unless turned off): every answer goes on by itself, and the
+	 * microphone comes back on for the next question or take once it was on (see pace.ts).
+	 */
+	const auto = $derived(settings.autoAdvance !== false);
+	/** How long until it goes on by itself, for the bar under "Weiter"; null while it waits. */
+	let autoWait = $state<number | null>(null);
+	/** Counts each wait, so the bar starts again from full. */
+	let waits = $state(0);
+	/** A scale's take, started by itself a moment after it's shown. */
+	let autoTake: ReturnType<typeof setTimeout> | undefined;
+
+	function goOnIn(wait: number) {
+		clearTimeout(autoNext);
+		autoNext = setTimeout(next, wait);
+		autoWait = wait;
+		waits++;
+	}
+
+	function setAuto(on: boolean) {
+		onsetting({ autoAdvance: on });
+		if (on) return;
+		clearTimeout(autoNext);
+		clearTimeout(autoTake);
+		autoWait = null;
+	}
 
 	// "Play the note": the microphone stays on for the round once started.
 	let stopMic: (() => void) | null = null;
 	let listening = $state(false);
+	let micStarting = false;
 	let micProblem = $state<MicProblem | null>(null);
 	let judge: NoteJudge | null = null;
 	/** The note the microphone hears now, kept so the next question's judge knows it's left over. */
@@ -189,6 +216,8 @@
 
 	function next() {
 		clearTimeout(autoNext);
+		clearTimeout(autoTake);
+		autoWait = null;
 		clock.stop();
 		feedback = null;
 		chosen = null;
@@ -236,6 +265,11 @@
 			tolerance = toleranceFor(box, beatMs(bpm));
 			calibrating = tapOffset === undefined;
 		}
+		// The microphone back on by itself once it was on; a scale after a moment to look at it.
+		if (auto && micWasOn()) {
+			if ((asked.kind === 'play' || asked.kind === 'tune') && !listening) startListening();
+			else if (asked.kind === 'scale') autoTake = setTimeout(startTake, 1500);
+		}
 	}
 
 	function finish() {
@@ -270,6 +304,7 @@
 				judge = null;
 				feedback = { correct: false, text: tx.reach.notYet(tryNote.name), tip: tx.reach.notYetTip, gentle: true };
 				if (withSound) sound(question);
+				if (auto) goOnIn(READ_MS.wrong + 1000);
 				return;
 			}
 			text = tx.reach.reached(tryNote.name);
@@ -282,8 +317,10 @@
 		feedback = { correct, text: correct ? text || (fluent ? tx.right : tx.rightSlow) : text, tip };
 		const replayed = replaysAfter(question, correct, withSound, settings.replay !== false);
 		if (replayed) sound(question);
-		const wait = autoNextMs(question, correct, { trying, isNew, replayed });
-		if (wait !== null) autoNext = setTimeout(next, wait);
+		// A wrong rhythm is played as it goes: its count-in and bar.
+		const sounding = replayed && question.kind === 'rhythm' ? (countInBeats(question.meter) + question.meter) * beatMs(bpm) : undefined;
+		const wait = autoNextMs(question, correct, { trying, isNew, replayed, auto, sounding });
+		if (wait !== null) goOnIn(wait);
 	}
 
 	/** The rhythm as it should sound, after a bar's count-in; before the answer only when asked. */
@@ -381,6 +418,7 @@
 
 	/** Microphone on, the drone and (if wanted) a count-in with the metronome, then play. */
 	async function startTake() {
+		clearTimeout(autoTake);
 		if (question?.kind !== 'scale' || feedback || scale.take !== 'idle') return;
 		const q = question;
 		scale.clear();
@@ -515,6 +553,8 @@
 	}
 
 	async function startListening() {
+		if (micStarting) return;
+		micStarting = true;
 		micProblem = null;
 		try {
 			stopMic = await listenToPitch((frequency, time) => {
@@ -535,6 +575,8 @@
 			shownAt = performance.now();
 		} catch (problem) {
 			micProblem = problem as MicProblem;
+		} finally {
+			micStarting = false;
 		}
 	}
 
@@ -584,6 +626,7 @@
 	next();
 	$effect(() => () => {
 		clearTimeout(autoNext);
+		clearTimeout(autoTake);
 		stopListening();
 		clock.stop();
 	});
@@ -595,6 +638,12 @@
 	<header class="top">
 		<h2 id="round-title">{title}</h2>
 		{#if !tally.finished && !test}<span class="count" aria-label="{tally.count} / {tally.length}">{tx.question(tally.count, tally.length)}</span>{/if}
+		{#if !tally.finished}
+			<label class="check auto" title={tx.autoAdvanceHint}>
+				<input type="checkbox" checked={auto} onchange={(event) => setAuto(event.currentTarget.checked)} />
+				{tx.autoAdvance}
+			</label>
+		{/if}
 		<button type="button" class="btn ghost small" onclick={onexit}>{tally.finished ? tx.back : tx.stop}</button>
 	</header>
 	{#if !tally.finished}
@@ -931,10 +980,23 @@
 				<p class="feedback" class:ok={feedback.correct} class:gentle={feedback.gentle}>{feedback.text}</p>
 				{#if feedback.tip}<p class="hint">{feedback.tip}</p>{/if}
 				<div class="row">
-					<button type="button" class="btn ghost small" onclick={() => question && sound(question)}
+					<button
+						type="button"
+						class="btn ghost small"
+						onclick={() => {
+							if (!question) return;
+							sound(question);
+							// Heard again: the round waits for it before going on.
+							if (autoWait !== null) goOnIn(Math.max(autoWait, (isHeard(question) ? soundMs(question) : 1200) + PAUSE_MS));
+						}}
 						>{question.kind === 'keys' || question.kind === 'tune' ? tx.replayChord : question.kind === 'ear' || question.kind === 'chord' || question.kind === 'dict' || question.kind === 'rhythm' || question.kind === 'pulse' || question.kind === 'scale' ? tx.listen : tx.replay}</button
 					>
-					<button type="button" class="btn" onclick={next}>{tx.next}</button>
+					<button type="button" class="btn go" onclick={next}>
+						{tx.next}
+						{#if autoWait !== null}
+							{#key waits}<span class="drain" style:animation-duration="{autoWait}ms" aria-hidden="true"></span>{/key}
+						{/if}
+					</button>
 				</div>
 			{:else if !calibrating && scale.take === 'idle'}
 				<div class="row">
@@ -995,13 +1057,48 @@
 
 	.top {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-3);
+		gap: var(--space-2) var(--space-3);
 	}
 
 	.top h2 {
 		flex: 1;
 		font-size: var(--text-lg);
+	}
+
+	.check.auto {
+		min-height: 0;
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+	}
+
+	/* "Weiter" with a line that runs out when the round goes on by itself. */
+	.btn.go {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.drain {
+		position: absolute;
+		inset: auto 0 0 0;
+		height: 3px;
+		background: currentColor;
+		opacity: 0.5;
+		transform-origin: left;
+		animation: drain linear forwards;
+	}
+
+	@keyframes drain {
+		to {
+			transform: scaleX(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.drain {
+			animation: none;
+		}
 	}
 
 	.count {
