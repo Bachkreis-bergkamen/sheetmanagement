@@ -115,7 +115,11 @@
 	let view = $state<View>(readView());
 	/** The first page's own size, for choosing the view before anything is drawn. */
 	let firstPage = $state<{ width: number; height: number } | null>(null);
-	const mode: Mode = $derived(modeFor(view, { stageWidth, stageHeight, page: firstPage, pages }));
+	/** The page's area: in full screen the tools above the page and the stage share its height. */
+	let areaHeight = $state(0);
+	/** The page's height without the tools: in full screen, tools above the page take from the stage (see modeFor and dock). */
+	const room = $derived(full && areaHeight ? areaHeight : stageHeight);
+	const mode: Mode = $derived(modeFor(view, { stageWidth, stageHeight, room, page: firstPage, pages }));
 	/** How the sheet fits for the tools' dock: whole, or at its width (and scrolling). */
 	const fit = $derived(mode === 'width' || mode === 'half' ? 'width' : 'page');
 	const spread = $derived(mode === 'spread');
@@ -137,8 +141,6 @@
 	const scrolls = $derived(fit === 'width' || zoom.zoomed);
 	/** The current page's own size, unscaled. */
 	let base = $state<{ width: number; height: number } | null>(null);
-	/** The page's area: in full screen the tools above the page and the stage share its height. */
-	let areaHeight = $state(0);
 
 	$effect(() => {
 		const id = file;
@@ -682,10 +684,7 @@
 	 * screen, tools above the page make it smaller, and the smaller page mustn't then send them
 	 * beside it, and back (#239).
 	 */
-	const dock = $derived.by(() => {
-		const room = full && areaHeight ? areaHeight : stageHeight;
-		return dockFor({ fit, stageWidth, stageHeight, room, whole: base ? fitted(base, room) : size, size });
-	});
+	const dock = $derived(dockFor({ fit, stageWidth, stageHeight, room, whole: base ? fitted(base, room) : size, size }));
 	// The tools where the player put them (#248; see ToolSpots): apart for portrait, landscape and full screen.
 	let windowWidth = $state(0);
 	let windowHeight = $state(0);

@@ -30,14 +30,21 @@ export const SHORT_STAGE = 420;
  * screen loses nothing), half pages where the stage is short and the whole page would take
  * less than half its width (a phone held sideways), else the whole page. A one-page part is
  * never shown as two.
+ *
+ * `room` is the stage's height without the tools above the page (in full screen they take from
+ * it): one page or two is chosen by it, so the tools can't flip the view, since two pages leave
+ * room for the tools below and give one page its height back. Half pages go by the stage as it
+ * is: they put the tools above anyway, so they can't flip it.
  */
-export function modeFor(view: View, { stageWidth, stageHeight, page, pages }: { stageWidth: number; stageHeight: number; page: Size | null; pages: number }): Mode {
+export function modeFor(
+	view: View,
+	{ stageWidth, stageHeight, room = stageHeight, page, pages }: { stageWidth: number; stageHeight: number; room?: number; page: Size | null; pages: number }
+): Mode {
 	if (view === 'spread') return pages > 1 ? 'spread' : 'page';
 	if (view !== 'auto') return view;
 	if (!page || !stageWidth || !stageHeight) return 'page';
-	const one = fitted(page, 'page', stageWidth, stageHeight);
-	if (pages > 1 && one.width * 2 <= stageWidth) return 'spread';
-	if (stageHeight < SHORT_STAGE && one.width * 2 < stageWidth) return 'half';
+	if (pages > 1 && fitted(page, 'page', stageWidth, room || stageHeight).width * 2 <= stageWidth) return 'spread';
+	if (stageHeight < SHORT_STAGE && fitted(page, 'page', stageWidth, stageHeight).width * 2 < stageWidth) return 'half';
 	return 'page';
 }
 

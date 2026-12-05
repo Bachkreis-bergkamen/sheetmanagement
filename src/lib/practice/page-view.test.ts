@@ -21,6 +21,17 @@ describe('modeFor', () => {
 		expect(modeFor('auto', { stageWidth: 800, stageHeight: 360, page: a4, pages: 1 })).toBe('half');
 	});
 
+	it('chooses one page or two by the room without the tools above, so the tools can not flip it', () => {
+		// Full screen, tablet upright: tools above leave 520 of 900 px, where two pages would fit.
+		expect(modeFor('auto', { stageWidth: 790, stageHeight: 520, room: 900, page: a4, pages: 2 })).toBe('page');
+		expect(modeFor('auto', { stageWidth: 790, stageHeight: 900, room: 900, page: a4, pages: 2 })).toBe('page');
+	});
+
+	it('still shows half pages where the tools above leave a short stage', () => {
+		// Full screen, tablet sideways, a one-page part: 385 px left of 700.
+		expect(modeFor('auto', { stageWidth: 1024, stageHeight: 385, room: 700, page: a4, pages: 1 })).toBe('half');
+	});
+
 	it('keeps what was chosen', () => {
 		expect(modeFor('width', { stageWidth: 1800, stageHeight: 842, page: a4, pages: 4 })).toBe('width');
 		expect(modeFor('half', { stageWidth: 1800, stageHeight: 842, page: a4, pages: 4 })).toBe('half');
