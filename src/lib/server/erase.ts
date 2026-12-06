@@ -5,6 +5,8 @@ import { LAYOUT, type Table, type TabKey } from '#lib/repertoire/sheet.ts';
 import { getStore } from './db/index.ts';
 import { pollStore } from './polls.ts';
 import { getAccessList } from './repertoire.ts';
+import { forgetInviter } from './auth/invites.ts';
+import { looksLikeEmail } from './mail/sign-in.ts';
 import { lendingStore } from './lending.ts';
 import { albumStore } from './album.ts';
 import { dutyStore } from './duties.ts';
@@ -101,8 +103,25 @@ async function storedItems(email: string): Promise<EraseItem[]> {
 	return items.filter((item) => item.count > 0);
 }
 
+/**
+ * Only ever one address: an empty one would match every row with an empty cell, and the
+ * deletion would hit all of them (#467).
+ */
+function addressOf(raw: string): string {
+	const email = normalizeEmail(raw);
+	if (!looksLikeEmail(email)) throw new EraseAddressError();
+	return email;
+}
+
+export class EraseAddressError extends Error {
+	constructor() {
+		super('Not an email address to delete');
+		this.name = 'EraseAddressError';
+	}
+}
+
 export async function previewErase(address: string): Promise<ErasePreview> {
-	const email = normalizeEmail(address);
+	const email = addressOf(address);
 	const tables = await sheetTables();
 	const name = nameOf(email, tables);
 	const plan = planErase({ email, name }, tables, { id: 'preview', anonymous: t.erase.anonymous });
@@ -115,7 +134,7 @@ export async function previewErase(address: string): Promise<ErasePreview> {
  * again; what's done stays done.
  */
 export async function eraseMember(address: string): Promise<ErasePreview> {
-	const email = normalizeEmail(address);
+	const email = addressOf(address);
 	const done = await previewErase(email);
 	const id = crypto.randomUUID().slice(0, 8);
 	const stand = { email: pseudonym(id), name: t.erase.anonymous };
@@ -136,6 +155,9 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		store.setDrillSharing(email, { board: false, leaders: false, parents: false }),
 		store.setDrillConsent(email, '', false),
 		store.setDrillUnlocks(email, [], ''),
+		// What they gave others stays, without their address (#465).
+		store.replaceGrantor(email, stand.email),
+		forgetInviter(email),
 		store.setDrillProgress(email, null),
 		store.setPhotoConsent(email, null, ''),
 		store.deleteMarks(email),

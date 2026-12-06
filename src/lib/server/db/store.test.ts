@@ -183,6 +183,19 @@ describe.each([
 		expect([...(await store.photoConsentAll()).keys()]).toEqual(['a@x.org']);
 	});
 
+	it('puts a pseudonym where an erased member gave others something (#465)', async () => {
+		const store = make();
+		await store.setPhotoConsent('kid@x.org', true, 'mum@x.org');
+		await store.setPhotoConsent('other@x.org', true, 'dad@x.org');
+		await store.setDrillUnlocks('kid@x.org', ['tune'], 'mum@x.org');
+		await store.replaceGrantor('mum@x.org', 'geloescht-1@geloescht.invalid');
+		const all = await store.photoConsentAll();
+		expect(all.get('kid@x.org')).toMatchObject({ allowed: true, by: 'geloescht-1@geloescht.invalid' });
+		expect(all.get('other@x.org')).toMatchObject({ by: 'dad@x.org' });
+		// What was given stays.
+		expect(await store.drillUnlocksOf('kid@x.org')).toEqual(['tune']);
+	});
+
 	it('keeps the drills an administrator opened for a member (#327)', async () => {
 		const store = make();
 		expect(await store.drillUnlocksOf('pro@x.org')).toEqual([]);

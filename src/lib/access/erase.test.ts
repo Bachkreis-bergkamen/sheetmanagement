@@ -10,6 +10,27 @@ const row = <K extends keyof typeof LAYOUT>(key: K, values: Record<string, strin
 const mia = { email: 'Mia@Example.org', name: 'Mia Muster' };
 const options = { id: 'abc', anonymous: 'Ehemaliges Mitglied' };
 
+describe("planErase in a parent's row (#465)", () => {
+	it('takes the child out of "Kinder" and leaves the other children', () => {
+		const members = tab('members', [
+			row('members', { email: 'mia@example.org', name: 'Mia Muster' }),
+			row('members', { email: 'mum@example.org', name: 'Mama', children: 'Mia@Example.org, leo@example.org' }),
+			row('members', { email: 'dad@example.org', name: 'Papa', children: 'mia@example.org' }),
+			row('members', { email: 'ben@example.org', name: 'Ben', children: 'leo@example.org' })
+		]);
+		expect(planErase(mia, { members }, options)).toEqual([
+			{
+				key: 'members',
+				remove: [2],
+				anonymise: [
+					{ row: 3, values: { children: 'leo@example.org' } },
+					{ row: 4, values: { children: '' } }
+				]
+			}
+		]);
+	});
+});
+
 describe('planErase', () => {
 	const tables = {
 		members: tab('members', [row('members', { email: 'mia@example.org', name: 'Mia Muster' }), row('members', { email: 'ben@example.org', name: 'Ben' })]),

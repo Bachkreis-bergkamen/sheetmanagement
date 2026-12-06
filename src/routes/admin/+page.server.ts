@@ -20,7 +20,7 @@ import {
 import * as t from '#lib/i18n/texts.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { authConfig, requireRight } from '#lib/server/auth/index.ts';
-import { eraseMember, previewErase } from '#lib/server/erase.ts';
+import { EraseAddressError, eraseMember, previewErase } from '#lib/server/erase.ts';
 import { config } from '#lib/config/index.ts';
 import { splitNames } from '#lib/music/instrument-groups.ts';
 import { commonInstruments, parseInstruments, playableInstruments } from '#lib/music/my-parts.ts';
@@ -284,6 +284,7 @@ export const actions: Actions = {
 		try {
 			return { erase: await previewErase(email) };
 		} catch (error) {
+			if (error instanceof EraseAddressError) return fail(400, { message: t.admin.memberGone });
 			console.error('Previewing a deletion failed:', error);
 			return fail(503, { message: t.messages.sheetFailed });
 		}
@@ -298,6 +299,7 @@ export const actions: Actions = {
 			await refreshAfterWrite();
 			return { saved: true, erased: done.name || done.email };
 		} catch (error) {
+			if (error instanceof EraseAddressError) return fail(400, { message: t.admin.memberGone });
 			console.error('Deleting a member failed:', error);
 			return fail(503, { message: t.erase.failed });
 		}
@@ -421,6 +423,8 @@ export const actions: Actions = {
 			const data = await request.formData();
 			const name = field(data, 'name');
 			if (!name || name.includes('@')) return t.admin.roleNameMissing;
+			// "Gruppen" uses these to give orchestras and separate roles: a role named with them could never be held (#466).
+			if (/[(),;]/.test(name)) return t.admin.roleNameSigns;
 			const wanted = RIGHTS.filter((right) => right !== 'ansehen' && data.getAll('right').includes(right));
 			const [groups, rights] = await Promise.all([readTab('groups'), readTab('rights')]);
 			const group = groups.rows.find((row) => normalize(row.values.name) === normalize(name));

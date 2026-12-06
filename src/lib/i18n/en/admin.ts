@@ -90,6 +90,7 @@ export const admin: Texts['admin'] = {
 	roleMembers: (n: number) => (n === 1 ? '1 member' : `${n} members`),
 	roleNoRights: 'no rights',
 	roleNameMissing: 'Please give the role a name (not an email address).',
+	roleNameSigns: 'A role name may not contain brackets, commas or semicolons.',
 	addRole: 'Add role',
 	roleName: 'Name',
 	roleDescription: 'Description',

@@ -187,6 +187,11 @@ export interface Store {
 	drillUnlocksAll(): Promise<Map<string, string[]>>;
 	/** Replaces the drills opened for a member; none forgets them. */
 	setDrillUnlocks(email: string, cards: string[], by: string): Promise<void>;
+	/**
+	 * Puts `stand` where `email` gave something to someone else: drills they opened, photo
+	 * answers they gave for a child. For "Mitglied löschen" (#465); what was given stays.
+	 */
+	replaceGrantor(email: string, stand: string): Promise<void>;
 	/** A member's Übebereich progress as last saved from a device, as JSON (#300); null if none. */
 	drillProgressOf(email: string): Promise<string | null>;
 	/** Replaces a member's progress; null forgets it. */
