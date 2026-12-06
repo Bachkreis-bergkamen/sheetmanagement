@@ -328,14 +328,15 @@
 								</form>
 							{/if}
 						{:else}
+							{@const facts = [member.instrument, ...[member.email, ...member.aliases].map(mail), member.orchestras.join(', ')].filter(Boolean)}
 							<Avatar name={member.name} instrument={member.instrument} />
 							<div class="main">
 								<strong class="name">
 									{member.name}
 									{#if lacksSurname(member.name)}<span class="chip warn" title={t.admin.noSurnameHint}>{t.admin.noSurname}</span>{/if}
 								</strong>
-								<span class="meta">
-									{[member.instrument, [member.email, ...member.aliases].map(mail).join(', '), member.orchestras.join(', ')].filter(Boolean).join(' · ')}
+								<span class="meta facts">
+									{#each facts as fact, index (index)}<span class="fact">{fact}{index < facts.length - 1 ? ' ·' : ''}</span>{' '}{/each}
 								</span>
 							</div>
 							{#if member.groups.length || member.children.length || member.link || member.current !== 'aktiv'}
@@ -841,6 +842,16 @@
 
 		.person .meta {
 			white-space: normal;
+		}
+
+		/* Lines break between instrument, addresses and orchestras, never inside one: an address cut at its hyphen reads as two. */
+		.person .facts .fact {
+			display: inline-block;
+			max-width: 100%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			vertical-align: bottom;
 		}
 	}
 
