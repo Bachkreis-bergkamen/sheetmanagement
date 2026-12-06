@@ -117,9 +117,10 @@ const BY_NAME: [RegExp, Glyph][] = [
 	[/tuba|bariton|euphonium|sousaphon|cimbasso|ophikleide/, 'tuba'],
 	[/pauke/, 'timpani'],
 	[/hi-?hat/, 'hiHat'],
+	// "China-Gong" is a gong before "china" makes it a China cymbal.
+	[/tamtam|gong/, 'gong'],
 	[/crash|ride|china|hängend|suspended/, 'suspendedCymbal'],
 	[/fingerzimbel|becken/, 'clashCymbals'],
-	[/tamtam|gong/, 'gong'],
 	[/tempelblock/, 'templeBlocks'],
 	[/holzblock|woodblock/, 'woodBlock'],
 	[/glockenspiel/, 'glockenspiel'],
@@ -139,6 +140,8 @@ const BY_NAME: [RegExp, Glyph][] = [
 	[/klangschale/, 'singingBowl'],
 	[/windspiel/, 'windChimes'],
 	[/mark tree/, 'markTree'],
+	// "Schellentrommel" and "Schellenkranz" are tambourines, not sleigh bells.
+	[/schellentrommel|schellenkranz/, 'tambourine'],
 	[/schellen/, 'sleighBells'],
 	[/triangel/, 'triangle'],
 	[/tamburin/, 'tambourine'],
@@ -159,7 +162,8 @@ const BY_NAME: [RegExp, Glyph][] = [
 	[/maracas|cabasa/, 'maracas'],
 	[/shaker/, 'shaker'],
 	[/regenmacher/, 'rainStick'],
-	[/ratsche/, 'ratchet'],
+	// Not the "ratsche" inside "Bratsche".
+	[/(^|[^b])ratsche/, 'ratchet'],
 	[/peitsche/, 'whip'],
 	[/vibraslap/, 'vibraslap'],
 	[/flexaton/, 'flexatone'],
@@ -183,7 +187,8 @@ const BY_NAME: [RegExp, Glyph][] = [
 	[/celesta/, 'celesta'],
 	[/klavier|cembalo|continuo|piano/, 'keys'],
 	[/harfe/, 'harp'],
-	[/sopran|alt$|tenor$|bass$|chor$|gesang/, 'voice']
+	// At the end of the name, with a part number or not ("Chor 2", "Alt I"); "Clavichord" is no choir.
+	[/sopran|gesang|(alt|tenor|bass|chor)( +([0-9]+|[ivx]+)\.?)?$/, 'voice']
 ];
 
 const BY_FAMILY: Record<InstrumentFamily, Glyph> = {
