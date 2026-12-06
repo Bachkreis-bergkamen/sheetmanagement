@@ -1,5 +1,6 @@
 import { GoogleClient } from '../google/client.ts';
 import { DEMO_IDS, demoEvents, demoFiles, demoSheet, type DemoEvent, type DemoFile } from './data.ts';
+import { demoWav, rangeResponse } from './audio.ts';
 import { samplePdf } from './pdf.ts';
 
 /**
@@ -148,7 +149,7 @@ function sheets(url: URL, method: string, body: Record<string, unknown> | undefi
 	return notFound();
 }
 
-function drive(url: URL, method: string, body: Record<string, unknown> | undefined): Response {
+function drive(url: URL, method: string, body: Record<string, unknown> | undefined, range: string | null = null): Response {
 	const current = load();
 	const path = decodeURIComponent(url.pathname.replace(/^\/drive\/v3\/files\/?/, ''));
 	const [fileId, sub] = path.split('/', 2);
@@ -187,10 +188,11 @@ function drive(url: URL, method: string, body: Record<string, unknown> | undefin
 		return json({ id: file.id, name: file.name });
 	}
 	if (url.searchParams.get('alt') === 'media') {
+		if (file.audio) return rangeResponse(demoWav(), file.mimeType, range);
 		if (!file.pdf) return json({ error: { message: 'Only PDFs can be downloaded' } }, 403);
 		return new Response(samplePdf(file.pdf), { headers: { 'content-type': 'application/pdf' } });
 	}
-	const { pdf, ...metadata } = file;
+	const { pdf, audio, ...metadata } = file;
 	return json(metadata);
 }
 
@@ -262,7 +264,7 @@ export const demoFetch: typeof fetch = async (input, init) => {
 	const method = (init?.method ?? 'GET').toUpperCase();
 	const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
 	if (url.hostname === 'sheets.googleapis.com') return sheets(url, method, body);
-	if (url.pathname.startsWith('/drive/v3/files')) return drive(url, method, body);
+	if (url.pathname.startsWith('/drive/v3/files')) return drive(url, method, body, new Headers(init?.headers).get('range'));
 	if (url.pathname.startsWith('/upload/drive/v3/files')) return upload(url, body, new Headers(init?.headers).get('origin') ?? '');
 	if (url.pathname.startsWith('/calendar/v3/')) return calendar(url, method, body);
 	return notFound();

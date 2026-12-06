@@ -1,3 +1,6 @@
+import { audioParts } from '#lib/music/listen.ts';
+import type { Part } from '#lib/music/types.ts';
+
 /**
  * "Angaben ergänzen": pieces whose details in the sheet have gaps, to work through one
  * after the other with the suggestions on the edit page.
@@ -29,6 +32,8 @@ export interface DetailPiece {
 	composer?: string;
 	catalogue?: string;
 	sheet?: { genre?: string; recording?: string; noRecording?: boolean };
+	/** Its folder: an audio file there is a Hörbeispiel too. */
+	detail?: { parts: readonly Pick<Part, 'kind' | 'status'>[] };
 }
 
 /**
@@ -41,7 +46,7 @@ export function gapsOf(piece: DetailPiece, filter: DetailFilter): DetailGap[] {
 		composer: !piece.composer,
 		genre: !piece.sheet.genre,
 		// "keins" in the sheet: known to have none, nothing to look for.
-		recording: !piece.sheet.recording && !piece.sheet.noRecording,
+		recording: !piece.sheet.recording && !piece.sheet.noRecording && !audioParts(piece.detail?.parts ?? []).length,
 		catalogue: !!piece.composer && !piece.catalogue
 	};
 	return LOOKS_FOR[filter].filter((gap) => missing[gap]);

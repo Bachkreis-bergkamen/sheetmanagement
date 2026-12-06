@@ -33,6 +33,8 @@ export interface DemoFile {
 	shortcutDetails?: { targetId: string; targetMimeType: string };
 	/** For the generated PDF. */
 	pdf?: { title: string; composer?: string; arranger?: string; part: string; pages?: number; staves?: string[] };
+	/** For the generated Hörbeispiel (see audio.ts). */
+	audio?: true;
 }
 
 export interface DemoEvent {
@@ -283,6 +285,15 @@ export function demoFiles(): DemoFile[] {
 			});
 		});
 	}
+	// An mp3 put next to the parts is the piece's Hörbeispiel; the demo's is a small WAV.
+	files.push({
+		id: 'demo-morgenstimmung-audio',
+		name: 'Morgenstimmung - Hörbeispiel.wav',
+		mimeType: 'audio/wav',
+		parents: ['demo-morgenstimmung'],
+		modifiedTime: MODIFIED,
+		audio: true
+	});
 	// The next concert's pieces, linked into the current programme like people do by hand.
 	for (const id of ['demo-egmont', 'demo-morgenstimmung', 'demo-007', 'demo-nachtmusik']) {
 		const piece = PIECES.find((p) => p.id === id)!;

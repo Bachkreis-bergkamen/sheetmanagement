@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { youtubeId } from '#lib/links.ts';
+import { listeningOf } from '#lib/music/listen.ts';
 import { getCatalog } from '#lib/server/catalog.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { archivePart } from '#lib/server/practice.ts';
@@ -25,6 +25,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	return {
 		piece: found.piece.title,
 		part: found.part.label,
-		recording: recording ? { url: recording, youtube: youtubeId(recording) } : null
+		recording: listeningOf(recording, found.piece.parts)
 	};
 };

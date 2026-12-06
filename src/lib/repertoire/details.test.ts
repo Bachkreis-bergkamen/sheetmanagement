@@ -28,6 +28,13 @@ describe('gapsOf', () => {
 	it('stops asking for a recording once the sheet says there is none', () => {
 		expect(gapsOf({ id: 'f', composer: 'Rossini', sheet: { genre: 'Oper', noRecording: true } }, 'hoerbeispiel')).toEqual([]);
 	});
+
+	it('counts an audio file in the folder as the recording', () => {
+		const audio = { parts: [{ kind: 'audio' as const, status: 'ok' as const }] };
+		const parts = { parts: [{ kind: 'stimme' as const, status: 'ok' as const }] };
+		expect(gapsOf({ id: 'g', composer: 'Grieg', sheet: { genre: 'Romantik' }, detail: audio }, 'hoerbeispiel')).toEqual([]);
+		expect(gapsOf({ id: 'g', composer: 'Grieg', sheet: { genre: 'Romantik' }, detail: parts }, 'hoerbeispiel')).toEqual(['recording']);
+	});
 });
 
 it('counts per filter', () => {
