@@ -190,11 +190,38 @@ export function checkSection(
 	const names = files.map((file) => withoutFeatured(file.name, naming));
 	const shared = sharedPrefix(names);
 	const common = majorityPrefix(names);
-	const titleWords = new Set([short, ...(context.titles ?? [])].flatMap(words));
+	const titles = [short, ...(context.titles ?? [])];
+	const titleWords = new Set(titles.flatMap(words));
+	const longTitleWords = [...titleWords].filter((word) => word.length >= 5);
+	// "LOTR" for "The Lord of the Rings".
+	const acronyms = new Set(
+		titles.flatMap((title) => {
+			const initials = words(title).map((word) => word[0]).join('');
+			const bare = words(title.replace(LEADING_FILLER, '')).map((word) => word[0]).join('');
+			return [initials, bare].filter((acronym) => acronym.length >= 3);
+		})
+	);
+	/**
+	 * Words a part name may carry besides the part: the title's, even misspelt ("Miserabels",
+	 * "Herbergssuche"), its acronym, and numbered pages ("Sections-001").
+	 */
+	const isTitleWord = (token: string) =>
+		(token.length >= 2 && titleWords.has(token)) ||
+		acronyms.has(token) ||
+		/^0\d+$/.test(token) ||
+		(token.length >= 5 && longTitleWords.some((word) => oneEditApart(token, word)));
+	const explained = (part: ReturnType<typeof parsePartName>) => ({ ...part, unrecognized: part.unrecognized.filter((token) => !isTitleWord(token)) });
 
 	/** Prefixes to try, best first: the short title, the shared start, then leading title words, longest first. */
 	const prefixes = (bare: string) => {
-		const found = [bare.startsWith(short + sep) ? short + sep : '', shared, bare.startsWith(common) ? common : ''];
+		// Whatever the file itself puts before " - <part>": "Michael Jackson Medley - Klavier".
+		const head = titleHead(stem(bare), naming);
+		const found = [
+			bare.startsWith(short + sep) ? short + sep : '',
+			shared,
+			bare.startsWith(common) ? common : '',
+			head ? head + sep : ''
+		];
 		const chunk = /[^\s_\-.]+[\s_\-.]*/gy;
 		const ends: number[] = [];
 		for (let match = chunk.exec(bare); match; match = chunk.exec(bare)) {
@@ -216,7 +243,7 @@ export function checkSection(
 			// Order numbers some publishers put first: "Faure-Elegie-07 Solo Cello".
 			const numbered = /^\d{2,3}\s+(?=\D)/.exec(bare.slice(prefix.length));
 			if (numbered) prefix += numbered[0];
-			const attempt = parsePartName(file.name, file.mimeType, naming, matcher, prefix);
+			const attempt = explained(parsePartName(file.name, file.mimeType, naming, matcher, prefix));
 			parsed ??= attempt;
 			if (!attempt.unrecognized.length && attempt.kind !== 'sonstiges') {
 				parsed = attempt;
@@ -227,7 +254,8 @@ export function checkSection(
 		parsed = parsed!;
 		const check: NameCheck = { id: file.id, name: file.name, state: 'unclear', label: parsed.label, unrecognized: parsed.unrecognized };
 		// File names follow the convention's words ("Geige"), whatever the app shows ("Violine").
-		if (parsed.kind === 'audio') return { check: { ...check, state: 'skip' as const } };
+		// Recordings and notes left in the folder ("missing.md") aren't parts.
+		if (parsed.kind === 'audio' || isTextFile(file)) return { check: { ...check, state: 'skip' as const } };
 		if (parsed.kind === 'sonstiges' || parsed.unrecognized.length || !short) return { check };
 
 		movement ??= parsed.notes.find((note) => note.startsWith(`${movementWord} `));
@@ -271,6 +299,23 @@ export function checkSection(
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const isTextFile = (file: NamingFile) => file.mimeType.startsWith('text/') || /\.(?:md|txt)$/i.test(file.name);
+
+/** One letter added, dropped, changed or two swapped: "miserabels" and "miserables". */
+function oneEditApart(a: string, b: string): boolean {
+	if (a === b) return true;
+	if (Math.abs(a.length - b.length) > 1) return false;
+	let i = 0;
+	while (i < a.length && i < b.length && a[i] === b[i]) i++;
+	const [restA, restB] = [a.slice(i), b.slice(i)];
+	return (
+		restA.slice(1) === restB.slice(1) ||
+		restA.slice(1) === restB ||
+		restA === restB.slice(1) ||
+		(restA.length >= 2 && restA[0] === restB[1] && restA[1] === restB[0] && restA.slice(2) === restB.slice(2))
+	);
+}
 
 /** The convention's placeholder for a missing part: "<Kurztitel> - <Stimme> - FEHLT", a Google Doc in the piece folder. */
 /** Files renamed per request on /namen: free Workers allow 50 Google requests per call. */

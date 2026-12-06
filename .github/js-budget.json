@@ -60,7 +60,7 @@
 		"/stuecke/[id]/stimmensatz": 140,
 		"/stuecke/angaben": 140,
 		"/termine": 140,
-		"/termine/[id]": 140,
+		"/termine/[id]": 150,
 		"/ueben": 215,
 		"/ueben/[id]": 175,
 		"/ueben/stand": 145,

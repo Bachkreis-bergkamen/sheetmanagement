@@ -13,8 +13,12 @@ export function tokenize(input: string): string[] {
 			.replace(/(\d)(st|nd|rd|th)(?![a-z])/gi, '$1§$2')
 			// A key glued to a roman number: "Clarinet-CII" → "C II"
 			.replace(/(?<![A-Za-zÄÖÜäöüß])([A-H])(I{1,3}|IV|VI{0,3})(?![A-Za-zÄÖÜäöüß])/g, '$1 $2')
+			// A roman number glued to the next word: "IVAltoSax" → "IV AltoSax"
+			.replace(/(?<![A-Za-zÄÖÜäöüß])(I{1,3}|IV|VI{0,3})(?=[A-ZÄÖÜ][a-zäöüß])/g, '$1 ')
 			// camelCase and glued numbers: "ViolinII" → "Violin II", "Clari1" → "Clari 1"
 			.replace(/([a-zäöüß])([A-ZÄÖÜ])/g, '$1 $2')
+			// ... or to "und": "HornIIIundIV" → "Horn III und IV"
+			.replace(/(?<![A-Za-zÄÖÜäöüß])(I{1,3}|IV|VI{0,3})(und|and)(?![a-zäöüß])/g, '$1 $2')
 			.replace(/([A-Za-zÄÖÜäöüß])(\d)/g, '$1 $2')
 			.replace(/(\d)([A-Za-zÄÖÜäöüß])/g, '$1 $2')
 			.replace(/(\d)\s*-\s*(\d)/g, '$1 – $2')

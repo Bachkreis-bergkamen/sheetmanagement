@@ -218,3 +218,55 @@ describe('names from the archive that needed a person (#271)', () => {
 		]);
 	});
 });
+
+describe('more names from /namen that needed a person', () => {
+	const run = (names: string[], short: string, titles: string[] = []) =>
+		checkSection(names.map((name) => (/\.md$/.test(name) ? pdf(name, 'text/markdown') : pdf(name))), short, naming, matcher, { titles }).map(
+			(c) => c.suggested ?? c.state
+		);
+
+	it('takes what a file puts before " - " as its title', () => {
+		expect(run(['Michael Jackson Medley - Klavier.pdf'], 'Michael Jackson', ['A Michael Jackson tribute'])).toEqual(['Michael Jackson - Klavier.pdf']);
+		expect(run(['The Pink Panther - Trompete 1-3.pdf'], 'Pink Panther', ['Pink Panther'])).toEqual(['Pink Panther - Trompete I–III.pdf']);
+	});
+
+	it('reads title words anywhere, misspelt or as an acronym', () => {
+		expect(run(['@partitur Celebration.pdf'], 'Celebration', ['Celebration'])).toEqual(['@Celebration - Partitur.pdf']);
+		expect(run(['@Partitur-New_York.pdf'], 'New York', ['Theme from New York New York'])).toEqual(['@New York - Partitur.pdf']);
+		expect(run(['-Original- VivaldiRocks-ViolinII.pdf'], 'Vivaldi Rocks', ['Vivaldi - Vivaldi Rocks'])).toEqual(['Vivaldi Rocks - Geige II Original.pdf']);
+		expect(run(['LesMiserabels_TenorSax.pdf', 'LesMiserables_HornIIIundIV.pdf', 'LesMiserables_HornIundII.pdf'], 'Les Miserables', ['Les Miserables'])).toEqual([
+			'Les Miserables - Tenor-Saxophon.pdf',
+			'Les Miserables - Horn III & IV.pdf',
+			'Les Miserables - Horn I & II.pdf'
+		]);
+		expect(run(['@Partitur-LOTR-incomplete.pdf'], 'Lord of the Rings', ['The Lord of the Rings'])).toEqual(['@Lord of the Rings - Partitur - UNVOLLSTÄNDIG.pdf']);
+		expect(run(['Tenor Sax Sections-001.pdf', 'E-Guitar Sections-001.pdf'], 'Sections', ['Sections', 'Section I'])).toEqual([
+			'Sections - Tenor-Saxophon.pdf',
+			'Sections - E-Gitarre.pdf'
+		]);
+	});
+
+	it('reads spellings, notes, clefs and parts written for another instrument', () => {
+		const one = (name: string, short: string) => run([name], short, [short])[0];
+		expect(one('Rocking Halloween - Mallett Percussion.pdf', 'Rocking Halloween')).toBe('Rocking Halloween - Mallet Percussion.pdf');
+		expect(run(['All-I-Want-For-Christmas-Is-You_Drum-Set-Sleigh-Bell.pdf'], 'All I Want For Christmas', ['All I Want For Christmas Is You'])[0]).toBe('All I Want For Christmas - Drumset & Schellen.pdf');
+		expect(one('Angels - Tambourin.pdf', 'Angels')).toBe('Angels - Tamburin.pdf');
+		expect(one('Barcarolle-IVAltoSax.pdf', 'Barcarolle')).toBe('Barcarolle - Alt-Saxophon IV.pdf');
+		expect(one('Christmas Memories - Auxiliary Perc.pdf', 'Christmas Memories')).toBe('Christmas Memories - Percussion.pdf');
+		expect(one('Farandole_ClarinetII_geklebt.pdf', 'Farandole')).toBe('Farandole - Klarinette II geklebt.pdf');
+		expect(one('Lets_get_Loud-Pinao.pdf', "Let's get Loud")).toBe("Let's get Loud - Klavier.pdf");
+		expect(one('Palladio - Trompete I mit Notizen.pdf', 'Palladio')).toBe('ok');
+		expect(one('Phantom-Bassclarinet.pdf', 'Phantom')).toBe('Phantom - Bassklarinette.pdf');
+		expect(one('Pirates - Horn & Posaune für Klarinette.pdf', 'Pirates')).toBe('ok');
+		expect(one('LOTR-Trompete-fuer-Horn.pdf', 'LOTR')).toBe('LOTR - Trompete für Horn.pdf');
+		expect(one('Porgy_Cello-unbearbeitet.pdf', 'Porgy')).toBe('Porgy - Violoncello unbearbeitet.pdf');
+		expect(one('Sleigh_Ride - ViolinI Alternative.pdf', 'Sleigh Ride')).toBe('Sleigh Ride - Geige I alternativ.pdf');
+		expect(one('Avengers - Posaune III / Euphonium in Violinschlüssel.pdf', 'Avengers')).toBe('Avengers - Posaune III / Bariton T.C.pdf');
+		expect(one('Transformers-Perkussion.pdf', 'Transformers')).toBe('Transformers - Percussion.pdf');
+		expect(one('Let-It-Snow_Guitar-Chords.pdf', 'Let It Snow')).toBe('Let It Snow - Gitarre Akkorde.pdf');
+	});
+
+	it('skips notes left in the folder', () => {
+		expect(run(['missing.md'], 'Bach BWV 208')).toEqual(['skip']);
+	});
+});

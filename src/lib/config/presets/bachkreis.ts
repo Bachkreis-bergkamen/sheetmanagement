@@ -72,7 +72,7 @@ export const bachkreis: OrchestraConfig = {
 		{ name: 'Es-Klarinette', family: 'holz', aliases: ['Es Klarinette', 'Eb Clarinet', 'E-flat Clarinet', 'Kleine Klarinette'] },
 		{ name: 'Klarinette', family: 'holz', keys: ['B', 'A', 'C'], common: true, aliases: ['Klarinetten', 'Clarinet', 'Clarinets', 'Clarinette', 'Clarinettes', 'Clarinett', 'Calarinet', 'Clari'] },
 		{ name: 'Altklarinette', family: 'holz', aliases: ['Alto Clarinet', 'Alto Clarinets', 'Alt-Klarinette', 'Alt Klarinette', 'Alto Clari'] },
-		{ name: 'Bassklarinette', family: 'holz', keys: ['B', 'A'], common: true, aliases: ['Bass Clarinet', 'Bass Clari', 'Bass Klarinette'] },
+		{ name: 'Bassklarinette', family: 'holz', keys: ['B', 'A'], common: true, aliases: ['Bass Clarinet', 'Bass Clari', 'Bass Klarinette', 'Bassclarinet', 'Bassklarinet'] },
 		{ name: 'Bassetthorn', family: 'holz', aliases: ['Basset Horn', 'Bassett Horn', 'Corno di Bassetto'] },
 		{ name: 'Kontrabassklarinette', family: 'holz', aliases: ['Contrabass Clarinet', 'Kontrabass-Klarinette'] },
 		{ name: 'Fagott', family: 'holz', common: true, aliases: ['Fagotte', 'Bassoon', 'Bassoons', 'Bassoonpdf', 'Basson', 'Bassons'] },
@@ -108,7 +108,7 @@ export const bachkreis: OrchestraConfig = {
 		{
 			name: 'Percussion',
 			family: 'schlagwerk',
-			aliases: ['Perc', 'Kleines Schlagwerk', 'Auxiliary Percussion', 'Aux Perc'],
+			aliases: ['Perc', 'Perkussion', 'Kleines Schlagwerk', 'Auxiliary Percussion', 'Auxiliary Perc', 'Aux Perc'],
 			holds: PERCUSSION_PARTS,
 			// Small percussion: no instrument of its own, but named, since a piece often has several.
 			variants: ['Low Drum', 'Kastagnetten', 'Castanets', 'Cabasa', 'Timbales', 'Cajon']
@@ -142,7 +142,7 @@ export const bachkreis: OrchestraConfig = {
 		{ name: 'Peitsche', family: 'schlagwerk', aliases: ['Whip', 'Slapstick'] },
 		{ name: 'Vibraslap', family: 'schlagwerk', aliases: ['Vibra Slap'] },
 		{ name: 'Flexaton', family: 'schlagwerk', aliases: ['Flexatone'] },
-		{ name: 'Schellen', family: 'schlagwerk', aliases: ['Sleigh Bells', 'Schlittenglocken', 'Schellenkranz'] },
+		{ name: 'Schellen', family: 'schlagwerk', aliases: ['Sleigh Bells', 'Sleigh Bell', 'Schlittenglocken', 'Schellenkranz'] },
 		{ name: 'Windspiel', family: 'schlagwerk', aliases: ['Wind Chimes', 'Windchimes', 'Wind Chime', 'Metal Chimes', 'Metal Wind Chimes'] },
 		{ name: 'Bambus-Windspiel', family: 'schlagwerk', aliases: ['Bamboo Chimes', 'Bamboo Wind Chimes', 'Bambuswindspiel', 'Bambus Windspiel'] },
 		{ name: 'Glas-Windspiel', family: 'schlagwerk', aliases: ['Glass Chimes', 'Glass Wind Chimes', 'Glaswindspiel', 'Glas Windspiel'] },
@@ -170,7 +170,7 @@ export const bachkreis: OrchestraConfig = {
 			name: 'Mallet Percussion',
 			common: true,
 			family: 'schlagwerk',
-			aliases: ['Mallets', 'Mallet Perc', 'Stabspiele'],
+			aliases: ['Mallets', 'Mallet Perc', 'Mallett Percussion', 'Stabspiele'],
 			// A part for several players like Percussion: "Mallet Percussion I: Xylophon & Glockenspiel".
 			holds: MALLET_PARTS
 		},
@@ -183,11 +183,11 @@ export const bachkreis: OrchestraConfig = {
 		{ name: 'Becken', family: 'schlagwerk', aliases: ['Cymbals', 'Cymbal', 'Piatti', 'Clash Cymbals', 'Beckenpaar'] },
 		{ name: 'Bass Drum', family: 'schlagwerk', aliases: ['Große Trommel', 'Grosse Trommel', 'Gran Cassa', 'Gran Casa', 'Grancassa', 'Gran-Cassa', 'Bassdrum'] },
 		{ name: 'Trommel', family: 'schlagwerk', aliases: ['Rührtrommel', 'Marschtrommel', 'Field Drum', 'Tenor Drum'] },
-		{ name: 'Tamburin', family: 'schlagwerk', aliases: ['Tambourine'] },
+		{ name: 'Tamburin', family: 'schlagwerk', aliases: ['Tambourine', 'Tambourin'] },
 		{ name: 'Tamtam', family: 'schlagwerk', aliases: ['Tam Tam', 'Gong'] },
 
 		{ name: 'Cembalo', family: 'tasten', aliases: ['Harpsichord'] },
-		{ name: 'Klavier', family: 'tasten', common: true, aliases: ['Piano'] },
+		{ name: 'Klavier', family: 'tasten', common: true, aliases: ['Piano', 'Pinao'] },
 		{ name: 'Orgel', family: 'tasten', aliases: ['Organ'] },
 		{ name: 'Synthesizer', family: 'tasten', common: true, aliases: ['Synth', 'Keyboard', 'Roland', 'Roland SP700', 'Roland SP 700'] },
 		{ name: 'Celesta', family: 'tasten', aliases: ['Celeste'] },
@@ -311,6 +311,13 @@ export const bachkreis: OrchestraConfig = {
 			duplikat: 'Duplikat',
 			solo: 'Solo',
 			notizen: 'mit Notizen',
+			'mit notizen': 'mit Notizen',
+			alternativ: 'alternativ',
+			alternative: 'alternativ',
+			original: 'Original',
+			geklebt: 'geklebt',
+			unbearbeitet: 'unbearbeitet',
+			chords: 'Akkorde',
 			zusatzstimmen: 'Zusatzstimmen',
 			zusatzstimme: 'Zusatzstimme',
 			fassung: 'Fassung'
