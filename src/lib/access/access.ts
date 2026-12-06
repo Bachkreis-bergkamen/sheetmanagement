@@ -330,6 +330,15 @@ export function parseEmailList(text: string | undefined): string[] {
 }
 
 /**
+ * Every address that signs in as one of these members: their own and their other addresses
+ * (#190). An address in here is taken: a new row with it would win over the alias in
+ * buildAccessList and take that sign-in away from its member (#460, #461).
+ */
+export function memberAddresses(rows: { email?: string; aliases?: string }[]): Set<string> {
+	return new Set(rows.flatMap((row) => [normalizeEmail(row.email ?? ''), ...parseEmailList(row.aliases)]).filter(Boolean));
+}
+
+/**
  * Approving access requests: who becomes a member (each email once, skipping existing
  * members) and which request rows go. Only the emails the admin saw are touched, so a
  * request that arrives meanwhile stays open.

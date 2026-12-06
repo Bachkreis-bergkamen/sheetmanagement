@@ -48,6 +48,7 @@ export const admin: Texts['admin'] = {
 	noInstrument: 'no instrument',
 	unknownInstrument: "The app doesn't know this instrument.",
 	memberGone: 'This member no longer exists. Please reload the page.',
+	linkGone: 'This link has been revoked meanwhile. Please reload the page.',
 	effectiveRights: 'May',
 	noMemberMatch: 'No member matches the search.',
 	memberCount: (n: number) => (n === 1 ? '1 member' : `${n} members`),

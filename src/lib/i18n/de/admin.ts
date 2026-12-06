@@ -46,6 +46,7 @@ export const admin = {
 	noInstrument: 'kein Instrument',
 	unknownInstrument: 'Dieses Instrument kennt die App nicht.',
 	memberGone: 'Dieses Mitglied gibt es nicht mehr. Bitte die Seite neu laden.',
+	linkGone: 'Dieser Link wurde inzwischen gesperrt. Bitte die Seite neu laden.',
 	effectiveRights: 'Darf',
 	noMemberMatch: 'Kein Mitglied passt zur Suche.',
 	memberCount: (n: number) => (n === 1 ? '1 Mitglied' : `${n} Mitglieder`),
