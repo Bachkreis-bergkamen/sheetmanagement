@@ -44,6 +44,7 @@
 		share: canShare = true,
 		print: printable = true,
 		popOut,
+		overlay,
 		page = $bindable(1)
 	}: {
 		file: string;
@@ -78,6 +79,8 @@
 		page?: number;
 		/** Opens the tools in a window of their own, e.g. for a second screen; returns whether it opened. */
 		popOut?: () => boolean;
+		/** Shown over the page, inside full screen too, e.g. the notes on a piece in the concert mode (#251). */
+		overlay?: Snippet;
 	} = $props();
 
 	/** The tool shown; tools once opened stay mounted (see OpenTools). */
@@ -943,6 +946,7 @@
 		</div>
 	{/if}
 	<p class="sr-only" role="status">{placed.note}</p>
+	{#if overlay}{@render overlay()}{/if}
 
 	<!-- Taps on the page turn it; the keys and pedals work anywhere on the page. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
