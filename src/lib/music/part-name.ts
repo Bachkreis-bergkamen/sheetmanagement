@@ -193,11 +193,15 @@ export function parsePartName(
 
 	/**
 	 * A key directly followed by an instrument: [key, index of the instrument]. "C Flöte"
-	 * counts too, but not an article ("a Violin") or a letter before strings, which don't transpose.
+	 * counts too, but not an article ("a Violin") or a letter before strings, which don't transpose:
+	 * "E-Guitar" is an electric guitar, not a guitar in E.
 	 */
 	const keyBeforeInstrument = (at: number): [string, number] | undefined => {
 		const [transposition, after] = readTransposition(at, false);
-		if (transposition) return matchAt(tokens, after, matcher) ? [transposition, after] : undefined;
+		if (transposition) {
+			const instrument = matchAt(tokens, after, matcher)?.instrument;
+			return instrument && instrument.family !== 'streicher' ? [transposition, after] : undefined;
+		}
 		const [loose, next] = readTransposition(at, false, tokens[at] !== 'a');
 		const instrument = loose ? matchAt(tokens, next, matcher)?.instrument : undefined;
 		return instrument && instrument.family !== 'streicher' ? [loose!, next] : undefined;

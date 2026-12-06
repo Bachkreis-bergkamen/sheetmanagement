@@ -222,7 +222,7 @@ export const bachkreis: OrchestraConfig = {
 			aliases: ['Kontrabässe', 'Contrabass', 'Contrabasses', 'Double Bass', 'Double Basses', 'String Bass', 'Stringbass', 'Bass', 'Basses']
 		},
 		{ name: 'Gitarre', family: 'streicher', aliases: ['Guitar', 'Konzertgitarre', 'Classical Guitar', 'Akustikgitarre', 'Acoustic Guitar'] },
-		{ name: 'E-Gitarre', family: 'streicher', aliases: ['E Gitarre', 'Electric Guitar'] },
+		{ name: 'E-Gitarre', family: 'streicher', aliases: ['E Gitarre', 'Electric Guitar', 'E Guitar'] },
 		{ name: 'Mandoline', family: 'streicher', aliases: ['Mandolin', 'Mandolino', 'Mandolinen'] },
 		{ name: 'E-Bass', family: 'streicher', aliases: ['Bass Guitar', 'Electric Bass', 'E Bass'] }
 	] satisfies Instrument[]

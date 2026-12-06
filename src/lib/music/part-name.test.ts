@@ -47,6 +47,10 @@ describe('parsePartName', () => {
 		// "Bass" only means the double bass when nothing longer matches
 		['Last-Christmas_Bass-Guitar.pdf', 'E-Bass', 'stimme'],
 		['Christmas_Memories-E-Bass.pdf', 'E-Bass', 'stimme'],
+		// An electric guitar, not a guitar in E
+		['Fame - E-Gitarre.pdf', 'E-Gitarre', 'stimme'],
+		['Fame_E-Guitar.pdf', 'E-Gitarre', 'stimme'],
+		['Fame - E Guitar 2.pdf', 'E-Gitarre II', 'stimme'],
 		['Fame - Bass-Klarinette.pdf', 'Bassklarinette', 'stimme'],
 		['Fame - Alt-Klarinette.pdf', 'Altklarinette', 'stimme'],
 		['Sleigh Ride - Eb Alto Clarinet.pdf', 'Altklarinette in Es', 'stimme'],
