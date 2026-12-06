@@ -44,6 +44,20 @@ describe('instrumentGlyph', () => {
 	it('knows the orchestra’s instruments by name and by label', () => {
 		expect(glyphOf('Viola')).toBe('violin');
 		expect(glyphOf('Bratsche')).toBe('violin');
+		// A player's own entry, with a part number: no exact match, and no ratchet for the "ratsche" in it.
+		expect(glyphOf('Bratsche I')).toBe('violin');
+		expect(glyphOf('Ratsche')).toBe('ratchet');
+		// Singers with a part number still sing.
+		expect(glyphOf('Chor 2')).toBe('voice');
+		expect(glyphOf('Alt I')).toBe('voice');
+		expect(glyphOf('Bass 2')).toBe('voice');
+		expect(instrumentGlyph('Clavichord', undefined)).not.toBe('voice');
+		// The German tambourine and the Chinese gong, not the bells and cymbal in their names.
+		expect(glyphOf('Schellentrommel')).toBe('tambourine');
+		expect(glyphOf('Schellenkranz')).toBe('tambourine');
+		expect(glyphOf('Schellen')).toBe('sleighBells');
+		expect(glyphOf('China-Gong')).toBe('gong');
+		expect(glyphOf('China-Becken')).toBe('suspendedCymbal');
 		expect(glyphOf('Cello')).toBe('cello');
 		expect(glyphOf('Pauke')).toBe('timpani');
 	});
