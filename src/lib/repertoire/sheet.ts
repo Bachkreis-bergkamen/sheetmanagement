@@ -1,9 +1,9 @@
-import { cleanLink } from '#lib/links.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { searchText } from '#lib/music/text.ts';
 import { ConcertNames, concertKey } from './concert-ref.ts';
 import { fuzzyDateKey, parseFuzzyDate, type FuzzyDate } from './dates.ts';
 import { parseDuration } from './duration.ts';
+import { parseRecordings, type Recording } from './recordings.ts';
 import { concertPartners, readEnsembles, withGuests, type Ensemble } from './ensembles.ts';
 import { concertOrchestras, rowOrchestra, sameOrchestra } from './orchestras.ts';
 
@@ -87,8 +87,10 @@ export interface SheetPiece {
 	difficulty?: string;
 	notes?: string;
 	reviewedAt?: string;
-	/** A link to listen to, e.g. on YouTube; only http(s). */
+	/** The first link to listen to, e.g. on YouTube; only http(s). */
 	recording?: string;
+	/** Every Hörbeispiel: a movement, section or version each, "1. Satz https://…" per line. */
+	recordings: Recording[];
 	/** "keins" in the column: there is no recording to find. */
 	noRecording?: boolean;
 	/** In seconds, read from "Dauer"; undefined when empty or unreadable. */
@@ -228,6 +230,7 @@ export function buildRepertoire(values: SheetValues): Repertoire {
 			problems.push({ kind: 'duplicate-piece', tab: LAYOUT.pieces.tab, row, value: v.title || folder });
 			continue;
 		}
+		const recordings = parseRecordings(v.recording);
 		const piece: SheetPiece = {
 			row,
 			key: folder || uniqueKey(`s-${slug(v.title)}`, piecesByKey),
@@ -240,7 +243,8 @@ export function buildRepertoire(values: SheetValues): Repertoire {
 			difficulty: optional(v.difficulty),
 			notes: optional(v.notes),
 			reviewedAt: optional(v.reviewedAt),
-			recording: cleanLink(v.recording),
+			recording: recordings[0]?.url,
+			recordings,
 			noRecording: isNoRecording(v.recording) || undefined,
 			duration: parseDuration(v.duration),
 			publisher: optional(v.publisher),

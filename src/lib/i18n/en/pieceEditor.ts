@@ -8,9 +8,13 @@ export const pieceEditor: Texts['pieceEditor'] = {
 	unchecked: (count: number) => (count === 1 ? '1 suggestion taken over is not checked yet.' : `${count} suggestions taken over are not checked yet.`),
 	videoLength: (length: string) => `The video is ${length} long.`,
 	useVideoLength: 'Use as duration',
+	/** Several Hörbeispiele: each one's length from YouTube, written after its link. */
+	fillLengths: 'Add lengths from YouTube',
+	fillLengthsHint: 'Writes how long each link lasts after it. Several movements in one video: until the next one starts.',
+	totalLength: (length: string) => `All recordings together: ${length}.`,
 	title: (piece: string) => `Edit: ${piece}`,
 	lead: 'What is entered here applies instead of the folder name.',
-	recordingHint: 'Link to a recording, e.g. YouTube',
+	recordingHint: 'Link to a recording, e.g. YouTube; several one per line: “1st movement https://…”',
 	/** Writes the sheet's word for "no recording" into the field. */
 	noRecording: 'There is none',
 	noRecordingHint: "For pieces without a recording: “Complete details” won't ask for one any more.",
@@ -24,7 +28,7 @@ export const pieceEditor: Texts['pieceEditor'] = {
 	problems: {
 		'title-missing': 'Please give a title.',
 		'title-taken': 'Another piece has this title already. Programmes find pieces by title, so it must be unique.',
-		'bad-link': 'The recording must be a link starting with http:// or https://, or “none”.',
+		'bad-link': 'Each line of the recording needs a link starting with http:// or https:// (a name before it is fine: “1st movement https://…”), or “none”.',
 		'bad-duration': "The duration can't be read. Possible are e.g. 7:30, 7 min. or 1:02:00."
 	},
 	durationHint: 'e.g. 7:30',

@@ -56,6 +56,14 @@ describe('checkPieceValues', () => {
 		expect(result).toMatchObject({ values: { composer: 'Mozart, Haydn', genre: 'Filmmusik, Pop', arranger: '', publisher: 'Schott, Bärenreiter' } });
 	});
 
+	it('keeps several Hörbeispiele, one per line with their names, links cleaned', () => {
+		const recording = '1. Satz https://youtu.be/EN8roaVnwXs?si=x\n\n2. Satz: https://www.youtube.com/watch?v=ixKIQTLiWqg&t=95';
+		expect(checkPieceValues(edit({ recording }), pieces, 2)).toMatchObject({
+			values: { recording: '1. Satz https://www.youtube.com/watch?v=EN8roaVnwXs\n2. Satz https://www.youtube.com/watch?v=ixKIQTLiWqg&t=95s' }
+		});
+		expect(checkPieceValues(edit({ recording: 'https://youtu.be/EN8roaVnwXs\n2. Satz' }), pieces, 2)).toEqual({ problem: 'bad-link' });
+	});
+
 	it('takes "keins" as a piece without a recording, written one way', () => {
 		expect(checkPieceValues(edit({ recording: ' Keins ' }), pieces, 2)).toMatchObject({ values: { recording: 'keins' } });
 	});

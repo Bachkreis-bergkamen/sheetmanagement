@@ -17,6 +17,12 @@ export const piece: Texts['piece'] = {
 	about: 'About the piece',
 	upcoming: 'Coming up',
 	recording: 'Recording',
+	recordings: 'Recordings',
+	/** The chips choosing a movement or version of the Hörbeispiel. */
+	recordingChoice: 'Movement or version',
+	/** Under the Hörbeispiele: all movements together. */
+	recordingsTotal: (length: string) => `${length} in all`,
+	recordingLength: (length: string) => `Length ${length}`,
 	edit: 'Edit details',
 	saved: 'Saved.',
 	groups: {

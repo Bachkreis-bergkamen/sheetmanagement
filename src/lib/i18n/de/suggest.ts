@@ -29,7 +29,7 @@ export const suggest = {
 	add: 'Ergänzen',
 	applied: 'eingetragen',
 	openWikidata: 'Bei Wikidata ansehen',
-	sources: { score: 'aus den Noten', parts: 'aus den Stimmen', wikidata: 'Wikidata', archive: 'aus dem Archiv', youtube: 'Video' } as Record<string, string>,
+	sources: { score: 'aus den Noten', parts: 'aus den Stimmen', wikidata: 'Wikidata', archive: 'aus dem Archiv', youtube: 'Video', recordings: 'aus den Hörbeispielen' } as Record<string, string>,
 	scanOnly: 'Ein Scan ohne Text. Vielleicht hilft eine andere Stimme oder „Online nachschlagen“.',
 	ocr: 'Besetzung per Texterkennung',
 	ocrReading: 'Erkenne Text …',

@@ -168,7 +168,7 @@
 </div>
 
 {#snippet toolPanel(tool: string)}
-	<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} />
+	<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} />
 {/snippet}
 
 <PracticeScore file={data.file} marks={data.marks} offers={data.offers} sharedAt={data.sharedAt} share={data.own} {tools} panel={toolPanel} popOut={canPopOut ? popOut : undefined} bind:page />

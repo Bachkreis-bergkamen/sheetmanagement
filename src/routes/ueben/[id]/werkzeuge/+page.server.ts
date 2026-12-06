@@ -21,10 +21,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const member = access?.membersByEmail.get(normalizeEmail(user.email));
 	const found = member ? archivePart(catalog.catalog, params.id) : null;
 	if (!found) error(404, t.messages.noFile);
-	const recording = library.piecesById.get(found.piece.id)?.sheet?.recording;
+	const recordings = library.piecesById.get(found.piece.id)?.sheet?.recordings ?? [];
 	return {
 		piece: found.piece.title,
 		part: found.part.label,
-		recording: listeningOf(recording, found.piece.parts)
+		// Every Hörbeispiel (a movement, section or version each) and the folder's audio files.
+		recording: listeningOf(recordings, found.piece.parts)
 	};
 };

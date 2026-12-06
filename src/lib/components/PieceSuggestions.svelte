@@ -8,7 +8,7 @@
 	import type { NamingRules } from '#lib/config/index.ts';
 	import { formatDuration } from '#lib/repertoire/duration.ts';
 	import { videoLength as lengthOf } from '#lib/video-length.ts';
-	import { youtubeId } from '#lib/links.ts';
+	import { parseRecordings } from '#lib/repertoire/recordings.ts';
 	import { joinList, LIST_COLUMNS, listHas, splitList } from '#lib/repertoire/lists.ts';
 	import Icon from './Icon.svelte';
 	import ScoreViewer from './ScoreViewer.svelte';
@@ -142,7 +142,10 @@
 				await lookUp();
 				pickEmpty();
 			}
-			const found = videoLength ? youtubeId(valueOf('recording')) : undefined;
+			// Only a single Hörbeispiel tells the piece's length: with several (movements, versions)
+			// one video isn't the whole piece, and the editor offers their sum instead.
+			const recordings = videoLength ? parseRecordings(valueOf('recording')) : [];
+			const found = recordings.length === 1 ? recordings[0].youtube : undefined;
 			if (found) {
 				auto = t.suggest.steps.video;
 				await fromVideo(found);

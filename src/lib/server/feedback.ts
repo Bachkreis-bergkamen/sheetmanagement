@@ -7,6 +7,7 @@ import { withoutStatusWord, withStatusWord, type MarkableStatus } from '#lib/mus
 import { cleanLink } from '#lib/links.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
 import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
+import { parseRecordings, recordingsText } from '#lib/repertoire/recordings.ts';
 import type { SheetPiece } from '#lib/repertoire/sheet.ts';
 import { runInBackground } from './env.ts';
 import { createComment, createGoogleDoc, getFile, renameFile, replyToComment } from './google/drive.ts';
@@ -244,7 +245,13 @@ export async function useSuggestedRecording(id: string, piece: SheetPiece): Prom
 	const row = table.rows.find((r) => r.values.id === id);
 	const link = cleanLink(row?.values.link ?? '');
 	if (!row || !link) return undefined;
-	if (!(await setRecording(piece, link, { refresh: false }))) return undefined;
+	// "Hörbeispiel falsch" is about the first link (the piece page reports sheet.recording): the
+	// suggestion takes its place, keeping its name ("1. Satz"), and the others stay. Its length was the
+	// old video's, so it goes; the editor fills in the new one.
+	const [first, ...others] = piece.recordings;
+	const suggested = parseRecordings(link)[0];
+	const value = first && suggested ? recordingsText([{ ...suggested, label: first.label }, ...others]) : link;
+	if (!(await setRecording(piece, value, { refresh: false }))) return undefined;
 	await updateRecord('reports', table, row.row, { status: t.feedbackValues.reportStatus.done, note: t.reports.suggestionUsed });
 	await refreshAfterWrite();
 	return true;

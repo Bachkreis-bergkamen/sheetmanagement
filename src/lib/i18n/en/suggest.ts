@@ -30,7 +30,7 @@ export const suggest: Texts['suggest'] = {
 	add: 'Add',
 	applied: 'filled in',
 	openWikidata: 'View on Wikidata',
-	sources: { score: 'from the music', parts: 'from the parts', wikidata: 'Wikidata', archive: 'from the library', youtube: 'Video' } as Record<string, string>,
+	sources: { score: 'from the music', parts: 'from the parts', wikidata: 'Wikidata', archive: 'from the library', youtube: 'Video', recordings: 'from the recordings' } as Record<string, string>,
 	scanOnly: 'A scan without text. Perhaps another part or “Look up online” helps.',
 	ocr: 'Instrumentation by text recognition',
 	ocrReading: 'Recognising text …',
