@@ -327,6 +327,12 @@ export function sqlStore(db: D1): Store {
 				...[...new Set(cards)].map((card): [string, ...unknown[]] => ['INSERT INTO drill_unlocks (email, card, granted_by) VALUES (?, ?, ?)', email, card, by])
 			]);
 		},
+		async replaceGrantor(email, stand) {
+			await together([
+				['UPDATE drill_unlocks SET granted_by = ? WHERE granted_by = ?', stand, email],
+				['UPDATE photo_consent SET by_email = ? WHERE by_email = ?', stand, email]
+			]);
+		},
 		async drillProgressOf(email) {
 			const [row] = await all<{ data: string }>('SELECT data FROM drill_progress WHERE email = ?', email);
 			return row?.data ?? null;

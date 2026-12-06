@@ -194,6 +194,10 @@ export function memoryStore(now = () => Date.now()): Store {
 			if (allowed === null) photoConsent.delete(email);
 			else photoConsent.set(email, { allowed, by, at: sqlTime(now()) });
 		},
+		async replaceGrantor(email, stand) {
+			// Drills opened aren't kept with who opened them here; photo answers are.
+			for (const [child, consent] of photoConsent) if (consent.by === email) photoConsent.set(child, { ...consent, by: stand });
+		},
 		drillUnlocksOf: async (email) => [...(drillUnlocks.get(email) ?? [])],
 		drillUnlocksAll: async () => new Map([...drillUnlocks].map(([email, cards]) => [email, [...cards]])),
 		async setDrillUnlocks(email, cards) {

@@ -65,6 +65,14 @@ export async function markJoining(id: string, email: string, now = Date.now()): 
 	await write((await read()).filter((invite) => open(invite, now)).map((invite) => (invite.id === id ? { ...invite, joining: email } : invite)));
 }
 
+/** Takes an erased admin's address off the links they made (#465); the links keep working. */
+export async function forgetInviter(email: string, now = Date.now()): Promise<void> {
+	const invites = await read();
+	if (invites.some((invite) => invite.by === email)) {
+		await write(invites.filter((invite) => open(invite, now)).map((invite) => (invite.by === email ? { ...invite, by: '' } : invite)));
+	}
+}
+
 /** Ends a link: after it was used, or when the admin takes it back. */
 export async function removeInvite(id: string, now = Date.now()): Promise<void> {
 	await write((await read()).filter((invite) => invite.id !== id && open(invite, now)));

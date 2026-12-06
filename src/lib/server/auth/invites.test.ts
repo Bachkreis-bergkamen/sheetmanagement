@@ -4,7 +4,7 @@ import { memoryStore } from '../db/memory.ts';
 const store = memoryStore();
 vi.mock('../db/index.ts', () => ({ getStore: () => store }));
 
-const { createInvite, findInvite, INVITE_DAYS, inviteUrl, markJoining, openInvites, removeInvite } = await import('./invites.ts');
+const { createInvite, findInvite, INVITE_DAYS, inviteUrl, forgetInviter, markJoining, openInvites, removeInvite } = await import('./invites.ts');
 
 const now = Date.parse('2026-11-08T10:00:00Z');
 const day = 86_400_000;
@@ -35,6 +35,14 @@ describe('invitation links', () => {
 		await markJoining(first.id, 'anna@example.org', now);
 		expect((await findInvite(first.id, now))?.joining).toBe('anna@example.org');
 		expect((await findInvite(second.id, now))?.joining).toBeUndefined();
+	});
+
+	it("lose an erased admin's address but keep working (#465)", async () => {
+		const theirs = await createInvite({ label: 'A', groups: '', by: 'old@example.org' }, now);
+		const other = await createInvite({ label: 'B', groups: '', by: 'admin@example.org' }, now);
+		await forgetInviter('old@example.org', now);
+		expect(await findInvite(theirs.id, now)).toMatchObject({ label: 'A', by: '' });
+		expect(await findInvite(other.id, now)).toMatchObject({ by: 'admin@example.org' });
 	});
 
 	it('ignore ids that were never made', async () => {

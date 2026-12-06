@@ -88,6 +88,7 @@ export const admin = {
 	roleMembers: (n: number) => (n === 1 ? '1 Mitglied' : `${n} Mitglieder`),
 	roleNoRights: 'keine Rechte',
 	roleNameMissing: 'Bitte einen Namen für die Rolle angeben (keine E-Mail-Adresse).',
+	roleNameSigns: 'Ein Rollenname darf keine Klammern, Kommas oder Semikolons enthalten.',
 	addRole: 'Rolle anlegen',
 	roleName: 'Name',
 	roleDescription: 'Beschreibung',

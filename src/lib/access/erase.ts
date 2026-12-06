@@ -1,4 +1,4 @@
-import { normalizeEmail } from '#lib/access/access.ts';
+import { normalizeEmail, splitGroups } from '#lib/access/access.ts';
 import { parseVotes, submitterEmail } from '#lib/feedback/feedback.ts';
 import { normalize, type Table, type TabKey } from '#lib/repertoire/sheet.ts';
 
@@ -34,7 +34,13 @@ const mine = (value: string | undefined, who: Who) => normalizeEmail(value ?? ''
 const named = (value: string | undefined, who: Who) => !!who.name && normalize(value ?? '') === normalize(who.name);
 
 const PLANS: Partial<Record<TabKey, Plan>> = {
-	members: (v, who) => (mine(v.email, who) ? 'remove' : undefined),
+	// Their own row goes; in a parent's row, they leave "Kinder" (#465).
+	members: (v, who) => {
+		if (mine(v.email, who)) return 'remove';
+		const children = splitGroups(v.children ?? '');
+		const rest = children.filter((child) => !mine(child, who));
+		return rest.length < children.length ? { children: rest.join(', ') } : undefined;
+	},
 	requests: (v, who) => (mine(v.email, who) ? 'remove' : undefined),
 	rights: (v, who) => (mine(v.who, who) ? 'remove' : undefined),
 	// The answer and the instrument stay, so the counts per section do; the comment was theirs.
