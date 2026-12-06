@@ -208,7 +208,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			partCount: piece.partCount,
 			status: piece.status,
 			folderUrl: detail ? folderUrl(detail.id) : undefined,
-			recording: sheet?.recording,
+			// Every Hörbeispiel from the sheet: a movement, section or version each.
+			recordings: sheet?.recordings ?? [],
 			// Audio files in its folder: a Hörbeispiel played in the app, for members.
 			audio: viewer ? audioParts(detail?.parts ?? []).map((part) => ({ id: part.id, label: part.label, src: audioUrl(part.id), type: part.mimeType })) : [],
 			// Every PDF opens in the app's viewer for members; Drive only for other files and with sign-in off.

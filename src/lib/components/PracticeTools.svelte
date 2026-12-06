@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as t from '#lib/i18n/texts.ts';
 	import type { Listening } from '#lib/music/listen.ts';
-	import Icon from './Icon.svelte';
+	import RecordingCard from './RecordingCard.svelte';
 	import Metronome from './Metronome.svelte';
 	import Tuner from './Tuner.svelte';
 
@@ -11,39 +11,17 @@
 	 * a window of its own, e.g. on a second screen (/ueben/[id]/werkzeuge). The recording: the
 	 * folder's audio files in the browser's own player, and the link from "Hörbeispiel".
 	 */
-	let { tool, recording = null }: { tool: 'recording' | 'tools'; recording?: Listening | null } = $props();
+	let { tool, recording = null, title = '' }: { tool: 'recording' | 'tools'; recording?: Listening | null; title?: string } = $props();
 
-	let playing = $state(false);
 	type Tab = 'metronome' | 'tuner' | 'drone';
 	let tab = $state<Tab>('metronome');
 	const TABS: Tab[] = ['metronome', 'tuner', 'drone'];
 </script>
 
 {#if tool === 'recording' && recording}
+	<!-- One chip per movement or version; the video plays beside the page, from where it starts. -->
 	<section class="recording" aria-label={t.practice.recording.title}>
-		{#each recording.audio as file (file.src)}
-			<!-- Loads only what's played: the file streams in parts as it goes. -->
-			<figure class="audio">
-				{#if recording.audio.length > 1}<figcaption>{file.label}</figcaption>{/if}
-				<audio controls preload="none" src={file.src} title={file.label}></audio>
-			</figure>
-		{/each}
-		{#if recording.youtube && playing}
-			<div class="video">
-				<iframe
-					src="https://www.youtube-nocookie.com/embed/{recording.youtube}?autoplay=1&rel=0"
-					title={t.practice.recording.title}
-					allow="autoplay; encrypted-media; picture-in-picture"
-					allowfullscreen
-				></iframe>
-			</div>
-		{:else if recording.youtube}
-			<button type="button" class="btn" onclick={() => (playing = true)}><Icon name="music" size={16} />{t.practice.recording.play}</button>
-			<p class="muted">{t.practice.recording.hint}</p>
-		{/if}
-		{#if recording.url}
-			<a class="external" href={recording.url} target="_blank" rel="noopener noreferrer nofollow"><Icon name="external" size={14} />{t.practice.recording.open}</a>
-		{/if}
+		<RecordingCard recordings={recording.recordings} audio={recording.audio} {title} />
 	</section>
 {:else if tool === 'tools'}
 	<div class="tabs" role="group" aria-label={t.practice.viewer.tools}>
@@ -96,50 +74,5 @@
 		display: grid;
 		gap: var(--space-2);
 		padding-right: var(--space-5);
-	}
-
-	.audio {
-		display: grid;
-		gap: var(--space-1);
-		margin: 0;
-	}
-
-	.audio figcaption {
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-	}
-
-	.audio audio {
-		width: 100%;
-	}
-
-	.video {
-		position: relative;
-		aspect-ratio: 16 / 9;
-		overflow: hidden;
-		border-radius: var(--radius-s);
-		background: var(--brand-ink);
-	}
-
-	.video iframe {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		border: 0;
-	}
-
-	.muted {
-		margin: 0;
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-	}
-
-	.external {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		color: var(--text-muted);
-		font-size: var(--text-sm);
 	}
 </style>

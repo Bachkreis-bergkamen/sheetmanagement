@@ -9,15 +9,15 @@
 
 <Title title={t.practice.viewer.windowTitle(data.piece)} />
 
-<div class="window">
+<div class="window" class:with-listen={!!data.recording}>
 	<header>
 		<strong>{data.part}</strong>
 		<span>{data.piece}</span>
 	</header>
 	{#if data.recording}
-		<section class="panel"><PracticeTools tool="recording" recording={data.recording} /></section>
+		<section class="panel listen"><PracticeTools tool="recording" recording={data.recording} title={data.piece} /></section>
 	{/if}
-	<section class="panel"><PracticeTools tool="tools" /></section>
+	<section class="panel tools"><PracticeTools tool="tools" /></section>
 	<p class="hint">{t.practice.viewer.windowHint}</p>
 </div>
 
@@ -41,6 +41,29 @@
 	.hint {
 		margin: 0;
 		font-size: var(--text-xs);
+	}
+
+	/* In a wide window the Hörbeispiel stays small at the right edge, beside the tools. */
+	@media (min-width: 720px) {
+		.window.with-listen {
+			grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+			align-items: start;
+		}
+
+		header,
+		.hint {
+			grid-column: 1 / -1;
+		}
+
+		.tools {
+			grid-row: 2;
+			grid-column: 1;
+		}
+
+		.listen {
+			grid-row: 2;
+			grid-column: 2;
+		}
 	}
 
 	.panel {

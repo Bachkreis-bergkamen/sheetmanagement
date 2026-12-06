@@ -11,6 +11,7 @@
 	import OrchestraSeating from '#lib/components/OrchestraSeating.svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import YoutubePlayer from '#lib/components/YoutubePlayer.svelte';
+	import RecordingCard from '#lib/components/RecordingCard.svelte';
 	import InstrumentGlyph from '#lib/components/InstrumentGlyph.svelte';
 	import { partGlyph } from '#lib/music/instrument-glyph.ts';
 	import ProblemReports from '#lib/components/ProblemReports.svelte';
@@ -95,9 +96,13 @@
 	const tiles = $derived(
 		[
 			piece.folderUrl && { href: piece.folderUrl, icon: 'folder' as const, label: t.piece.folder, external: true },
-			piece.recording
-				? { href: piece.recording, icon: 'headphones' as const, label: t.piece.recording, external: true }
-				: piece.audio.length > 0 && { href: '#hoerbeispiel', icon: 'headphones' as const, label: t.piece.recording, external: false },
+			// The Hörbeispiele (links and audio files) play in their card beside the parts; the tile leads there.
+			(piece.recordings.length > 0 || piece.audio.length > 0) && {
+				href: '#hoerbeispiel',
+				icon: 'headphones' as const,
+				label: piece.recordings.length + piece.audio.length > 1 ? t.piece.recordings : t.piece.recording,
+				external: false
+			},
 			data.canEdit && { href: `/stuecke/${encodeURIComponent(piece.id)}/bearbeiten`, icon: 'edit' as const, label: t.piece.editShort, external: false },
 			data.canPrintSet && { href: `/stuecke/${encodeURIComponent(piece.id)}/stimmensatz`, icon: 'print' as const, label: t.partSet.link, external: false }
 		].filter((tile) => !!tile)
@@ -314,32 +319,6 @@
 {/if}
 </div>
 
-{#if piece.audio.length}
-	<!-- Audio files in its folder (an mp3 put next to the parts): the Hörbeispiel, played here. -->
-	<section class="ours" id="hoerbeispiel">
-		<h2 class="ui-label">{t.piece.recording}</h2>
-		{#each piece.audio as file (file.id)}
-			<figure class="recording audio">
-				{#if piece.audio.length > 1}<figcaption>{file.label}</figcaption>{/if}
-				<audio controls preload="none" src={file.src} title={file.label}></audio>
-			</figure>
-		{/each}
-	</section>
-{/if}
-
-{#if data.recordings.length}
-	<!-- Our own recordings of it (#408): from the concerts' albums, starting where it starts. -->
-	<section class="ours">
-		<h2 class="ui-label">{t.albumLink.ours}</h2>
-		<p class="ours-lead">{t.albumLink.oursLead}</p>
-		{#each data.recordings as recording (recording.id)}
-			<div class="recording">
-				<a href={recording.href}><strong>{recording.album}</strong>{recording.when ? ` · ${recording.when}` : ''}</a>
-				<YoutubePlayer youtube={recording.youtube} start={recording.start} title={recording.title} />
-			</div>
-		{/each}
-	</section>
-{/if}
 
 {#if piece.facts.paragraphs.length}
 	<!-- Background (#411): where it comes from, stories to tell; what the Moderation and the Programmheft print. -->
@@ -563,6 +542,32 @@
 
 <!-- Beside: only to know, nothing here changes the piece. -->
 <aside class="side" aria-label={t.piece.about}>
+	{#if piece.recordings.length || piece.audio.length}
+		<!-- To hear and watch: one chip per movement, section or version, from "Hörbeispiel"; audio files from the folder below. -->
+		<section class="block" id="hoerbeispiel" aria-labelledby="hoerbeispiel-title">
+			<h2 class="ui-label" id="hoerbeispiel-title">{piece.recordings.length + piece.audio.length > 1 ? t.piece.recordings : t.piece.recording}</h2>
+			<div class="ui-card listen-card">
+				<RecordingCard recordings={piece.recordings} audio={piece.audio} title={piece.title} />
+			</div>
+		</section>
+	{/if}
+
+	{#if data.recordings.length}
+		<!-- Our own recordings of it (#408): from the concerts' albums, starting where it starts. Small, beside the parts. -->
+		<section class="block" aria-labelledby="ours-title">
+			<h2 class="ui-label" id="ours-title">{t.albumLink.ours}</h2>
+			<div class="ui-card listen-card ours">
+				<p class="ours-lead">{t.albumLink.oursLead}</p>
+				{#each data.recordings as recording (recording.id)}
+					<div class="recording">
+						<a href={recording.href}><strong>{recording.album}</strong>{recording.when ? ` · ${recording.when}` : ''}</a>
+						<YoutubePlayer youtube={recording.youtube} start={recording.start} title={recording.title} />
+					</div>
+				{/each}
+			</div>
+		</section>
+	{/if}
+
 	{#if data.upcoming.length}
 		<!-- Where the piece is next: the concert it's played at and the rehearsals that plan it. -->
 		<section class="block">
@@ -636,8 +641,6 @@
 	.ours {
 		display: grid;
 		gap: var(--space-3);
-		max-width: 720px;
-		margin: var(--space-5) 0;
 	}
 
 	.background {
@@ -651,6 +654,10 @@
 		margin: var(--space-3) 0;
 	}
 
+	.listen-card {
+		padding: var(--space-3);
+	}
+
 	.ours-lead {
 		margin: 0;
 		color: var(--text-muted);
@@ -660,19 +667,7 @@
 	.recording {
 		display: grid;
 		gap: var(--space-2);
-	}
-
-	.audio {
-		margin: 0;
-	}
-
-	.audio figcaption {
-		color: var(--text-muted);
 		font-size: var(--text-sm);
-	}
-
-	.audio audio {
-		width: 100%;
 	}
 
 	.loan {

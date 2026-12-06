@@ -15,6 +15,12 @@ export const piece = {
 	about: 'Zum Stück',
 	upcoming: 'Demnächst',
 	recording: 'Hörbeispiel',
+	recordings: 'Hörbeispiele',
+	/** The chips choosing a movement or version of the Hörbeispiel. */
+	recordingChoice: 'Satz oder Version',
+	/** Under the Hörbeispiele: all movements together. */
+	recordingsTotal: (length: string) => `Zusammen ${length}`,
+	recordingLength: (length: string) => `Dauer ${length}`,
 	edit: 'Angaben bearbeiten',
 	saved: 'Gespeichert.',
 	groups: {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parseRecordings } from '#lib/repertoire/recordings.ts';
 import { audioParts, audioUrl, listeningOf } from './listen.ts';
 import type { PartKind, PartStatus } from './types.ts';
 
@@ -11,23 +12,25 @@ describe('a Hörbeispiel from the folder', () => {
 	});
 
 	it('plays an mp3 in the folder even with no link in the sheet', () => {
-		expect(listeningOf(undefined, [part('Flöte', 'stimme'), part('a b', 'audio')])).toEqual({
+		expect(listeningOf([], [part('Flöte', 'stimme'), part('a b', 'audio')])).toEqual({
+			recordings: [],
 			audio: [{ src: '/api/hoerbeispiel/a%20b', label: 'a b', type: 'audio/mpeg' }]
 		});
 	});
 
-	it('keeps the link from the sheet beside the files', () => {
-		const listening = listeningOf('https://www.youtube.com/watch?v=dQw4w9WgXcQ', [part('x', 'audio')]);
-		expect(listening?.url).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-		expect(listening?.youtube).toBe('dQw4w9WgXcQ');
+	it('keeps the links from the sheet beside the files, one per movement', () => {
+		const listening = listeningOf(parseRecordings('I https://youtu.be/dQw4w9WgXcQ\nII https://youtu.be/ixKIQTLiWqg'), [part('x', 'audio')]);
+		expect(listening?.recordings.map((r) => [r.label, r.youtube])).toEqual([
+			['I', 'dQw4w9WgXcQ'],
+			['II', 'ixKIQTLiWqg']
+		]);
 		expect(listening?.audio).toHaveLength(1);
 	});
 
 	it('is nothing without a link or a file', () => {
-		expect(listeningOf(undefined, [part('Flöte', 'stimme')])).toBeNull();
-		expect(listeningOf('https://example.org/aufnahme', [])).toEqual({
-			url: 'https://example.org/aufnahme',
-			youtube: null,
+		expect(listeningOf([], [part('Flöte', 'stimme')])).toBeNull();
+		expect(listeningOf(parseRecordings('https://example.org/aufnahme'), [])).toEqual({
+			recordings: [{ label: undefined, url: 'https://example.org/aufnahme' }],
 			audio: []
 		});
 	});

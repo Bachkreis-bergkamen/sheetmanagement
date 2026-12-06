@@ -9,9 +9,13 @@ export const pieceEditor = {
 	/** The length of the video linked as Hörbeispiel, asked once the link is in (#133). */
 	videoLength: (length: string) => `Das Video dauert ${length}.`,
 	useVideoLength: 'Als Dauer übernehmen',
+	/** Several Hörbeispiele: each one's length from YouTube, written after its link. */
+	fillLengths: 'Längen von YouTube eintragen',
+	fillLengthsHint: 'Schreibt hinter jeden Link, wie lange er dauert. Mehrere Sätze in einem Video: bis zur Startzeit des nächsten.',
+	totalLength: (length: string) => `Alle Hörbeispiele zusammen: ${length}.`,
 	title: (piece: string) => `Bearbeiten: ${piece}`,
 	lead: 'Was hier steht, gilt statt dem Ordnernamen.',
-	recordingHint: 'Link zu einer Aufnahme, z. B. YouTube',
+	recordingHint: 'Link zu einer Aufnahme, z. B. YouTube; mehrere je Zeile: „1. Satz https://…“',
 	/** Writes the sheet's word for "no recording" into the field. */
 	noRecording: 'Gibt es keins',
 	noRecordingHint: 'Für Stücke ohne Aufnahme: „Angaben ergänzen“ fragt dann nicht mehr danach.',
@@ -25,7 +29,7 @@ export const pieceEditor = {
 	problems: {
 		'title-missing': 'Bitte einen Titel angeben.',
 		'title-taken': 'Diesen Titel hat schon ein anderes Stück. Programme finden Stücke über den Titel, er muss eindeutig sein.',
-		'bad-link': 'Das Hörbeispiel muss ein Link sein, der mit http:// oder https:// beginnt, oder „keins“.',
+		'bad-link': 'Jede Zeile im Hörbeispiel braucht einen Link, der mit http:// oder https:// beginnt (gern mit Namen davor: „1. Satz https://…“), oder „keins“.',
 		'bad-duration': 'Die Dauer ist nicht lesbar. Möglich sind z. B. 7:30, 7 Min. oder 1:02:00.'
 	},
 	durationHint: 'z. B. 7:30',

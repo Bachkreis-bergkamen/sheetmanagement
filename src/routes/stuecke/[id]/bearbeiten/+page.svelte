@@ -5,7 +5,8 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import { config } from '#lib/config/index.ts';
 	import { eventDay } from '#lib/repertoire/dates.ts';
-	import { cleanLink, youtubeId } from '#lib/links.ts';
+	import { fillRecordingLengths, parseRecordings, recordingsTotal, tidyRecordings } from '#lib/repertoire/recordings.ts';
+	import { formatDuration, parseDuration } from '#lib/repertoire/duration.ts';
 	import { videoLength } from '#lib/video-length.ts';
 	import { untrack } from 'svelte';
 	import { listCompletions, splitList } from '#lib/repertoire/lists.ts';
@@ -49,12 +50,14 @@
 	// The Hörbeispiel's length, asked as soon as a YouTube link is in (#133): offered next to the
 	// link, not filled in, since a recording is rarely the orchestra's own length.
 	let video = $state<{ id: string; length: string } | null>(null);
-	const recordingId = $derived(data.videoLength ? youtubeId(current.recording ?? '') : undefined);
+	// With several Hörbeispiele (movements, versions), the first one's.
+	const firstVideo = (text: string | undefined) => parseRecordings(text)[0]?.youtube;
+	const recordingId = $derived(data.videoLength ? firstVideo(current.recording) : undefined);
 	$effect(() => {
 		const id = recordingId;
 		if (!id) return;
 		// The saved link of a piece that has its duration needs no asking.
-		if (untrack(() => video?.id === id || (id === youtubeId(values?.recording ?? '') && !!(current.duration ?? '').trim()))) return;
+		if (untrack(() => video?.id === id || (id === firstVideo(values?.recording) && !!(current.duration ?? '').trim()))) return;
 		const timer = setTimeout(() => {
 			videoLength(id)
 				.then((length) => {
@@ -67,6 +70,24 @@
 	const offerLength = $derived(
 		!!video && video.id === recordingId && (current.duration ?? '').trim() !== video.length && !(data.state === 'ready' && (data.missing as string[]).includes('duration'))
 	);
+	// Several Hörbeispiele (movements, versions): each one's length, and all together as the Dauer.
+	const recordings = $derived(parseRecordings(current.recording));
+	const hasDuration = $derived(!(data.state === 'ready' && (data.missing as string[]).includes('duration')));
+	const canFillLengths = $derived(!!data.videoLength && recordings.length > 1 && recordings.some((r) => r.youtube && !r.seconds));
+	const total = $derived(recordings.length > 1 ? recordingsTotal(recordings) : undefined);
+	const offerTotal = $derived(!!total && hasDuration && (current.duration ?? '').trim() !== formatDuration(total));
+	let filling = $state(false);
+	async function fillLengths() {
+		filling = true;
+		try {
+			const ids = [...new Set(recordings.flatMap((r) => (r.youtube && !r.seconds ? [r.youtube] : [])))];
+			const found = await Promise.all(ids.map(async (id) => [id, parseDuration((await videoLength(id).catch(() => null)) ?? '')] as const));
+			const lengths = new Map(found.flatMap(([id, seconds]) => (seconds ? [[id, seconds] as const] : [])));
+			if (lengths.size) apply('recording', fillRecordingLengths(current.recording ?? '', lengths), t.suggest.sources.youtube);
+		} finally {
+			filling = false;
+		}
+	}
 	guardUnsaved(() => !saving.busy && !!values && Object.keys(current).some((key) => (current[key] ?? '') !== (values[key as keyof typeof values] ?? '')));
 	/** Today in the orchestra's time zone, as the sheet writes dates: "2026-10-21". */
 	const today = () => eventDay({ start: new Date().toISOString(), allDay: false }, config.timeZone);
@@ -84,8 +105,8 @@
 		{ name: 'publisher', list: 'publishers', placeholder: t.pieceEditor.publisherHint },
 		{ name: 'reviewedAt', placeholder: t.pieceEditor.reviewedHint },
 		{ name: 'instrumentation', wide: true },
-		// Text, not url: "keins" says there is none.
-		{ name: 'recording', wide: true, inputmode: 'url', placeholder: t.pieceEditor.recordingHint }
+		// Text, not url: "keins" says there is none. One link per line, a name before each: "1. Satz https://…".
+		{ name: 'recording', wide: true, placeholder: t.pieceEditor.recordingHint }
 	] as const;
 	// Fields for columns the sheet doesn't have yet stay hidden until setup adds them.
 	const fields = $derived(FIELDS.filter((field) => data.state !== 'ready' || !(data.missing as string[]).includes(field.name)));
@@ -158,18 +179,29 @@
 		<label class="field" class:wide={'wide' in field} class:suggested={!!marks[field.name]} oninput={() => delete marks[field.name]}>
 			{columns[field.name]}
 			<span class="input">
+				{#if field.name === 'recording'}
+					<textarea
+						name="recording"
+						rows={Math.min(8, Math.max(1, (current.recording ?? '').split('\n').length))}
+						bind:value={current.recording}
+						placeholder={field.placeholder}
+						maxlength="4000"
+						autocomplete="off"
+						spellcheck="false"
+						onblur={() => (current.recording = tidyRecordings(current.recording ?? '') ?? current.recording)}
+					></textarea>
+				{:else}
 				<input
 					name={field.name}
 					type="text"
-					inputmode={'inputmode' in field ? field.inputmode : undefined}
 					bind:value={current[field.name]}
 					list={'list' in field ? `${field.list}-list` : undefined}
 					required={'required' in field}
 					placeholder={field.name === 'composer' && fromContents ? t.pieceEditor.composerFromContents(composerLine(fromContents) ?? '') : 'placeholder' in field ? field.placeholder : undefined}
 					maxlength="1000"
 					autocomplete="off"
-					onblur={field.name === 'recording' ? () => (current.recording = cleanLink(current.recording ?? '') ?? current.recording) : undefined}
 				/>
+				{/if}
 				{#if field.name === 'composer' && canFollowContents}
 					<button class="btn ghost small" type="button" title={t.pieceEditor.useContentsComposersHint} onclick={() => (current.composer = '')}>
 						{t.pieceEditor.useContentsComposers}
@@ -183,7 +215,19 @@
 				{/if}
 			</span>
 			{#if marks[field.name]}{@render mark(field.name)}{/if}
-			{#if field.name === 'recording' && offerLength && video}
+			{#if field.name === 'recording' && canFillLengths}
+				<span class="note">
+					<button class="btn ghost small" type="button" disabled={filling} title={t.pieceEditor.fillLengthsHint} onclick={fillLengths}>
+						<Icon name="sparkle" size={14} />{t.pieceEditor.fillLengths}
+					</button>
+				</span>
+			{/if}
+			{#if field.name === 'recording' && offerTotal && total}
+				<span class="note">
+					{t.pieceEditor.totalLength(formatDuration(total))}
+					<button class="btn ghost small" type="button" onclick={() => total && apply('duration', formatDuration(total), t.suggest.sources.recordings)}>{t.pieceEditor.useVideoLength}</button>
+				</span>
+			{:else if field.name === 'recording' && recordings.length < 2 && offerLength && video}
 				<span class="note">
 					{t.pieceEditor.videoLength(video.length)}
 					<button class="btn ghost small" type="button" onclick={() => video && apply('duration', video.length, t.suggest.sources.youtube)}>{t.pieceEditor.useVideoLength}</button>
@@ -370,7 +414,8 @@
 		gap: var(--space-2);
 	}
 
-	.input input {
+	.input input,
+	.input textarea {
 		flex: 1;
 		min-width: 0;
 	}

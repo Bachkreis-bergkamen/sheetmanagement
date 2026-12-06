@@ -144,7 +144,10 @@ test('a YouTube link is saved clean (#133)', async ({ page }) => {
 	await expect(page.getByText('Vorschlag (Video) – stimmt das?')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/\/stuecke\/demo-egmont(\?|$)/);
-	await expect(page.getByRole('link', { name: /Hörbeispiel/ })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+	// The tile leads to the Hörbeispiel card on the page, where the clean link plays (#479).
+	await expect(page.getByRole('link', { name: /Hörbeispiel/ })).toHaveAttribute('href', '#hoerbeispiel');
+	const card = page.locator('#hoerbeispiel');
+	await expect(card.getByRole('link', { name: 'Auf YouTube öffnen' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
 });
 
 test('the Besetzung read from the score flags an instrument without a part (#249)', async ({ page }) => {

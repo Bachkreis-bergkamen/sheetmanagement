@@ -47,7 +47,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		own ? store.shareOf(email, params.id).catch(() => null) : null,
 		getFeedback().catch(() => null)
 	]);
-	const recording = library.piecesById.get(found!.piece.id)?.sheet?.recording;
+	const recordings = library.piecesById.get(found!.piece.id)?.sheet?.recordings ?? [];
 	return {
 		file: params.id,
 		piece: { id: found!.piece.id, title: found!.piece.title, composer: found!.piece.composer },
@@ -58,7 +58,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// Counted only with practice time on (/profil), and only in their own parts.
 		counting: on && !!own,
 		todaySeconds: days.find((entry) => entry.day === day)?.seconds ?? 0,
-		recording: listeningOf(recording, found!.piece.parts),
+		// Every Hörbeispiel (a movement, section or version each) and the folder's audio files.
+		recording: listeningOf(recordings, found!.piece.parts),
 		marks: Object.fromEntries(marks.map((page) => [page.page, page.strokes])),
 		offers,
 		// When the member last offered their notes here to their section.

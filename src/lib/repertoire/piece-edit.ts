@@ -1,5 +1,5 @@
 import * as t from '#lib/i18n/texts.ts';
-import { cleanLink } from '#lib/links.ts';
+import { tidyRecordings } from './recordings.ts';
 import { formatDuration, parseDuration } from './duration.ts';
 import { tidyContents } from './contents.ts';
 import { LIST_COLUMNS, tidyList } from './lists.ts';
@@ -36,7 +36,7 @@ export type EditableColumn = (typeof EDITABLE)[number];
 export type PieceValues = Record<EditableColumn, string>;
 
 /** A field's longest text: one line for most, more for a medley's songs and a piece's background (#411). */
-const LONG: Partial<Record<EditableColumn, number>> = { contents: 4000, facts: 6000 };
+const LONG: Partial<Record<EditableColumn, number>> = { contents: 4000, facts: 6000, recording: 4000 };
 export const maxLength = (column: EditableColumn) => LONG[column] ?? 1000;
 
 export function pieceValues(row: TableRow<PieceColumn>): PieceValues {
@@ -77,9 +77,10 @@ export function checkPieceValues(
 	// "keins": the piece has no recording; written the same way every time.
 	if (isNoRecording(cleaned.recording)) cleaned.recording = t.sheetValues.noRecording;
 	else if (cleaned.recording) {
-		const link = cleanLink(cleaned.recording);
-		if (!link) return { problem: 'bad-link' };
-		cleaned.recording = link;
+		// One link per line, a name before each: "1. Satz https://…" (recordings.ts).
+		const links = tidyRecordings(cleaned.recording);
+		if (!links) return { problem: 'bad-link' };
+		cleaned.recording = links;
 	}
 	// Written the same way every time ("7:30"), whatever was typed ("7 Min.", "7'30").
 	if (cleaned.duration) {
