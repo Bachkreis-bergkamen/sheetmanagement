@@ -69,6 +69,8 @@
 	const unread = $derived(unreadEntries(value, config));
 	const scored = $derived(scoredVoices(sorted(voices)));
 	const written = $derived(writeInstrumentation(scored, unread));
+	/** The parts' Besetzung as this field would write it (in score order), so it matches once taken over; entries the config can't read stay. */
+	const fromPartsWritten = $derived(fromParts ? writeInstrumentation(scoredVoices(sorted(pickedVoices(readInstrumentation(fromParts, config)))), unreadEntries(fromParts, config)) : '');
 
 	// The voices write the text; a new text from outside (not their own) is read again.
 	// svelte-ignore state_referenced_locally
@@ -97,6 +99,12 @@
 		if (!had && voice.held[0]) voice.held = { [part]: voice.held[0] };
 		else if (had && !voice.numbers.length && voice.held[part]) voice.held = { 0: voice.held[part] };
 		else if (!voice.numbers.includes(part)) delete voice.held[part];
+		// A key of its own goes the same way: to the first number, back, or away with the number.
+		if (voice.keyOf) {
+			if (!had && voice.keyOf[0] !== undefined) voice.keyOf = { [part]: voice.keyOf[0] };
+			else if (had && !voice.numbers.length && voice.keyOf[part] !== undefined) voice.keyOf = { 0: voice.keyOf[part] };
+			else if (!voice.numbers.includes(part)) delete voice.keyOf[part];
+		}
 		if (voice.solo) voice.tutti = voice.numbers.length > 0;
 	}
 
@@ -104,7 +112,11 @@
 	const keysOf = (n: string) => info.get(n)?.keys ?? [];
 	function setKey(n: string, key: string) {
 		const voice = chosen(n);
-		if (voice) voice.key = key === keysOf(n)[0] ? undefined : key;
+		if (!voice) return;
+		// One key for the whole row again, the soloist's too.
+		voice.key = key === keysOf(n)[0] ? undefined : key;
+		voice.keyOf = undefined;
+		voice.soloKey = undefined;
 	}
 
 	/** A soloist for the instrument; the section plays too while it has numbers. */
@@ -247,13 +259,13 @@
 		<button type="button" class="btn small secondary" onclick={open}>
 			<Icon name={voices.length ? 'edit' : 'plus'} size={14} />{voices.length ? t.instruments.change : t.instruments.choose}
 		</button>
-		{#if fromParts && fromParts !== written}
-			<button type="button" class="btn small ghost" title={t.instruments.fromPartsHint(fromParts)} onclick={() => (value = fromParts)}>
+		{#if fromPartsWritten && fromPartsWritten !== written}
+			<button type="button" class="btn small ghost" title={t.instruments.fromPartsHint(fromPartsWritten)} onclick={() => (value = fromPartsWritten)}>
 				<Icon name="parts" size={14} />{t.instruments.fromParts}
 			</button>
 		{/if}
 	</div>
-	{#if fromParts && fromParts !== written}<p class="from-parts">{t.instruments.fromPartsHint(fromParts)}</p>{/if}
+	{#if fromPartsWritten && fromPartsWritten !== written}<p class="from-parts">{t.instruments.fromPartsHint(fromPartsWritten)}</p>{/if}
 	{#if unread.length}<p class="unread">{t.pieceEditor.unreadInstrumentation(unread.join('; '))}</p>{/if}
 </div>
 

@@ -93,7 +93,7 @@ export function partOfName(name: string, shortTitle: string): string {
 	const parsed = parsePartName(name, 'application/pdf', config.naming, matcher(), shortTitle + config.naming.separator);
 	if (parsed.kind === 'partitur') return 'Partitur';
 	if (parsed.kind === 'audio' || parsed.kind === 'sonstiges') return '';
-	return instrumentationFromParts([parsed]);
+	return instrumentationFromParts([parsed], config);
 }
 
 /**

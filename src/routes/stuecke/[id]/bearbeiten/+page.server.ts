@@ -62,7 +62,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 					}))
 				: [],
 		// The Besetzung as the parts there are spell it, to take over in one tap.
-		fromParts: piece.detail ? instrumentationFromParts(playedParts(piece.detail)) : '',
+		fromParts: piece.detail ? instrumentationFromParts(playedParts(piece.detail), config) : '',
 		// The PDFs come through the app, which is for signed-in members.
 		canRead: locals.auth === 'on' && locals.access.member,
 		// A duration from the Hörbeispiel's video, with a YouTube key (#133).

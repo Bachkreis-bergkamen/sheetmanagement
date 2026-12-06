@@ -1,5 +1,5 @@
 import { vitalRows } from '#lib/vitals/vitals.ts';
-import { fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { isJobName, JOB_NAMES, JOBS, lastRuns, runJob, type JobName } from '#lib/server/jobs/index.ts';
 import { config } from '#lib/config/index.ts';
@@ -23,13 +23,25 @@ import { getSpreadsheetInfo } from '#lib/server/google/sheets.ts';
 import { freshness } from '#lib/server/version-check.ts';
 import { APP_COMMIT, versionLabel, versionUrl } from '#lib/version.ts';
 import { getRepertoire } from '#lib/server/repertoire.ts';
-import { driveWriteEnabled, getArchiveIndex, getGoogle, NotConfiguredError, requireSetting } from '#lib/server/services.ts';import { today } from '#lib/server/members.ts';
+import { driveWriteEnabled, getArchiveIndex, getGoogle, NotConfiguredError, requireSetting } from '#lib/server/services.ts';
+import { today } from '#lib/server/members.ts';
 import { CacheMissError } from '#lib/server/cache.ts';
 import { daysBefore, SHOWN_DAYS } from '#lib/page-counts.ts';
 
-
 /** Manual refreshes are ignored when the index is younger than this, to protect API and KV quotas. */
 const MIN_REFRESH_AGE_MS = 60 * 1000;
+
+/**
+ * Whether the buttons that change something (jobs, error log, accounts) may be used: by an admin,
+ * or by anyone in the demo. While sign-in is off nobody can be told apart, so only the read-only
+ * page stays open (#469).
+ */
+const canAct = (locals: App.Locals) => locals.auth === 'on' || isDemo();
+
+function requireActing(locals: App.Locals) {
+	requireAdminWhenSignInIsOn(locals);
+	if (locals.auth === 'off' && !isDemo()) error(403, t.status.signInFirst);
+}
 
 export type CheckState = 'ok' | 'error' | 'missing';
 
@@ -118,16 +130,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		googleReady
 			? (async (): Promise<Check> => {
 					try {
-						const refresh = url.searchParams.has('refresh');
-						// Not built yet (the cron job builds it): "Neu laden" builds it here.
-						let result = await getArchiveIndex().catch((error) => {
-							if (refresh && error instanceof CacheMissError) return undefined;
-							throw error;
-						});
-						if (!result || (refresh && Date.now() - result.storedAt > MIN_REFRESH_AGE_MS)) {
-							// "Archiv neu einlesen" reads it all, not just Drive's list of changes.
-							result = await getArchiveIndex({ force: true, full: true });
-						}
+						const result = await getArchiveIndex();
 						const index = result.value;
 						const files = index.pieces.reduce((sum, piece) => sum + piece.files.length, 0);
 						const categories = [...new Set(index.pieces.map((p) => p.category).filter(Boolean))];
@@ -271,6 +274,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 		// The account new uploads belong to (#193); only with DRIVE_WRITE, where uploading exists.
 		drive: driveWriteEnabled() && canConnectDrive() ? { account: await driveAccount(), result: url.searchParams.get('drive') } : null,
 		jobs: JOB_NAMES,
+		canAct: canAct(locals),
 		// How often each page was opened lately, per role (#185): for the page audit.
 		pages: await getStore()
 			.pageCounts(daysBefore(today(), SHOWN_DAYS))
@@ -285,30 +289,44 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 };
 
 export const actions: Actions = {
+	/**
+	 * "Archiv neu einlesen": reads it all, not just Drive's list of changes, and builds it when the
+	 * cron job hasn't yet. A POST that redirects back, so reloading the page doesn't read it again (#470).
+	 */
+	refresh: async ({ locals }) => {
+		requireAdminWhenSignInIsOn(locals);
+		const result = await getArchiveIndex().catch((cause) => {
+			if (cause instanceof CacheMissError) return undefined;
+			throw cause;
+		});
+		if (!result || Date.now() - result.storedAt > MIN_REFRESH_AGE_MS) await getArchiveIndex({ force: true, full: true });
+		redirect(303, '/einstellungen/status');
+	},
+
 	/** Forgets the account that sends email (#123); Google keeps the permission until it's removed there too. */
 	disconnectMail: async ({ locals }) => {
-		requireAdminWhenSignInIsOn(locals);
+		requireActing(locals);
 		await disconnectMail();
 		return { mailDisconnected: true };
 	},
 
 	/** Forgets the account new uploads belong to (#193). */
 	disconnectDrive: async ({ locals }) => {
-		requireAdminWhenSignInIsOn(locals);
+		requireActing(locals);
 		await disconnectDrive();
 		return { driveDisconnected: true };
 	},
 
 	/** Empties the error log (#191) once the errors in it are dealt with. */
 	clearErrors: async ({ locals }) => {
-		requireAdminWhenSignInIsOn(locals);
+		requireActing(locals);
 		await getStore().pruneErrors(0);
 		return { errorsCleared: true };
 	},
 
 	/** Starts a job by hand (#160), e.g. to try it after a deploy or in the demo. */
 	runJob: async ({ request, locals }) => {
-		requireAdminWhenSignInIsOn(locals);
+		requireActing(locals);
 		const name = String((await request.formData()).get('job') ?? '');
 		if (!isJobName(name)) return fail(400);
 		const run = await runJob(name, false);

@@ -15,15 +15,20 @@ function part(fileName: string): Part {
 describe('instrumentationFromParts', () => {
 	it('reads the Besetzung from the parts there are, numbers merged, generic parts with what they hold', () => {
 		const parts = ['Partitur.pdf', 'Flöte 1.pdf', 'Flöte 2.pdf', 'Klarinette 1+2 in B.pdf', 'Percussion 1 - Triangel & Becken.pdf', 'Geige 1.pdf', 'Geige 2.pdf'].map(part);
-		const text = instrumentationFromParts(parts);
+		const text = instrumentationFromParts(parts, config);
 		expect(text).toContain('Flöte 1 & 2');
 		expect(text).toContain('Klarinette 1 & 2');
 		expect(text).toMatch(/Percussion 1: Triangel & Becken/);
 		expect(text).not.toMatch(/Partitur/);
 	});
 
+	it('keeps the key the parts are written in', () => {
+		const parts = ['Horn 1 in Es.pdf', 'Horn 2 in Es.pdf', 'Horn 3 in F.pdf'].map(part);
+		expect(instrumentationFromParts(parts, config)).toBe('Horn 1 & 2 in Es; Horn 3');
+	});
+
 	it('is empty without a part naming an instrument', () => {
-		expect(instrumentationFromParts([part('Partitur.pdf')])).toBe('');
+		expect(instrumentationFromParts([part('Partitur.pdf')], config)).toBe('');
 	});
 });
 
@@ -174,5 +179,11 @@ describe('the key a part is written in', () => {
 		expect(picked).toEqual([{ instrument: 'Klarinette', numbers: [1, 2], held: {}, solo: true, tutti: true, key: 'A' }]);
 		expect(writeInstrumentation(scoredVoices(picked))).toBe('Solo Klarinette in A; Klarinette 1 & 2 in A');
 		expect(writeInstrumentation(scoredVoices([{ instrument: 'Horn', numbers: [1, 2], held: {} }]))).toBe('Horn 1 & 2');
+	});
+
+	it('keeps each number in its own key when an instrument’s parts are in two', () => {
+		for (const text of ['Horn 1 & 2; Horn 3 & 4 in Es', 'Horn 1 & 2 in Es; Horn 3 & 4', 'Solo Horn; Horn 1 & 2 in Es', 'Solo Horn in Es; Horn 1 & 2']) {
+			expect(writeInstrumentation(scoredVoices(pickedVoices(readInstrumentation(text, config))))).toBe(text);
+		}
 	});
 });
