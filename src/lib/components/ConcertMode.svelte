@@ -15,7 +15,7 @@
 		onclose
 	}: {
 		/** In programme order. */
-		files: { id: string; label: string; piece: string }[];
+		files: { id: string; label: string; piece: string; pieceNotes?: { text: string; section?: string }[] }[];
 		/** The member's own marks, by file and page; shown, not edited here. */
 		marks: Record<string, Record<number, Stroke[]>>;
 		onclose: () => void;
@@ -68,6 +68,20 @@
 	</button>
 {/snippet}
 
+{#snippet notes()}
+	<!-- Agreed in rehearsal (#125): cuts and repeats, folded at the corner of the page. -->
+	{#if current?.pieceNotes?.length}
+		<details class="piece-notes">
+			<summary><Icon name="note" size={15} />{t.pieceNotes.inMyParts} ({current.pieceNotes.length})</summary>
+			<ul>
+				{#each current.pieceNotes as note, n (n)}
+					<li>{note.text}{#if note.section}<span class="muted">{` · ${note.section}`}</span>{/if}</li>
+				{/each}
+			</ul>
+		</details>
+	{/if}
+{/snippet}
+
 {#if current}
 	<!-- Keyed by nothing: the viewer stays, so full screen carries on from piece to piece. -->
 	<div class="concert-mode" role="dialog" aria-modal="true" aria-label={t.myParts.concertMode.title}>
@@ -82,6 +96,7 @@
 			onpast={(step) => go(index + step, step === -1 ? 'last' : 'first')}
 			onleave={onclose}
 			extra={pieces}
+			overlay={notes}
 		/>
 	</div>
 {/if}
@@ -119,6 +134,40 @@
 		background: var(--accent-soft);
 		color: var(--accent);
 		font-weight: 600;
+	}
+
+	.piece-notes {
+		position: absolute;
+		left: calc(env(safe-area-inset-left) + var(--space-2));
+		bottom: calc(env(safe-area-inset-bottom) + var(--space-2));
+		z-index: 6;
+		max-width: min(80vw, 24rem);
+		max-height: 40vh;
+		overflow: auto;
+		padding: var(--space-1) var(--space-2);
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-control);
+		background: var(--surface);
+		color: var(--text);
+		font-size: var(--text-sm);
+	}
+
+	.piece-notes summary {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		min-height: 32px;
+		cursor: pointer;
+		font-weight: 600;
+	}
+
+	.piece-notes ul {
+		margin: var(--space-1) 0 0;
+		padding-left: var(--space-3);
+	}
+
+	.piece-notes .muted {
+		color: var(--text-muted);
 	}
 
 	@media (max-width: 560px) {
