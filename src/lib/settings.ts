@@ -178,7 +178,7 @@ export function planInstrumentSave(table: Table<'name' | 'label' | 'aliases' | '
 		const values = { label: label.trim(), aliases: splitAliases(aliases).join(', '), perCopy: String(perCopyOf(perCopy) ?? '') };
 		const existing = table.rows.find((row) => row.values.name.trim().toLowerCase() === name.toLowerCase());
 		if (existing) {
-			if (existing.values.label !== values.label || existing.values.aliases !== values.aliases || existing.values.perCopy !== values.perCopy) updates.push({ row: existing.row, values });
+			if (existing.values.label !== values.label || existing.values.aliases !== values.aliases || String(perCopyOf(existing.values.perCopy) ?? '') !== values.perCopy) updates.push({ row: existing.row, values });
 		} else if (values.label || values.aliases || values.perCopy) {
 			append.push({ name, ...values });
 		}

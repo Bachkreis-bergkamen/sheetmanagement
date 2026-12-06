@@ -250,6 +250,7 @@
 							{/if}
 						</span>
 						<span role="cell">
+							<span class="phone-label" aria-hidden="true">{t.settings.perCopy}</span>
 							<select name="perCopy:{instrument.name}" value={instrument.perCopy} aria-label="{t.settings.perCopy}: {instrument.name}">
 								<option value="">{t.settings.perCopyDefault(instrument.perCopyDefault)}</option>
 								{#each [1, 2, 3, 4] as n (n)}<option value={String(n)}>{n}</option>{/each}
@@ -544,8 +545,15 @@
 		white-space: nowrap;
 	}
 
-	/* Phones: the word above its fields, two to a line. */
-	@media (max-width: 560px) {
+	/* Only on phones, where the column heads are hidden (#473). */
+	.phone-label {
+		display: none;
+		color: var(--text-muted);
+		font-size: var(--text-2xs);
+	}
+
+	/* Phones and narrow windows: the word above its fields, two to a line. Four columns need about 600px with the card's padding (#472). */
+	@media (max-width: 640px) {
 		.row {
 			grid-template-columns: 1fr 1fr;
 		}
@@ -557,6 +565,10 @@
 
 		.row.head {
 			display: none;
+		}
+
+		.phone-label {
+			display: block;
 		}
 	}
 

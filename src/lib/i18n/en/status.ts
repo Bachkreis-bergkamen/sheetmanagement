@@ -94,6 +94,7 @@ export const status: Texts['status'] = {
 	jobsStale: (when: string) => `No job has run on its own since ${when}.`,
 	jobsStaleHint: 'In the Cloudflare dashboard, check under the worker\'s "Settings → Triggers" that the Cron Trigger is there.',
 	runJob: (name: string) => `Run ${name.toLowerCase()} now`,
+	signInFirst: 'Jobs, the error log and accounts can only be changed once sign-in is set up.',
 	warmSources: { archive: 'library', calendar: 'calendar', sheet: 'sheet' },
 	warmDone: 'Library, calendar and sheet loaded.',
 	warmFailed: (sources: string) => `Not loaded: ${sources}.`,
