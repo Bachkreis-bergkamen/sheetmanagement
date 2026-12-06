@@ -4,7 +4,7 @@ import { memoryStore } from '../db/memory.ts';
 const store = memoryStore();
 vi.mock('../db/index.ts', () => ({ getStore: () => store }));
 
-const { createInvite, findInvite, INVITE_DAYS, inviteUrl, openInvites, removeInvite } = await import('./invites.ts');
+const { createInvite, findInvite, INVITE_DAYS, inviteUrl, markJoining, openInvites, removeInvite } = await import('./invites.ts');
 
 const now = Date.parse('2026-11-08T10:00:00Z');
 const day = 86_400_000;
@@ -27,6 +27,14 @@ describe('invitation links', () => {
 		await removeInvite(first.id, now + 2000);
 		expect(await findInvite(first.id, now + 2000)).toBeNull();
 		expect(await findInvite(second.id, now + 2000)).not.toBeNull();
+	});
+
+	it('remember who started joining, and only on their own link (#463)', async () => {
+		const first = await createInvite({ label: 'A', groups: '', by: '' }, now);
+		const second = await createInvite({ label: 'B', groups: '', by: '' }, now);
+		await markJoining(first.id, 'anna@example.org', now);
+		expect((await findInvite(first.id, now))?.joining).toBe('anna@example.org');
+		expect((await findInvite(second.id, now))?.joining).toBeUndefined();
 	});
 
 	it('ignore ids that were never made', async () => {

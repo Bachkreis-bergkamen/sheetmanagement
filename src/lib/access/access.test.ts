@@ -20,6 +20,7 @@ import {
 	parseDay,
 	parseEmailList,
 	parseStatus,
+	memberAddresses,
 	planApproval,
 	playsIn,
 	resolveAccess,
@@ -305,6 +306,22 @@ describe('programme editor', () => {
 	it('names no orchestra on the rows of a concert one orchestra plays', () => {
 		const plan = planProgramSave(table, 'Weihnachtskonzert 2026', [{ piece: 'Sleigh Ride', notes: '' }], { orchestra: 'EO', orchestras: ['EO'] });
 		expect(plan.append[0]).not.toHaveProperty('orchestra');
+	});
+});
+
+describe('memberAddresses', () => {
+	it("holds each member's own and other addresses, normalised", () => {
+		expect([...memberAddresses([{ email: ' A@Example.org ', aliases: 'a@School.org; a2@x.org' }, { email: 'b@example.org' }, { email: '' }])]).toEqual([
+			'a@example.org',
+			'a@school.org',
+			'a2@x.org',
+			'b@example.org'
+		]);
+	});
+
+	it("keeps an approval from taking a member's other address (#461)", () => {
+		const taken = [...memberAddresses([{ email: 'a@example.org', aliases: 'a@school.org' }])];
+		expect(planApproval(taken, [{ row: 2, email: 'a@school.org', name: 'Someone' }], ['a@school.org'])).toEqual({ add: [], remove: [2] });
 	});
 });
 

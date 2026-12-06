@@ -23,6 +23,8 @@ export interface Invite {
 	/** ISO times. */
 	createdAt: string;
 	expiresAt: string;
+	/** The address someone started joining with: if that failed halfway, they can finish it (#463). */
+	joining?: string;
 }
 
 const isInvite = (value: unknown): value is Invite =>
@@ -56,6 +58,11 @@ export async function createInvite(input: { label: string; groups: string; by: s
 export async function findInvite(id: string, now = Date.now()): Promise<Invite | null> {
 	if (!id || id.length > 64) return null;
 	return (await read()).find((invite) => invite.id === id && open(invite, now)) ?? null;
+}
+
+/** Notes who is joining with a link, before their row is written (#463). */
+export async function markJoining(id: string, email: string, now = Date.now()): Promise<void> {
+	await write((await read()).filter((invite) => open(invite, now)).map((invite) => (invite.id === id ? { ...invite, joining: email } : invite)));
 }
 
 /** Ends a link: after it was used, or when the admin takes it back. */

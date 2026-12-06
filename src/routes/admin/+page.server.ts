@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import {
 	currentStatus,
 	formatRoles,
+	memberAddresses,
 	missingRoles,
 	normalizeEmail,
 	parseEmailList,
@@ -192,8 +193,9 @@ function checkAliases(text: string, email: string, members: { rows: { values: { 
 
 async function approve(list: string[]) {
 	const [members, requests] = await Promise.all([readTab('members'), readTab('requests')]);
+	// Aliases count as taken too: a new row with a member's other address would take that sign-in (#461).
 	const plan = planApproval(
-		members.rows.map((row) => row.values.email),
+		[...memberAddresses(members.rows.map((row) => row.values))],
 		requests.rows.map((row) => ({ row: row.row, email: row.values.email, name: row.values.name })),
 		list
 	);
@@ -266,12 +268,13 @@ export const actions: Actions = {
 	removeMember: ({ request, locals }) =>
 		change(locals, async () => {
 			const email = normalizeEmail(field(await request.formData(), 'email'));
-			const members = await readTab('members');
-			await deleteRows(
-				'members',
-				members,
-				members.rows.filter((row) => normalizeEmail(row.values.email) === email).map((row) => row.row)
-			);
+			const [members, rights] = await Promise.all([readTab('members'), readTab('rights')]);
+			const rows = members.rows.filter((row) => normalizeEmail(row.values.email) === email);
+			await deleteRows('members', members, rows.map((row) => row.row));
+			// Rights given to their addresses go with them, or they'd be back if the address is added again (#464).
+			const addresses = memberAddresses(rows.map((row) => row.values));
+			const grants = rights.rows.filter((row) => addresses.has(normalizeEmail(row.values.who ?? ''))).map((row) => row.row);
+			if (grants.length) await deleteRows('rights', rights, grants);
 		}),
 
 	/** What "Alle Daten löschen" would delete (#158), shown before anything happens. */
@@ -359,7 +362,9 @@ export const actions: Actions = {
 			const row = members.rows.find((r) => normalizeEmail(r.values.email) === email);
 			if (!row) return t.admin.memberGone;
 			const current = parseLinkVersion(row.values.linkVersion);
-			if (mode === 'show' && current > 0) {
+			if (mode === 'show') {
+				// Revoked meanwhile, maybe by another admin: showing must not make a new link (#462).
+				if (current <= 0) return t.admin.linkGone;
 				version = current;
 				return;
 			}

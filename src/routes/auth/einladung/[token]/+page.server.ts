@@ -1,16 +1,16 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { normalizeEmail } from '#lib/access/access.ts';
+import { memberAddresses, normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { commonInstruments, playableInstruments } from '#lib/music/my-parts.ts';
 import { setPassword } from '#lib/server/auth/accounts.ts';
 import { authConfig, startSession } from '#lib/server/auth/index.ts';
-import { findInvite, removeInvite } from '#lib/server/auth/invites.ts';
+import { findInvite, markJoining, removeInvite } from '#lib/server/auth/invites.ts';
 import { passwordProblem } from '#lib/server/auth/password.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { looksLikeEmail } from '#lib/server/mail/sign-in.ts';
 import { readMemberForm, writable } from '#lib/server/members.ts';
-import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError } from '#lib/server/sheet-writes.ts';
+import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError, withSheetLock } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -55,17 +55,34 @@ export const actions: Actions = {
 
 		let stamp: string;
 		try {
-			const [members, requests] = await Promise.all([readTab('members'), readTab('requests')]);
-			// Someone already in: they sign in as before, and the link stays for whoever it's meant for.
-			if (members.rows.some((row) => normalizeEmail(row.values.email) === email) || (await getStore().accountOf(email))) {
-				return fail(409, { ...typed, field: 'email' as const, message: t.invite.exists, exists: true });
-			}
-			await appendRecords('members', members, [writable(members, { ...form.values, email, groups: invite.groups })]);
-			// A request they sent before is answered now.
-			const asked = requests.rows.filter((row) => normalizeEmail(row.values.email) === email).map((row) => row.row);
-			if (asked.length) await deleteRows('requests', requests, asked);
-			stamp = await setPassword(email, String(data.get('password')));
-			await removeInvite(invite.id);
+			// In the sheet's turn, so a second click or a second person with the same link waits
+			// and then finds it used, instead of both joining (#463).
+			const joined = await withSheetLock(async () => {
+				const current = await findInvite(params.token);
+				if (!current) return 'used' as const;
+				const [members, requests] = await Promise.all([readTab('members'), readTab('requests')]);
+				const account = await getStore().accountOf(email);
+				// Their row is in but the password isn't: an earlier try with this link failed halfway.
+				const resuming = current.joining === email && !account && members.rows.some((row) => normalizeEmail(row.values.email) === email);
+				// Someone already in signs in as before, and the link stays for whoever it's meant for.
+				// That includes a member's other address and a bootstrap admin's: whoever has the link
+				// must not take over a sign-in that isn't theirs (#460).
+				const taken = memberAddresses(members.rows.map((row) => row.values)).has(email) || auth.bootstrapAdmins.includes(email) || !!account;
+				if (taken && !resuming) return 'exists' as const;
+				if (!resuming) {
+					await markJoining(current.id, email);
+					await appendRecords('members', members, [writable(members, { ...form.values, email, groups: current.groups })]);
+				}
+				// A request they sent before is answered now.
+				const asked = requests.rows.filter((row) => normalizeEmail(row.values.email) === email).map((row) => row.row);
+				if (asked.length) await deleteRows('requests', requests, asked);
+				const stamp = await setPassword(email, String(data.get('password')));
+				await removeInvite(current.id);
+				return { stamp };
+			});
+			if (joined === 'used') return fail(410, { invalid: true });
+			if (joined === 'exists') return fail(409, { ...typed, field: 'email' as const, message: t.invite.exists, exists: true });
+			stamp = joined.stamp;
 			await refreshAfterWrite();
 		} catch (error) {
 			if (error instanceof SheetLayoutError) return fail(409, { ...typed, field: null, message: error.message });
