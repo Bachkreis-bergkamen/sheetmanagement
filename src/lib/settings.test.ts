@@ -191,4 +191,17 @@ describe('instrument overrides (#143)', () => {
 			]
 		});
 	});
+
+	it('leaves a row alone whose players per copy only differ in spelling or are unusable (#474)', () => {
+		const table = instruments([
+			['Geige', '', '', '2 '],
+			['Cello', '', '', '5']
+		]);
+		expect(
+			planInstrumentSave(table, [
+				{ name: 'Geige', label: '', aliases: '', perCopy: '2' },
+				{ name: 'Cello', label: '', aliases: '', perCopy: '' }
+			])
+		).toEqual({ updates: [], append: [] });
+	});
 });
