@@ -223,8 +223,8 @@ export function trashFile(client: GoogleClient, fileId: string): Promise<DriveFi
 }
 
 /** A file's content (e.g. a PDF), as a response to stream on. */
-export function downloadFile(client: GoogleClient, fileId: string): Promise<Response> {
-	return client.fetchRaw(`${FILES_URL}/${encodeURIComponent(fileId)}`, { alt: 'media', supportsAllDrives: true });
+export function downloadFile(client: GoogleClient, fileId: string, range?: string): Promise<Response> {
+	return client.fetchRaw(`${FILES_URL}/${encodeURIComponent(fileId)}`, { alt: 'media', supportsAllDrives: true }, range ? { range } : {});
 }
 
 const UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';

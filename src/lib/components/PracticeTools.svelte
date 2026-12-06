@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as t from '#lib/i18n/texts.ts';
+	import type { Listening } from '#lib/music/listen.ts';
 	import Icon from './Icon.svelte';
 	import Metronome from './Metronome.svelte';
 	import Tuner from './Tuner.svelte';
@@ -7,9 +8,10 @@
 	/**
 	 * A tool of the practice viewer: the piece's recording, or metronome, tuner and drone with a
 	 * tab each (all keep running while another is shown). Beside the page (PracticeScore) or in
-	 * a window of its own, e.g. on a second screen (/ueben/[id]/werkzeuge).
+	 * a window of its own, e.g. on a second screen (/ueben/[id]/werkzeuge). The recording: the
+	 * folder's audio files in the browser's own player, and the link from "Hörbeispiel".
 	 */
-	let { tool, recording = null }: { tool: 'recording' | 'tools'; recording?: { url: string; youtube?: string | null } | null } = $props();
+	let { tool, recording = null }: { tool: 'recording' | 'tools'; recording?: Listening | null } = $props();
 
 	let playing = $state(false);
 	type Tab = 'metronome' | 'tuner' | 'drone';
@@ -19,6 +21,13 @@
 
 {#if tool === 'recording' && recording}
 	<section class="recording" aria-label={t.practice.recording.title}>
+		{#each recording.audio as file (file.src)}
+			<!-- Loads only what's played: the file streams in parts as it goes. -->
+			<figure class="audio">
+				{#if recording.audio.length > 1}<figcaption>{file.label}</figcaption>{/if}
+				<audio controls preload="none" src={file.src} title={file.label}></audio>
+			</figure>
+		{/each}
 		{#if recording.youtube && playing}
 			<div class="video">
 				<iframe
@@ -32,7 +41,9 @@
 			<button type="button" class="btn" onclick={() => (playing = true)}><Icon name="music" size={16} />{t.practice.recording.play}</button>
 			<p class="muted">{t.practice.recording.hint}</p>
 		{/if}
-		<a class="external" href={recording.url} target="_blank" rel="noopener noreferrer nofollow"><Icon name="external" size={14} />{t.practice.recording.open}</a>
+		{#if recording.url}
+			<a class="external" href={recording.url} target="_blank" rel="noopener noreferrer nofollow"><Icon name="external" size={14} />{t.practice.recording.open}</a>
+		{/if}
 	</section>
 {:else if tool === 'tools'}
 	<div class="tabs" role="group" aria-label={t.practice.viewer.tools}>
@@ -85,6 +96,21 @@
 		display: grid;
 		gap: var(--space-2);
 		padding-right: var(--space-5);
+	}
+
+	.audio {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+	}
+
+	.audio figcaption {
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+	}
+
+	.audio audio {
+		width: 100%;
 	}
 
 	.video {

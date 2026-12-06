@@ -120,8 +120,9 @@ export class GoogleClient {
 	/**
 	 * A GET whose body isn't JSON, e.g. a file's content, as the raw response so it can be
 	 * streamed on. Retries like request(), except after a lost answer; other errors throw like it.
+	 * `headers` go along, e.g. a Range for a part of an audio file.
 	 */
-	async fetchRaw(url: string, params: Params = {}): Promise<Response> {
+	async fetchRaw(url: string, params: Params = {}, headers: Record<string, string> = {}): Promise<Response> {
 		const target = new URL(url);
 		for (const [name, value] of Object.entries(params)) {
 			if (value !== undefined) target.searchParams.set(name, String(value));
@@ -131,7 +132,7 @@ export class GoogleClient {
 			const token = await this.tokens.getToken({ forceRefresh: refresh });
 			this.requestCount++;
 			// No timeout here: the body is streamed on after this returns, and a large PDF may take a while.
-			const response = await this.fetchImpl(target, { headers: { authorization: `Bearer ${token}` } });
+			const response = await this.fetchImpl(target, { headers: { ...headers, authorization: `Bearer ${token}` } });
 			if (response.ok) return response;
 			if (response.status === 401 && !refresh) {
 				refresh = true;

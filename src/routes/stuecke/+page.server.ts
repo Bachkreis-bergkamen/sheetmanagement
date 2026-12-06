@@ -5,6 +5,7 @@ import { config } from '#lib/config/index.ts';
 import { playedBy } from '#lib/server/archive-news.ts';
 import { forMember } from '#lib/music/part-assignments.ts';
 import type { PieceSummary } from '#lib/music/types.ts';
+import { audioParts } from '#lib/music/listen.ts';
 import { addPiece } from '#lib/server/archive.ts';
 import { driveWriteEnabled } from '#lib/server/services.ts';
 import { getAccessList, getPartAssignments, getPieceNotes } from '#lib/server/repertoire.ts';
@@ -83,7 +84,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		status,
 		...(noScore ? { noScore } : {}),
 		search,
-		recording: !!sheet?.recording,
+		recording: !!sheet?.recording || !!audioParts(detail?.parts ?? []).length,
 		instruments: findables.get(id)?.instruments ?? [],
 		songs: findables.get(id)?.songs ?? [],
 		notes: findables.get(id)?.notes ?? [],

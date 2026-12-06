@@ -32,6 +32,7 @@ import { workKey } from '#lib/music/piece-name.ts';
 import { formatDuration } from '#lib/repertoire/duration.ts';
 import { concertSummary, getLibrary, isPastConcert, namedItem, type Library, type LibraryPiece } from '#lib/server/library.ts';
 import { recordingsOfPiece } from '#lib/server/album.ts';
+import { audioParts, audioUrl } from '#lib/music/listen.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
@@ -208,10 +209,18 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			status: piece.status,
 			folderUrl: detail ? folderUrl(detail.id) : undefined,
 			recording: sheet?.recording,
+			// Audio files in its folder: a Hörbeispiel played in the app, for members.
+			audio: viewer ? audioParts(detail?.parts ?? []).map((part) => ({ id: part.id, label: part.label, src: audioUrl(part.id), type: part.mimeType })) : [],
 			// Every PDF opens in the app's viewer for members; Drive only for other files and with sign-in off.
 			parts: (detail?.parts ?? []).map((part) => ({
 				...part,
-				url: viewer && part.mimeType === 'application/pdf' ? `/ueben/${encodeURIComponent(part.id)}` : partUrl(part.id, part.mimeType, locals.access.viaLink)
+				url: !viewer
+					? partUrl(part.id, part.mimeType, locals.access.viaLink)
+					: part.mimeType === 'application/pdf'
+						? `/ueben/${encodeURIComponent(part.id)}`
+						: part.kind === 'audio'
+							? audioUrl(part.id)
+							: partUrl(part.id, part.mimeType, locals.access.viaLink)
 			})),
 			sections: (detail?.sections ?? []).map((section) => ({ ...section, folderUrl: folderUrl(section.folderId) })),
 			// The Besetzung as a seating plan, and what of it has no part (#249).

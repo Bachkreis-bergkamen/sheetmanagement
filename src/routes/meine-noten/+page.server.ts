@@ -19,6 +19,7 @@ import {
 } from '#lib/music/my-parts.ts';
 import { partGlyph } from '#lib/music/instrument-glyph.ts';
 import type { Part } from '#lib/music/types.ts';
+import { audioParts, audioUrl } from '#lib/music/listen.ts';
 import { partUrl } from '#lib/server/catalog.ts';
 import { plannedInProgramOrder, programPositions } from '#lib/rehearsals/plan.ts';
 import { getLibrary, isPastConcert, namedItem, orchestraOf, type Library, type LibraryConcert, type ProgramItem } from '#lib/server/library.ts';
@@ -90,6 +91,11 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 	const member = locals.access.user ? access?.membersByEmail.get(normalizeEmail(locals.access.user.email)) : undefined;
 	const rehearsal = await rehearsalOf(library, url.searchParams.get('probe'), member);
 	const viewer = locals.auth === 'on' && !!member;
+	/** Without a link in the sheet, the folder's first audio file is the Hörbeispiel: in the browser's player for members. */
+	const audioHref = (parts: readonly Part[]) => {
+		const audio = audioParts(parts)[0];
+		return audio && (viewer ? audioUrl(audio.id) : partUrl(audio.id, audio.mimeType, locals.access.viaLink));
+	};
 
 	// What to show: asked for in the URL, else from "Mitglieder" (it follows members to every
 	// device and the profile page edits it), else remembered in this browser.
@@ -151,7 +157,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 				subtitle: item.subtitle,
 				pieceId: item.pieceId,
 				hasMusic: parts.length > 0,
-				recording: piece?.sheet?.recording,
+				recording: piece?.sheet?.recording ?? audioHref(piece?.detail?.parts ?? []),
 				// One block per instrument the member plays, or per part assigned to them instead (#262).
 				matches: chosen.map((choice) => {
 					const match = parts.length ? matchParts(parts, choice, music) : { own: [], shared: [] };

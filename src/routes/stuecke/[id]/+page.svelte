@@ -95,7 +95,9 @@
 	const tiles = $derived(
 		[
 			piece.folderUrl && { href: piece.folderUrl, icon: 'folder' as const, label: t.piece.folder, external: true },
-			piece.recording && { href: piece.recording, icon: 'headphones' as const, label: t.piece.recording, external: true },
+			piece.recording
+				? { href: piece.recording, icon: 'headphones' as const, label: t.piece.recording, external: true }
+				: piece.audio.length > 0 && { href: '#hoerbeispiel', icon: 'headphones' as const, label: t.piece.recording, external: false },
 			data.canEdit && { href: `/stuecke/${encodeURIComponent(piece.id)}/bearbeiten`, icon: 'edit' as const, label: t.piece.editShort, external: false },
 			data.canPrintSet && { href: `/stuecke/${encodeURIComponent(piece.id)}/stimmensatz`, icon: 'print' as const, label: t.partSet.link, external: false }
 		].filter((tile) => !!tile)
@@ -311,6 +313,19 @@
 	</div>
 {/if}
 </div>
+
+{#if piece.audio.length}
+	<!-- Audio files in its folder (an mp3 put next to the parts): the Hörbeispiel, played here. -->
+	<section class="ours" id="hoerbeispiel">
+		<h2 class="ui-label">{t.piece.recording}</h2>
+		{#each piece.audio as file (file.id)}
+			<figure class="recording audio">
+				{#if piece.audio.length > 1}<figcaption>{file.label}</figcaption>{/if}
+				<audio controls preload="none" src={file.src} title={file.label}></audio>
+			</figure>
+		{/each}
+	</section>
+{/if}
 
 {#if data.recordings.length}
 	<!-- Our own recordings of it (#408): from the concerts' albums, starting where it starts. -->
@@ -645,6 +660,19 @@
 	.recording {
 		display: grid;
 		gap: var(--space-2);
+	}
+
+	.audio {
+		margin: 0;
+	}
+
+	.audio figcaption {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+
+	.audio audio {
+		width: 100%;
 	}
 
 	.loan {

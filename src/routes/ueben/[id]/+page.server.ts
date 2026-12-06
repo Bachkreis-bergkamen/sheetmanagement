@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { youtubeId } from '#lib/links.ts';
+import { listeningOf } from '#lib/music/listen.ts';
 import { FILE_ORIGINS, partUrl, getCatalog } from '#lib/server/catalog.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
@@ -58,7 +58,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		// Counted only with practice time on (/profil), and only in their own parts.
 		counting: on && !!own,
 		todaySeconds: days.find((entry) => entry.day === day)?.seconds ?? 0,
-		recording: recording ? { url: recording, youtube: youtubeId(recording) } : null,
+		recording: listeningOf(recording, found!.piece.parts),
 		marks: Object.fromEntries(marks.map((page) => [page.page, page.strokes])),
 		offers,
 		// When the member last offered their notes here to their section.
