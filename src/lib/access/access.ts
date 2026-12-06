@@ -492,6 +492,46 @@ export function planRoleRights(
 	return { add: wanted.filter((right) => !kept.has(right)), remove };
 }
 
+/** Sheet rows as the admin actions read them: "Mitglieder" and "Rechte". */
+export interface MemberRow {
+	email?: string;
+	groups?: string;
+	status?: string;
+}
+export interface RightRow {
+	who?: string;
+	right?: string;
+}
+
+/**
+ * Who may open /admin through the sheet (#468): members holding "mitglieder.verwalten" by their own
+ * address or through a role, as resolveAccess reads it. Parent accounts hold no rights. Bootstrap
+ * admins aren't counted: they're in the settings, which /admin can't change.
+ */
+export function memberManagers(members: MemberRow[], rights: RightRow[]): Set<string> {
+	const holders = new Set(
+		rights
+			.filter((row) => (row.right ?? '').trim().toLowerCase() === 'mitglieder.verwalten' && row.who?.trim())
+			.map((row) => (row.who!.includes('@') ? normalizeEmail(row.who!) : normalize(row.who!)))
+	);
+	const managers = new Set<string>();
+	for (const member of members) {
+		const email = normalizeEmail(member.email ?? '');
+		if (!email || parseStatus(member.status ?? '') === 'eltern') continue;
+		if (holders.has(email) || parseRoles(member.groups ?? '').some((role) => holders.has(normalize(role.name)))) managers.add(email);
+	}
+	return managers;
+}
+
+/**
+ * Whether a change would leave nobody in the sheet who can manage members, when somebody could
+ * before (#468). Then only someone who edits the sheet or the settings could get into /admin again.
+ */
+export function locksOutManagers(before: { members: MemberRow[]; rights: RightRow[] }, after: { members?: MemberRow[]; rights?: RightRow[] }): boolean {
+	if (!memberManagers(before.members, before.rights).size) return false;
+	return !memberManagers(after.members ?? before.members, after.rights ?? before.rights).size;
+}
+
 /** Preset roles not yet in "Gruppen", and the rights rows they bring. */
 export function missingRoles(presets: RolePreset[], groups: Pick<Group, 'name'>[]): RolePreset[] {
 	const known = new Set(groups.map((group) => normalize(group.name)));

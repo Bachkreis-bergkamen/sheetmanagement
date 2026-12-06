@@ -89,6 +89,7 @@ export const admin = {
 	roleNoRights: 'keine Rechte',
 	roleNameMissing: 'Bitte einen Namen für die Rolle angeben (keine E-Mail-Adresse).',
 	roleNameSigns: 'Ein Rollenname darf keine Klammern, Kommas oder Semikolons enthalten.',
+	lastManager: 'Danach dürfte niemand mehr Mitglieder verwalten und /admin öffnen. Gib das Recht zuerst jemand anderem.',
 	addRole: 'Rolle anlegen',
 	roleName: 'Name',
 	roleDescription: 'Beschreibung',
