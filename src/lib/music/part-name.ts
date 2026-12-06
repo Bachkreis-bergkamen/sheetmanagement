@@ -84,6 +84,8 @@ export interface Voice {
 const JOINERS = new Set(['+', '&', '/', ',', 'und', 'and', '–', ':', 'or', 'oder']);
 /** Joiners for alternative instruments: "Oboe or Clarinet" is one part for either. */
 const ALTERNATIVES = new Set(['/', 'or', 'oder']);
+/** "für Klarinette": the part arranged for another instrument. */
+const FOR = new Set(['für', 'fuer', 'for']);
 
 interface NamingWords {
 	statusWords: Record<string, PartStatus>;
@@ -186,6 +188,9 @@ export function parsePartName(
 	/** "B.C."/"BC" (bass clef) or "T.C."/"TC" (treble clef), as tokens at `at`. */
 	const clefAt = (at: number): { note: string; length: number } | undefined => {
 		const token = tokens[at];
+		if ((token === 'bass' || token === 'treble') && tokens[at + 1] === 'clef') return { note: token === 'bass' ? 'B.C.' : 'T.C.', length: 2 };
+		if (/^(?:violinschlüssel|violinschluessel)$/.test(token)) return { note: 'T.C.', length: 1 };
+		if (/^(?:bassschlüssel|bassschluessel)$/.test(token)) return { note: 'B.C.', length: 1 };
 		if ((token === 'b' || token === 't') && tokens[at + 1] === 'c') return { note: `${token.toUpperCase()}.C.`, length: 2 };
 		if (token === 'bc' || token === 'tc') return { note: `${token[0].toUpperCase()}.C.`, length: 1 };
 		return undefined;
@@ -226,6 +231,21 @@ export function parsePartName(
 	let i = 0;
 	while (i < tokens.length) {
 		const token = tokens[i];
+		// The clef in words, before "Bass" is read as the double bass: "Euphonium Bass Clef".
+		const clefWords = clefAt(i);
+		if (clefWords && clefWords.length === 2 && items.length > 0) {
+			if (!notes.includes(clefWords.note)) notes.push(clefWords.note);
+			i += 2;
+			continue;
+		}
+		// A part written out for another instrument: "Horn & Posaune für Klarinette", "Trompete fuer Horn".
+		const target = FOR.has(token) && items.length > 0 ? matchAt(tokens, i + 1, matcher) : undefined;
+		if (target) {
+			const forNote = `für ${target.instrument.name}`;
+			if (!notes.includes(forNote)) notes.push(forNote);
+			i += 1 + target.tokens.length;
+			continue;
+		}
 		const note = noteAt(i);
 		if (note) {
 			if (!notes.includes(note.text)) notes.push(note.text);
