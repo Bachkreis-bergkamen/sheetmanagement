@@ -173,19 +173,30 @@ export interface PickedVoice {
 	tutti?: boolean;
 	/** The key, when it isn't the instrument's usual one ("Es" for a horn). */
 	key?: string;
+	/**
+	 * Numbers written in another key than `key` ("Horn 1 & 2; Horn 3 & 4 in Es"), "" for the usual
+	 * one; number 0 is the part without a number.
+	 */
+	keyOf?: Record<number, string>;
+	/** The soloist's key when it isn't `key`, "" for the usual one. */
+	soloKey?: string;
 }
 
 /** The Besetzung's voices as the picker shows them, one per instrument. */
 export function pickedVoices(voices: ScoredVoice[]): PickedVoice[] {
 	const picked = new Map<string, PickedVoice>();
 	for (const { instrument, numbers, holds, solo, key } of voices) {
-		const voice: PickedVoice = picked.get(instrument) ?? { instrument, numbers: [], held: {} };
-		if (key && !voice.key) voice.key = key;
+		const known = picked.get(instrument);
+		const voice: PickedVoice = known ?? { instrument, numbers: [], held: {}, ...(key ? { key } : {}) };
+		// The first voice gives the row its key; one in another key keeps its own, number by number.
+		const other = (key ?? '') !== (voice.key ?? '');
 		if (solo) {
 			voice.solo = true;
+			if (other) voice.soloKey = key ?? '';
 			picked.set(instrument, voice);
 			continue;
 		}
+		if (other) for (const number of numbers.length ? numbers : [0]) voice.keyOf = { ...voice.keyOf, [number]: key ?? '' };
 		voice.tutti = true;
 		for (const number of numbers) if (!voice.numbers.includes(number)) voice.numbers.push(number);
 		if (holds?.length) for (const number of numbers.length ? numbers : [0]) voice.held[number] = [...new Set([...(voice.held[number] ?? []), ...holds])];
@@ -201,19 +212,26 @@ export function pickedVoices(voices: ScoredVoice[]): PickedVoice[] {
 
 /** The picker's voices back as the Besetzung's: a generic part once per number that names instruments. */
 export function scoredVoices(picked: PickedVoice[]): ScoredVoice[] {
-	return picked.flatMap(({ instrument, numbers, held, solo, tutti, key }): ScoredVoice[] => {
-		const keyed = key ? { key } : {};
-		const soloist: ScoredVoice[] = solo ? [{ instrument, numbers: [], solo: true, ...keyed }] : [];
+	return picked.flatMap(({ instrument, numbers, held, solo, tutti, key, keyOf, soloKey }): ScoredVoice[] => {
+		const keyed = (written: string | undefined) => (written ? { key: written } : {});
+		const keyFor = (number: number) => (keyOf?.[number] !== undefined ? keyOf[number] : key);
+		/** Numbers in one key together, in the order of their first number: "Horn 1 & 2; Horn 3 & 4 in Es". */
+		const byKey = (list: number[]): ScoredVoice[] => {
+			const groups = new Map<string, number[]>();
+			for (const number of list.length ? list : [0]) groups.set(keyFor(number) ?? '', [...(groups.get(keyFor(number) ?? '') ?? []), ...(number ? [number] : [])]);
+			return [...groups].map(([written, group]) => ({ instrument, numbers: group, ...keyed(written) }));
+		};
+		const soloist: ScoredVoice[] = solo ? [{ instrument, numbers: [], solo: true, ...keyed(soloKey !== undefined ? soloKey : key) }] : [];
 		// A soloist alone ("Solo Klavier") unless the section has parts or is said to play.
 		if (solo && !tutti && !numbers.length && !held[0]?.length) return soloist;
 		const keys = numbers.length ? numbers : [0];
 		const naming = keys.filter((number) => held[number]?.length);
-		if (!naming.length) return [...soloist, { instrument, numbers: [...numbers], ...keyed }];
+		if (!naming.length) return [...soloist, ...byKey(numbers)];
 		const plain = keys.filter((number) => !naming.includes(number) && number > 0);
 		return ([
 			...soloist,
-			...naming.map((number) => ({ instrument, numbers: number ? [number] : [], holds: [...held[number]], ...keyed })),
-			...(plain.length ? [{ instrument, numbers: plain, ...keyed }] : [])
+			...naming.map((number) => ({ instrument, numbers: number ? [number] : [], holds: [...held[number]], ...keyed(keyFor(number)) })),
+			...(plain.length ? byKey(plain) : [])
 		] as ScoredVoice[]).sort((a, b) => Number(!a.solo) - Number(!b.solo) || (a.numbers[0] ?? 0) - (b.numbers[0] ?? 0));
 	});
 }
@@ -234,12 +252,16 @@ export function instrumentationFromScore(labels: string[], config: OrchestraConf
  * part keeps what it names ("Percussion 1: Triangel & Becken"); scores, recordings and files
  * without an instrument drop out. Empty when no part names an instrument.
  */
-export function instrumentationFromParts(parts: Pick<Part, 'kind' | 'voices'>[]): string {
+export function instrumentationFromParts(parts: Pick<Part, 'kind' | 'voices'>[], config: OrchestraConfig): string {
 	const voices = parts.flatMap((part): ScoredVoice[] => {
 		if (part.kind === 'partitur' || part.kind === 'audio' || part.kind === 'sonstiges') return [];
 		// "Percussion 1: Triangel & Becken" is one voice of the Besetzung, not three.
 		const holder = part.voices.find((voice) => voice.holds?.length);
-		const own = (holder ? [holder] : part.voices).map(({ instrument, numbers, holds }) => ({ instrument, numbers: [...numbers], ...(holds?.length ? { holds: [...holds] } : {}) }));
+		const own = (holder ? [holder] : part.voices).map(({ instrument, numbers, holds, transposition }) => {
+			// "Horn 1 in Es": the key goes along, as from a score, unless it is the usual one.
+			const key = unusualKey(instrument, transposition, config);
+			return { instrument, numbers: [...numbers], ...(holds?.length ? { holds: [...holds] } : {}), ...(key ? { key } : {}) };
+		});
 		return part.kind === 'solo' ? own.map((voice) => ({ ...voice, solo: true })) : own;
 	});
 	return merge(voices).map(voiceText).join('; ');

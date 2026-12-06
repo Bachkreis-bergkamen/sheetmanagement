@@ -52,7 +52,7 @@ export function partBoard(parts: Part[], instrumentation: string | undefined, co
 	const top = parts.filter((part) => part.section === '' && part.kind !== 'audio');
 	const listed = readInstrumentation(instrumentation, config);
 	const fromFiles = !listed.length;
-	const voices = slotVoices(fromFiles ? readInstrumentation(instrumentationFromParts(top), config) : listed);
+	const voices = slotVoices(fromFiles ? readInstrumentation(instrumentationFromParts(top, config), config) : listed);
 	const used = new Set<string>();
 
 	const score = top.filter((part) => part.kind === 'partitur');
@@ -85,7 +85,7 @@ export function partBoard(parts: Part[], instrumentation: string | undefined, co
 		.map((part) => ({
 			...fileOf(part),
 			reason: part.kind === 'sonstiges' || !part.voices.length ? ('unread' as const) : ('unlisted' as const),
-			...(part.voices.length && part.kind !== 'sonstiges' ? { voices: instrumentationFromParts([part]) } : {})
+			...(part.voices.length && part.kind !== 'sonstiges' ? { voices: instrumentationFromParts([part], config) } : {})
 		}));
 	return { slots, loose, fromFiles };
 }
