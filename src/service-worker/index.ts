@@ -79,7 +79,12 @@ sw.addEventListener('message', (event) => {
 		event.waitUntil(
 			(coming ?? Promise.resolve(false)).then((fresh) => {
 				// Its next page data waits for the network: cut short, it would show an error page instead.
-				if (fresh) awaitingData.add(id);
+				// A window that went away lets it go at once; one that never asks (it moved on, or stopped
+				// listening) after SHOWN_FOR_MS. A background tab or slow phone may ask late: it still waits.
+				if (fresh) {
+					awaitingData.add(id);
+					void letGoOfAwaiting(id, Date.now() + SHOWN_FOR_MS);
+				}
 				event.ports[0]?.postMessage(fresh);
 			})
 		);
@@ -99,6 +104,16 @@ const shownFromCopy = new Map<string, Promise<boolean>>();
 const awaitingData = new Set<string>();
 /** How long an answer for a window waits to be asked for; a page that never asks lets it go. */
 const SHOWN_FOR_MS = 60_000;
+/** How often a window still awaiting its page data is checked for being gone. */
+const AWAITING_CHECK_MS = 15_000;
+
+/** Drops a window from awaitingData once it asked, went away, or the deadline passed. */
+async function letGoOfAwaiting(id: string, until: number) {
+	while (awaitingData.has(id)) {
+		await new Promise((resolve) => setTimeout(resolve, AWAITING_CHECK_MS));
+		if (Date.now() >= until || !(await sw.clients.get(id))) awaitingData.delete(id);
+	}
+}
 
 /** The page a path belongs to: "/stuecke/x/__data.json" → "/stuecke/x". */
 const pageOf = (path: string) => (path.endsWith('/__data.json') ? path.slice(0, -'/__data.json'.length) || '/' : path);
@@ -462,7 +477,8 @@ sw.addEventListener('fetch', (event) => {
 				if (!data && event.resultingClientId) {
 					const shown = await cache.match(key);
 					const keptAt = shown ? Number(shown.headers.get(KEPT_AT)) : null;
-					if (shown && showAtOnce({ path: url.pathname, search: url.search, cache: request.cache }, keptAt, Date.now(), navigator.onLine)) {
+					// Only a copy this version made: an older one's script doesn't ask for its data again.
+					if (shown && shown.headers.get(MADE_BY) === version && showAtOnce({ path: url.pathname, search: url.search, cache: request.cache }, keptAt, Date.now(), navigator.onLine)) {
 						const id = event.resultingClientId;
 						const came = fresh.then((response) => keepable(response)).catch(() => false);
 						shownFromCopy.set(id, came.then((ok) => stored.then(() => ok, () => ok)));

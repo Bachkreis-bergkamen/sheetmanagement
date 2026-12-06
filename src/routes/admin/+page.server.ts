@@ -6,6 +6,7 @@ import {
 	missingRoles,
 	normalizeEmail,
 	parseEmailList,
+	locksOutManagers,
 	parseLinkVersion,
 	planApproval,
 	planRoleRights,
@@ -165,6 +166,10 @@ function rolesFromForm(data: FormData): Role[] {
 	});
 }
 
+/** The rows of "Mitglieder" and "Rechte" as the lockout check reads them (#468). */
+const valuesOf = <V>(table: { rows: { row: number; values: V }[] }, without: number[] = []) =>
+	table.rows.filter((row) => !without.includes(row.row)).map((row) => row.values);
+
 const field = (data: FormData, name: string) => String(data.get(name) ?? '').trim().slice(0, 200);
 
 /** Rights apply to an email address or a group name. */
@@ -241,9 +246,14 @@ export const actions: Actions = {
 			const email = normalizeEmail(field(data, 'email'));
 			const form = readMemberForm(data);
 			if ('problem' in form) return form.problem;
-			const members = await readTab('members');
+			const [members, rights] = await Promise.all([readTab('members'), readTab('rights')]);
 			const row = members.rows.find((r) => normalizeEmail(r.values.email) === email);
 			if (!row) return t.admin.memberGone;
+			const groups = formatRoles(rolesFromForm(data));
+			const edited = { ...row.values, groups, status: form.values.status };
+			if (locksOutManagers({ members: valuesOf(members), rights: valuesOf(rights) }, { members: [...valuesOf(members, [row.row]), edited] })) {
+				return t.admin.lastManager;
+			}
 			// A parent's children, by name or email; kept as emails, which don't change with a name.
 			const children = splitGroups(field(data, 'children'));
 			const found = children.map((child) =>
@@ -261,7 +271,7 @@ export const actions: Actions = {
 				'members',
 				table,
 				row.row,
-				writable(table, { ...form.values, groups: formatRoles(rolesFromForm(data)), children: childEmails.join(', '), aliases: aliases.join(', ') })
+				writable(table, { ...form.values, groups, children: childEmails.join(', '), aliases: aliases.join(', ') })
 			);
 		}),
 
@@ -270,6 +280,8 @@ export const actions: Actions = {
 			const email = normalizeEmail(field(await request.formData(), 'email'));
 			const [members, rights] = await Promise.all([readTab('members'), readTab('rights')]);
 			const rows = members.rows.filter((row) => normalizeEmail(row.values.email) === email);
+			const before = { members: valuesOf(members), rights: valuesOf(rights) };
+			if (locksOutManagers(before, { members: valuesOf(members, rows.map((row) => row.row)) })) return t.admin.lastManager;
 			await deleteRows('members', members, rows.map((row) => row.row));
 			// Rights given to their addresses go with them, or they'd be back if the address is added again (#464).
 			const addresses = memberAddresses(rows.map((row) => row.values));
@@ -426,18 +438,20 @@ export const actions: Actions = {
 			// "Gruppen" uses these to give orchestras and separate roles: a role named with them could never be held (#466).
 			if (/[(),;]/.test(name)) return t.admin.roleNameSigns;
 			const wanted = RIGHTS.filter((right) => right !== 'ansehen' && data.getAll('right').includes(right));
-			const [groups, rights] = await Promise.all([readTab('groups'), readTab('rights')]);
+			const [groups, rights, members] = await Promise.all([readTab('groups'), readTab('rights'), readTab('members')]);
 			const group = groups.rows.find((row) => normalize(row.values.name) === normalize(name));
 			const description = field(data, 'description');
-			if (!group) await appendRecords('groups', groups, [{ name, description }]);
-			else if (data.has('description') && group.values.description !== description) {
-				await updateRecord('groups', groups, group.row, { description });
-			}
 			const plan = planRoleRights(
 				rights.rows.map((row) => ({ row: row.row, who: row.values.who, right: row.values.right })),
 				group?.values.name ?? name,
 				wanted
 			);
+			const after = [...valuesOf(rights, plan.remove), ...plan.add.map((right) => ({ who: group?.values.name ?? name, right }))];
+			if (locksOutManagers({ members: valuesOf(members), rights: valuesOf(rights) }, { rights: after })) return t.admin.lastManager;
+			if (!group) await appendRecords('groups', groups, [{ name, description }]);
+			else if (data.has('description') && group.values.description !== description) {
+				await updateRecord('groups', groups, group.row, { description });
+			}
 			if (plan.add.length) await appendRecords('rights', rights, plan.add.map((right) => ({ who: group?.values.name ?? name, right })));
 			await deleteRows('rights', rights, plan.remove);
 		}),
@@ -446,12 +460,13 @@ export const actions: Actions = {
 	removeRole: ({ request, locals }) =>
 		change(locals, async () => {
 			const name = field(await request.formData(), 'name');
-			const [groups, rights] = await Promise.all([readTab('groups'), readTab('rights')]);
+			const [groups, rights, members] = await Promise.all([readTab('groups'), readTab('rights'), readTab('members')]);
 			const plan = planRoleRights(
 				rights.rows.map((row) => ({ row: row.row, who: row.values.who, right: row.values.right })),
 				name,
 				[]
 			);
+			if (locksOutManagers({ members: valuesOf(members), rights: valuesOf(rights) }, { rights: valuesOf(rights, plan.remove) })) return t.admin.lastManager;
 			await deleteRows('rights', rights, plan.remove);
 			await deleteRows('groups', groups, groups.rows.filter((row) => normalize(row.values.name) === normalize(name)).map((row) => row.row));
 		}),
@@ -471,11 +486,9 @@ export const actions: Actions = {
 			const data = await request.formData();
 			const who = whoKey(field(data, 'who'));
 			const right = field(data, 'right').toLowerCase();
-			const rights = await readTab('rights');
-			await deleteRows(
-				'rights',
-				rights,
-				rights.rows.filter((row) => whoKey(row.values.who) === who && row.values.right.trim().toLowerCase() === right).map((row) => row.row)
-			);
+			const [rights, members] = await Promise.all([readTab('rights'), readTab('members')]);
+			const gone = rights.rows.filter((row) => whoKey(row.values.who) === who && row.values.right.trim().toLowerCase() === right).map((row) => row.row);
+			if (locksOutManagers({ members: valuesOf(members), rights: valuesOf(rights) }, { rights: valuesOf(rights, gone) })) return t.admin.lastManager;
+			await deleteRows('rights', rights, gone);
 		})
 };

@@ -76,7 +76,7 @@
 				{#each check.details as detail (detail)}<p>{detail}</p>{/each}
 				{#if check.problem}<p class="problem">{check.problem}</p>{/if}
 				{#if check.hint}<p class="hint">{check.hint}</p>{/if}
-				{#if id === 'fehler' && check.pill}
+				{#if id === 'fehler' && data.canAct && check.pill && check.pill !== '0'}
 					<form method="POST" action="?/clearErrors">
 						<button class="button secondary" type="submit">{t.status.errorsClear}</button>
 					</form>
@@ -119,7 +119,7 @@
 				<Icon name="folder" size={16} />
 				{t.driveAccount.connect}
 			</a>
-			{#if data.drive.account}
+			{#if data.drive.account && data.canAct}
 				<form method="POST" action="?/disconnectDrive" onsubmit={(event) => confirm(t.driveAccount.confirmDisconnect) || event.preventDefault()}>
 					<button class="button secondary" type="submit">{t.driveAccount.disconnect}</button>
 				</form>
@@ -221,12 +221,14 @@
 
 <div class="actions">
 	{#if data.checks.drive.state === 'ok'}
-		<a class="button" href="?refresh" data-sveltekit-reload>
-			<Icon name="refresh" size={16} />
-			{t.status.refresh}
-		</a>
+		<form method="POST" action="?/refresh">
+			<button class="button" type="submit">
+				<Icon name="refresh" size={16} />
+				{t.status.refresh}
+			</button>
+		</form>
 	{/if}
-	{#each data.jobs as job (job)}
+	{#each data.canAct ? data.jobs : [] as job (job)}
 		<form method="POST" action="?/runJob">
 			<input type="hidden" name="job" value={job} />
 			<button class="button secondary" type="submit">

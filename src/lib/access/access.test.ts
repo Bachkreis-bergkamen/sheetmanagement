@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { planProgramSave, parseEntries, programVersion } from '#lib/repertoire/program-edit.ts';
 import { readTable } from '#lib/repertoire/sheet.ts';
 import {
+	locksOutManagers,
+	memberManagers,
 	accessFor,
 	buildAccessList,
 	isAdminOnly,
@@ -598,5 +600,37 @@ describe("the parents' area turned off (#395)", () => {
 		expect(withoutParentArea({ user, member: true, parent: { children: ['k@x.org'], only: false } })).toEqual({ user, member: true });
 		const plain = { user, member: true };
 		expect(withoutParentArea(plain)).toBe(plain);
+	});
+});
+
+describe('nobody left to manage members (#468)', () => {
+	const members = [
+		{ email: 'Anna@example.org', groups: 'Vorstand' },
+		{ email: 'ben@example.org', groups: 'Geigen' },
+		{ email: 'eva@example.org', groups: 'Vorstand', status: 'Eltern' }
+	];
+	const rights = [
+		{ who: 'vorstand', right: 'mitglieder.verwalten' },
+		{ who: 'Geigen', right: 'stuecke.bearbeiten' }
+	];
+
+	it('counts holders by role and by address, not parent accounts', () => {
+		expect(memberManagers(members, rights)).toEqual(new Set(['anna@example.org']));
+		expect(memberManagers(members, [{ who: 'BEN@example.org', right: 'Mitglieder.Verwalten' }])).toEqual(new Set(['ben@example.org']));
+	});
+
+	it('refuses taking the right from the only role that holds it', () => {
+		expect(locksOutManagers({ members, rights }, { rights: rights.slice(1) })).toBe(true);
+		expect(locksOutManagers({ members, rights }, { rights: [...rights.slice(1), { who: 'ben@example.org', right: 'mitglieder.verwalten' }] })).toBe(false);
+	});
+
+	it('refuses removing the last holder or their role', () => {
+		expect(locksOutManagers({ members, rights }, { members: members.slice(1) })).toBe(true);
+		expect(locksOutManagers({ members, rights }, { members: [{ ...members[0], groups: '' }, ...members.slice(1)] })).toBe(true);
+		expect(locksOutManagers({ members, rights }, { members: [{ ...members[0], status: 'eltern' }, ...members.slice(1)] })).toBe(true);
+	});
+
+	it('lets a sheet without any holder be changed, as bootstrap admins set it up', () => {
+		expect(locksOutManagers({ members, rights: rights.slice(1) }, { members: [] })).toBe(false);
 	});
 });

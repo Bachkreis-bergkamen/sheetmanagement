@@ -41,7 +41,8 @@
 	const files = $derived(
 		concert.pieces.flatMap((piece) => {
 			const parts = piece.matches.flatMap(playable).filter((part, i, all) => all.findIndex((p) => p.id === part.id) === i);
-			return parts.map((part) => ({ ...part, piece: piece.title, pieceId: piece.pieceId ?? undefined }));
+			// The notes on the piece come along into the concert mode, apart from the part's own notes.
+			return parts.map((part) => ({ ...part, piece: piece.title, pieceId: piece.pieceId ?? undefined, pieceNotes: piece.notes }));
 		})
 	);
 	const found = $derived(concert.pieces.filter((piece) => piece.matches.some(hasPart)).length);

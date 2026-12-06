@@ -94,6 +94,7 @@ export const status = {
 	jobsStale: (when: string) => `Seit ${when} ist keine Aufgabe mehr von selbst gelaufen.`,
 	jobsStaleHint: 'Prüfe im Cloudflare-Dashboard beim Worker unter „Settings → Triggers“, ob der Cron Trigger da ist.',
 	runJob: (name: string) => `${name} jetzt ausführen`,
+	signInFirst: 'Aufgaben, Fehlerprotokoll und Konten lassen sich erst mit Anmeldung ändern.',
 	warmSources: { archive: 'Archiv', calendar: 'Kalender', sheet: 'Tabelle' },
 	warmDone: 'Archiv, Kalender und Tabelle geladen.',
 	warmFailed: (sources: string) => `Nicht geladen: ${sources}.`,
