@@ -3,8 +3,9 @@
 
 	/**
 	 * The practice tree: a seed in the soil, a seedling, a small tree, each in three steps, then a
-	 * tree whose trunk and crown grow a little with every further stage (they stop growing at some
-	 * point), later with blossoms and then fruit, coloured by the kind of fruit tree. Trees
+	 * fruit tree whose trunk and crown grow a little with every further stage, with its milestones:
+	 * buds, the first blossom, full bloom, the first small fruit, ripe fruit, and fallen fruit once
+	 * it is complete, coloured by the kind of fruit tree. Trees
 	 * already complete stand small behind it, as the member's grove. Drawn on a 200 × 160 grid,
 	 * in the theme's colours.
 	 */
@@ -44,18 +45,43 @@
 		{ x: 138, y: GROUND - 8 }
 	];
 	const grove = $derived(SPOTS.slice(0, stage.grove).map((spot, i) => ({ ...spot, fruit: COLOURS[speciesOf(i)].fruit })));
-	/** Blossoms or fruit: a few on each leaf cluster, at fixed spots so they don't move between visits. */
-	const dots = $derived(
-		stage.crown === 'leaves'
-			? []
-			: clusters.flatMap((cluster, i) =>
-					[0.9, 2.6, 4.4].map((angle, j) => ({
-						x: cluster.x + Math.cos(angle + i) * cluster.r * 0.55,
-						y: cluster.y + Math.sin(angle + i) * cluster.r * 0.55,
-						key: `${i}-${j}`
-					}))
-				)
+	/** Spots for buds, blossoms or fruit: a few on each leaf cluster, fixed so they don't move between visits. */
+	const spots = $derived(
+		clusters.flatMap((cluster, i) =>
+			[0.9, 2.6, 4.4].map((angle, j) => ({
+				x: cluster.x + Math.cos(angle + i) * cluster.r * 0.55,
+				y: cluster.y + Math.sin(angle + i) * cluster.r * 0.55,
+				key: `${i}-${j}`
+			}))
+		)
 	);
+	/** What sits on the spots at each milestone: how many of them, how big and in which colour. */
+	const dots = $derived.by(() => {
+		const unripe = `color-mix(in oklab, ${colours.fruit} 35%, #7dae3c)`;
+		const half = `color-mix(in oklab, ${colours.fruit} 70%, #7dae3c)`;
+		const every = (n: number) => spots.filter((_, i) => i % n === 0);
+		switch (stage.crown) {
+			case 'buds':
+				return every(3).map((spot) => ({ ...spot, r: 1.8, fill: `color-mix(in oklab, ${colours.blossom} 60%, #8a5a6a)` }));
+			case 'blossoms':
+				return every(2).map((spot) => ({ ...spot, r: 2.6, fill: colours.blossom }));
+			case 'bloom':
+				return spots.map((spot) => ({ ...spot, r: 3, fill: colours.blossom }));
+			case 'fruitlet':
+				return [
+					...every(4).map((spot) => ({ ...spot, r: 2.2, fill: unripe })),
+					...spots.filter((_, i) => i % 4 === 2).map((spot) => ({ ...spot, r: 2.4, fill: colours.blossom }))
+				];
+			case 'fruit':
+				return every(2).map((spot) => ({ ...spot, r: 3, fill: half }));
+			case 'ripe':
+				return spots.map((spot) => ({ ...spot, r: 3.6, fill: colours.fruit }));
+			default:
+				return [];
+		}
+	});
+	/** The very first blossom, open on the crown: five petals around a yellow heart. */
+	const firstBlossom = $derived(spots.length ? spots[Math.min(4, spots.length - 1)] : null);
 </script>
 
 <svg viewBox="0 0 200 160" role="img" aria-hidden="true" class="tree">
@@ -107,8 +133,20 @@
 		{/each}
 		<circle class="leaf light" cx="100" cy={GROUND - trunk.height - crown * 0.55} r={crown * 0.55} />
 		{#each dots as dot (dot.key)}
-			<circle cx={dot.x} cy={dot.y} r={stage.crown === 'fruit' ? 3.6 : 2.8} fill={stage.crown === 'fruit' ? colours.fruit : colours.blossom} />
+			<circle cx={dot.x} cy={dot.y} r={dot.r} fill={dot.fill} />
 		{/each}
+		{#if stage.crown === 'blossom' && firstBlossom}
+			<g class="first-blossom">
+				{#each [0, 1, 2, 3, 4] as petal (petal)}
+					{@const angle = (petal / 5) * Math.PI * 2 - Math.PI / 2}
+					<circle cx={firstBlossom.x + Math.cos(angle) * 3} cy={firstBlossom.y + Math.sin(angle) * 3} r="2.6" fill={colours.blossom} />
+				{/each}
+				<circle cx={firstBlossom.x} cy={firstBlossom.y} r="1.6" fill="#e8c547" />
+			</g>
+		{/if}
+		{#if stage.complete}
+			{#each [-24, 19, 31] as dx, i (i)}<circle cx={100 + dx} cy={GROUND + 1 + (i % 2)} r="3.4" fill={colours.fruit} />{/each}
+		{/if}
 	{/if}
 </svg>
 
@@ -157,5 +195,9 @@
 
 	.grove {
 		opacity: 0.75;
+	}
+
+	.first-blossom {
+		filter: drop-shadow(0 0 1.5px oklch(from var(--surface) l c h / 0.9));
 	}
 </style>

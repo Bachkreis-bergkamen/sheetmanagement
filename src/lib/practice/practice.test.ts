@@ -1,59 +1,67 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, beatSeconds, GRACE_MINUTES, IDLE_MINUTES, MAX_BEAT_SECONDS, PracticeClock, practiceMonth, practiceWeek, SESSION_HOURS, treeStage, weekStart } from './practice.ts';
+import {
+	addDays,
+	beatSeconds,
+	CYCLE_LEVELS,
+	FULL_GROWN_AGE,
+	GRACE_MINUTES,
+	IDLE_MINUTES,
+	levelStart,
+	MAX_BEAT_SECONDS,
+	PracticeClock,
+	practiceMonth,
+	practiceWeek,
+	SESSION_HOURS,
+	treeHours,
+	treeStage,
+	treeStartHours,
+	weekStart
+} from './practice.ts';
 
 const h = (hours: number) => hours * 3600;
 
 describe('treeStage', () => {
-	it('keeps the big steps where they were: a seedling at 10 h, a small tree at 25 h, a tree at 45 h, a ring every 20 h', () => {
-		expect(treeStage(h(9.99)).kind).toBe('seed');
-		expect(treeStage(h(10))).toMatchObject({ kind: 'seedling', step: 0, from: h(10), next: h(15) });
-		expect(treeStage(h(24.9)).kind).toBe('seedling');
-		expect(treeStage(h(25))).toMatchObject({ kind: 'sapling', step: 0, age: 0, from: h(25), next: h(32) });
-		expect(treeStage(h(44.9)).kind).toBe('sapling');
-		expect(treeStage(h(45))).toMatchObject({ kind: 'tree', age: 1, from: h(45), next: h(65) });
-		expect(treeStage(h(64))).toMatchObject({ kind: 'tree', age: 1 });
-		expect(treeStage(h(65))).toMatchObject({ kind: 'tree', age: 2, next: h(85) });
-		expect(treeStage(h(245))).toMatchObject({ kind: 'tree', age: 11, complete: false, from: h(245) });
-		expect(treeStage(0)).toMatchObject({ grove: 0, species: 'apple' });
+	it('lets the first tree take 50 h, each later one a little more, slowly and then more steeply, at most 100 h', () => {
+		expect([0, 1, 2, 3, 4, 5, 6, 20].map(treeHours)).toEqual([50, 52.5, 60, 72.5, 90, 100, 100, 100]);
+		expect([0, 1, 2, 3].map(treeStartHours)).toEqual([0, 50, 102.5, 162.5]);
+		expect(treeStage(h(49.9))).toMatchObject({ grove: 0, species: 'apple' });
+		expect(treeStage(h(50))).toMatchObject({ kind: 'seed', step: 0, level: CYCLE_LEVELS, grove: 1, species: 'cherry', from: h(50), next: h(52.1) });
+		expect(treeStage(h(102.5))).toMatchObject({ kind: 'seed', grove: 2, species: 'pear' });
+		expect(treeStage(h(treeStartHours(6)))).toMatchObject({ kind: 'seed', grove: 6, species: 'apple' });
+		expect(treeStage(h(treeStartHours(6) + 100))).toMatchObject({ kind: 'seed', grove: 7 });
 	});
 
 	it('has three steps for the seed, the seedling and the small tree', () => {
-		expect(treeStage(0)).toMatchObject({ kind: 'seed', step: 0, level: 0, from: 0, next: h(4), progress: 0 });
-		expect(treeStage(h(4))).toMatchObject({ kind: 'seed', step: 1, level: 1, next: h(7) });
-		expect(treeStage(h(7))).toMatchObject({ kind: 'seed', step: 2, next: h(10) });
-		expect(treeStage(h(15))).toMatchObject({ kind: 'seedling', step: 1, next: h(20) });
-		expect(treeStage(h(20))).toMatchObject({ kind: 'seedling', step: 2, next: h(25) });
-		expect(treeStage(h(32))).toMatchObject({ kind: 'sapling', step: 1, next: h(38) });
-		expect(treeStage(h(38))).toMatchObject({ kind: 'sapling', step: 2, level: 8, next: h(45) });
-		expect(treeStage(h(45))).toMatchObject({ level: 9, step: 0 });
+		expect(treeStage(0)).toMatchObject({ kind: 'seed', step: 0, level: 0, from: 0, next: h(2), progress: 0 });
+		expect(treeStage(h(2))).toMatchObject({ kind: 'seed', step: 1, level: 1, next: h(4) });
+		expect(treeStage(h(6))).toMatchObject({ kind: 'seedling', step: 0, from: h(6) });
+		expect(treeStage(h(13.5))).toMatchObject({ kind: 'sapling', step: 0, age: 0 });
+		expect(treeStage(h(19))).toMatchObject({ kind: 'sapling', step: 2, level: 8, next: h(22) });
+		expect(treeStage(h(22))).toMatchObject({ kind: 'tree', level: 9, step: 0, age: 1, crown: 'leaves' });
 	});
 
-	it('blossoms from 5 rings and bears fruit from 9', () => {
-		expect(treeStage(h(124)).crown).toBe('leaves');
-		expect(treeStage(h(125))).toMatchObject({ age: 5, crown: 'blossoms' });
-		expect(treeStage(h(205))).toMatchObject({ age: 9, crown: 'fruit' });
+	it('keeps the fruit tree busy with milestones: buds, a first blossom, full bloom, first fruit, ripe fruit', () => {
+		const crowns = [22, 25, 28, 31, 34, 37, 40, 43, 46, 48].map((hours) => treeStage(h(hours)).crown);
+		expect(crowns).toEqual(['leaves', 'leaves', 'buds', 'blossom', 'blossoms', 'bloom', 'fruitlet', 'fruit', 'ripe', 'ripe']);
+		expect(treeStage(h(47.9))).toMatchObject({ complete: false });
+		expect(treeStage(h(48))).toMatchObject({ kind: 'tree', age: FULL_GROWN_AGE, complete: true, grove: 0, next: h(50) });
 	});
 
-	it('completes the tree after 12 rings and starts the next kind as a seed, the grove keeping the old ones', () => {
-		expect(treeStage(h(265))).toMatchObject({ kind: 'tree', age: 12, complete: true, grove: 0, species: 'apple', next: h(285) });
-		expect(treeStage(h(285))).toMatchObject({ kind: 'seed', step: 0, grove: 1, species: 'cherry', from: h(285), next: h(289) });
-		expect(treeStage(h(285 + 45))).toMatchObject({ kind: 'tree', age: 1, grove: 1 });
-		expect(treeStage(h(6 * 285))).toMatchObject({ kind: 'seed', grove: 6, species: 'apple' });
-	});
-
-	it('never goes back as the time grows', () => {
+	it('never goes back as the time grows, with at most 3 h per stage on the first tree', () => {
 		let last = -1;
-		for (let minutes = 0; minutes < 1000 * 60; minutes += 7) {
-			const { level } = treeStage(minutes * 60);
-			expect(level).toBeGreaterThanOrEqual(last);
-			last = level;
+		for (let minutes = 0; minutes < 2000 * 60; minutes += 7) {
+			const stage = treeStage(minutes * 60);
+			expect(stage.level).toBeGreaterThanOrEqual(last);
+			expect(stage.from).toBeLessThanOrEqual(minutes * 60);
+			expect(stage.next).toBeGreaterThan(minutes * 60);
+			last = stage.level;
 		}
+		for (let level = 0; level < CYCLE_LEVELS; level++) expect(levelStart(level + 1) - levelStart(level)).toBeLessThanOrEqual(h(3));
 	});
 
 	it('shows the way to the next stage', () => {
-		expect(treeStage(h(2)).progress).toBeCloseTo(0.5);
-		expect(treeStage(h(12.5)).progress).toBeCloseTo(0.5);
-		expect(treeStage(h(55)).progress).toBeCloseTo(0.5);
+		expect(treeStage(h(1)).progress).toBeCloseTo(0.5);
+		expect(treeStage(h(23.5)).progress).toBeCloseTo(0.5);
 		expect(treeStage(-5)).toMatchObject({ kind: 'seed', progress: 0 });
 	});
 });
