@@ -158,6 +158,8 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 				pieceId: item.pieceId,
 				hasMusic: parts.length > 0,
 				recording: piece?.sheet?.recording ?? audioHref(piece?.detail?.parts ?? []),
+				// Several Hörbeispiele (movements, versions) play on the piece's page, all of them.
+				recordingCount: piece?.sheet?.recordings.length ?? 0,
 				// One block per instrument the member plays, or per part assigned to them instead (#262).
 				matches: chosen.map((choice) => {
 					const match = parts.length ? matchParts(parts, choice, music) : { own: [], shared: [] };

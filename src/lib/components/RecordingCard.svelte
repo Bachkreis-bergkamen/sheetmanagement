@@ -14,8 +14,10 @@
 	 */
 	let { recordings, audio = [], title }: { recordings: Recording[]; audio?: AudioFile[]; title: string } = $props();
 
-	let chosen = $state(0);
-	const index = $derived(chosen < recordings.length ? chosen : 0);
+	// The chip chosen, for these recordings: another piece (the page stays on navigation) starts at its first.
+	const key = $derived(recordings.map((r) => r.url).join('\n'));
+	let chosen = $state({ key: '', index: 0 });
+	const index = $derived(chosen.key === key && chosen.index < recordings.length ? chosen.index : 0);
 	const recording = $derived(recordings[index]);
 	const name = (i: number) => recordingName(recordings, i, t.piece.recording);
 	// Per movement on its chip; all together under the player, once each has its length.
@@ -27,7 +29,7 @@
 		{#if recordings.length > 1}
 			<div class="chips" role="group" aria-label={t.piece.recordingChoice}>
 				{#each recordings as each, i (i)}
-					<button type="button" class="chip" class:on={i === index} aria-pressed={i === index} onclick={() => (chosen = i)}
+					<button type="button" class="chip" class:on={i === index} aria-pressed={i === index} onclick={() => (chosen = { key, index: i })}
 						>{name(i)}{#if each.seconds}<span class="length">{formatDuration(each.seconds)}</span>{/if}</button
 					>
 				{/each}

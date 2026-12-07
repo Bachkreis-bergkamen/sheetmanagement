@@ -22,6 +22,12 @@ describe('parseRecordings', () => {
 		expect(found.every((r) => !r.label)).toBe(true);
 	});
 
+	it('keeps an apostrophe inside a link, not one quoting it', () => {
+		expect(parseRecordings("https://en.wikipedia.org/wiki/Children's_Corner").map((r) => [r.url, r.note])).toEqual([["https://en.wikipedia.org/wiki/Children's_Corner", undefined]]);
+		expect(parseRecordings("Original 'https://youtu.be/ixKIQTLiWqg'").map((r) => [r.label, r.youtube, r.note])).toEqual([['Original', 'ixKIQTLiWqg', undefined]]);
+		expect(tidyRecordings("https://en.wikipedia.org/wiki/Children's_Corner")).toBe("https://en.wikipedia.org/wiki/Children's_Corner");
+	});
+
 	it('keeps other web links, without a video id, and drops what is no web link', () => {
 		expect(parseRecordings('Spotify https://open.spotify.com/track/1?si=x\njavascript:alert(1)\nkeins')).toEqual([
 			{ label: 'Spotify', url: 'https://open.spotify.com/track/1' }

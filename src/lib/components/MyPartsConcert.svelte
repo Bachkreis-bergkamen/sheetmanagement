@@ -278,7 +278,11 @@
 								{#if piece.pieceId}
 									<a href="/stuecke/{encodeURIComponent(piece.pieceId)}">{piece.title}</a>
 								{:else}{piece.title}{/if}
-								{#if piece.recording}
+								{#if piece.recordingCount > 1 && piece.pieceId}
+									<a class="listen" href="/stuecke/{encodeURIComponent(piece.pieceId)}#hoerbeispiel" title={t.piece.recordings}>
+										<Icon name="headphones" size={14} />{t.piece.recordings}
+									</a>
+								{:else if piece.recording}
 									<a class="listen" href={piece.recording} target="_blank" rel="noopener noreferrer nofollow" title={t.piece.recording}>
 										<Icon name="headphones" size={14} />{t.piece.recording}
 									</a>
