@@ -294,7 +294,8 @@ export const actions: Actions = {
 	 * cron job hasn't yet. A POST that redirects back, so reloading the page doesn't read it again (#470).
 	 */
 	refresh: async ({ locals }) => {
-		requireAdminWhenSignInIsOn(locals);
+		// A full read of Drive: like the other buttons, not for anyone while sign-in is off (#469).
+		requireActing(locals);
 		const result = await getArchiveIndex().catch((cause) => {
 			if (cause instanceof CacheMissError) return undefined;
 			throw cause;

@@ -220,7 +220,7 @@
 {/if}
 
 <div class="actions">
-	{#if data.checks.drive.state === 'ok'}
+	{#if data.checks.drive.state === 'ok' && data.canAct}
 		<form method="POST" action="?/refresh">
 			<button class="button" type="submit">
 				<Icon name="refresh" size={16} />

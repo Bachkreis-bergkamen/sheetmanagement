@@ -36,7 +36,8 @@ export interface Recording {
 function trimLink(link: string): string {
 	for (;;) {
 		const last = link.at(-1);
-		if (last && ',.;:'.includes(last)) link = link.slice(0, -1);
+		// A quote closing around the link ('https://…'); one inside it stays: "…/Children's_Corner".
+		if (last && ",.;:'”’".includes(last)) link = link.slice(0, -1);
 		else if (last === ')' && count(link, '(') < count(link, ')')) link = link.slice(0, -1);
 		else if (last === ']' && count(link, '[') < count(link, ']')) link = link.slice(0, -1);
 		else return link;
@@ -67,7 +68,7 @@ export function parseRecordings(text: string | undefined): Recording[] {
 			recording.seconds = seconds;
 			return text.slice(found[0].length);
 		};
-		for (const match of line.matchAll(/https?:\/\/[^\s<>"']+/g)) {
+		for (const match of line.matchAll(/https?:\/\/[^\s<>"]+/g)) {
 			// "…watch?v=abc, https://…": a comma or full stop after a link separates, it isn't part of it.
 			const link = trimLink(match[0]);
 			const at = rest.indexOf(link);
@@ -76,11 +77,11 @@ export function parseRecordings(text: string | undefined): Recording[] {
 			rest = rest.slice(at + link.length);
 			const url = cleanLink(link);
 			if (!url) continue;
-			const label = before.replace(/^[\s;,]+|[\s;,:=|–—-]+$/g, '').trim() || undefined;
+			const label = before.replace(/^[\s;,]+|[\s;,:=|–—'"„“-]+$/g, '').trim() || undefined;
 			previous = { label, ...video(url), url };
 			recordings.push(previous);
 		}
-		const note = lengthOf(previous, rest).replace(/^[\s,;]+/, '').trim();
+		const note = lengthOf(previous, rest.replace(/^['"“”]+/, '')).replace(/^[\s,;]+/, '').trim();
 		if (previous && note) previous.note = note;
 	}
 	return recordings;
