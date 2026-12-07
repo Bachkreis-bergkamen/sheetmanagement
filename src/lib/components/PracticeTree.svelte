@@ -45,6 +45,8 @@
 		{ x: 138, y: GROUND - 8 }
 	];
 	const grove = $derived(SPOTS.slice(0, stage.grove).map((spot, i) => ({ ...spot, fruit: COLOURS[speciesOf(i)].fruit })));
+	/** Complete trees beyond the six drawn, counted beside the grove so the picture keeps up. */
+	const moreTrees = $derived(Math.max(0, stage.grove - SPOTS.length));
 	/** Spots for buds, blossoms or fruit: a few on each leaf cluster, fixed so they don't move between visits. */
 	const spots = $derived(
 		clusters.flatMap((cluster, i) =>
@@ -94,6 +96,7 @@
 			{#each [-5, 2, 6] as dx, j (j)}<circle cx={tree.x + dx} cy={tree.y - 22 - (j % 2) * 6} r="1.8" fill={tree.fruit} />{/each}
 		</g>
 	{/each}
+	{#if moreTrees}<text class="more" x="196" y={GROUND + 16} text-anchor="end">+{moreTrees}</text>{/if}
 
 	{#if stage.kind === 'seed'}
 		{@const size = 1 + stage.step * 0.15}
@@ -197,7 +200,12 @@
 		opacity: 0.75;
 	}
 
+	.more {
+		fill: var(--text-muted);
+		font: 600 10px var(--font);
+	}
+
 	.first-blossom {
-		filter: drop-shadow(0 0 1.5px oklch(from var(--surface) l c h / 0.9));
+		filter: drop-shadow(0 0 1.5px color-mix(in oklab, var(--surface) 90%, transparent));
 	}
 </style>

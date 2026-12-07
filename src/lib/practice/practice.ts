@@ -47,11 +47,14 @@ export const MAX_TREE_HOURS = 100;
 /** Hours the `index`th tree (0 for the first) takes from seed to grove: 50, 52.5, 60, 72.5, 90, then 100 each. */
 export const treeHours = (index: number) => Math.min(MAX_TREE_HOURS, FIRST_TREE_HOURS + 2.5 * index * index);
 
+/** How many trees still grow longer than the one before; from this one on, each takes MAX_TREE_HOURS. */
+const GROWING_TREES = Math.ceil(Math.sqrt((MAX_TREE_HOURS - FIRST_TREE_HOURS) / 2.5));
+
 /** Hours of practice at which the `index`th tree's seed goes into the soil. */
 export function treeStartHours(index: number): number {
 	let hours = 0;
-	for (let i = 0; i < index; i++) hours += treeHours(i);
-	return hours;
+	for (let i = 0; i < Math.min(index, GROWING_TREES); i++) hours += treeHours(i);
+	return hours + Math.max(0, index - GROWING_TREES) * MAX_TREE_HOURS;
 }
 
 export type TreeKind = 'seed' | 'seedling' | 'sapling' | 'tree';
@@ -122,8 +125,11 @@ export function levelStart(level: number): number {
 }
 
 export function treeStage(seconds: number): TreeStage {
-	const total = Math.max(0, seconds);
-	let grove = 0;
+	const total = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+	// The grove straight from the hours once every tree takes MAX_TREE_HOURS, then set right on whole minutes.
+	const late = treeStartHours(GROWING_TREES);
+	let grove = total < late * 3600 ? 0 : GROWING_TREES + Math.floor((total / 3600 - late) / MAX_TREE_HOURS);
+	while (grove > 0 && levelStart(grove * CYCLE_LEVELS) > total) grove--;
 	while (levelStart((grove + 1) * CYCLE_LEVELS) <= total) grove++;
 	let within = 0;
 	while (within + 1 < CYCLE_LEVELS && levelStart(grove * CYCLE_LEVELS + within + 1) <= total) within++;

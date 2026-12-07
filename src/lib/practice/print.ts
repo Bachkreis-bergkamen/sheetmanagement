@@ -42,8 +42,12 @@ export const pageRule = (width: number, height: number) => `@page { size: ${widt
 const SHEETS = 'print-sheets';
 const PRINTING = 'printing-score';
 
-/** The member's next tap, click or key on the page itself: the print dialogue is closed by then. */
-const TOUCHES = ['pointerdown', 'keydown'] as const;
+/**
+ * What takes the pages off again: the member's next tap, click or key on the page itself (the
+ * print dialogue is closed by then), or leaving the page, also by the back button or a swipe,
+ * so a later print from the browser's own menu never prints this part on another page.
+ */
+export const TOUCHES = ['pointerdown', 'keydown', 'popstate', 'pagehide'] as const;
 
 /** Takes the last print's pages off the page again. */
 function tidy() {
@@ -103,6 +107,6 @@ export async function printScore(score: OpenScore, marks: Record<number, Stroke[
 	window.print();
 	// Not on "afterprint": phones send it as soon as print() comes back, before their print
 	// preview has drawn the page, which then showed the app instead of the part. The pages stay
-	// until the member next touches the page or prints again.
+	// until the member next touches the page, leaves it, or prints again.
 	for (const touch of TOUCHES) addEventListener(touch, tidy, true);
 }

@@ -59,6 +59,16 @@ describe('treeStage', () => {
 		for (let level = 0; level < CYCLE_LEVELS; level++) expect(levelStart(level + 1) - levelStart(level)).toBeLessThanOrEqual(h(3));
 	});
 
+	it('finds the grove at once however long the member has practised, and takes odd totals as none', () => {
+		expect([5, 6, 7, 1000].map(treeStartHours)).toEqual([325, 425, 525, 99_825]);
+		expect(treeStage(h(424.9))).toMatchObject({ grove: 5 });
+		expect(treeStage(h(425))).toMatchObject({ grove: 6, kind: 'seed', from: h(425) });
+		expect(treeStage(h(99_825))).toMatchObject({ grove: 1000, kind: 'seed', from: h(99_825), next: h(99_829) });
+		expect(treeStage(h(99_824.9))).toMatchObject({ grove: 999, complete: true });
+		expect(treeStage(Infinity)).toMatchObject({ grove: 0, level: 0 });
+		expect(treeStage(Number.NaN)).toMatchObject({ grove: 0, level: 0 });
+	});
+
 	it('shows the way to the next stage', () => {
 		expect(treeStage(h(1)).progress).toBeCloseTo(0.5);
 		expect(treeStage(h(23.5)).progress).toBeCloseTo(0.5);
