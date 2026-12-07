@@ -79,8 +79,8 @@ sw.addEventListener('message', (event) => {
 		event.waitUntil(
 			(coming ?? Promise.resolve(false)).then((fresh) => {
 				// Its next page data waits for the network: cut short, it would show an error page instead.
-				// A window that went away lets it go at once; one that never asks (it moved on, or stopped
-				// listening) after SHOWN_FOR_MS. A background tab or slow phone may ask late: it still waits.
+				// A window that went away lets it go at once; one shown that never asks (it moved on, or
+				// stopped listening) after SHOWN_FOR_MS. A background tab may ask late: its time counts once shown.
 				if (fresh) {
 					awaitingData.add(id);
 					void letGoOfAwaiting(id, Date.now() + SHOWN_FOR_MS);
@@ -107,11 +107,16 @@ const SHOWN_FOR_MS = 60_000;
 /** How often a window still awaiting its page data is checked for being gone. */
 const AWAITING_CHECK_MS = 15_000;
 
-/** Drops a window from awaitingData once it asked, went away, or the deadline passed. */
+/**
+ * Drops a window from awaitingData once it asked, went away, or was shown SHOWN_FOR_MS without
+ * asking. While it is in the background the time doesn't run: it asks when it is looked at.
+ */
 async function letGoOfAwaiting(id: string, until: number) {
 	while (awaitingData.has(id)) {
 		await new Promise((resolve) => setTimeout(resolve, AWAITING_CHECK_MS));
-		if (Date.now() >= until || !(await sw.clients.get(id))) awaitingData.delete(id);
+		const client = await sw.clients.get(id);
+		if (client && 'visibilityState' in client && (client as WindowClient).visibilityState !== 'visible') until = Date.now() + SHOWN_FOR_MS;
+		else if (!client || Date.now() >= until) awaitingData.delete(id);
 	}
 }
 
