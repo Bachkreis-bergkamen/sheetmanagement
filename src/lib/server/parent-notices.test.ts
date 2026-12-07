@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { localD1 } from './db/local-d1.ts';
-import { SqlParentNoticeStore } from './parent-notices.ts';
+import { MemoryParentNoticeStore, SqlParentNoticeStore } from './parent-notices.ts';
 
 const notice = { title: 'Treffpunkt', body: '17 Uhr', orchestras: [], event: { id: 'konzert', label: 'Konzert · Sa 6. Dez' }, byEmail: 'v@example.org', byName: 'Vera' };
 
-describe('the notices to parents in D1', () => {
+describe.each([
+	['d1', () => new SqlParentNoticeStore(localD1())],
+	['memory', () => new MemoryParentNoticeStore()]
+])('%s parent notices', (_, make) => {
 	it('keep the date a notice is about', async () => {
-		const store = new SqlParentNoticeStore(localD1());
+		const store = make();
 		await store.create(notice, '2026-11-23T10:00:00.000Z');
 		await store.create({ ...notice, title: 'Alle', event: null, orchestras: ['JO'] }, '2026-11-24T10:00:00.000Z');
 		const [all, about] = await store.list();
 		expect(all).toMatchObject({ title: 'Alle', orchestras: ['JO'], event: null });
 		expect(about).toMatchObject({ title: 'Treffpunkt', event: notice.event });
 	});
+});
 
+describe('parent notices in D1', () => {
 	it('add the date to a table made before there were dates (#299)', async () => {
 		const db = localD1();
 		await db
