@@ -9,7 +9,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import PracticeTree from '#lib/components/PracticeTree.svelte';
-	import { treeStage, type TreeStage } from '#lib/practice/practice.ts';
+	import { treeStage, type TreeStage } from '#lib/practice/tree.ts';
 	import RhythmStaff from '#lib/components/RhythmStaff.svelte';
 	import SightRound from '#lib/components/SightRound.svelte';
 	import ReachTest from '#lib/components/ReachTest.svelte';

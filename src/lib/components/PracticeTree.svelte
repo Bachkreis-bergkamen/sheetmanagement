@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FULL_GROWN_AGE, speciesOf, type Species, type TreeStage } from '#lib/practice/practice.ts';
+	import { FULL_GROWN_AGE, speciesOf, type Species, type TreeStage } from '#lib/practice/tree.ts';
 
 	/**
 	 * The practice tree: a seed in the soil, a seedling, a small tree, each in three steps, then a

@@ -1,4 +1,4 @@
-import type { Species, TreeStage } from '#lib/practice/practice.ts';
+import type { Species, TreeStage } from '#lib/practice/tree.ts';
 
 /** Each kind of fruit tree, its blossom, and its fruit after "mit". */
 const deSpecies: Record<Species, { tree: string; blossom: string; fruit: string }> = {

@@ -3,7 +3,8 @@
 	import { config } from '#lib/config/index.ts';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
-	import { practiceMonth, practiceWeek, totalSeconds, treeStage, type PracticeDay, type TreeStage } from '#lib/practice/practice.ts';
+	import { practiceMonth, practiceWeek, totalSeconds, type PracticeDay } from '#lib/practice/practice.ts';
+	import { treeStage, type TreeStage } from '#lib/practice/tree.ts';
 	import Icon from './Icon.svelte';
 	import PracticeTree from './PracticeTree.svelte';
 	import Segmented from './Segmented.svelte';
