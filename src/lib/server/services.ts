@@ -157,27 +157,37 @@ export async function putInArchiveIndex(piece: IndexedPiece): Promise<boolean> {
 }
 
 /**
- * Writes a programme sync into the cached archive index (#60): the programme added to the
- * pieces just linked, taken from those just unlinked. A new crawl would cost about as many
- * Google requests as the sync itself, and with two orchestras synced at once the free
- * plan's 50 per call ran out half-way through the second one.
+ * Writes a programme sync into the cached archive index (#60): for each piece it touched, the
+ * folders the programme links now (the piece's own, or some of its movements' (#361)); none:
+ * it's out of the programme. A new crawl would cost about as many Google requests as the
+ * sync itself, and with two orchestras synced at once the free plan's 50 per call ran out
+ * half-way through the second one.
  */
-export async function programInArchiveIndex(program: string, linked: string[], unlinked: string[]): Promise<boolean> {
-	if (!linked.length && !unlinked.length) return true;
-	const added = new Set(linked);
-	const removed = new Set(unlinked.filter((id) => !added.has(id)));
+export async function programInArchiveIndex(program: string, links: Map<string, string[]>): Promise<boolean> {
+	if (!links.size) return true;
+	const linked = [...links.values()].some((folders) => folders.length);
 	return patchCached<DriveIndex>({
 		key: archiveIndexKey(requireSetting('DRIVE_ARCHIVE_FOLDER_ID'), programFolderIds()),
 		kv: appEnv().CACHE,
 		waitUntil: runInBackground,
 		update: (index) => ({
 			...index,
-			programs: index.programs.includes(program) || !added.size ? index.programs : [...index.programs, program],
+			programs: index.programs.includes(program) || !linked ? index.programs : [...index.programs, program],
 			pieces: index.pieces.map((piece) => {
+				const folders = links.get(piece.folderId);
+				if (!folders) return piece;
+				const programLinks = { ...piece.programLinks };
+				delete programLinks[program];
+				const whole = folders.length === 1 && folders[0] === piece.folderId;
+				if (folders.length && !whole) programLinks[program] = folders;
 				const programs = piece.programs ?? [];
-				if (added.has(piece.folderId) && !programs.includes(program)) return { ...piece, programs: [...programs, program] };
-				if (removed.has(piece.folderId) && programs.includes(program)) return { ...piece, programs: programs.filter((name) => name !== program) };
-				return piece;
+				const patched: IndexedPiece = {
+					...piece,
+					programs: !folders.length ? programs.filter((name) => name !== program) : programs.includes(program) ? programs : [...programs, program],
+					programLinks
+				};
+				if (!Object.keys(programLinks).length) delete patched.programLinks;
+				return patched;
 			})
 		})
 	});

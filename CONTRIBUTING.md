@@ -32,7 +32,7 @@ CI runs all four plus an accessibility check (axe) on desktop and phone sizes, a
 
 ## Reporting bugs and ideas
 
-Use the [issue templates](https://github.com/Bachkreis-bergkamen/sheetmanagement/issues/new/choose). The [Roadmap issue](https://github.com/Bachkreis-bergkamen/sheetmanagement/issues/73) shows what's planned. Security problems go privately; see [SECURITY.md](SECURITY.md).
+Use the [issue templates](https://github.com/Bachkreis-bergkamen/sheetmanagement/issues/new/choose). Issues are ordered by their RICE score; [docs/prioritisation.md](docs/prioritisation.md) explains how to estimate one. The [Roadmap issue](https://github.com/Bachkreis-bergkamen/sheetmanagement/issues/73) shows what's planned. Security problems go privately; see [SECURITY.md](SECURITY.md).
 
 ## Code of conduct
 

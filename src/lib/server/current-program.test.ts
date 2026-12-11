@@ -11,7 +11,7 @@ const { demoClient, resetDemo } = await import('./demo/backend.ts');
 const { listChildren } = await import('./google/drive.ts');
 const { getLibrary, programOf } = await import('./library.ts');
 const { getArchiveIndex, programFolderIds } = await import('./services.ts');
-const { syncCurrentProgram } = await import('./current-program.ts');
+const { currentProgramInStep, currentProgramStatus, syncCurrentProgram } = await import('./current-program.ts');
 
 beforeEach(async () => {
 	resetDemo();
@@ -59,5 +59,28 @@ describe('syncCurrentProgram', () => {
 			const inIndex = index.pieces.filter((piece) => piece.programs?.includes(program)).map((piece) => piece.folderId).sort();
 			expect(inIndex).toEqual(await linked(result.folderUrl));
 		}
+	});
+
+	// Someone opening the folder in Drive sees what is played, not the whole symphony (#361).
+	it('links only the movements a programme plays, and the whole piece again when it plays all', async () => {
+		const library = await getLibrary();
+		const concert = library.concerts.find((c) => c.orchestras.length && !c.event?.past);
+		const orchestra = concert!.orchestras[0];
+		const playing = (movements?: number[]) => ({ ...concert!, program: [{ title: 'Dvořák 9', pieceId: 'demo-dvorak', orchestra, ...(movements ? { movements } : {}) }] });
+
+		const some = await syncCurrentProgram(playing([1, 4]), library, orchestra);
+		expect(await linked(some.folderUrl)).toEqual(['demo-dvorak-satz-1', 'demo-dvorak-satz-4']);
+		expect(some.added).toEqual(['Dvořák Op. 95 - Sinfonie Nr. 9 Aus der neuen Welt - 1. Satz', 'Dvořák Op. 95 - Sinfonie Nr. 9 Aus der neuen Welt - 4. Satz']);
+		// The archive keeps it one piece, in the programme with those two folders: in step, nothing to do.
+		const after = await getLibrary();
+		const program = some.folderName.replace(/^Programm /, '');
+		expect(after.piecesById.get('demo-dvorak')?.detail?.programLinks?.[program]).toEqual(['demo-dvorak-satz-1', 'demo-dvorak-satz-4']);
+		expect(after.pieces.filter((piece) => piece.id.startsWith('demo-dvorak-satz'))).toEqual([]);
+		expect(currentProgramInStep(currentProgramStatus(playing([1, 4]), after, orchestra))).toBe(true);
+		expect(currentProgramInStep(currentProgramStatus(playing(), after, orchestra))).toBe(false);
+
+		const whole = await syncCurrentProgram(playing(), after, orchestra);
+		expect(await linked(whole.folderUrl)).toEqual(['demo-dvorak']);
+		expect(currentProgramInStep(currentProgramStatus(playing(), await getLibrary(), orchestra))).toBe(true);
 	});
 });

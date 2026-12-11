@@ -15,14 +15,49 @@ export interface SectionChoice {
 	label: string;
 }
 
-const words = (text: string) => ` ${searchText(text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
-const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The words of a text as search compares them (lower case, no accents), each with where it stands. */
+const wordsOf = (text: string) =>
+	[...text.matchAll(/[\p{L}\p{N}]+/gu)].map((match) => ({ start: match.index, end: match.index + match[0].length, word: searchText(match[0]).replace(/[^\p{L}\p{N}]/gu, '') }));
 
-/** The choices a programme note names: movements by number ("2. Satz"), the others by name ("Ouvertüre"). */
+/** Words that may stand next to the names a note picks: "nur Ouvertüre", "Ouvertüre und Finale". */
+const FILLER = new Set(['nur', 'only', 'und', 'and', 'sowie', 'plus']);
+
+/**
+ * The choices a note picks by name, and the note without them. Names count where withPicked
+ * writes them: in the note's first part (after any movements), when that holds nothing else
+ * but "&" and "nur": "Ouvertüre & Finale, ohne Wiederholung", but not "mit Chor aus Unna".
+ * Accents and case don't matter, and longer names go first, so "Finale" isn't found in "Finale II".
+ */
+function namedIn(note: string, choices: SectionChoice[]): { names: SectionChoice[]; rest: string } {
+	const text = withMovements(note, []);
+	const lead = /^[^,;]*/.exec(text)?.[0] ?? '';
+	const words = wordsOf(lead);
+	const used = new Set<number>();
+	const names = choices
+		.filter((choice) => choice.number === undefined)
+		.map((choice) => ({ choice, words: wordsOf(choice.label).map((token) => token.word) }))
+		.filter((name) => name.words.length)
+		.sort((a, b) => b.words.length - a.words.length)
+		.filter((name) => {
+			for (let i = 0; i + name.words.length <= words.length; i++) {
+				const at = name.words.map((_, j) => i + j);
+				if (at.every((index, j) => !used.has(index) && words[index].word === name.words[j])) {
+					at.forEach((index) => used.add(index));
+					return true;
+				}
+			}
+			return false;
+		});
+	const onlyNames = names.length && words.every((token, i) => used.has(i) || FILLER.has(token.word));
+	if (!onlyNames) return { names: [], rest: text };
+	return { names: choices.filter((choice) => names.some((name) => name.choice === choice)), rest: text.slice(lead.length).replace(/^[\s,;·–-]+/, '') };
+}
+
+/** The choices a programme note names: movements by number ("2. Satz"), the others by name ("Ouvertüre"; see namedIn). */
 export function pickedIn(note: string | undefined, choices: SectionChoice[]): SectionChoice[] {
 	const numbers = movementsIn(note);
-	const text = words(note ?? '');
-	return choices.filter((choice) => (choice.number !== undefined ? numbers.includes(choice.number) : text.includes(words(choice.label))));
+	const { names } = namedIn(note ?? '', choices);
+	return choices.filter((choice) => (choice.number !== undefined ? numbers.includes(choice.number) : names.includes(choice)));
 }
 
 /**
@@ -30,16 +65,7 @@ export function pickedIn(note: string | undefined, choices: SectionChoice[]): Se
  * "Ouvertüre & Finale", "2. Satz & Kadenz"; none: the whole piece.
  */
 export function withPicked(note: string, picked: SectionChoice[], all: SectionChoice[]): string {
-	let rest = withMovements(note, []);
-	for (const choice of all.filter((choice) => choice.number === undefined)) {
-		rest = rest.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(choice.label)}(?![\\p{L}\\p{N}])`, 'giu'), '');
-	}
-	rest = rest
-		.replace(/\s*&\s*(?:&\s*)+/g, ' & ')
-		.replace(/(^|,)\s*&\s*/g, '$1 ')
-		.replace(/\s*&\s*(?=,|$)/g, '')
-		.replace(/^[\s,;·–-]+|[\s,;·–-]+$/g, '')
-		.replace(/\s{2,}/g, ' ');
+	const { rest } = namedIn(note, all);
 	const numbered = all.filter((choice) => choice.number !== undefined);
 	const numbers = picked.flatMap((choice) => choice.number ?? []);
 	const named = [withMovements('', numbers, movementWord(numbered.map((choice) => choice.label))), ...picked.filter((choice) => choice.number === undefined).map((choice) => choice.label)];

@@ -82,4 +82,6 @@ export interface PieceDetail extends PieceSummary {
 	parts: Part[];
 	/** In display order; the first is what is played and opens first. */
 	sections: Section[];
+	/** Programmes linking only some of its folders ("1. Satz", "4. Satz"; #361): those folders' ids. */
+	programLinks?: Record<string, string[]>;
 }

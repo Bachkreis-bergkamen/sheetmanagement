@@ -370,6 +370,23 @@ describe('movements beside loose files in the piece folder', () => {
 		expect(movementsOf({ sections: [score, section(1), section(3)] })).toEqual([1, 3]);
 		expect(movementsOf({ sections: [score, section(2)] })).toEqual([]);
 	});
+
+	it('offers no other subfolders, as those are extras such as the score', () => {
+		const score = { key: '', label: 'Gespielte Fassung', kind: 'played' as const, folderId: 'f', partCount: 1 };
+		const other = (label: string) => ({ key: label, label, kind: 'other' as const, folderId: label, partCount: 1 });
+		const detail = { sections: [score, other('Alte Ausgabe'), other('Partitur')] };
+		expect(sectionChoices(detail)).toEqual([]);
+		expect(playedSections(detail, [], ['Partitur'])).toEqual([score]);
+	});
+});
+
+describe('a movement kept in two folders', () => {
+	it('plays both when a programme picks it', () => {
+		const section = (key: string, movement: number) => ({ key, label: `${movement}. Satz`, kind: 'movement' as const, movement, folderId: key, partCount: 1 });
+		const detail = { sections: [section('a', 1), section('b', 2), section('c', 2)] };
+		expect(movementsOf(detail)).toEqual([1, 2]);
+		expect(playedSections(detail, [2]).map((played) => played.key)).toEqual(['b', 'c']);
+	});
 });
 
 describe('a piece kept as folders "Section II", "Section III"', () => {

@@ -246,7 +246,9 @@ export function playedSections(detail: Pick<PieceDetail, 'sections'>, movements:
 	const first = detail.sections[0];
 	if (!first) return [];
 	// What a programme picked (#361): those movements or subfolders, also beside loose files such as the score.
-	const picked = pickableSections(detail).filter((section) => (section.movement !== undefined ? movements.includes(section.movement) : keys.includes(section.key)));
+	// Every folder of a picked movement, where a piece keeps one in two.
+	const others = new Set(pickableSections(detail).flatMap((section) => (section.movement === undefined ? [section.key] : [])));
+	const picked = detail.sections.filter((section) => (section.movement !== undefined ? movements.includes(section.movement) : others.has(section.key) && keys.includes(section.key)));
 	if (picked.length) return picked;
 	if (first.kind !== 'movement' && first.kind !== 'other') return [first];
 	// No files directly in the folder: every movement, else every subfolder, never the complete work.
@@ -254,8 +256,13 @@ export function playedSections(detail: Pick<PieceDetail, 'sections'>, movements:
 	return all.length ? all : detail.sections.filter((section) => section.kind === 'other');
 }
 
-/** Subfolders of a piece a programme can pick from: movements and any other but the complete work. */
+/**
+ * Subfolders of a piece a programme can pick from: movements, one per number, and any other but
+ * the complete work. Beside files directly in the folder, other subfolders are extras such as
+ * "Partitur": then only movements can be picked.
+ */
 export function pickableSections(detail: Pick<PieceDetail, 'sections'>): Section[] {
+	const loose = detail.sections.some((section) => section.kind === 'played');
 	const seen = new Set<number>();
 	return detail.sections.filter((section) => {
 		if (section.movement !== undefined) {
@@ -263,7 +270,7 @@ export function pickableSections(detail: Pick<PieceDetail, 'sections'>): Section
 			seen.add(section.movement);
 			return true;
 		}
-		return section.kind === 'other';
+		return section.kind === 'other' && !loose;
 	});
 }
 

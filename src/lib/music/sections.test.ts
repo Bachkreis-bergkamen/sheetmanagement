@@ -220,4 +220,24 @@ describe('picking parts of a piece kept in named subfolders', () => {
 		expect(withPicked('2. Satz & Finale', [], all)).toBe('');
 		expect(withPicked('', [second, finale], all)).toBe('2. Satz & Finale');
 	});
+
+	it('takes a name written without accents for the one it is', () => {
+		expect(withPicked('ouverture, Zugabe', [ouverture, finale], all)).toBe('Ouvertüre & Finale, Zugabe');
+		expect(withPicked('ouverture, Zugabe', [], all)).toBe('Zugabe');
+		expect(withPicked('nur Ouvertüre', [finale], all)).toBe('Finale');
+	});
+
+	it('does not find a name inside a longer one', () => {
+		const second = { label: 'Finale II' };
+		expect(pickedIn('Finale II', [finale, second])).toEqual([second]);
+		expect(withPicked('Finale II, Zugabe', [finale], [finale, second])).toBe('Finale, Zugabe');
+	});
+
+	it('reads names only where they are written: the note’s first part, with nothing else in it', () => {
+		const choir = { label: 'Chor' };
+		expect(pickedIn('mit Chor aus Unna', [choir, finale])).toEqual([]);
+		expect(withPicked('mit Chor aus Unna', [finale], [choir, finale])).toBe('Finale, mit Chor aus Unna');
+		expect(pickedIn('Zugabe, Finale', all)).toEqual([]);
+		expect(pickedIn('2. Satz, Finale, Zugabe', all)).toEqual([second, finale]);
+	});
 });

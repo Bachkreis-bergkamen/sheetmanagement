@@ -18,6 +18,23 @@ function memoryKv(): KvStore & { data: Map<string, string> } {
 describe('cached', () => {
 	beforeEach(() => clearMemoryCache());
 
+	// Workers reject a wait for a promise whose request has ended: the visitor still
+	// waiting builds the value itself instead of failing.
+	it('builds again when the build it shared died with the request that began it', async () => {
+		const dead = new Error('This promise was created by a request that has since ended, so it can never settle.');
+		let calls = 0;
+		const build = vi.fn(async () => {
+			if (++calls > 1) return 'v2';
+			await null;
+			throw dead;
+		});
+		const options = { key: 'k', maxAgeMs: 1000, build, now: () => 0 };
+		const first = cached(options).catch((error: unknown) => error);
+		expect(await cached(options)).toMatchObject({ value: 'v2', source: 'fresh' });
+		expect(await first).toBe(dead);
+		expect(build).toHaveBeenCalledTimes(2);
+	});
+
 	it('builds once, then serves from memory while fresh', async () => {
 		const build = vi.fn(async () => 'v1');
 		const options = { key: 'k', maxAgeMs: 1000, build, now: () => 0 };

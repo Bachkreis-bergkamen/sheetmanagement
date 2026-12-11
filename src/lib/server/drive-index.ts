@@ -58,6 +58,11 @@ export interface IndexedPiece {
 	category?: string;
 	/** Current programmes it's in, e.g. ["Ehemaligenorchester", "A-Orchester"]. */
 	programs?: string[];
+	/**
+	 * Per programme that links some of its subfolders ("1. Satz", "4. Satz") instead of the whole
+	 * piece: the folders it links, the piece's own id where it links that too. Missing: the whole piece.
+	 */
+	programLinks?: Record<string, string[]>;
 	files: IndexedFile[];
 }
 
@@ -137,8 +142,11 @@ export async function buildDriveIndex(client: GoogleClient, options: IndexOption
 	const entries = new Set<string>();
 	const programFolders = new Set<string>();
 	const pieces = new Map<string, IndexedPiece>();
+	/** Piece folders in the archive or a category, not only linked from a programme. */
+	const archived = new Set<string>();
 	const addPiece = (folder: DriveFile, category?: string, programs: string[] = []) => {
 		const id = contentId(folder);
+		if (!programs.length) archived.add(id);
 		const piece = pieces.get(id) ?? { folderId: id, name: folder.name, category, files: [] };
 		if (programs.length) piece.programs = [...new Set([...(piece.programs ?? []), ...programs])];
 		pieces.set(id, piece);
@@ -228,6 +236,7 @@ export async function buildDriveIndex(client: GoogleClient, options: IndexOption
 		}
 	}
 	Object.assign(subfolderIds, await listPieceFiles(client, toList));
+	linkedSubfolders(pieces, archived, subfolderIds);
 
 	const sorted = [...pieces.values()].sort((a, b) => germanCollator.compare(a.name, b.name));
 	for (const piece of sorted) piece.files.sort((a, b) => germanCollator.compare(a.name, b.name));
@@ -253,6 +262,29 @@ export async function buildDriveIndex(client: GoogleClient, options: IndexOption
 				}
 			: {})
 	};
+}
+
+/**
+ * A programme can link some movements of a piece ("1. Satz", "4. Satz") instead of the whole
+ * folder (#361). Such a link reaches the subfolder, not a piece of its own: the piece is in the
+ * programme, and its programLinks say which folders. Changes `pieces` and `subfolderIds`.
+ */
+export function linkedSubfolders(pieces: Map<string, IndexedPiece>, archived: Set<string>, subfolderIds: Record<string, string>): void {
+	// Programmes linking the whole piece, before any subfolder adds its own.
+	const direct = new Map([...pieces].map(([id, piece]) => [id, new Set(piece.programs ?? [])]));
+	for (const [id, linked] of [...pieces]) {
+		const parent = archived.has(id) ? undefined : pieces.get(subfolderIds[id] ?? '');
+		if (!parent || parent === linked) continue;
+		const links = { ...parent.programLinks };
+		for (const program of linked.programs ?? []) {
+			links[program] = [...new Set([...(links[program] ?? (direct.get(parent.folderId)?.has(program) ? [parent.folderId] : [])), id])];
+		}
+		parent.programs = [...new Set([...(parent.programs ?? []), ...(linked.programs ?? [])])];
+		parent.programLinks = links;
+		pieces.delete(id);
+		// Its own subfolders were listed as if it were a piece: they're nobody's now.
+		for (const [subfolder, folderId] of Object.entries(subfolderIds)) if (folderId === id) delete subfolderIds[subfolder];
+	}
 }
 
 /**

@@ -40,3 +40,53 @@ body:
     attributes:
       label: Screenshots
       description: Drag images here. Please hide names of real members.
+  - type: markdown
+    attributes:
+      value: |
+        ---
+        **Priority (RICE).** Optional; the maintainers fill in confidence and effort. The score sets
+        the `prio:` label by itself. How to estimate: [docs/prioritisation.md](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/docs/prioritisation.md).
+  - type: dropdown
+    id: reach
+    attributes:
+      label: Reach
+      description: Who runs into it within a quarter?
+      options:
+        - 10 – every member, every week
+        - 6 – many members, or all members now and then
+        - 3 – the organisers (Notenwart, Vorstand, conductor)
+        - 2 – new deployments, demo visitors, contributors
+        - 1 – one person (an admin, the maintainer)
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      description: How bad is it for each of them?
+      options:
+        - 3 – massive, data lost or the app unusable
+        - 2 – high, a main task fails and there's no way around it
+        - 1 – medium, there's a way around it, but it hurts
+        - 0.5 – low, annoying
+        - 0.25 – minimal, cosmetic
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: Confidence
+      description: For maintainers.
+      options:
+        - 100 – high, reproduced and the cause is known
+        - 80 – medium, reproduced
+        - 50 – low, reported but not reproduced
+        - 20 – a hunch
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Effort
+      description: For maintainers. Volunteer-weeks of about 10 focused hours.
+      options:
+        - 0.25 – an evening or two
+        - 0.5 – a few evenings
+        - 1 – a week
+        - 2 – two weeks
+        - 4 – a month
+        - 8 – a quarter or more

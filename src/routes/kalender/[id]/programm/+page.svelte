@@ -496,7 +496,7 @@
 							{@const heading = numbered ? t.editor.movements : t.editor.sections}
 							<span class="movements" role="group" aria-label="{heading}: {entry.title}">
 								<span class="muted">{heading}</span>
-								{#each all as choice (choice.label)}
+								{#each all as choice (choice.number ?? choice.label)}
 									<button type="button" aria-pressed={named.includes(choice)} aria-label={choice.label} onclick={() => toggleSection(entry, all, choice)}>{choice.number ?? choice.label}</button>
 								{/each}
 								{#if !named.length}<span class="muted">{numbered ? t.editor.allMovements : t.editor.allSections}</span>{/if}

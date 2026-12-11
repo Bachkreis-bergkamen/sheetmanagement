@@ -24,6 +24,7 @@ import { appendRows, getSpreadsheetInfo, getValues, tabRange } from './google/sh
 import { getSchedule } from './schedule.ts';
 import { getGoogle, NotConfiguredError, requireSetting } from './services.ts';
 import { appendRecords, replaceRows } from './sheet-writes.ts';
+import { isCrossRequestError } from './cross-request.ts';
 import { dataState, gridOf, usingD1 } from './data-source.ts';
 import { getStore } from './db/index.ts';
 import { lazyFields } from './lazy.ts';
@@ -240,15 +241,26 @@ let d1Reading: { version: number; promise: Promise<{ version: number; value: Raw
 async function loadD1Sheet(force: boolean): Promise<{ value: RawSheet; storedAt: number }> {
 	const { version } = await dataState({ force });
 	if (!force && d1Sheet?.version === version) return d1Sheet;
-	if (d1Reading?.version !== version) {
-		const promise = readD1Sheet().then((value) => (d1Sheet = { version, value, storedAt: Date.now() }));
-		d1Reading = { version, promise };
-		promise.then(
-			() => d1Reading?.promise === promise && (d1Reading = undefined),
-			() => d1Reading?.promise === promise && (d1Reading = undefined)
-		);
+	const reading = d1Reading?.version === version ? d1Reading : startD1Read(version);
+	try {
+		return await reading.promise;
+	} catch (error) {
+		if (!isCrossRequestError(error)) throw error;
+		// The request that began the read ended first, so it never settles: read again in this one.
+		if (d1Reading === reading) d1Reading = undefined;
+		return startD1Read(version).promise;
 	}
-	return d1Reading.promise;
+}
+
+function startD1Read(version: number): NonNullable<typeof d1Reading> {
+	const promise = readD1Sheet().then((value) => (d1Sheet = { version, value, storedAt: Date.now() }));
+	const reading = { version, promise };
+	d1Reading = reading;
+	promise.then(
+		() => d1Reading === reading && (d1Reading = undefined),
+		() => d1Reading === reading && (d1Reading = undefined)
+	);
+	return reading;
 }
 
 // Kept once per sheet snapshot and Worker instance, not made again on every request.
