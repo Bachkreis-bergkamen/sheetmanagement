@@ -31,6 +31,8 @@ export const editor = {
 	notePlaceholder: 'z. B. Zugabe',
 	movements: 'Sätze',
 	allMovements: 'alle; tippe die an, die gespielt werden, z. B. 1 und 4',
+	sections: 'Teile',
+	allSections: 'alle; tippe die an, die gespielt werden',
 	up: 'Nach oben',
 	down: 'Nach unten',
 	remove: 'Entfernen',

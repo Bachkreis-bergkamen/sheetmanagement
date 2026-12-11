@@ -49,12 +49,15 @@ export function programLabel(orchestra: string, names: (short: string) => string
 
 /**
  * The concert's programmes to edit: one per orchestra and guest ensemble; for several of ours
- * the one they play together, and with guests the one everybody plays together, last. Guests
- * only get tabs next to orchestras we name.
+ * what each pair (or other part of them) plays together, then all of them together (#502),
+ * and with guests the one everybody plays together, last. Guests only get tabs next to
+ * orchestras we name.
  */
 export function programScopes(orchestras: string[], partners: string[] = []): string[] {
 	const guests = orchestras.length ? partners : [];
-	const together = orchestras.length > 1 ? [joinList(orchestras)] : [];
+	// Every combination of ours, smallest first, all of them last: as the sheet's dropdown offers them.
+	const together = orchestras.length > 1 ? orchestraChoices(orchestras).filter((choice) => isJoint(choice)) : [];
+	if (orchestras.length > 4) together.push(joinList(orchestras));
 	const everybody = guests.length ? [joinList([...orchestras, ...guests])] : [];
 	return orchestras.length + guests.length > 1 ? [...orchestras, ...guests, ...together, ...everybody] : orchestras;
 }

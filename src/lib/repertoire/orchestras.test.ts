@@ -29,6 +29,18 @@ describe('programmes to edit', () => {
 	it('has a tab for playing together only with several orchestras', () => {
 		expect(programScopes(['EO', 'A'])).toEqual(['EO', 'A', 'EO, A']);
 		expect(programScopes(['EO'])).toEqual(['EO']);
+		expect(programScopes(['EO', 'A'], ['KU'])).toEqual(['EO', 'A', 'KU', 'EO, A', 'EO, A, KU']);
+	});
+
+	it('has a tab for each pair of three orchestras (#502)', () => {
+		expect(programScopes(['A', 'B', 'EO'])).toEqual(['A', 'B', 'EO', 'A, B', 'A, EO', 'B, EO', 'A, B, EO']);
+		expect(programScopes(['A', 'B', 'C', 'D', 'E'])).toEqual(['A', 'B', 'C', 'D', 'E', 'A, B, C, D, E']);
+	});
+
+	it('opens a pair’s programme when asked for it (#502)', () => {
+		expect(pickOrchestra(['A', 'B', 'EO'], 'A, B')).toBe('A, B');
+		expect(pickOrchestra(['A', 'B', 'EO'], 'eo, a')).toBe('A, EO');
+		expect(playedBy('A, B', 'A') && playedBy('A, B', 'B') && !playedBy('A, B', 'EO')).toBe(true);
 	});
 
 	it('opens the one asked for, else the first orchestra’s', () => {

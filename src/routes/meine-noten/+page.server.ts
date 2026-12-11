@@ -137,7 +137,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 	const piecesOf = (items: ProgramItem[], concert: LibraryConcert | undefined, played: InstrumentChoice[], position = programPositions(items)) =>
 		items.map((item) => {
 			const piece = item.pieceId ? library.piecesById.get(item.pieceId) : undefined;
-			const parts = piece?.detail ? playedParts(piece.detail, item.movements) : [];
+			const parts = piece?.detail ? playedParts(piece.detail, item.movements, item.sections) : [];
 			// The conductor's assignments first (#262), else the member's own pick for this piece.
 			const { choices: chosen, locked } = pickedAt(
 				{ email: member?.email, choices: played },

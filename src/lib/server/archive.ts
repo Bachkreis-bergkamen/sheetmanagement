@@ -3,7 +3,8 @@ import { pieceFolderName } from '#lib/music/piece-name.ts';
 import { createPieceFolder } from './piece-folder.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { playedSections } from '#lib/music/my-parts.ts';
+import { sectionChoices } from '#lib/music/my-parts.ts';
+import type { SectionChoice } from '#lib/music/sections.ts';
 import { searchText } from '#lib/music/text.ts';
 import { orchestraChoices, sameOrchestra } from '#lib/repertoire/orchestras.ts';
 import { checkNewConcert, checkNewPiece, similarPieces, type ArchiveProblem, type NewConcert } from '#lib/repertoire/archive-edit.ts';
@@ -172,8 +173,8 @@ export interface PickablePiece {
 	composer?: string;
 	subtitle?: string;
 	duration?: number;
-	/** For a piece kept as a folder per movement: the movements a programme can pick from (#361). */
-	movements?: { number: number; label: string }[];
+	/** For a piece kept in subfolders (one per movement, or "Ouvertüre", "Finale"): what a programme can pick from (#361). */
+	movements?: SectionChoice[];
 }
 
 /** Pieces with a row in "Stücke": the ones a programme can refer to. */
@@ -181,8 +182,7 @@ export function pickablePieces(library: Awaited<ReturnType<typeof getLibrary>>):
 	return library.pieces
 		.filter((piece) => piece.sheet?.title)
 		.map((piece) => {
-			const played = piece.detail ? playedSections(piece.detail) : [];
-			const movements = played.length > 1 ? played.flatMap((section) => (section.movement ? [{ number: section.movement, label: section.label }] : [])) : [];
+			const movements = piece.detail ? sectionChoices(piece.detail) : [];
 			return {
 				name: piece.sheet!.title,
 				title: piece.title,

@@ -1,3 +1,5 @@
+import { searchText } from './text.ts';
+
 /**
  * Most piece folders hold one set of parts. Some hold several in subfolders:
  * a symphony with a folder per movement ("1er Satz", "4ter Satz"), or the parts the
@@ -122,6 +124,43 @@ export function withMovements(note: string, movements: number[], word = 'Satz'):
 	const sorted = [...new Set(movements)].sort((a, b) => a - b);
 	const named = !sorted.length ? '' : word === 'Satz' ? `${sorted.map((n) => `${n}.`).join(' & ')} Satz` : `${word} ${sorted.join(' & ')}`;
 	return [named, rest].filter(Boolean).join(', ');
+}
+
+/** A part of a piece a programme can pick: a movement by its number, any other subfolder by its name ("Ouvertüre"). */
+export interface SectionChoice {
+	number?: number;
+	label: string;
+}
+
+const words = (text: string) => ` ${searchText(text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The choices a programme note names: movements by number ("2. Satz"), the others by name ("Ouvertüre"). */
+export function pickedIn(note: string | undefined, choices: SectionChoice[]): SectionChoice[] {
+	const numbers = movementsIn(note);
+	const text = words(note ?? '');
+	return choices.filter((choice) => (choice.number !== undefined ? numbers.includes(choice.number) : text.includes(words(choice.label))));
+}
+
+/**
+ * The note with these choices named in front, in place of the ones it named: "1. & 3. Satz",
+ * "Ouvertüre & Finale", "2. Satz & Kadenz"; none: the whole piece.
+ */
+export function withPicked(note: string, picked: SectionChoice[], all: SectionChoice[]): string {
+	let rest = withMovements(note, []);
+	for (const choice of all.filter((choice) => choice.number === undefined)) {
+		rest = rest.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(choice.label)}(?![\\p{L}\\p{N}])`, 'giu'), '');
+	}
+	rest = rest
+		.replace(/\s*&\s*(?:&\s*)+/g, ' & ')
+		.replace(/(^|,)\s*&\s*/g, '$1 ')
+		.replace(/\s*&\s*(?=,|$)/g, '')
+		.replace(/^[\s,;·–-]+|[\s,;·–-]+$/g, '')
+		.replace(/\s{2,}/g, ' ');
+	const numbered = all.filter((choice) => choice.number !== undefined);
+	const numbers = picked.flatMap((choice) => choice.number ?? []);
+	const named = [withMovements('', numbers, movementWord(numbered.map((choice) => choice.label))), ...picked.filter((choice) => choice.number === undefined).map((choice) => choice.label)];
+	return [named.filter(Boolean).join(' & '), rest].filter(Boolean).join(', ');
 }
 
 /** Played first, then movements in order, other folders by name, the complete work last. */

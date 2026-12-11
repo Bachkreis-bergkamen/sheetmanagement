@@ -2,6 +2,7 @@ import type { Instrument, OrchestraConfig } from '#lib/config/index.ts';
 import { createInstrumentMatcher, parsePartName, type InstrumentMatcher } from './part-name.ts';
 import { instrumentLabel } from './instrument-label.ts';
 import { formatNumbers } from './text.ts';
+import { pickedIn, type SectionChoice } from './sections.ts';
 import type { Part, PieceDetail, Section } from './types.ts';
 
 /**
@@ -242,32 +243,65 @@ export interface PartMatch {
  * them. A piece kept as a folder per movement has none of those: then every movement is
  * played (#361), or only the `movements` a programme names, where the piece has them.
  */
-export function playedSections(detail: Pick<PieceDetail, 'sections'>, movements: number[] = []): Section[] {
+export function playedSections(detail: Pick<PieceDetail, 'sections'>, movements: number[] = [], keys: string[] = []): Section[] {
 	const first = detail.sections[0];
 	if (!first) return [];
-	if (first.kind !== 'movement') return [first];
+	// What a programme picked (#361): those movements or subfolders, also beside loose files such as the score.
+	const picked = pickableSections(detail).filter((section) => (section.movement !== undefined ? movements.includes(section.movement) : keys.includes(section.key)));
+	if (picked.length) return picked;
+	if (first.kind !== 'movement' && first.kind !== 'other') return [first];
+	// No files directly in the folder: every movement, else every subfolder, never the complete work.
 	const all = detail.sections.filter((section) => section.kind === 'movement');
-	const named = all.filter((section) => section.movement !== undefined && movements.includes(section.movement));
-	return named.length ? named : all;
+	return all.length ? all : detail.sections.filter((section) => section.kind === 'other');
 }
 
-/** The movements a piece is kept in, when it has a folder for each: what a programme can pick from. */
-export function movementsOf(detail: Pick<PieceDetail, 'sections'>): number[] {
-	const played = playedSections(detail);
-	return played.length > 1 ? played.flatMap((section) => section.movement ?? []) : [];
+/** Subfolders of a piece a programme can pick from: movements and any other but the complete work. */
+function pickableSections(detail: Pick<PieceDetail, 'sections'>): Section[] {
+	const seen = new Set<number>();
+	return detail.sections.filter((section) => {
+		if (section.movement !== undefined) {
+			if (seen.has(section.movement)) return false;
+			seen.add(section.movement);
+			return true;
+		}
+		return section.kind === 'other';
+	});
+}
+
+/**
+ * What a programme can pick from, for a piece kept in subfolders (a folder per movement, or
+ * "Ouvertüre", "Finale"): movements in order, then the others by name. None for fewer than two.
+ * Category folders ("Weihnachten") are no piece of their own: their subfolders are pieces.
+ */
+export function sectionChoices(detail: Pick<PieceDetail, 'sections'>): SectionChoice[] {
+	const choices = pickableSections(detail).map((section) => (section.movement !== undefined ? { number: section.movement, label: section.label } : { label: section.label }));
+	return choices.length > 1 ? choices.sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity)) : [];
+}
+
+/** The numbers of a piece's movements (see sectionChoices). */
+export const movementsOf = (detail: Pick<PieceDetail, 'sections'>): number[] => sectionChoices(detail).flatMap((choice) => choice.number ?? []);
+
+/** The subfolders other than movements a programme note names by name ("Ouvertüre"): their keys. */
+export function namedSections(detail: Pick<PieceDetail, 'sections'>, note: string | undefined): string[] {
+	const others = pickableSections(detail).filter((section) => section.movement === undefined);
+	const named = pickedIn(note, others.map((section) => ({ label: section.label })));
+	return others.filter((section) => named.some((choice) => choice.label === section.label)).map((section) => section.key);
 }
 
 /**
  * The parts of the sections people play (see playedSections). A movement's parts say which
  * one they are for ("Viola · 2. Satz"), as a player gets one of each.
  */
-export function playedParts(detail: Pick<PieceDetail, 'parts' | 'sections'>, movements?: number[]): Part[] {
+export function playedParts(detail: Pick<PieceDetail, 'parts' | 'sections'>, movements?: number[], keys?: string[]): Part[] {
 	if (!detail.sections.length) return detail.parts.filter(isPlayable);
-	const played = new Map(playedSections(detail, movements).map((section) => [section.key, section]));
+	const sections = playedSections(detail, movements, keys);
+	const played = new Map(sections.map((section) => [section.key, section]));
+	// Each part says which one it is for when several are played, or it is a movement.
+	const named = (section: Section) => !!section.label && (section.kind === 'movement' || (section.kind === 'other' && sections.length > 1));
 	return detail.parts.flatMap((part) => {
 		const section = played.get(part.section);
 		if (!section || !isPlayable(part)) return [];
-		return section.kind === 'movement' && section.label ? [{ ...part, label: `${part.label} · ${section.label}` }] : [part];
+		return named(section) ? [{ ...part, label: `${part.label} · ${section.label}` }] : [part];
 	});
 }
 

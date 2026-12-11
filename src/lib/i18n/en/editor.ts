@@ -33,6 +33,8 @@ export const editor: Texts['editor'] = {
 	notePlaceholder: 'e.g. encore',
 	movements: 'Movements',
 	allMovements: 'all; tap the ones played, e.g. 1 and 4',
+	sections: 'Parts',
+	allSections: 'all; tap the ones played',
 	up: 'Move up',
 	down: 'Move down',
 	remove: 'Remove',
