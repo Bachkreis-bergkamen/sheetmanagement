@@ -34,6 +34,8 @@ export const editor: Texts['editor'] = {
 	movements: 'Movements',
 	allMovements: 'all; tap the ones played, e.g. 1 and 4',
 	sections: 'Parts',
+	playedBy: 'Played by',
+	playsAlong: 'Also playing',
 	allSections: 'all; tap the ones played',
 	up: 'Move up',
 	down: 'Move down',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventOrchestra, isJoint, orchestraChoices, pickOrchestra, playedBy, programLabel, programScopes, rowOrchestra, titleOrchestra } from './orchestras.ts';
+import { eventOrchestra, isJoint, leadFirst, orchestraChoices, pickOrchestra, playedBy, programLabel, programScopes, rowOrchestra, titleOrchestra } from './orchestras.ts';
 
 describe('orchestras of a programme row', () => {
 	const concert = ['EO', 'A'];
@@ -15,6 +15,15 @@ describe('orchestras of a programme row', () => {
 		expect(rowOrchestra('a, eo', concert)).toBe('EO, A');
 		expect(rowOrchestra('A; EO; A', concert)).toBe('EO, A');
 		expect(isJoint(rowOrchestra('A, EO', concert))).toBe(true);
+	});
+
+	it('keeps a programme row’s lead first, the others in the concert’s order (#502)', () => {
+		expect(leadFirst('a, eo', concert)).toBe('A, EO');
+		expect(leadFirst('EO, A', concert)).toBe('EO, A');
+		expect(leadFirst('B, KCH, A', ['A', 'B', 'EO'], ['KCH'])).toBe('B, A, KCH');
+		expect(leadFirst('A; A', concert)).toBe('A');
+		expect(leadFirst('', concert)).toBe('EO, A');
+		expect(playedBy(leadFirst('A, EO', concert), 'EO')).toBe(true);
 	});
 
 	it('counts a joint piece for each of its orchestras', () => {

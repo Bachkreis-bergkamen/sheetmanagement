@@ -33,7 +33,7 @@ test('answering from the start page', async ({ page }) => {
 });
 
 test('the programme editor saves', async ({ page }) => {
-	// EO's own programme: the editor opens on what both orchestras play together, the finale alone.
+	// One list for the whole concert (#502): EO's pieces, the finale they play together, A's.
 	await open(page, '/kalender/demo-herbstkonzert/programm?orchester=EO');
 	const remove = page.getByRole('button', { name: 'Entfernen' });
 	const before = await remove.count();
@@ -263,9 +263,9 @@ test('the current programme in Drive follows the programme (#60)', async ({ page
 	const driveA = page.locator('form.drive').last();
 	await expect(drive).toContainText('4 von 5 Stücken');
 	await expect(driveA).toContainText('Noch kein Programmordner für A');
-	// Saving EO's own programme syncs EO's folder only; A's is made by its own button.
+	// Changing EO's own pieces syncs EO's folder only; A's is made by its own button.
 	await open(page, '/kalender/demo-herbstkonzert/programm?orchester=EO');
-	await page.getByRole('button', { name: 'Entfernen' }).last().click();
+	await page.locator('.entries li', { hasText: 'Eine kleine Nachtmusik' }).getByRole('button', { name: 'Entfernen' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Auch im Drive-Ordner »Aktuelles Programm« abgeglichen.')).toBeVisible();
 	await open(page, '/kalender/demo-herbstkonzert?planung');

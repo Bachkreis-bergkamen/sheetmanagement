@@ -31,6 +31,23 @@ export function rowOrchestra(entered: string | undefined, orchestras: string[], 
 	return joinList([...named].sort((a, b) => rank(a) - rank(b)));
 }
 
+/**
+ * A programme row's performers with the lead first (#502): "A, EO" is A's piece that EO plays
+ * along in, "EO, A" EO's that A joins. Named in the concert's spelling, the ones playing along
+ * in the concert's order. A row naming none is all of ours, the first leading.
+ */
+export function leadFirst(entered: string | undefined, orchestras: string[], partners: string[] = []): string | undefined {
+	const known = [...orchestras, ...partners];
+	const named = [...new Set(splitList(entered).map((name) => known.find((orchestra) => sameOrchestra(orchestra, name)) ?? name))];
+	if (!named.length) return orchestras.length ? joinList(orchestras) : undefined;
+	const rank = (name: string) => {
+		const index = known.indexOf(name);
+		return index === -1 ? known.length : index;
+	};
+	const [lead, ...along] = named;
+	return joinList([lead, ...along.sort((a, b) => rank(a) - rank(b))]);
+}
+
 /** Whether a row's orchestra ("EO" or, played together, "EO, A") includes this one. */
 export const playedBy = (rowValue: string | undefined, orchestra: string | undefined) =>
 	orchestra === undefined ? !rowValue : splitList(rowValue).some((name) => sameOrchestra(name, orchestra));

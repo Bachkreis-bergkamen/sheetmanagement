@@ -1,30 +1,37 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { parseEntries, planProgramSave, programVersion, type OrchestraScope } from '#lib/repertoire/program-edit.ts';
+import { parseEntries, planProgramSave, programVersion, type EditorEntry, type ProgramTable } from '#lib/repertoire/program-edit.ts';
 import { addPieceFromProgram, pickablePieces } from '#lib/server/archive.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import { isOn } from '#lib/server/env.ts';
 import { getLibrary, type Library, type LibraryConcert } from '#lib/server/library.ts';
-import { concertOrchestras, pickOrchestra, programLabel, programScopes, sameOrchestra } from '#lib/repertoire/orchestras.ts';
-import { performerNames, withGuests } from '#lib/repertoire/ensembles.ts';
+import { leadFirst, playedBy } from '#lib/repertoire/orchestras.ts';
 import { formatDuration } from '#lib/repertoire/duration.ts';
 import { getFeedback, getRepertoire } from '#lib/server/repertoire.ts';
 import { planWishes } from '#lib/server/feedback.ts';
 import { programSuggestions } from '#lib/repertoire/suggestions.ts';
 import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib/server/sheet-writes.ts';
 import { findConcertRow, programConcert, type SheetConcert } from '#lib/repertoire/sheet.ts';
-import { joinList } from '#lib/repertoire/lists.ts';
+import { splitList } from '#lib/repertoire/lists.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { currentProgramAvailable, isCurrentConcert, syncCurrentProgram } from '#lib/server/current-program.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
- * The orchestra being edited ("?orchester=A"), for a concert several orchestras (or we and
- * guests) play; what our orchestras play together first, else our first orchestra's.
+ * Who plays the concert, to pick per piece (#502): our orchestras, then the guests; none
+ * when only one does. Guests only next to orchestras we name.
  */
-function scopeOf(concert: LibraryConcert, wanted: string | null): OrchestraScope {
-	const partners = concert.partners.map((partner) => partner.shortName);
-	return { orchestra: pickOrchestra(concert.orchestras, wanted || joinList(concert.orchestras), partners), orchestras: concert.orchestras, partners };
+function performersOf(concert: LibraryConcert): { short: string; name: string; guest: boolean }[] {
+	const guests = concert.orchestras.length ? concert.partners : [];
+	const all = [
+		...concert.orchestras.map((short) => ({ short, name: short, guest: false })),
+		...guests.map((partner) => ({ short: partner.shortName, name: partner.name || partner.shortName, guest: true }))
+	];
+	return all.length > 1 ? all : [];
 }
+
+/** The performers of a row (lead first), in the concert's spelling: a row naming none is all of ours. */
+const performersOfRow = (concert: LibraryConcert, value: string | undefined) =>
+	leadFirst(value, concert.orchestras, concert.partners.map((partner) => partner.shortName));
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
 	requireRight(locals, 'programme.bearbeiten');
@@ -36,26 +43,23 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	}
 
 	const sheet = concert.sheet;
-	const scope = scopeOf(concert, url.searchParams.get('orchester'));
-	// Sheet entries and library items are sorted alike, so they line up one by one.
-	const own = sheet.program.flatMap((entry, i) => (sameOrchestra(entry.orchestra, scope.orchestra) ? [{ entry, item: concert.program[i] }] : []));
-	const scopes = programScopes(concert.orchestras, scope.partners);
-	const names = (short: string) => performerNames(short, concert.partners)[0] ?? short;
+	const performers = performersOf(concert);
+	// Pieces added go to the orchestras asked for ("?orchester=EO, A", from the concert page), else to all of ours.
+	const wanted = url.searchParams.get('orchester');
 	return {
 		state: 'ready' as const,
 		concert: { id: concert.id, title: concert.title },
-		// Tabs only when several orchestras (or guests) play the concert: one each, and for playing together.
-		orchestra: scope.orchestra ?? '',
-		orchestras: scopes.length > 1 ? scopes : [],
-		labels: Object.fromEntries(scopes.map((name) => [name, programLabel(name, names)])),
-		// Guests play in this tab: pieces not in our archive can be typed in with what the GEMA list needs.
-		guests: withGuests(scope.orchestra, concert.partners),
-		/** Who plays in this tab, guests by their full name: "EO", "Kammerchor Unna". */
-		scopeNames: performerNames(scope.orchestra, concert.partners),
-		version: programVersion(repertoire.repertoire.tables.program, programConcert(repertoire.repertoire, sheet), scope),
-		entries: own.map(({ entry, item }) => ({
+		// One list for the whole concert (#502); with several performers each piece names its lead and who plays along.
+		performers,
+		defaultOrchestra: performers.length ? (performersOfRow(concert, wanted ?? undefined) ?? '') : '',
+		// Guests play: pieces not in our archive can be typed in with what the GEMA list needs.
+		guests: performers.some((performer) => performer.guest),
+		version: programVersion(repertoire.repertoire.tables.program, programConcert(repertoire.repertoire, sheet)),
+		// Sheet entries and library items are sorted alike, so they line up one by one.
+		entries: sheet.program.map((entry, i) => ({ entry, item: concert.program[i] })).map(({ entry, item }) => ({
 			piece: entry.pieceName,
 			notes: entry.notes ?? '',
+			orchestra: performers.length ? (performersOfRow(concert, entry.orchestra) ?? '') : '',
 			title: item?.title ?? entry.pieceName,
 			subtitle: item?.subtitle,
 			duration: item?.duration,
@@ -146,16 +150,34 @@ async function sheetConcert(sheet: SheetConcert) {
 }
 
 /**
- * "ok" or "fehler" after syncing the orchestra's Drive folder, empty when it isn't this
+ * Our orchestras whose music changes with this save: their pieces, in order, before and after.
+ * Pieces played together count for each of their orchestras. Undefined for a concert of one.
+ */
+function changedOrchestras(concert: LibraryConcert, rows: ProgramTable['rows'], entries: EditorEntry[]): (string | undefined)[] {
+	if (concert.orchestras.length < 2) return [undefined];
+	const pieces = (list: { piece: string; notes?: string; orchestra?: string }[], orchestra: string) =>
+		JSON.stringify(list.filter((row) => playedBy(performersOfRow(concert, row.orchestra), orchestra)).map((row) => [row.piece, row.notes ?? '']));
+	// In the order the editor showed them: by lead orchestra, then as numbered.
+	const known = [...concert.orchestras, ...concert.partners.map((partner) => partner.shortName)];
+	const rank = (value: string | undefined) => {
+		const index = known.indexOf(splitList(performersOfRow(concert, value))[0] ?? '');
+		return index === -1 ? known.length : index;
+	};
+	const before = [...rows]
+		.sort((a, b) => rank(a.values.orchestra) - rank(b.values.orchestra) || Number(a.values.position) - Number(b.values.position))
+		.map(({ values: v }) => ({ piece: v.piece, notes: v.notes, orchestra: v.orchestra }));
+	return concert.orchestras.filter((orchestra) => pieces(before, orchestra) !== pieces(entries, orchestra));
+}
+
+/**
+ * "ok" or "fehler" after syncing these orchestras' Drive folders, empty when it isn't this
  * concert's turn. Pieces played together go into each of their orchestras' folders.
  */
-async function syncIfCurrent(id: string, scope: string | undefined): Promise<string> {
+async function syncIfCurrent(id: string, orchestras: (string | undefined)[]): Promise<string> {
 	if (!currentProgramAvailable()) return '';
 	const library = await getLibrary();
 	const concert = library.concertsById.get(id);
 	if (!concert) return '';
-	// Guests have no Drive folder here: only our orchestras of the scope.
-	const orchestras = scope ? concertOrchestras(scope).filter((name) => concert.orchestras.some((own) => sameOrchestra(own, name))) : [undefined];
 	let result = '';
 	for (const orchestra of orchestras.filter((name) => isCurrentConcert(concert, library, name))) {
 		const done = await syncCurrentProgram(concert, library, orchestra).then(
@@ -184,14 +206,18 @@ export const actions: Actions = {
 		const concert = library.concertsById.get(params.id);
 		const sheet = concert?.sheet;
 		if (!concert || !sheet) return fail(409, { message: t.editor.notInSheet });
-		const scope = scopeOf(concert, String(data.get('orchestra') ?? ''));
+		// Each entry names who plays it; with one performer nobody is named, as before.
+		const several = performersOf(concert).length > 0;
+		const saved = entries.map((entry) => ({ ...entry, orchestra: several ? performersOfRow(concert, entry.orchestra) : undefined }));
+		let changed: (string | undefined)[] = [];
 
 		try {
 			const [table, named] = await Promise.all([readTab('program'), sheetConcert(sheet)]);
-			if (programVersion(table, named, scope) !== String(data.get('version'))) {
+			if (programVersion(table, named) !== String(data.get('version'))) {
 				return fail(409, { message: t.editor.conflict });
 			}
-			const plan = planProgramSave(table, named, entries, scope);
+			const plan = planProgramSave(table, named, saved);
+			changed = changedOrchestras(concert, plan.remove.map((row) => table.rows.find((other) => other.row === row)!).filter(Boolean), saved);
 			// New rows first: if deleting the old ones fails, nothing is lost, only doubled.
 			await appendRecords('program', table, plan.append);
 			await deleteRows('program', table, plan.remove);
@@ -208,7 +234,7 @@ export const actions: Actions = {
 		}
 		// The orchestra's next concert: its pieces go into "01 | Aktuelles Programm" too (#60).
 		// The programme is saved either way; the concert page says how Drive went.
-		const drive = await syncIfCurrent(params.id, scope.orchestra);
+		const drive = await syncIfCurrent(params.id, changed);
 		redirect(303, `/kalender/${encodeURIComponent(params.id)}?gespeichert${drive ? `&drive=${drive}` : ''}`);
 	},
 
@@ -230,7 +256,7 @@ export const actions: Actions = {
 		try {
 			const [table, concerts, named] = await Promise.all([readTab('program'), readTab('concerts'), sheetConcert(sheet)]);
 			// The version the editor showed: of the orchestra it had open.
-			if (programVersion(table, named, scopeOf(concert, String(data.get('orchestra') ?? ''))) !== String(data.get('version'))) {
+			if (programVersion(table, named) !== String(data.get('version'))) {
 				return fail(409, { message: t.editor.conflict });
 			}
 			const row = findConcertRow(concerts, sheet);
