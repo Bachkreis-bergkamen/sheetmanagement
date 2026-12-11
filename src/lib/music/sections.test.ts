@@ -4,6 +4,7 @@ import type { DriveIndex, IndexedFile } from '#lib/server/drive-index.ts';
 import { buildCatalog } from './catalog.ts';
 import { workKey } from './piece-name.ts';
 import { compareSections, movementsIn, movementWord, sectionName, sharedMovement, withMovements } from './sections.ts';
+import { pickedIn, withPicked } from './section-picks.ts';
 
 describe('sectionName', () => {
 	it.each([
@@ -195,5 +196,48 @@ describe('numbered parts under another name', () => {
 		expect(withMovements('Zugabe', [3, 2], 'Section')).toBe('Section 2 & 3, Zugabe');
 		expect(withMovements('Section 2 & 3', [], 'Section')).toBe('');
 		expect(movementsIn(withMovements('', [2], 'Section'))).toEqual([2]);
+	});
+});
+
+describe('picking parts of a piece kept in named subfolders', () => {
+	const ouverture = { label: 'Ouvertüre' };
+	const finale = { label: 'Finale' };
+	const second = { number: 2, label: '2. Satz' };
+	const all = [second, ouverture, finale];
+
+	it('reads movements by number and the others by name', () => {
+		expect(pickedIn('Ouvertüre & Finale, ohne Wiederholung', all)).toEqual([ouverture, finale]);
+		expect(pickedIn('2. Satz', all)).toEqual([second]);
+		expect(pickedIn('ouverture', all)).toEqual([ouverture]);
+		expect(pickedIn('Finalement', all)).toEqual([]);
+		expect(pickedIn('', all)).toEqual([]);
+	});
+
+	it('writes them in front of the rest of the note, in place of the ones before', () => {
+		expect(withPicked('Zugabe', [ouverture], all)).toBe('Ouvertüre, Zugabe');
+		expect(withPicked('Ouvertüre, Zugabe', [ouverture, finale], all)).toBe('Ouvertüre & Finale, Zugabe');
+		expect(withPicked('Ouvertüre & Finale, Zugabe', [finale], all)).toBe('Finale, Zugabe');
+		expect(withPicked('2. Satz & Finale', [], all)).toBe('');
+		expect(withPicked('', [second, finale], all)).toBe('2. Satz & Finale');
+	});
+
+	it('takes a name written without accents for the one it is', () => {
+		expect(withPicked('ouverture, Zugabe', [ouverture, finale], all)).toBe('Ouvertüre & Finale, Zugabe');
+		expect(withPicked('ouverture, Zugabe', [], all)).toBe('Zugabe');
+		expect(withPicked('nur Ouvertüre', [finale], all)).toBe('Finale');
+	});
+
+	it('does not find a name inside a longer one', () => {
+		const second = { label: 'Finale II' };
+		expect(pickedIn('Finale II', [finale, second])).toEqual([second]);
+		expect(withPicked('Finale II, Zugabe', [finale], [finale, second])).toBe('Finale, Zugabe');
+	});
+
+	it('reads names only where they are written: the note’s first part, with nothing else in it', () => {
+		const choir = { label: 'Chor' };
+		expect(pickedIn('mit Chor aus Unna', [choir, finale])).toEqual([]);
+		expect(withPicked('mit Chor aus Unna', [finale], [choir, finale])).toBe('Finale, mit Chor aus Unna');
+		expect(pickedIn('Zugabe, Finale', all)).toEqual([]);
+		expect(pickedIn('2. Satz, Finale, Zugabe', all)).toEqual([second, finale]);
 	});
 });

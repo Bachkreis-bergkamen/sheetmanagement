@@ -266,6 +266,20 @@ describe('programme editor', () => {
 		expect(plan.append[0]).toMatchObject({ piece: 'Radetzky', orchestra: 'EO, A' });
 	});
 
+	it('saves the whole concert at once, each piece naming who plays it, the lead first (#502)', () => {
+		expect(parseEntries('[{"piece":"Fame","notes":"","orchestra":"A, EO"}]')).toEqual([{ piece: 'Fame', notes: '', orchestra: 'A, EO' }]);
+		expect(parseEntries('[{"piece":"Fame","orchestra":3}]')).toBeNull();
+		const plan = planProgramSave(table, 'Herbstkonzert 2026', [
+			{ piece: 'Bolero', notes: '', orchestra: 'EO' },
+			{ piece: 'Fame', notes: '', orchestra: 'A, EO' }
+		]);
+		expect(plan.remove).toEqual([2, 4, 5]);
+		expect(plan.append.map((row) => row.orchestra)).toEqual(['EO', 'A, EO']);
+		// Who plays a piece is part of what changed in the meantime.
+		const moved = { ...table, rows: table.rows.map((r) => (r.row === 5 ? { ...r, values: { ...r.values, orchestra: 'A, EO' } } : r)) };
+		expect(programVersion(moved, 'Herbstkonzert 2026')).not.toBe(programVersion(table, 'Herbstkonzert 2026'));
+	});
+
 	it('keeps a guest ensemble’s rows apart and saves what a guest piece says itself', () => {
 		const shared = readTable(
 			[

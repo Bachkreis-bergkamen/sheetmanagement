@@ -79,7 +79,7 @@ export function upcomingParts(
 		for (const item of programFor(concert, member)) {
 			const piece = item.pieceId ? library.piecesById.get(item.pieceId) : undefined;
 			if (!piece?.detail) continue;
-			const parts = playedParts(piece.detail, item.movements);
+			const parts = playedParts(piece.detail, item.movements, item.sections);
 			const { choices: played } = pickedAt(
 				{ email: member.email, choices },
 				assignments,

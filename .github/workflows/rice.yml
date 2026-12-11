@@ -1,0 +1,31 @@
+# Keeps each issue's RICE score and prio label in step with its RICE table (docs/prioritisation.md).
+# A new issue from a template gets the table from its form answers; editing the four numbers in the
+# table later recomputes the score and moves the label. The script's own edit runs as GITHUB_TOKEN,
+# which doesn't start another run.
+name: RICE score
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: rice-${{ github.event.issue.number }}
+
+jobs:
+  score:
+    name: Score the issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only issues that have a table or the template's RICE fields; the roadmap and others are left alone.
+    if: contains(github.event.issue.body, '<!-- rice -->') || contains(github.event.issue.body, '### Reach')
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - run: node .github/scripts/rice.mjs --issue ${{ github.event.issue.number }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

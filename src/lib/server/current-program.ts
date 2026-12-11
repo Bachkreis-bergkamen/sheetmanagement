@@ -1,6 +1,7 @@
 import { config } from '#lib/config/index.ts';
-import { planShortcuts, programFor, type FolderEntry, type WantedPiece } from '#lib/repertoire/current-program.ts';
+import { planShortcuts, programFor, wantedFolders, type FolderEntry, type WantedPiece } from '#lib/repertoire/current-program.ts';
 import { folderUrl } from './catalog.ts';
+import { driveAccountClient } from './drive-account.ts';
 import { GoogleApiError } from './google/client.ts';
 import { createFolder, createShortcut, getFile, listChildren, trashFile, FOLDER_MIME, SHORTCUT_MIME } from './google/drive.ts';
 import { sameOrchestra } from '#lib/repertoire/orchestras.ts';
@@ -26,12 +27,24 @@ export function currentProgramAvailable(): boolean {
 	return driveWriteEnabled() && programFolderIds().length > 0;
 }
 
-/** The orchestra's pieces that have a folder in the archive, in programme order. */
+/** The folders to link for the orchestra's pieces that have one in the archive, in programme order: whole, or the movements played (#361). */
 function wantedPieces(concert: LibraryConcert, library: Library, orchestra: string | undefined): WantedPiece[] {
 	return programOf(concert, orchestra).flatMap((item) => {
 		const piece = item.pieceId ? library.piecesById.get(item.pieceId) : undefined;
-		return piece?.detail ? [{ folderId: piece.id, name: piece.detail.folderName }] : [];
+		return piece?.detail ? wantedFolders(piece.detail, item) : [];
 	});
+}
+
+/** Per piece, the folders to link: a piece played twice ("1. Satz", later "4. Satz") gets both. */
+function foldersByPiece(wanted: WantedPiece[]): Map<string, string[]> {
+	const byPiece = new Map<string, string[]>();
+	for (const { pieceId, folderId } of wanted) byPiece.set(pieceId, [...new Set([...(byPiece.get(pieceId) ?? []), folderId])]);
+	return byPiece;
+}
+
+/** Which piece a linked folder belongs to: the piece's own, or one of its subfolders. */
+function pieceOfFolder(library: Library): Map<string, string> {
+	return new Map(library.pieces.flatMap((piece) => [[piece.id, piece.id] as const, ...(piece.detail?.sections ?? []).map((section) => [section.folderId, piece.id] as const)]));
 }
 
 export interface CurrentProgramStatus {
@@ -52,13 +65,19 @@ export interface CurrentProgramStatus {
 export function currentProgramStatus(concert: LibraryConcert, library: Library, orchestra = concert.orchestras[0]): CurrentProgramStatus {
 	const programs = library.catalog.ok ? library.catalog.catalog.programs : [];
 	const program = programFor(programs, orchestra);
-	const wanted = wantedPieces(concert, library, orchestra);
-	const ids = new Set(wanted.map((piece) => piece.folderId));
+	const wanted = foldersByPiece(wantedPieces(concert, library, orchestra));
+	const ids = new Set(wanted.keys());
 	const inProgram = program ? library.pieces.filter((piece) => piece.programs.includes(program)) : [];
+	// Linked as the programme plays it: the whole piece, or just the movements played (#361).
+	const linkedRight = ([id, folders]: [string, string[]]) => {
+		const piece = inProgram.find((other) => other.id === id);
+		const links = piece && (piece.detail?.programLinks?.[program!] ?? [id]);
+		return !!links && links.length === folders.length && folders.every((folder) => links.includes(folder));
+	};
 	return {
 		program,
-		linked: wanted.filter((piece) => inProgram.some((other) => other.id === piece.folderId)).length,
-		total: wanted.length,
+		linked: [...wanted].filter(linkedRight).length,
+		total: wanted.size,
 		extra: inProgram.filter((piece) => !ids.has(piece.id)).map((piece) => piece.title)
 	};
 }
@@ -93,6 +112,23 @@ export interface CurrentProgramResult {
 	removed: string[];
 	/** To be taken out, but the service account may not: someone else's shortcut. */
 	stuck: string[];
+}
+
+/**
+ * For the pieces a sync changed, the folders the programme links now: the shortcuts that were
+ * there and stayed, and the ones just made. An empty list: the piece is out of the programme.
+ */
+function linksAfter(entries: FolderEntry[], wanted: WantedPiece[], added: WantedPiece[], removed: FolderEntry[], library: Library): Map<string, string[]> {
+	const pieceOf = pieceOfFolder(library);
+	const gone = new Set(removed.map((entry) => entry.id));
+	const folders = [...entries.filter((entry) => !entry.program && !gone.has(entry.id)).flatMap((entry) => entry.targetId ?? []), ...added.map((piece) => piece.folderId)];
+	const changed = new Set([...added.map((piece) => piece.pieceId), ...removed.flatMap((entry) => pieceOf.get(entry.targetId ?? '') ?? [])]);
+	const links = new Map([...changed].map((id) => [id, [] as string[]]));
+	for (const folder of new Set(folders)) {
+		const id = pieceOf.get(folder) ?? wanted.find((piece) => piece.folderId === folder)?.pieceId;
+		if (id && links.has(id)) links.get(id)!.push(folder);
+	}
+	return links;
 }
 
 /** Makes the orchestra's folder match its programme: shortcuts in, shortcuts to other pieces out (into the bin). */
@@ -133,15 +169,26 @@ export async function syncCurrentProgram(concert: LibraryConcert, library: Libra
 		targetId: entry.mimeType === SHORTCUT_MIME ? entry.shortcutDetails?.targetId : undefined,
 		program: named(entry.name) !== undefined
 	}));
-	const plan = planShortcuts(entries, wantedPieces(concert, library, orchestra));
+	const wanted = wantedPieces(concert, library, orchestra);
+	const plan = planShortcuts(entries, wanted);
 	// All at once: each is its own shortcut, and waiting for one before the next only adds up.
 	const created = await Promise.allSettled(plan.create.map((piece) => createShortcut(client, piece.name, piece.folderId, target.id)));
-	// In "My Drive" only a file's owner may bin it: a shortcut made by hand stays, and is named.
+	// In "My Drive" only a file's owner may bin it. A shortcut made by hand is binned as the
+	// connected account (the archive's owner, #193); one that neither may bin stays, and is named.
+	const owner = plan.trash.length ? await driveAccountClient().catch(() => null) : null;
+	const refused = (cause: unknown) => cause instanceof GoogleApiError && cause.status === 403;
 	const stuck = new Set<FolderEntry>();
 	const trashed = await Promise.allSettled(
 		plan.trash.map((entry) =>
-			trashFile(client, entry.id).catch((cause) => {
-				if (!(cause instanceof GoogleApiError && cause.status === 403)) throw cause;
+			trashFile(client, entry.id).catch(async (cause) => {
+				if (!refused(cause)) throw cause;
+				if (owner) {
+					try {
+						return await trashFile(owner, entry.id);
+					} catch (ownerCause) {
+						if (!refused(ownerCause) && !(ownerCause instanceof GoogleApiError && ownerCause.status === 404)) throw ownerCause;
+					}
+				}
 				stuck.add(entry);
 			})
 		)
@@ -151,8 +198,7 @@ export async function syncCurrentProgram(concert: LibraryConcert, library: Libra
 	// The archive index knows the programmes: the change is written into it, not crawled again.
 	// Only for a "Programm …" folder; the index names a plain current-programme folder its own way.
 	const program = named(target.folderName);
-	const unlinked = removed.flatMap((entry) => (entry.targetId ? [entry.targetId] : []));
-	const patched = !!program && (await programInArchiveIndex(program, added.map((piece) => piece.folderId), unlinked).catch(() => false));
+	const patched = !!program && (await programInArchiveIndex(program, linksAfter(entries, wanted, added, removed, library)).catch(() => false));
 	if (!patched) await getArchiveIndex({ force: true }).catch((cause) => console.error('Refreshing the archive failed:', cause));
 	const failed = [...created, ...trashed].find((result) => result.status === 'rejected');
 	if (failed) throw failed.reason;

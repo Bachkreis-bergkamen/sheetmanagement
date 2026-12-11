@@ -4,9 +4,9 @@
 	import { guardUnsaved } from '#lib/unsaved.svelte.ts';
 	import { flip } from 'svelte/animate';
 	import * as t from '#lib/i18n/texts.ts';
-	import { movementsIn, movementWord, withMovements } from '#lib/music/sections.ts';
+	import { pickedIn, withPicked, type SectionChoice } from '#lib/music/section-picks.ts';
 	import { searchText } from '#lib/music/text.ts';
-	import { isJoint, programLabel } from '#lib/repertoire/orchestras.ts';
+	import { joinList, splitList } from '#lib/repertoire/lists.ts';
 	import { formatDuration, parseDuration, programLength, roundMinutes } from '#lib/repertoire/duration.ts';
 	import { similarPieces } from '#lib/repertoire/archive-edit.ts';
 	import Crumbs from '#lib/components/Crumbs.svelte';
@@ -15,18 +15,18 @@
 
 	let { data, form } = $props();
 
-	/** Pieces kept as a folder per movement, by their name: the movements a programme can pick from (#361). */
+	/** Pieces kept in subfolders (a folder per movement, or "Ouvertüre", "Finale"), by their name: what a programme can pick from (#361). */
 	const movements = $derived(new Map(data.state === 'ready' ? data.pieces.flatMap((piece) => (piece.movements ? [[piece.name, piece.movements] as const] : [])) : []));
 
 	/**
-	 * Picks movements in an entry's note, where "Meine Noten" reads them: from the whole piece, a
-	 * tap means only that movement, then each tap adds or drops one; none left is the whole piece again.
+	 * Picks movements or other parts in an entry's note, where "Meine Noten" reads them: from the
+	 * whole piece, a tap means only that one, then each tap adds or drops one; none left (or all)
+	 * is the whole piece again.
 	 */
-	function toggleMovement(entry: Entry, parts: { number: number; label: string }[], movement: number) {
-		const all = parts.map((part) => part.number);
-		const named = movementsIn(entry.notes).filter((n) => all.includes(n));
-		const next = named.includes(movement) ? named.filter((n) => n !== movement) : [...named, movement];
-		entry.notes = withMovements(entry.notes, next.length === all.length ? [] : next, movementWord(parts.map((part) => part.label)));
+	function toggleSection(entry: Entry, all: SectionChoice[], choice: SectionChoice) {
+		const named = pickedIn(entry.notes, all);
+		const next = named.includes(choice) ? named.filter((other) => other !== choice) : [...named, choice];
+		entry.notes = withPicked(entry.notes, next.length === all.length ? [] : next, all);
 	}
 
 	interface Entry {
@@ -35,6 +35,8 @@
 		title: string;
 		subtitle?: string;
 		notes: string;
+		/** Who plays it, the lead first ("A, EO"); empty when only one orchestra plays the concert. */
+		orchestra: string;
 		duration?: number;
 		/** A guest piece's own details, kept on its programme row. */
 		composer?: string;
@@ -43,10 +45,55 @@
 		durationText?: string;
 	}
 
+	// Who plays the concert, to pick per piece (#502); none when only one does.
+	const performers = $derived(data.state === 'ready' ? data.performers : []);
+	const rank = (short: string) => {
+		const index = performers.findIndex((performer) => performer.short === short);
+		return index === -1 ? performers.length : index;
+	};
+	const nameOf = (short: string) => performers.find((performer) => performer.short === short)?.name ?? short;
+	const leadOf = (entry: Pick<Entry, 'orchestra'>) => splitList(entry.orchestra)[0] ?? '';
+	const alongOf = (entry: Pick<Entry, 'orchestra'>) => splitList(entry.orchestra).slice(1);
+	const performing = (lead: string, along: string[]) => joinList([lead, ...along.filter((short) => short !== lead).sort((a, b) => rank(a) - rank(b))]);
+
+	/** Sorted by lead orchestra, in the concert's order; within each, as they are played. */
+	function regroup() {
+		const sorted = entries.map((entry, i) => ({ entry, i })).sort((a, b) => rank(leadOf(a.entry)) - rank(leadOf(b.entry)) || a.i - b.i);
+		entries = sorted.map(({ entry }) => entry);
+	}
+
+	/** Another lead: the piece moves to the end of that orchestra's pieces; the old lead stops playing it. */
+	function setLead(entry: Entry, lead: string) {
+		entry.orchestra = performing(lead, alongOf(entry));
+		entries = [...entries.filter((other) => other !== entry), entry];
+		regroup();
+	}
+
+	function toggleAlong(entry: Entry, short: string) {
+		const along = alongOf(entry);
+		entry.orchestra = performing(leadOf(entry), along.includes(short) ? along.filter((other) => other !== short) : [...along, short]);
+	}
+
 	let nextKey = 0;
 	// The editor's working copy; the page data is only the starting point.
 	// svelte-ignore state_referenced_locally
 	let entries = $state<Entry[]>(data.state === 'ready' ? data.entries.map((entry) => ({ ...entry, key: nextKey++ })) : []);
+	regroup();
+
+	/** The lead groups shown, each with its pieces. */
+	const groups = $derived.by(() => {
+		const result: { lead: string; entries: Entry[] }[] = [];
+		for (const entry of entries) {
+			const lead = leadOf(entry);
+			if (result.at(-1)?.lead !== lead) result.push({ lead, entries: [] });
+			result.at(-1)!.entries.push(entry);
+		}
+		return result;
+	});
+
+	/** Who plays a piece added now: as asked for ("?orchester="), else all of ours. */
+	// svelte-ignore state_referenced_locally
+	const newOrchestra = data.state === 'ready' ? data.defaultOrchestra : '';
 	let query = $state('');
 	const saving = new FormState();
 	const sharing = new FormState();
@@ -60,22 +107,32 @@
 	});
 
 	function add(piece: { name: string; title: string; subtitle?: string; duration?: number }) {
-		entries.push({ key: nextKey++, piece: piece.name, title: piece.title, subtitle: piece.subtitle, duration: piece.duration, notes: '' });
+		entries.push({ key: nextKey++, piece: piece.name, title: piece.title, subtitle: piece.subtitle, duration: piece.duration, notes: '', orchestra: newOrchestra });
+		regroup();
 		query = '';
 	}
 
 	// The programme's length while it's put together (#117).
 	const length = $derived(programLength(entries.map((entry) => entry.duration)));
 
+	/** Within the same lead orchestra's pieces only. */
 	function move(from: number, to: number) {
-		if (to < 0 || to >= entries.length || from === to) return;
+		if (to < 0 || to >= entries.length || from === to || leadOf(entries[from]) !== leadOf(entries[to])) return;
 		const [entry] = entries.splice(from, 1);
 		entries.splice(to, 0, entry);
 	}
 
 	const payload = $derived(
 		JSON.stringify(
-			entries.map(({ piece, notes, composer, arranger, publisher, durationText }) => ({ piece, notes, composer, arranger, publisher, duration: durationText }))
+			entries.map(({ piece, notes, orchestra, composer, arranger, publisher, durationText }) => ({
+				piece,
+				notes,
+				...(orchestra ? { orchestra } : {}),
+				composer,
+				arranger,
+				publisher,
+				duration: durationText
+			}))
 		)
 	);
 
@@ -85,7 +142,10 @@
 		if (!guestPiece?.title.trim()) return;
 		const { title, composer, arranger, publisher, duration } = guestPiece;
 		const clean = (text: string) => text.trim() || undefined;
+		// The guests' own piece: the first guest leads it.
+		const guest = performers.find((performer) => performer.guest)?.short;
 		entries.push({
+			orchestra: guest ?? newOrchestra,
 			key: nextKey++,
 			piece: title.trim(),
 			title: title.trim(),
@@ -98,6 +158,7 @@
 			durationText: clean(duration)
 		});
 		guestPiece = null;
+		regroup();
 	}
 	// svelte-ignore state_referenced_locally
 	const saved = payload;
@@ -156,24 +217,6 @@
 	<p class="notice">{t.editor.notInSheet}</p>
 {:else}
 	{#if form?.message}<p class="message" role="alert">{form.message}</p>{/if}
-
-	{#if data.orchestras.length}
-		<!-- One programme per orchestra; a full load, so the list starts from that orchestra's. -->
-		<nav class="tabs" aria-label={t.editor.orchestras}>
-			{#each data.orchestras as orchestra (orchestra)}
-				<a
-					class="tab"
-					class:active={orchestra === data.orchestra}
-					aria-current={orchestra === data.orchestra ? 'page' : undefined}
-					href="?orchester={encodeURIComponent(orchestra)}"
-					data-sveltekit-reload
-				>
-					{#if isJoint(orchestra)}<Icon name="link" size={14} />{/if}{data.labels[orchestra] ?? programLabel(orchestra)}
-				</a>
-			{/each}
-		</nav>
-		{#if isJoint(data.orchestra)}<p class="joint-hint">{t.editor.jointHint(data.scopeNames)}</p>{/if}
-	{/if}
 
 	{#if data.sharedFrom}
 		<p class="shared">
@@ -240,7 +283,7 @@
 		<form
 			class="new-piece"
 			method="POST"
-			action="?orchester={encodeURIComponent(data.orchestra)}&/newPiece"
+			action="?/newPiece"
 			use:enhance={creatingPiece.submit({
 				onSuccess: (result) => {
 					const outcome = result?.newPiece as { piece?: Pickable; similar?: Pickable[] } | undefined;
@@ -383,14 +426,17 @@
 	{/if}
 
 	{#if entries.length}
+		{#each groups as group, g (group.lead || g)}
+			{#if performers.length}<h2 class="group">{t.editor.orchestraTab(nameOf(group.lead))}</h2>{/if}
 		<ol class="entries">
-			{#each entries as entry, i (entry.key)}
+			{#each group.entries as entry (entry.key)}
+				{@const i = entries.indexOf(entry)}
 				<li
 					animate:flip={{ duration: 180 }}
 					class:dragging={dragged === i}
 					ondragover={(event) => {
 						event.preventDefault();
-						if (dragged !== null && dragged !== i) {
+						if (dragged !== null && dragged !== i && leadOf(entries[dragged]) === leadOf(entry)) {
 							move(dragged, i);
 							dragged = i;
 						}
@@ -424,26 +470,47 @@
 							aria-label="{t.editor.noteLabel}: {entry.title}"
 							maxlength="300"
 						/>
+						{#if performers.length}
+							{@const lead = leadOf(entry)}
+							{@const along = alongOf(entry)}
+							<span class="performers">
+								<label>
+									<span class="muted">{t.editor.playedBy}</span>
+									<select value={lead} onchange={(event) => setLead(entry, event.currentTarget.value)} aria-label="{t.editor.playedBy}: {entry.title}">
+										{#each performers as performer (performer.short)}<option value={performer.short}>{performer.name}</option>{/each}
+										{#if !performers.some((performer) => performer.short === lead)}<option value={lead}>{lead}</option>{/if}
+									</select>
+								</label>
+								<span class="movements" role="group" aria-label="{t.editor.playsAlong}: {entry.title}">
+									<span class="muted">{t.editor.playsAlong}</span>
+									{#each performers.filter((performer) => performer.short !== lead) as performer (performer.short)}
+										<button type="button" aria-pressed={along.includes(performer.short)} onclick={() => toggleAlong(entry, performer.short)}>{performer.name}</button>
+									{/each}
+								</span>
+							</span>
+						{/if}
 						{#if movements.has(entry.piece)}
 							{@const all = movements.get(entry.piece) ?? []}
-							{@const named = movementsIn(entry.notes)}
-							<span class="movements" role="group" aria-label="{t.editor.movements}: {entry.title}">
-								<span class="muted">{t.editor.movements}</span>
-								{#each all as part (part.number)}
-									<button type="button" aria-pressed={named.includes(part.number)} aria-label={part.label} onclick={() => toggleMovement(entry, all, part.number)}>{part.number}</button>
+							{@const named = pickedIn(entry.notes, all)}
+							{@const numbered = all.every((choice) => choice.number !== undefined)}
+							{@const heading = numbered ? t.editor.movements : t.editor.sections}
+							<span class="movements" role="group" aria-label="{heading}: {entry.title}">
+								<span class="muted">{heading}</span>
+								{#each all as choice (choice.number ?? choice.label)}
+									<button type="button" aria-pressed={named.includes(choice)} aria-label={choice.label} onclick={() => toggleSection(entry, all, choice)}>{choice.number ?? choice.label}</button>
 								{/each}
-								{#if !all.some((part) => named.includes(part.number))}<span class="muted">{t.editor.allMovements}</span>{/if}
+								{#if !named.length}<span class="muted">{numbered ? t.editor.allMovements : t.editor.allSections}</span>{/if}
 							</span>
 						{/if}
 					</span>
 					<span class="actions">
-						<button type="button" onclick={() => move(i, i - 1)} disabled={i === 0} title={t.editor.up} aria-label={t.editor.up}>
+						<button type="button" onclick={() => move(i, i - 1)} disabled={group.entries[0] === entry} title={t.editor.up} aria-label={t.editor.up}>
 							<Icon name="up" size={18} />
 						</button>
 						<button
 							type="button"
 							onclick={() => move(i, i + 1)}
-							disabled={i === entries.length - 1}
+							disabled={group.entries.at(-1) === entry}
 							title={t.editor.down}
 							aria-label={t.editor.down}
 						>
@@ -456,6 +523,7 @@
 				</li>
 			{/each}
 		</ol>
+		{/each}
 		<p class="length" aria-live="polite">
 			<Icon name="clock" size={16} />
 			{length.known ? t.duration.total(roundMinutes(length.seconds), length.missing) : t.duration.unknown}
@@ -471,7 +539,6 @@
 	>
 		<input type="hidden" name="entries" value={payload} />
 		<input type="hidden" name="version" value={data.version} />
-		<input type="hidden" name="orchestra" value={data.orchestra} />
 		<input type="hidden" name="wishes" value={takenWishes.join(',')} />
 		<button class="button" disabled={saving.busy}><Icon name="check" size={16} />{t.editor.save}</button>
 		<a class="cancel" href="/kalender/{encodeURIComponent(data.concert.id)}">{t.editor.cancel}</a>
@@ -483,7 +550,6 @@
 			<p class="muted small">{t.editor.shareLead}</p>
 			<form method="POST" action="?/share" use:enhance={sharing.submit()}>
 				<input type="hidden" name="version" value={data.version} />
-				<input type="hidden" name="orchestra" value={data.orchestra} />
 				<label class="select">
 					<span class="muted">{t.editor.shareSource}</span>
 					<select name="source" required>
@@ -668,6 +734,40 @@
 		font-size: var(--text-sm);
 	}
 
+	.group {
+		margin: var(--space-4) 0 var(--space-2);
+		font-size: var(--text-md);
+	}
+
+	.performers {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		margin-top: var(--space-1);
+		font-size: var(--text-sm);
+	}
+
+	.performers label {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+	}
+
+	.performers select {
+		height: 34px;
+		padding: 0 var(--space-2);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-s);
+		background: var(--bg);
+		color: var(--text);
+		font: inherit;
+	}
+
+	.performers .movements {
+		margin-top: 0;
+	}
+
 	.movements {
 		display: flex;
 		flex-wrap: wrap;
@@ -775,31 +875,6 @@
 		background: color-mix(in oklab, var(--danger) 10%, transparent);
 	}
 
-	.tabs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		margin-bottom: var(--space-4);
-	}
-
-	.tab {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		padding: 6px 14px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		background: var(--surface);
-		font-size: var(--text-sm);
-		font-weight: 600;
-	}
-
-	.tab.active {
-		border-color: var(--accent);
-		background: var(--accent);
-		color: var(--accent-contrast);
-	}
-
 	.guest-add {
 		display: inline-flex;
 		align-items: center;
@@ -817,12 +892,6 @@
 	.body strong .tag {
 		margin-left: var(--space-2);
 		vertical-align: middle;
-	}
-
-	.joint-hint {
-		margin: calc(-1 * var(--space-2)) 0 var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--text-sm);
 	}
 
 	.shared {
@@ -1039,7 +1108,7 @@
 	}
 
 	.new-piece h2 {
-		font-size: var(--text-base);
+		font-size: var(--text-md);
 	}
 
 	.new-piece .message {

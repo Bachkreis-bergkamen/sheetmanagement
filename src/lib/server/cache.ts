@@ -1,3 +1,5 @@
+import { isCrossRequestError } from './cross-request.ts';
+
 /** The part of a Cloudflare KV namespace binding this app uses. */
 export interface KvStore {
 	get(key: string, type: 'json'): Promise<unknown>;
@@ -165,7 +167,19 @@ export async function cached<T>(options: CachedOptions<T>): Promise<CachedResult
 		const running = inflight.get(key);
 		// A refresh that's been running too long is stuck (see withTimeout); start over.
 		const stuck = !running || Date.now() - running.startedAt >= timeoutMs;
-		if (!stuck && !fresh) return withTimeout(running.promise as Promise<Entry<T>>, key, timeoutMs);
+		// A build shared from a request that has ended before it did never settles, nor clears
+		// itself out of `inflight`: Workers reject the wait instead, and this request builds.
+		const forgetDead = (error: unknown) => {
+			if (!isCrossRequestError(error)) return false;
+			if (inflight.get(key) === running) inflight.delete(key);
+			return true;
+		};
+		if (!stuck && !fresh) {
+			return withTimeout(running.promise as Promise<Entry<T>>, key, timeoutMs).catch((error) => {
+				if (!forgetDead(error)) throw error;
+				return refresh(fresh);
+			});
+		}
 		if (!stuck && fresh && running.forced) {
 			// Saves in quick succession: the running build may have read before this write, so one
 			// more after it, shared by every save meanwhile, instead of a full read for each.
@@ -173,14 +187,20 @@ export async function cached<T>(options: CachedOptions<T>): Promise<CachedResult
 			if (!next) {
 				next = running.promise.then(
 					() => undefined,
-					() => undefined
+					(error) => void forgetDead(error)
 				).then(() => {
 					queued.delete(key);
 					return refresh(true);
 				});
 				queued.set(key, next);
 			}
-			return withTimeout(next, key, timeoutMs * 2);
+			const waiting = next;
+			return withTimeout(waiting, key, timeoutMs * 2).catch((error) => {
+				if (!isCrossRequestError(error)) throw error;
+				// The save that queued it has ended: queue (or build) again from this one.
+				if (queued.get(key) === waiting) queued.delete(key);
+				return refresh(true);
+			});
 		}
 		const promise: Promise<Entry<T>> = (async () => {
 			// Another instance (or the cron job) may have refreshed it already: take that instead
@@ -287,7 +307,11 @@ export async function patchCached<T>(options: {
 	const { key, kv, waitUntil, update, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
 	// A refresh that started before the write would bring the old value back: patch after it.
 	const running = inflight.get(key);
-	if (running) await withTimeout(running.promise, key, timeoutMs).catch(() => {});
+	if (running) {
+		await withTimeout(running.promise, key, timeoutMs).catch((error) => {
+			if (isCrossRequestError(error) && inflight.get(key) === running) inflight.delete(key);
+		});
+	}
 	const entry = (memory.get(key) ?? (await kv?.get(key, 'json').catch(() => null))) as Entry<T> | null | undefined;
 	if (!entry || typeof entry.storedAt !== 'number') return false;
 	const patched: Entry<T> = { storedAt: entry.storedAt, value: update(entry.value) };

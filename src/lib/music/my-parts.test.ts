@@ -1,3 +1,4 @@
+import { namedSections, sectionChoices } from './section-picks.ts';
 import { describe, expect, it } from 'vitest';
 import { config } from '#lib/config/index.ts';
 import {
@@ -362,6 +363,32 @@ describe('a piece kept as a folder per movement (#361)', () => {
 	});
 });
 
+describe('movements beside loose files in the piece folder', () => {
+	it('can still be picked, with the score directly in the folder', () => {
+		const section = (movement: number) => ({ key: `s${movement}`, label: `${movement}. Satz`, kind: 'movement' as const, movement, folderId: `s${movement}`, partCount: 2 });
+		const score = { key: '', label: 'Gespielte Fassung', kind: 'played' as const, folderId: 'f', partCount: 1 };
+		expect(movementsOf({ sections: [score, section(1), section(3)] })).toEqual([1, 3]);
+		expect(movementsOf({ sections: [score, section(2)] })).toEqual([]);
+	});
+
+	it('offers no other subfolders, as those are extras such as the score', () => {
+		const score = { key: '', label: 'Gespielte Fassung', kind: 'played' as const, folderId: 'f', partCount: 1 };
+		const other = (label: string) => ({ key: label, label, kind: 'other' as const, folderId: label, partCount: 1 });
+		const detail = { sections: [score, other('Alte Ausgabe'), other('Partitur')] };
+		expect(sectionChoices(detail)).toEqual([]);
+		expect(playedSections(detail, [], ['Partitur'])).toEqual([score]);
+	});
+});
+
+describe('a movement kept in two folders', () => {
+	it('plays both when a programme picks it', () => {
+		const section = (key: string, movement: number) => ({ key, label: `${movement}. Satz`, kind: 'movement' as const, movement, folderId: key, partCount: 1 });
+		const detail = { sections: [section('a', 1), section('b', 2), section('c', 2)] };
+		expect(movementsOf(detail)).toEqual([1, 2]);
+		expect(playedSections(detail, [2]).map((played) => played.key)).toEqual(['b', 'c']);
+	});
+});
+
 describe('a piece kept as folders "Section II", "Section III"', () => {
 	const section = (label: string, movement: number) => ({ key: label, label, kind: 'movement' as const, movement, folderId: label, partCount: 1 });
 	const detail = {
@@ -401,5 +428,20 @@ describe('the part played at one concert', () => {
 		expect(percussion.plays).toBeDefined();
 		const [played] = playingAt([percussion], parseInstruments('Schlagwerk', config));
 		expect(played.plays).toEqual(percussion.plays);
+	});
+});
+
+describe('a piece kept in named subfolders', () => {
+	const section = (label: string) => ({ key: label, label, kind: 'other' as const, folderId: label, partCount: 1 });
+	const detail = {
+		sections: [section('Finale'), section('Ouvertüre'), { key: 'k', label: 'Komplett', kind: 'complete' as const, folderId: 'k', partCount: 1 }],
+		parts: [part('Suite - Viola.pdf', 'Finale'), part('Suite - Viola.pdf', 'Ouvertüre'), part('Suite - Viola.pdf', 'k')]
+	};
+
+	it('plays every subfolder but the complete work, or the ones a programme names', () => {
+		expect(sectionChoices(detail)).toEqual([{ label: 'Finale' }, { label: 'Ouvertüre' }]);
+		expect(labels(playedParts(detail))).toEqual(['Bratsche · Finale', 'Bratsche · Ouvertüre']);
+		expect(namedSections(detail, 'nur Ouvertüre')).toEqual(['Ouvertüre']);
+		expect(labels(playedParts(detail, [], namedSections(detail, 'nur Ouvertüre')))).toEqual(['Bratsche']);
 	});
 });

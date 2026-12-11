@@ -23,3 +23,59 @@ body:
         - Members (on the phone)
         - Organisers (librarian, board, conductor)
         - Whoever runs the deployment
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How would we know it works? One or two sentences, measurable if you can.
+  - type: markdown
+    attributes:
+      value: |
+        ---
+        **Priority (RICE).** Your best guess is enough; the maintainers adjust it. The score is
+        Reach × Impact × Confidence ÷ Effort and sets the `prio:` label by itself.
+        How to estimate: [docs/prioritisation.md](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/docs/prioritisation.md).
+  - type: dropdown
+    id: reach
+    attributes:
+      label: Reach
+      description: Who notices it within a quarter?
+      options:
+        - 10 – every member, every week
+        - 6 – many members, or all members now and then
+        - 3 – the organisers (Notenwart, Vorstand, conductor)
+        - 2 – new deployments, demo visitors, contributors
+        - 1 – one person (an admin, the maintainer)
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      description: How much better does it get for each of them?
+      options:
+        - 3 – massive, it changes how they work
+        - 2 – high, a clear daily win or removes a real blocker
+        - 1 – medium, noticeably easier
+        - 0.5 – low, a small improvement
+        - 0.25 – minimal, polish
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: Confidence
+      description: For maintainers. How sure are we about reach, impact and effort?
+      options:
+        - 100 – high, measured or asked for by several people
+        - 80 – medium, clear problem and a clear plan
+        - 50 – low, plausible but the solution is open
+        - 20 – a hunch
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Effort
+      description: For maintainers. Volunteer-weeks of about 10 focused hours, including tests, review and docs.
+      options:
+        - 0.25 – an evening or two
+        - 0.5 – a few evenings
+        - 1 – a week
+        - 2 – two weeks
+        - 4 – a month
+        - 8 – a quarter or more

@@ -1,5 +1,6 @@
 import { base64url, fromBase64url } from './session.ts';
 import { SignInError } from './google.ts';
+import { isCrossRequestError } from '../cross-request.ts';
 
 /**
  * Sign-in with one other OpenID Connect provider per deployment (#190): the school's account,
@@ -43,16 +44,31 @@ const withoutSlash = (url: string) => url.replace(/\/+$/, '');
 
 const discovered = new Map<string, { at: number; provider: Promise<OidcProvider> }>();
 
-/** The provider's endpoints from `/.well-known/openid-configuration`, kept for an hour. */
-export function discover(issuer: string, fetchImpl: typeof fetch = (input, init) => fetch(input, init), now = Date.now()): Promise<OidcProvider> {
+/**
+ * The provider's endpoints from `/.well-known/openid-configuration`, kept for an hour. A read
+ * begun by a request that ended before it did never settles (and never cleans up after
+ * itself): the request still waiting for it reads again.
+ */
+export async function discover(issuer: string, fetchImpl: typeof fetch = (input, init) => fetch(input, init), now = Date.now()): Promise<OidcProvider> {
 	const key = withoutSlash(issuer);
+	const entry = sharedDiscovery(key, fetchImpl, now);
+	try {
+		return await entry.provider;
+	} catch (error) {
+		if (!isCrossRequestError(error)) throw error;
+		if (discovered.get(key) === entry) discovered.delete(key);
+		return sharedDiscovery(key, fetchImpl, now).provider;
+	}
+}
+
+function sharedDiscovery(key: string, fetchImpl: typeof fetch, now: number): { at: number; provider: Promise<OidcProvider> } {
 	const cached = discovered.get(key);
-	if (cached && now - cached.at < DISCOVERY_TTL_MS) return cached.provider;
-	const provider = readDiscovery(key, fetchImpl);
-	discovered.set(key, { at: now, provider });
+	if (cached && now - cached.at < DISCOVERY_TTL_MS) return cached;
+	const entry = { at: now, provider: readDiscovery(key, fetchImpl) };
+	discovered.set(key, entry);
 	// A failed read is tried again next time, not kept for an hour.
-	provider.catch(() => discovered.delete(key));
-	return provider;
+	entry.provider.catch(() => discovered.get(key) === entry && discovered.delete(key));
+	return entry;
 }
 
 /** Forgets what was discovered; for tests. */

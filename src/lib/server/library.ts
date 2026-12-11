@@ -5,6 +5,7 @@ import type { OrchestraConfig } from '#lib/config/index.ts';
 import type { Catalog } from '#lib/music/catalog.ts';
 import { unscoredVoices } from '#lib/music/instrumentation.ts';
 import { movementsIn } from '#lib/music/sections.ts';
+import { namedSections } from '#lib/music/section-picks.ts';
 import { searchText } from '#lib/music/text.ts';
 import type { PieceDetail, PieceStatus, PieceSummary } from '#lib/music/types.ts';
 import { eventDay, formatFuzzyDate, fuzzyDateKey, parseFuzzyDate, type FuzzyDate, type FuzzyDateLabel } from '#lib/repertoire/dates.ts';
@@ -36,6 +37,8 @@ export interface ProgramItem {
 	notes?: string;
 	/** The movements the note names ("2. Satz"), for a piece kept as a folder per movement; none: all of it. */
 	movements?: number[];
+	/** Other subfolders the note names ("Ouvertüre"): their section keys; none: all of it. */
+	sections?: string[];
 	/** Seconds, from the piece's "Dauer". */
 	duration?: number;
 	/** Which of the concert's orchestras plays it; guest ensembles by their short name. */
@@ -211,7 +214,7 @@ function buildLibrary(
 						pieceId: piece?.id,
 						status: piece?.status,
 						notes: entry.notes,
-						...movementsNamed(entry.notes),
+						...movementsNamed(entry.notes, piece?.detail),
 						// The row's own details win: a guest may play another arrangement than ours.
 						duration: entry.duration ?? piece?.sheet?.duration,
 						orchestra: entry.orchestra,
@@ -376,15 +379,16 @@ export function namedItem(library: Library, name: string, notes?: string): Progr
 		pieceId: piece?.id,
 		status: piece?.status,
 		notes,
-		...movementsNamed(notes),
+		...movementsNamed(notes, piece?.detail),
 		duration: piece?.sheet?.duration
 	};
 }
 
-/** The movements a programme row's or a rehearsal plan's note names (#361). */
-function movementsNamed(notes: string | undefined): { movements?: number[] } {
+/** The movements and other subfolders a programme row's or a rehearsal plan's note names (#361). */
+function movementsNamed(notes: string | undefined, detail: PieceDetail | undefined): { movements?: number[]; sections?: string[] } {
 	const movements = movementsIn(notes);
-	return movements.length ? { movements } : {};
+	const sections = detail ? namedSections(detail, notes) : [];
+	return { ...(movements.length ? { movements } : {}), ...(sections.length ? { sections } : {}) };
 }
 
 /**

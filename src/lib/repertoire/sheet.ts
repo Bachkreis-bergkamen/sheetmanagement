@@ -5,7 +5,7 @@ import { fuzzyDateKey, parseFuzzyDate, type FuzzyDate } from './dates.ts';
 import { parseDuration } from './duration.ts';
 import { parseRecordings, type Recording } from './recordings.ts';
 import { concertPartners, readEnsembles, withGuests, type Ensemble } from './ensembles.ts';
-import { concertOrchestras, rowOrchestra, sameOrchestra } from './orchestras.ts';
+import { concertOrchestras, leadFirst, sameOrchestra } from './orchestras.ts';
 
 /** Tab and column names of the Repertoire sheet, in the order /setup creates them. */
 export const LAYOUT = t.sheet;
@@ -317,7 +317,7 @@ export function buildRepertoire(values: SheetValues): Repertoire {
 			continue;
 		}
 		const piece = v.piece ? piecesByTitle.get(normalize(v.piece)) : undefined;
-		const orchestra = rowOrchestra(v.orchestra, concert.orchestras, concert.partners.map((partner) => partner.shortName));
+		const orchestra = leadFirst(v.orchestra, concert.orchestras, concert.partners.map((partner) => partner.shortName));
 		// What guests bring isn't in our archive; their rows say what the GEMA list needs themselves.
 		const guest = withGuests(orchestra, concert.partners) || !!v.composer;
 		if (v.piece && !piece && !guest) problems.push({ kind: 'unknown-piece', tab: LAYOUT.program.tab, row, value: v.piece });

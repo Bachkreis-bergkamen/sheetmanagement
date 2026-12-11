@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventOrchestra, isJoint, orchestraChoices, pickOrchestra, playedBy, programLabel, programScopes, rowOrchestra, titleOrchestra } from './orchestras.ts';
+import { eventOrchestra, isJoint, leadFirst, orchestraChoices, pickOrchestra, playedBy, programLabel, programScopes, rowOrchestra, titleOrchestra } from './orchestras.ts';
 
 describe('orchestras of a programme row', () => {
 	const concert = ['EO', 'A'];
@@ -17,6 +17,15 @@ describe('orchestras of a programme row', () => {
 		expect(isJoint(rowOrchestra('A, EO', concert))).toBe(true);
 	});
 
+	it('keeps a programme row’s lead first, the others in the concert’s order (#502)', () => {
+		expect(leadFirst('a, eo', concert)).toBe('A, EO');
+		expect(leadFirst('EO, A', concert)).toBe('EO, A');
+		expect(leadFirst('B, KCH, A', ['A', 'B', 'EO'], ['KCH'])).toBe('B, A, KCH');
+		expect(leadFirst('A; A', concert)).toBe('A');
+		expect(leadFirst('', concert)).toBe('EO, A');
+		expect(playedBy(leadFirst('A, EO', concert), 'EO')).toBe(true);
+	});
+
 	it('counts a joint piece for each of its orchestras', () => {
 		expect(playedBy('EO, A', 'A')).toBe(true);
 		expect(playedBy('EO, A', 'EO')).toBe(true);
@@ -29,6 +38,18 @@ describe('programmes to edit', () => {
 	it('has a tab for playing together only with several orchestras', () => {
 		expect(programScopes(['EO', 'A'])).toEqual(['EO', 'A', 'EO, A']);
 		expect(programScopes(['EO'])).toEqual(['EO']);
+		expect(programScopes(['EO', 'A'], ['KU'])).toEqual(['EO', 'A', 'KU', 'EO, A', 'EO, A, KU']);
+	});
+
+	it('has a tab for each pair of three orchestras (#502)', () => {
+		expect(programScopes(['A', 'B', 'EO'])).toEqual(['A', 'B', 'EO', 'A, B', 'A, EO', 'B, EO', 'A, B, EO']);
+		expect(programScopes(['A', 'B', 'C', 'D', 'E'])).toEqual(['A', 'B', 'C', 'D', 'E', 'A, B, C, D, E']);
+	});
+
+	it('opens a pair’s programme when asked for it (#502)', () => {
+		expect(pickOrchestra(['A', 'B', 'EO'], 'A, B')).toBe('A, B');
+		expect(pickOrchestra(['A', 'B', 'EO'], 'eo, a')).toBe('A, EO');
+		expect(playedBy('A, B', 'A') && playedBy('A, B', 'B') && !playedBy('A, B', 'EO')).toBe(true);
 	});
 
 	it('opens the one asked for, else the first orchestra’s', () => {

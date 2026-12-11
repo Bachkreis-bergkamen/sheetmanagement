@@ -178,6 +178,26 @@ describe('current programmes', () => {
 		expect(index.pieces.find((p) => p.name === 'Fame')?.programs).toEqual(['A-Orchester', 'B-Orchester']);
 		expect(index.requestCount).toBeLessThan(15);
 	});
+
+	it('counts a link to some movements as the piece, not as pieces of their own (#361)', async () => {
+		const movements: DriveFile[] = [
+			folder('p-dvorak', 'Dvořák 9', 'archive'),
+			folder('d-1', '1. Satz', 'p-dvorak'),
+			folder('d-4', '4. Satz', 'p-dvorak'),
+			file('f1', 'Dvořák 9 - Satz 1 - Viola.pdf', 'd-1'),
+			file('f4', 'Dvořák 9 - Satz 4 - Viola.pdf', 'd-4'),
+			folder('prog-a', 'Programm A-Orchester', 'current'),
+			folder('prog-b', 'Programm B-Orchester', 'current'),
+			shortcut('s-1', 'Dvořák 9 - 1. Satz', 'prog-a', 'd-1'),
+			shortcut('s-4', 'Dvořák 9 - 4. Satz', 'prog-a', 'd-4'),
+			shortcut('s-whole', 'Dvořák 9', 'prog-b', 'p-dvorak')
+		];
+		const index = await buildDriveIndex(fakeDrive(movements), { ...programOptions, programFolderIds: ['prog-a', 'prog-b'], trackChanges: false });
+		expect(index.pieces.map((p) => p.folderId)).toEqual(['p-dvorak']);
+		expect(index.pieces[0].programs).toEqual(['B-Orchester', 'A-Orchester']);
+		expect(index.pieces[0].programLinks).toEqual({ 'A-Orchester': ['d-1', 'd-4'] });
+		expect(index.pieces[0].files.map((f) => f.name)).toEqual(['Dvořák 9 - Satz 1 - Viola.pdf', 'Dvořák 9 - Satz 4 - Viola.pdf']);
+	});
 });
 
 describe('updateDriveIndex (from Drive’s changes list)', () => {

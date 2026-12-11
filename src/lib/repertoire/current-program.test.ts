@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOrchestrasProgram, orchestraInitials, planShortcuts, programFor } from './current-program.ts';
+import { isOrchestrasProgram, orchestraInitials, planShortcuts, programFor, wantedFolders } from './current-program.ts';
 
 describe('which programme folder belongs to a concert', () => {
 	it('abbreviates orchestras the usual way', () => {
@@ -29,8 +29,8 @@ describe('which programme folder belongs to a concert', () => {
 });
 
 describe('planShortcuts', () => {
-	const egmont = { folderId: 'egmont', name: 'Egmont' };
-	const grieg = { folderId: 'grieg', name: 'Morgenstimmung' };
+	const egmont = { folderId: 'egmont', pieceId: 'egmont', name: 'Egmont' };
+	const grieg = { folderId: 'grieg', pieceId: 'grieg', name: 'Morgenstimmung' };
 
 	it('adds what is missing and takes out what left the programme', () => {
 		const plan = planShortcuts(
@@ -68,5 +68,30 @@ describe('planShortcuts', () => {
 		);
 		expect(plan.trash.map((entry) => entry.id)).toEqual(['s2']);
 		expect(plan.create).toEqual([grieg]);
+	});
+});
+
+describe('a programme playing only some movements (#361)', () => {
+	const section = (movement: number) => ({ key: `s${movement}`, label: `${movement}. Satz`, kind: 'movement' as const, movement, folderId: `dvorak-${movement}`, partCount: 1 });
+	const dvorak = { id: 'dvorak', folderName: 'Dvořák 9', sections: [section(1), section(2), section(4)] };
+
+	it('links those movements’ folders, so the folder shows what is played', () => {
+		expect(wantedFolders(dvorak, { movements: [1, 4] })).toEqual([
+			{ folderId: 'dvorak-1', pieceId: 'dvorak', name: 'Dvořák 9 - 1. Satz' },
+			{ folderId: 'dvorak-4', pieceId: 'dvorak', name: 'Dvořák 9 - 4. Satz' }
+		]);
+	});
+
+	it('links the whole piece when it is played whole', () => {
+		const whole = [{ folderId: 'dvorak', pieceId: 'dvorak', name: 'Dvořák 9' }];
+		expect(wantedFolders(dvorak, {})).toEqual(whole);
+		expect(wantedFolders(dvorak, { movements: [1, 2, 4] })).toEqual(whole);
+		expect(wantedFolders(dvorak, { movements: [7] })).toEqual(whole);
+	});
+
+	it('swaps the whole piece’s shortcut for the movements’', () => {
+		const plan = planShortcuts([{ id: 's1', name: 'Dvořák 9', targetId: 'dvorak' }], wantedFolders(dvorak, { movements: [2] }));
+		expect(plan.trash.map((entry) => entry.id)).toEqual(['s1']);
+		expect(plan.create.map((piece) => piece.folderId)).toEqual(['dvorak-2']);
 	});
 });

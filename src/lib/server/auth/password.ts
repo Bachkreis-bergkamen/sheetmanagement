@@ -1,4 +1,5 @@
 import { normalizeEmail } from '#lib/access/access.ts';
+import { isCrossRequestError } from '../cross-request.ts';
 import { base64url, fromBase64url, signToken, verifyToken } from './session.ts';
 
 /**
@@ -44,8 +45,14 @@ let dummy: Promise<string> | undefined;
 export async function verifyPassword(password: string, stored: string | null | undefined): Promise<boolean> {
 	const parts = (stored ?? '').split('$');
 	if (parts.length !== 4 || parts[0] !== 'pbkdf2-sha256') {
-		dummy ??= hashPassword('not a password');
-		await verifyPassword(password, await dummy);
+		const shared = (dummy ??= hashPassword('not a password'));
+		const hash = await shared.catch((error: unknown) => {
+			// Begun by a request that ended before it did: it never settles, so hash it again here.
+			if (!isCrossRequestError(error)) throw error;
+			if (dummy === shared) dummy = undefined;
+			return (dummy ??= hashPassword('not a password'));
+		});
+		await verifyPassword(password, hash);
 		return false;
 	}
 	const iterations = Number(parts[1]);

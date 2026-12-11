@@ -16,7 +16,8 @@
 		"lint": "eslint .",
 		"test": "vitest run",
 		"test:e2e": "playwright test",
-		"budget": "node .github/scripts/js-budget.mjs"
+		"budget": "node .github/scripts/js-budget.mjs",
+		"rice": "node .github/scripts/rice.mjs --report"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.ts",

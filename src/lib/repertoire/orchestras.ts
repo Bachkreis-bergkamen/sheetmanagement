@@ -31,6 +31,23 @@ export function rowOrchestra(entered: string | undefined, orchestras: string[], 
 	return joinList([...named].sort((a, b) => rank(a) - rank(b)));
 }
 
+/**
+ * A programme row's performers with the lead first (#502): "A, EO" is A's piece that EO plays
+ * along in, "EO, A" EO's that A joins. Named in the concert's spelling, the ones playing along
+ * in the concert's order. A row naming none is all of ours, the first leading.
+ */
+export function leadFirst(entered: string | undefined, orchestras: string[], partners: string[] = []): string | undefined {
+	const known = [...orchestras, ...partners];
+	const named = [...new Set(splitList(entered).map((name) => known.find((orchestra) => sameOrchestra(orchestra, name)) ?? name))];
+	if (!named.length) return orchestras.length ? joinList(orchestras) : undefined;
+	const rank = (name: string) => {
+		const index = known.indexOf(name);
+		return index === -1 ? known.length : index;
+	};
+	const [lead, ...along] = named;
+	return joinList([lead, ...along.sort((a, b) => rank(a) - rank(b))]);
+}
+
 /** Whether a row's orchestra ("EO" or, played together, "EO, A") includes this one. */
 export const playedBy = (rowValue: string | undefined, orchestra: string | undefined) =>
 	orchestra === undefined ? !rowValue : splitList(rowValue).some((name) => sameOrchestra(name, orchestra));
@@ -49,12 +66,15 @@ export function programLabel(orchestra: string, names: (short: string) => string
 
 /**
  * The concert's programmes to edit: one per orchestra and guest ensemble; for several of ours
- * the one they play together, and with guests the one everybody plays together, last. Guests
- * only get tabs next to orchestras we name.
+ * what each pair (or other part of them) plays together, then all of them together (#502),
+ * and with guests the one everybody plays together, last. Guests only get tabs next to
+ * orchestras we name.
  */
 export function programScopes(orchestras: string[], partners: string[] = []): string[] {
 	const guests = orchestras.length ? partners : [];
-	const together = orchestras.length > 1 ? [joinList(orchestras)] : [];
+	// Every combination of ours, smallest first, all of them last: as the sheet's dropdown offers them.
+	const together = orchestras.length > 1 ? orchestraChoices(orchestras).filter((choice) => isJoint(choice)) : [];
+	if (orchestras.length > 4) together.push(joinList(orchestras));
 	const everybody = guests.length ? [joinList([...orchestras, ...guests])] : [];
 	return orchestras.length + guests.length > 1 ? [...orchestras, ...guests, ...together, ...everybody] : orchestras;
 }

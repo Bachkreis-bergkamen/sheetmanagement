@@ -102,7 +102,8 @@ describe('a concert with a guest choir in the sheet', () => {
 			['Egmont Ouvertüre', 'EO'],
 			['Unbekannt', 'EO'],
 			['Abendlied', 'KCH'],
-			['Halleluja', 'EO, KCH']
+			// "kch, eo": the choir leads, EO plays along (#502).
+			['Halleluja', 'KCH, EO']
 		]);
 		expect(herbst.program.find((entry) => entry.pieceName === 'Abendlied')).toMatchObject({ composer: 'Josef Rheinberger', publisher: 'Carus', duration: 190 });
 	});

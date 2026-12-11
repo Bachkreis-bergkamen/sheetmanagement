@@ -103,7 +103,8 @@ function buildPiece(piece: IndexedPiece, config: OrchestraConfig, matcher: Instr
 		...(noScore ? { noScore } : {}),
 		search: searchText(name.title, name.composer, name.catalogue, piece.category, ...(piece.programs ?? []), piece.name),
 		parts,
-		sections
+		sections,
+		...(piece.programLinks ? { programLinks: piece.programLinks } : {})
 	};
 }
 
