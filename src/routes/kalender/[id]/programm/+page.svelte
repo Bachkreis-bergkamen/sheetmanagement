@@ -4,7 +4,7 @@
 	import { guardUnsaved } from '#lib/unsaved.svelte.ts';
 	import { flip } from 'svelte/animate';
 	import * as t from '#lib/i18n/texts.ts';
-	import { pickedIn, withPicked, type SectionChoice } from '#lib/music/sections.ts';
+	import { pickedIn, withPicked, type SectionChoice } from '#lib/music/section-picks.ts';
 	import { searchText } from '#lib/music/text.ts';
 	import { isJoint, programLabel } from '#lib/repertoire/orchestras.ts';
 	import { formatDuration, parseDuration, programLength, roundMinutes } from '#lib/repertoire/duration.ts';

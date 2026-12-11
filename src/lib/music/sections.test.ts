@@ -3,7 +3,8 @@ import { bachkreis } from '#lib/config/presets/bachkreis.ts';
 import type { DriveIndex, IndexedFile } from '#lib/server/drive-index.ts';
 import { buildCatalog } from './catalog.ts';
 import { workKey } from './piece-name.ts';
-import { compareSections, movementsIn, pickedIn, withPicked, movementWord, sectionName, sharedMovement, withMovements } from './sections.ts';
+import { compareSections, movementsIn, movementWord, sectionName, sharedMovement, withMovements } from './sections.ts';
+import { pickedIn, withPicked } from './section-picks.ts';
 
 describe('sectionName', () => {
 	it.each([

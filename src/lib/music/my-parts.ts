@@ -2,7 +2,6 @@ import type { Instrument, OrchestraConfig } from '#lib/config/index.ts';
 import { createInstrumentMatcher, parsePartName, type InstrumentMatcher } from './part-name.ts';
 import { instrumentLabel } from './instrument-label.ts';
 import { formatNumbers } from './text.ts';
-import { pickedIn, type SectionChoice } from './sections.ts';
 import type { Part, PieceDetail, Section } from './types.ts';
 
 /**
@@ -256,7 +255,7 @@ export function playedSections(detail: Pick<PieceDetail, 'sections'>, movements:
 }
 
 /** Subfolders of a piece a programme can pick from: movements and any other but the complete work. */
-function pickableSections(detail: Pick<PieceDetail, 'sections'>): Section[] {
+export function pickableSections(detail: Pick<PieceDetail, 'sections'>): Section[] {
 	const seen = new Set<number>();
 	return detail.sections.filter((section) => {
 		if (section.movement !== undefined) {
@@ -268,24 +267,10 @@ function pickableSections(detail: Pick<PieceDetail, 'sections'>): Section[] {
 	});
 }
 
-/**
- * What a programme can pick from, for a piece kept in subfolders (a folder per movement, or
- * "Ouvertüre", "Finale"): movements in order, then the others by name. None for fewer than two.
- * Category folders ("Weihnachten") are no piece of their own: their subfolders are pieces.
- */
-export function sectionChoices(detail: Pick<PieceDetail, 'sections'>): SectionChoice[] {
-	const choices = pickableSections(detail).map((section) => (section.movement !== undefined ? { number: section.movement, label: section.label } : { label: section.label }));
-	return choices.length > 1 ? choices.sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity)) : [];
-}
-
-/** The numbers of a piece's movements (see sectionChoices). */
-export const movementsOf = (detail: Pick<PieceDetail, 'sections'>): number[] => sectionChoices(detail).flatMap((choice) => choice.number ?? []);
-
-/** The subfolders other than movements a programme note names by name ("Ouvertüre"): their keys. */
-export function namedSections(detail: Pick<PieceDetail, 'sections'>, note: string | undefined): string[] {
-	const others = pickableSections(detail).filter((section) => section.movement === undefined);
-	const named = pickedIn(note, others.map((section) => ({ label: section.label })));
-	return others.filter((section) => named.some((choice) => choice.label === section.label)).map((section) => section.key);
+/** The numbers of a piece's movements a programme can pick from; none for fewer than two. */
+export function movementsOf(detail: Pick<PieceDetail, 'sections'>): number[] {
+	const picks = pickableSections(detail);
+	return picks.length > 1 ? picks.flatMap((section) => section.movement ?? []).sort((x, y) => x - y) : [];
 }
 
 /**

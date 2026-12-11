@@ -5,7 +5,7 @@ import type { OrchestraConfig } from '#lib/config/index.ts';
 import type { Catalog } from '#lib/music/catalog.ts';
 import { unscoredVoices } from '#lib/music/instrumentation.ts';
 import { movementsIn } from '#lib/music/sections.ts';
-import { namedSections } from '#lib/music/my-parts.ts';
+import { namedSections } from '#lib/music/section-picks.ts';
 import { searchText } from '#lib/music/text.ts';
 import type { PieceDetail, PieceStatus, PieceSummary } from '#lib/music/types.ts';
 import { eventDay, formatFuzzyDate, fuzzyDateKey, parseFuzzyDate, type FuzzyDate, type FuzzyDateLabel } from '#lib/repertoire/dates.ts';

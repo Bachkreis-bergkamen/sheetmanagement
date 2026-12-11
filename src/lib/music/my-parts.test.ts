@@ -1,3 +1,4 @@
+import { namedSections, sectionChoices } from './section-picks.ts';
 import { describe, expect, it } from 'vitest';
 import { config } from '#lib/config/index.ts';
 import {
@@ -14,8 +15,6 @@ import {
 	parseInstruments,
 	playableInstruments,
 	movementsOf,
-	namedSections,
-	sectionChoices,
 	playedParts,
 	playedSections,
 	playingAt,
