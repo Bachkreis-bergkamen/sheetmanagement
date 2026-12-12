@@ -632,6 +632,22 @@
 			padding-bottom: calc(var(--tabbar-height) + var(--space-6) + env(safe-area-inset-bottom));
 		}
 
+		/* The practice viewer on a phone: the music gets the screen, the tab bar steps aside;
+		   the viewer's own back link leads out, and the header (home, search, profile) stays. */
+		main.wide {
+			padding-top: var(--space-3);
+			padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+		}
+
+		main.wide + .tabbar {
+			display: none;
+		}
+
+		/* No tab bar there, so what sits above it (toasts, the update notice) comes down to the bottom. */
+		:global(:root:has(main.wide)) {
+			--tabbar-height: 0px;
+		}
+
 		.tabbar {
 			position: fixed;
 			inset: auto 0 0 0;

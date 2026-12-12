@@ -143,19 +143,20 @@
 <Title title={t.practice.viewer.title(data.part, data.piece.title)} />
 
 <div class="head">
-	<a class="back" href={data.own ? '/meine-noten' : `/stuecke/${encodeURIComponent(data.piece.id)}`}><Icon name="back" size={16} />{data.own ? t.practice.viewer.back : data.piece.title}</a>
+	<!-- On a phone the back link and the report button show their icon only (their words stay for screen readers), the clock its minutes. -->
+	<a class="back" href={data.own ? '/meine-noten' : `/stuecke/${encodeURIComponent(data.piece.id)}`}><Icon name="back" size={16} /><span class="word">{data.own ? t.practice.viewer.back : data.piece.title}</span></a>
 	<div class="what">
 		<strong>{data.part}</strong>
 		<span>{data.piece.title}{data.piece.composer ? ` · ${data.piece.composer}` : ''}</span>
 	</div>
 	{#if data.canReport}
-		<button type="button" class="btn ghost small report" onclick={() => (reporting = true)}><Icon name="flag" size={16} />{t.reports.report}</button>
+		<button type="button" class="btn ghost small report" onclick={() => (reporting = true)} title={t.reports.report}><Icon name="flag" size={16} /><span class="word">{t.reports.report}</span></button>
 	{/if}
 	{#if data.counting}
 		<p class="clock {status}" role="status">
 			<Icon name="clock" size={16} />
 			{#if status === 'counting'}
-				<span>{t.practice.viewer.counting} · {t.practice.viewer.today(t.practice.duration(today))}</span>
+				<span><span class="word">{`${t.practice.viewer.counting} · `}</span>{t.practice.viewer.today(t.practice.duration(today))}</span>
 			{:else if status === 'idle'}
 				<button type="button" class="still" onclick={() => resume()}>{t.practice.viewer.idle}</button>
 			{:else}
@@ -272,5 +273,55 @@
 
 	.elsewhere {
 		margin-top: var(--space-3);
+	}
+
+	/* A phone: one row, so the music starts high up; only a paused or stopped clock, which asks something, gets a row of its own. */
+	@media (max-width: 560px) {
+		.head {
+			flex-wrap: nowrap;
+			gap: var(--space-2);
+			margin-bottom: var(--space-2);
+		}
+
+		/* Hidden from sight, not from screen readers: the icon buttons keep their names. */
+		.word {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		.back,
+		.report {
+			flex: none;
+			justify-content: center;
+			min-width: 44px;
+			min-height: 44px;
+			padding: 0;
+		}
+
+		.what strong {
+			overflow: hidden;
+			font-size: var(--text-md);
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.clock {
+			flex: none;
+			padding: var(--space-1) var(--space-2);
+			font-size: var(--text-xs);
+		}
+
+		.head:has(.clock:not(.counting)) {
+			flex-wrap: wrap;
+		}
+
+		.clock:not(.counting) {
+			order: 1;
+			flex: 1 1 100%;
+		}
 	}
 </style>

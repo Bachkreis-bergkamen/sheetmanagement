@@ -77,6 +77,34 @@ test('a problem with the part is reported from the viewer and from Meine Noten (
 	await expect(dialog.getByText(/Schon gemeldet: Schlechter Scan/)).toBeVisible();
 });
 
+test('on a phone the whole page is in view, also with the pen on, and the tools come up from below with the page above them', async ({ page }) => {
+	test.skip(test.info().project.name !== 'phone', 'the phone layout');
+	await open(page, PART);
+	await expect(page.locator('.slot canvas')).toHaveCount(1);
+	const height = page.viewportSize()!.height;
+	const inView = async () => {
+		const sheet = (await page.locator('.pile').boundingBox())!;
+		return sheet.y >= 0 && sheet.y + sheet.height <= height;
+	};
+	// No tab bar here: the viewer's back link leads out.
+	await expect(page.locator('nav.tabbar')).toBeHidden();
+	await expect.poll(inView).toBe(true);
+
+	await page.getByRole('button', { name: 'Stift' }).click();
+	await expect(page.getByRole('toolbar', { name: 'Notizen' })).toBeVisible();
+	await expect.poll(inView).toBe(true);
+	await page.getByRole('button', { name: 'Stift' }).click();
+
+	await tool(page, 'Metronom');
+	const start = page.locator('.dock').getByRole('button', { name: 'Start' });
+	await expect(start).toBeInViewport();
+	await expect.poll(inView).toBe(true);
+	// The page stops above the panel; nothing lies over the music (#235).
+	await expect
+		.poll(async () => (await page.locator('.pile').boundingBox())!.y + (await page.locator('.pile').boundingBox())!.height <= (await page.locator('.dock').boundingBox())!.y)
+		.toBe(true);
+});
+
 test('two fingers zoom the page, keeping the music under them, and the buttons zoom too', async ({ page }) => {
 	await open(page, PART);
 	await expect(page.locator('.slot canvas')).toHaveCount(1);
@@ -114,6 +142,9 @@ test('two fingers zoom the page, keeping the music under them, and the buttons z
 	expect((await stage.boundingBox())!.width).toBe(stageWidth);
 	await expect.poll(() => page.locator('.slot canvas').evaluate((canvas: HTMLCanvasElement) => canvas.width)).toBeGreaterThan(drawnBefore);
 
+	// On a phone the zoom buttons wait behind "Mehr Einstellungen", so the bar stays two rows.
+	const more = page.getByRole('button', { name: 'Mehr Einstellungen' });
+	if (await more.isVisible()) await more.click();
 	await page.getByRole('button', { name: 'Vergrößern' }).click();
 	await expect(page.locator('.zoom .percent')).toHaveText('250 %');
 	await page.getByRole('button', { name: 'Zurück auf 100 %' }).click();
