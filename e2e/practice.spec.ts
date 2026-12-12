@@ -77,6 +77,34 @@ test('a problem with the part is reported from the viewer and from Meine Noten (
 	await expect(dialog.getByText(/Schon gemeldet: Schlechter Scan/)).toBeVisible();
 });
 
+test('on a phone the whole page is in view, also with the pen on, and the tools come up from below with the page above them', async ({ page }) => {
+	test.skip(test.info().project.name !== 'phone', 'the phone layout');
+	await open(page, PART);
+	await expect(page.locator('.slot canvas')).toHaveCount(1);
+	const height = page.viewportSize()!.height;
+	const inView = async () => {
+		const sheet = (await page.locator('.pile').boundingBox())!;
+		return sheet.y >= 0 && sheet.y + sheet.height <= height;
+	};
+	// No tab bar here: the viewer's back link leads out.
+	await expect(page.locator('nav.tabbar')).toBeHidden();
+	await expect.poll(inView).toBe(true);
+
+	await page.getByRole('button', { name: 'Stift', exact: true }).click();
+	await expect(page.getByRole('toolbar', { name: 'Notizen' })).toBeVisible();
+	await expect.poll(inView).toBe(true);
+	await page.getByRole('button', { name: 'Stift', exact: true }).click();
+
+	await tool(page, 'Metronom');
+	const start = page.locator('.dock').getByRole('button', { name: 'Start' });
+	await expect(start).toBeInViewport();
+	await expect.poll(inView).toBe(true);
+	// The page stops above the panel; nothing lies over the music (#235).
+	await expect
+		.poll(async () => (await page.locator('.pile').boundingBox())!.y + (await page.locator('.pile').boundingBox())!.height <= (await page.locator('.dock').boundingBox())!.y)
+		.toBe(true);
+});
+
 test('two fingers zoom the page, keeping the music under them, and the buttons zoom too', async ({ page }) => {
 	await open(page, PART);
 	await expect(page.locator('.slot canvas')).toHaveCount(1);
@@ -114,6 +142,9 @@ test('two fingers zoom the page, keeping the music under them, and the buttons z
 	expect((await stage.boundingBox())!.width).toBe(stageWidth);
 	await expect.poll(() => page.locator('.slot canvas').evaluate((canvas: HTMLCanvasElement) => canvas.width)).toBeGreaterThan(drawnBefore);
 
+	// On a phone the zoom buttons wait behind "Mehr Einstellungen", so the bar stays two rows.
+	const more = page.getByRole('button', { name: 'Mehr Einstellungen' });
+	if (await more.isVisible()) await more.click();
 	await page.getByRole('button', { name: 'Vergrößern' }).click();
 	await expect(page.locator('.zoom .percent')).toHaveText('250 %');
 	await page.getByRole('button', { name: 'Zurück auf 100 %' }).click();
@@ -124,7 +155,7 @@ test('two fingers zoom the page, keeping the music under them, and the buttons z
 test('a second finger turns a line being drawn into a zoom, without leaving a mark', async ({ page }) => {
 	await open(page, PART);
 	await expect(page.locator('.slot canvas')).toHaveCount(1);
-	await page.getByRole('button', { name: 'Stift' }).click();
+	await page.getByRole('button', { name: 'Stift', exact: true }).click();
 	await page.locator('svg.marks').evaluate((svg) => {
 		const stage = svg.closest('.stage')!;
 		const box = svg.getBoundingClientRect();
@@ -168,7 +199,7 @@ test('the page draws without JavaScript Safari and Android Chrome lack', async (
 test('a pen mark is saved and still there after reloading, only for its member', async ({ page }) => {
 	await open(page, PART);
 	await expect(page.locator('.slot canvas')).toHaveCount(1);
-	await page.getByRole('button', { name: 'Stift' }).click();
+	await page.getByRole('button', { name: 'Stift', exact: true }).click();
 	await page.getByRole('button', { name: 'Rot' }).click();
 	const saved = page.waitForResponse((response) => response.url().endsWith('/api/ueben/notizen') && response.request().method() === 'PUT');
 	await draw(page, [0.3, 0.3], [0.5, 0.35]);
@@ -304,7 +335,7 @@ test('turning keys, the metronome and the tuner panel', async ({ page }) => {
 test('the member’s notes are in the concert’s merged PDF', async ({ page }) => {
 	await open(page, PART);
 	await expect(page.locator('.slot canvas')).toHaveCount(1);
-	await page.getByRole('button', { name: 'Stift' }).click();
+	await page.getByRole('button', { name: 'Stift', exact: true }).click();
 	const saved = page.waitForResponse((response) => response.url().endsWith('/api/ueben/notizen') && response.request().method() === 'PUT');
 	await draw(page, [0.2, 0.2], [0.6, 0.3]);
 	expect((await saved).status()).toBe(204);
@@ -399,8 +430,10 @@ test('the tools never cover the music, and only in full screen without room does
 			await expect(page.locator('.dock')).toBeVisible();
 			await page.waitForTimeout(300);
 			const { sheet, dock, place } = await boxes(page);
-			// The same size as without the tools, except above the page in full screen, where the screen is all there is.
-			if (mode === 'page' || !place.includes('above')) {
+			// The same size as without the tools, except above the page in full screen, where the screen is all there is,
+			// and on a phone, where they come up from the bottom and the page fits above them.
+			const phone = test.info().project.name === 'phone';
+			if (!place.includes('above') || (mode === 'page' && !phone)) {
 				expect(Math.round(sheet.width), `${mode} ${name}`).toBe(Math.round(before!.width));
 				expect(Math.round(sheet.height), `${mode} ${name}`).toBe(Math.round(before!.height));
 			}
@@ -488,7 +521,7 @@ test('the tools can be moved, keep running, stay put after a reload and go back 
 test('two fingers on the glass draw one line, and symbols go on with a tap (#235, #236)', async ({ page }) => {
 	await open(page, PART);
 	await expect(page.locator('.slot canvas')).toHaveCount(1);
-	await page.getByRole('button', { name: 'Stift' }).click();
+	await page.getByRole('button', { name: 'Stift', exact: true }).click();
 	const saved = page.waitForResponse((response) => response.url().endsWith('/api/ueben/notizen') && response.request().method() === 'PUT');
 	await page.locator('svg.marks').evaluate((svg) => {
 		const box = svg.getBoundingClientRect();
@@ -545,7 +578,7 @@ test('notes from the section: one taken over by hand, then the rest at once', as
 
 	// Her own offer to the section, and taken back.
 	page.on('dialog', (dialog) => dialog.accept());
-	await page.getByRole('button', { name: 'Stift' }).click();
+	await page.getByRole('button', { name: 'Stift', exact: true }).click();
 	await page.getByRole('button', { name: 'Mit Stimmgruppe teilen' }).click();
 	await expect(page.getByRole('button', { name: 'Nicht mehr teilen' })).toBeVisible();
 	await page.getByRole('button', { name: 'Nicht mehr teilen' }).click();

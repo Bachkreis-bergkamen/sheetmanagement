@@ -56,6 +56,7 @@ export const practice: Texts['practice'] = {
 		printFailed: "Printing didn't work. Please try again.",
 		showControls: 'Show toolbar',
 		hideControls: 'Hide toolbar',
+		moreControls: 'More settings',
 		barBottom: 'Toolbar to the bottom',
 		barTop: 'Toolbar to the top',
 		turnHint: 'Turn pages by tapping the left or right edge, with the arrow keys or a page-turn pedal.',

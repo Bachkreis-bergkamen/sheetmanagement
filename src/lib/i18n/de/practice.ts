@@ -56,6 +56,7 @@ export const practice = {
 		printFailed: 'Drucken hat nicht geklappt. Bitte versuch es noch einmal.',
 		showControls: 'Leiste zeigen',
 		hideControls: 'Leiste ausblenden',
+		moreControls: 'Mehr Einstellungen',
 		barBottom: 'Leiste nach unten',
 		barTop: 'Leiste nach oben',
 		turnHint: 'Blättern: an den linken oder rechten Rand tippen, mit den Pfeiltasten oder einem Blätterpedal.',
