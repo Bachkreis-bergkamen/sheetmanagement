@@ -55,7 +55,7 @@
 		"/nutzungsbedingungen": 135,
 		"/profil": 175,
 		"/stuecke": 150,
-		"/stuecke/[id]": 210,
+		"/stuecke/[id]": 225,
 		"/stuecke/[id]/bearbeiten": 175,
 		"/stuecke/[id]/stimmensatz": 140,
 		"/stuecke/angaben": 140,
