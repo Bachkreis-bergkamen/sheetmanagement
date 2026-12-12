@@ -62,8 +62,10 @@ test('a problem with the part is reported from the viewer and from Meine Noten (
 	await dialog.getByRole('button', { name: 'Schließen' }).click();
 
 	await open(page, '/meine-noten');
-	await page.getByRole('button', { name: 'Problem mit „Geige II“ melden' }).first().click();
-	const again = page.getByRole('dialog', { name: 'Problem mit „Geige II“ melden' });
+	// From the list the piece is named (#509), and no kind is picked yet (#508).
+	await page.getByRole('button', { name: 'Problem mit „Geige II“ in Egmont Ouvertüre melden' }).click();
+	const again = page.getByRole('dialog', { name: 'Problem mit „Geige II“ in Egmont Ouvertüre melden' });
+	await expect(again.getByLabel('Art des Problems')).toHaveValue('');
 	await again.getByLabel('Art des Problems').selectOption('scan');
 	await again.getByRole('button', { name: 'Melden' }).click();
 	await expect(again.getByText('Danke! Die Meldung ist eingegangen.')).toBeVisible();

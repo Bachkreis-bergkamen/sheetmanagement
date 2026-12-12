@@ -32,6 +32,7 @@ import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib
 import { saveSignup, signupsIfOn } from '#lib/server/signups.ts';
 import { feedbackUser } from '#lib/server/feedback.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
+import { scoredFor } from '#lib/music/instrumentation.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Remembers the instrument in the browser too: for people not in "Mitglieder" and while sign-in is off. */
@@ -71,12 +72,32 @@ async function rehearsalOf(library: Library, id: string | null, member: Member |
 		title: event.displayTitle,
 		label: [event.date.long, event.date.time].filter(Boolean).join(' · '),
 		jump: shortDateLabel(eventDay(event, config.timeZone), library.today, config.locale),
+		// The date block in the switcher: a rehearsal tinted, a concert in the accent.
+		day: event.date.day,
+		month: event.date.month,
+		days: event.daysUntil,
 		concert,
 		items: planned.length ? plannedInProgramOrder(program, planned) : program,
 		// Numbered as in the concert, so "3" is the third piece the member plays there.
 		position: programPositions(programFor(concert, member)),
 		note: planned.length ? undefined : program.length ? t.myParts.wholeProgram : undefined
 	};
+}
+
+/**
+ * A rehearsal today or tomorrow, for a concert the member plays (#510): on a rehearsal evening
+ * Meine Noten opens on tonight's pieces. The nearest one; none when no rehearsal is that close.
+ */
+function soonRehearsal(library: Library, member: Member | undefined): string | null {
+	if (!library.schedule.ok) return null;
+	const soon = [...library.schedule.byId.values()]
+		.filter((event) => (event.type === 'probe' || event.type === 'generalprobe') && !event.past && event.daysUntil <= 1 && !!event.concertId)
+		.filter((event) => {
+			const concert = library.concertsById.get(event.concertId!);
+			return !!concert && (!member || playsIn(member, concert.orchestra));
+		})
+		.sort((a, b) => a.start.localeCompare(b.start));
+	return soon[0]?.id ?? null;
 }
 
 export const load: PageServerLoad = async ({ url, cookies, locals }) => {
@@ -89,7 +110,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 		signupsIfOn()
 	]);
 	const member = locals.access.user ? access?.membersByEmail.get(normalizeEmail(locals.access.user.email)) : undefined;
-	const rehearsal = await rehearsalOf(library, url.searchParams.get('probe'), member);
+	const rehearsal = await rehearsalOf(library, url.searchParams.get('probe') ?? (url.searchParams.has('konzert') ? null : soonRehearsal(library, member)), member);
 	const viewer = locals.auth === 'on' && !!member;
 	/** Without a link in the sheet, the folder's first audio file is the Hörbeispiel: in the browser's player for members. */
 	const audioHref = (parts: readonly Part[]) => {
@@ -125,10 +146,16 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 		const event = library.schedule.ok ? library.schedule.byId.get(concert.id) : undefined;
 		if (!signups || !email || !answering || sections.length < 2 || !event || event.past) return null;
 		const answer = signups.byEvent.get(concert.id)?.find((signup) => signup.email === normalizeEmail(email));
-		const said = answer ? parseInstruments(answer.instrument, config) : [];
+		// Answered: the part given with the answer. Not yet: their own pick for the whole concert (#505).
+		const said = answer
+			? parseInstruments(answer.instrument, config)
+			: concert.sheet
+				? pickedAt({ email, choices }, assignments.assignments, { piece: '', concerts: [concert.sheet.title, concert.sheet.ref] }, config).choices
+				: [];
+		const text = formatInstruments(said);
 		return {
 			sections,
-			current: said.length ? (sections.find((name) => normalize(name) === normalize(formatInstruments(said))) ?? formatInstruments(said)) : '',
+			current: said.length && text !== formatInstruments(choices) ? (sections.find((name) => normalize(name) === normalize(text)) ?? text) : '',
 			answered: !!answer
 		};
 	};
@@ -170,6 +197,9 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 						instrument: choice.instrument,
 						number: choice.numbers.length === 1 ? choice.numbers[0] : undefined,
 						assigned: !!choice.assigned,
+						// Without a part: whether the Besetzung has the instrument (#506). False: it doesn't play
+						// here, nothing is missing; true: the part is missing; undefined: nobody can tell.
+						scored: match.own.length || match.shared.length ? undefined : scoredFor(piece?.sheet?.instrumentation, choice.instrument, config),
 						own: match.own.map(show),
 						shared: match.shared.map(show)
 					};
@@ -190,19 +220,40 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 		common: commonInstruments(config),
 		concerts: [
 			// A rehearsal asked for in the URL comes first, above the concerts.
-			...(rehearsal ? [{ id: rehearsal.id, title: rehearsal.title, label: rehearsal.label, jump: rehearsal.jump, note: rehearsal.note, pieces: piecesOf(rehearsal.items, rehearsal.concert, playing(rehearsal.id, rehearsal.concertId), rehearsal.position), part: null }] : []),
+			...(rehearsal
+				? [
+						{
+							id: rehearsal.id,
+							kind: 'probe' as 'probe' | 'konzert',
+							title: rehearsal.title,
+							label: rehearsal.label,
+							jump: rehearsal.jump,
+							day: rehearsal.day,
+							month: rehearsal.month,
+							days: rehearsal.days as number | undefined,
+							note: rehearsal.note,
+							pieces: piecesOf(rehearsal.items, rehearsal.concert, playing(rehearsal.id, rehearsal.concertId), rehearsal.position),
+							part: null
+						}
+					]
+				: []),
 			...concerts.map((concert) => ({
 				id: concert.id,
+				kind: 'konzert' as 'probe' | 'konzert',
 				title: concert.title,
 				label: concert.label?.long,
-				// "Springen zu" is narrow on a phone: "Herbstkonzert · 19. Nov." (#223).
+				// The switcher is narrow on a phone: "19. Nov." under the title (#223).
 				jump: shortDateLabel(concert.dateKey, library.today, config.locale),
+				day: concert.label?.day ?? '',
+				month: concert.label?.month ?? '',
+				days: concert.event?.daysUntil,
 				note: undefined as string | undefined,
 				pieces: piecesOf(programFor(concert, member), concert, playing(concert.id)),
 				part: pickPart(concert)
 			}))
 		],
-		focus: rehearsal?.id ?? focus?.id ?? null,
+		// A concert picked in the switcher wins; else the rehearsal asked for, else the next concert.
+		focus: (focus && focus.id === url.searchParams.get('konzert') ? focus.id : null) ?? rehearsal?.id ?? focus?.id ?? null,
 		// Merging fetches the PDFs through the app, which is for signed-in members only.
 		canMerge: locals.auth === 'on' && locals.access.member
 	};
@@ -226,17 +277,21 @@ export const actions: Actions = {
 		const own = sectionsOf(parseInstruments(member?.instrument ?? '', config));
 		if (instrument && !own.includes(instrument)) return fail(400, { partError: t.myParts.playing.failed, partConcert: id });
 		const answer = signups.byEvent.get(id)?.find((signup) => signup.email === normalizeEmail(user.email));
+		const concert = library.concertsById.get(id);
 		try {
-			await saveSignup({ id: event.id, label: `${event.displayTitle} · ${event.date.long}` }, user, { answer: answer?.answer ?? 'yes', instrument });
+			// With an answer the part goes with it, as on the concert's page. Without one it's only
+			// their own pick (#505): choosing a part never says they're coming.
+			if (answer) await saveSignup({ id: event.id, label: `${event.displayTitle} · ${event.date.long}` }, user, { answer: answer.answer, instrument });
+			else if (concert?.sheet) await saveOwnPick(user.email, concert.sheet, undefined, instrument);
+			else return fail(409, { partError: t.myParts.playing.answerFirst, partConcert: id });
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { partError: t.signups.notSetUp, partConcert: id });
 			console.error('Saving the part for a concert failed:', cause);
 			return fail(503, { partError: t.signups.failed, partConcert: id });
 		}
 		// For every piece now: the picks piece by piece there go.
-		const concert = library.concertsById.get(id);
-		if (concert?.sheet) await saveOwnPick(user.email, concert.sheet, undefined, '').catch((cause) => console.error('Clearing the part picks failed:', cause));
-		return { partSaved: id };
+		if (answer && concert?.sheet) await saveOwnPick(user.email, concert.sheet, undefined, '').catch((cause) => console.error('Clearing the part picks failed:', cause));
+		return { partSaved: id, partAnswered: !!answer };
 	},
 
 	/** The part played in one piece at a concert, of the member's own ("Geige I" here, "Geige II" there), or all of them. */

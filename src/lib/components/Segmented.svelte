@@ -152,9 +152,10 @@
 		scale: 0.97;
 	}
 
+	/* The touch minimum from DESIGN.md (#509). */
 	@media (pointer: coarse) {
 		button {
-			min-height: 38px;
+			min-height: var(--tap);
 		}
 	}
 </style>

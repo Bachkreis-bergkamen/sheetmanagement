@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '#lib/config/index.ts';
-import { instrumentationFromParts, instrumentationFromScore, missingVoices, pickedVoices, readInstrumentation, scoredVoices, tidyRecognised, unreadEntries, voiceText, writeInstrumentation } from './instrumentation.ts';
+import { instrumentationFromParts, instrumentationFromScore, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, tidyRecognised, unreadEntries, voiceText, writeInstrumentation } from './instrumentation.ts';
 import { createInstrumentMatcher, parsePartName } from './part-name.ts';
 import type { Part } from './types.ts';
 
@@ -185,5 +185,18 @@ describe('the key a part is written in', () => {
 		for (const text of ['Horn 1 & 2; Horn 3 & 4 in Es', 'Horn 1 & 2 in Es; Horn 3 & 4', 'Solo Horn; Horn 1 & 2 in Es', 'Solo Horn in Es; Horn 1 & 2']) {
 			expect(writeInstrumentation(scoredVoices(pickedVoices(readInstrumentation(text, config))))).toBe(text);
 		}
+	});
+});
+
+describe('scoredFor', () => {
+	it('knows a flute sits out a string serenade, and a violin plays it (#506)', () => {
+		const strings = 'Geige 1 & 2, Bratsche, Cello, Kontrabass';
+		expect(scoredFor(strings, 'Flöte', config)).toBe(false);
+		expect(scoredFor(strings, 'Geige', config)).toBe(true);
+	});
+
+	it('can’t tell without a Besetzung it reads', () => {
+		expect(scoredFor(undefined, 'Flöte', config)).toBeUndefined();
+		expect(scoredFor('   ', 'Flöte', config)).toBeUndefined();
 	});
 });

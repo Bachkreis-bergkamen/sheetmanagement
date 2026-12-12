@@ -13,6 +13,8 @@
 		pieceId,
 		fileId = '',
 		part,
+		piece,
+		chooseKind = false,
 		missing,
 		page,
 		reports = [],
@@ -24,6 +26,10 @@
 		fileId?: string;
 		/** "Geige II", in the title. */
 		part: string;
+		/** The piece's title, in the title too, where many parts share a name (#509). */
+		piece?: string;
+		/** Start with no kind picked, so a hurried tap doesn't send the wrong one (#508). */
+		chooseKind?: boolean;
 		/** For a part that's missing: its instrument and number. */
 		missing?: { instrument: string; number?: number };
 		/** The page open in the viewer, put in the comment. */
@@ -40,7 +46,7 @@
 	const kinds = $derived<ReportKind[]>(missing ? ['missing'] : FILE_KINDS);
 
 	let dialog = $state<HTMLDialogElement>();
-	let kind = $state<ReportKind>('notes');
+	let kind = $state<ReportKind | ''>('notes');
 	let comment = $state('');
 	let busy = $state(false);
 	let error = $state('');
@@ -49,7 +55,7 @@
 
 	$effect(() => {
 		if (!open || !dialog || dialog.open) return;
-		kind = kinds.includes('notes') ? 'notes' : kinds[0];
+		kind = chooseKind && kinds.length > 1 ? '' : kinds.includes('notes') ? 'notes' : kinds[0];
 		comment = page ? t.reports.onPage(page) : '';
 		error = '';
 		sent = false;
@@ -96,7 +102,7 @@
 	}}
 >
 	<header>
-		<h2 id="{uid}-title">{t.reports.reportPart(part)}</h2>
+		<h2 id="{uid}-title">{piece ? t.reports.reportPartIn(part, piece) : t.reports.reportPart(part)}</h2>
 		<button type="button" class="close" aria-label={t.reports.cancel} onclick={() => dialog?.close()}><Icon name="x" size={18} /></button>
 	</header>
 	{#if sent}
@@ -119,6 +125,7 @@
 				<label class="field">
 					{t.reports.kind}
 					<select name="kind" required bind:value={kind}>
+						{#if chooseKind}<option value="" disabled>{t.reports.pickKind}</option>{/if}
 						{#each kinds as option (option)}<option value={option}>{t.feedbackValues.reportKind[option]}</option>{/each}
 					</select>
 				</label>

@@ -213,6 +213,18 @@
 		font-weight: 700;
 	}
 
+	/* Fingers get the full 44px (#509). */
+	@media (pointer: coarse) {
+		.number span {
+			width: var(--tap);
+			height: var(--tap);
+		}
+
+		.add {
+			min-height: var(--tap);
+		}
+	}
+
 	.number input:checked + span {
 		border-color: var(--accent);
 		background: var(--accent-soft);
@@ -251,6 +263,7 @@
 
 	.add {
 		justify-self: start;
+		min-height: 32px;
 		padding: var(--space-1) 0;
 		color: var(--accent);
 		font-weight: 600;

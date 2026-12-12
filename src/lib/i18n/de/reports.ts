@@ -9,10 +9,14 @@ export const reports = {
 	inFolder: 'Schon im Ordner (z. B. andere Nummer)',
 	report: 'Problem melden',
 	reportPart: (part: string) => `Problem mit „${part}“ melden`,
+	/** The same with the piece, where a list shows many parts of the same name (#509). */
+	reportPartIn: (part: string, piece: string) => `Problem mit „${part}“ in ${piece} melden`,
 	lead: 'Stimme fehlt, Scan unleserlich, Seiten fehlen? Kurz melden, dann kümmert sich jemand darum.',
 	part: 'Was ist betroffen?',
 	wholePiece: 'Ganzes Stück',
 	kind: 'Art des Problems',
+	/** No kind chosen yet, so nobody sends the first one by accident (#508). */
+	pickKind: 'Bitte wählen',
 	comment: 'Kommentar (optional)',
 	commentHint: 'z. B. „Seite 3 fehlt“',
 	send: 'Melden',

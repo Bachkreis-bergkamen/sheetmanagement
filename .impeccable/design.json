@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 2,
-	"generatedAt": "2026-11-13T14:39:32.000Z",
+	"generatedAt": "2026-12-11T15:52:34.000Z",
 	"title": "Design System: Sheetmanagement",
 	"extensions": {
 		"colorMeta": {
@@ -582,6 +582,22 @@
 			"description": "Tap a known value (a role, a day of the trip) instead of typing it.",
 			"html": "<div class=\"ds-chips\"><label class=\"ds-chip\"><input type=\"radio\" name=\"ds-day\" checked><span>Vom ersten Tag an</span></label><label class=\"ds-chip\"><input type=\"radio\" name=\"ds-day\"><span>Di., 8. Dez.</span></label><label class=\"ds-chip\"><input type=\"radio\" name=\"ds-day\" disabled><span>Mi., 9. Dez.</span></label></div>",
 			"css": ".ds-chips{display:flex;flex-wrap:wrap;gap:8px;font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif}.ds-chip{position:relative;cursor:pointer}.ds-chip input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}.ds-chip span{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--border,#e0ded7);border-radius:999px;background:var(--surface,#fff);color:var(--text,#161512);font-size:.875rem;font-weight:600;transition:background .15s cubic-bezier(.2,.8,.2,1),border-color .15s cubic-bezier(.2,.8,.2,1)}.ds-chip:hover span{background:var(--surface-2,#eeede8)}.ds-chip input:checked+span{border-color:var(--accent,#815c09);background:var(--accent-soft,#e6b42238);color:var(--accent,#815c09)}.ds-chip input:focus-visible+span{outline:2px solid var(--accent,#815c09);outline-offset:2px}.ds-chip input:disabled+span{opacity:.4;cursor:not-allowed}"
+		},
+		{
+			"name": "Concert switcher",
+			"kind": "chip",
+			"refersTo": "switcher-card",
+			"description": "One card per concert on Meine Noten; the current one takes the accent border and soft tint.",
+			"html": "<nav class=\"ds-switch\" aria-label=\"Konzert wählen\"><a class=\"ds-switch-card ds-konzert\" href=\"#\" aria-current=\"page\"><span class=\"ds-switch-date\"><b>5</b><small>Jan</small></span><span class=\"ds-switch-text\"><span class=\"ds-switch-name\">Herbstkonzert</span><span class=\"ds-switch-when\">5. Jan. 2027 · in 25 Tagen</span></span></a><a class=\"ds-switch-card\" href=\"#\"><span class=\"ds-switch-date\"><b>12</b><small>Dez</small></span><span class=\"ds-switch-text\"><span class=\"ds-switch-name\">Probe</span><span class=\"ds-switch-when\">12. Dez. · in 1 Tag</span></span></a></nav>",
+			"css": ".ds-switch{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 0;font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif}.ds-switch-card{display:flex;flex:none;align-items:center;gap:12px;min-height:64px;max-width:260px;padding:8px 16px 8px 8px;border:1px solid color-mix(in oklab,var(--border,#e0ded7) 75%,transparent);border-radius:20px;background:var(--surface,#fff);color:var(--text,#161512);text-decoration:none;transition:background .15s cubic-bezier(.2,.8,.2,1),border-color .15s cubic-bezier(.2,.8,.2,1),transform .15s cubic-bezier(.2,.8,.2,1)}.ds-switch-card:hover{border-color:var(--border,#e0ded7)}.ds-switch-card:active{transform:scale(.97)}.ds-switch-card:focus-visible{outline:2px solid var(--accent,#815c09);outline-offset:2px}.ds-switch-card[aria-current=page]{border-color:var(--accent,#815c09);background:var(--accent-soft,color-mix(in oklab,#e6b422 22%,transparent))}.ds-switch-date{display:grid;justify-items:center;align-content:center;flex:none;width:44px;height:48px;border-radius:12px;background:color-mix(in oklab,var(--text-muted,#625e55) 12%,transparent);color:var(--text-muted,#625e55);line-height:1.1}.ds-konzert .ds-switch-date{background:var(--accent,#815c09);color:var(--accent-contrast,#fff)}.ds-switch-date b{font-size:1.25rem;font-variant-numeric:tabular-nums}.ds-switch-date small{font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}.ds-switch-text{display:grid;gap:2px;min-width:0}.ds-switch-name{overflow:hidden;font-weight:600;text-overflow:ellipsis;white-space:nowrap}.ds-switch-card[aria-current=page] .ds-switch-name{color:var(--accent,#815c09)}.ds-switch-when{color:var(--text-muted,#625e55);font-size:.8125rem;white-space:nowrap}"
+		},
+		{
+			"name": "Piece banner",
+			"kind": "card",
+			"refersTo": "card",
+			"description": "The top of a piece's page: the banner gradient with the composer line, the title in the display face and the part count.",
+			"html": "<div class=\"ds-piece\"><header class=\"ds-piece-hero\"><p class=\"ds-piece-by\"><a href=\"#\">Ludwig van Beethoven</a> · Op. 84</p><h1 class=\"ds-piece-title\">Egmont Ouvertüre</h1><div class=\"ds-piece-facts\"><span>14 Stimmen</span><span class=\"ds-piece-pill\">Herbstkonzert</span></div></header></div>",
+			"css": ".ds-piece{border:1px solid color-mix(in oklab,var(--border,#e0ded7) 75%,transparent);border-radius:20px;background:var(--surface,#fff);box-shadow:var(--shadow,0 1px 2px rgb(0 0 0 / .04),0 6px 20px rgb(0 0 0 / .05));overflow:hidden;font-family:ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif}.ds-piece-hero{display:grid;gap:4px;padding:32px 24px 24px;background:linear-gradient(115deg,var(--hero-from,#815c09) 35%,var(--hero-to,color-mix(in oklab,#815c09 72%,#000)));color:var(--hero-ink,#fff)}.ds-piece-by{margin:0;font-weight:600;opacity:.92}.ds-piece-by a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in oklab,currentColor 40%,transparent);text-underline-offset:3px}.ds-piece-by a:hover{text-decoration-color:currentColor}.ds-piece-by a:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:8px}.ds-piece-title{margin:0;font:700 clamp(2.125rem,1.75rem + 1.6vw,2.875rem)/1.2 'Barlow Condensed','Arial Narrow',sans-serif}.ds-piece-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.875rem}.ds-piece-pill{padding:2px 10px;border-radius:999px;background:color-mix(in oklab,var(--hero-to,#5a4006) 80%,transparent)}"
 		}
 	],
 	"narrative": {

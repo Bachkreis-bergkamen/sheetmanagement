@@ -18,7 +18,8 @@
 		concert,
 		label,
 		sections = [],
-		canMerge
+		canMerge,
+		showDate = true
 	}: {
 		concert: PageData['concerts'][number];
 		/** What the member plays, e.g. "Geige I & II, Viola"; empty before they picked. */
@@ -26,6 +27,8 @@
 		/** Each of the member's parts on its own ("Geige I", "Geige II"), to pick per piece. */
 		sections?: string[];
 		canMerge: boolean;
+		/** The long date under the title; off where the switcher's card already says it (#504). */
+		showDate?: boolean;
 	} = $props();
 
 	type Piece = (typeof concert.pieces)[number];
@@ -45,7 +48,12 @@
 			return parts.map((part) => ({ ...part, piece: piece.title, pieceId: piece.pieceId ?? undefined, pieceNotes: piece.notes }));
 		})
 	);
-	const found = $derived(concert.pieces.filter((piece) => piece.matches.some(hasPart)).length);
+	/** The pieces that count: not those the member's instruments sit out, by their Besetzung (#506). */
+	const counted = $derived(concert.pieces.filter((piece) => !piece.matches.length || !piece.matches.every((match) => !hasPart(match) && match.scored === false)));
+	const found = $derived(counted.filter((piece) => piece.matches.some(hasPart)).length);
+	const complete = $derived(found === counted.length);
+	/** The first piece whose part is missing, for the link from the count. */
+	const firstGap = $derived(complete ? -1 : concert.pieces.findIndex((piece) => counted.includes(piece) && !piece.matches.some(hasPart)));
 	const several = $derived(concert.pieces.some((piece) => piece.matches.length > 1));
 
 	// The concert mode (#194), opened by a tap so it may go full screen; the member's marks come along.
@@ -58,7 +66,7 @@
 
 	/** Reporting a problem with a part, or a part that's missing, from here (#306); signed in only. */
 	const canReport = $derived(!!app.data.user);
-	let reporting = $state<{ pieceId: string; fileId?: string; part: string; missing?: { instrument: string; number?: number } } | null>(null);
+	let reporting = $state<{ pieceId: string; fileId?: string; part: string; piece?: string; missing?: { instrument: string; number?: number } } | null>(null);
 
 	/** The part played at this concert, of the member's own; "" for all of them. Saved with their answer. */
 	// Follows what's saved; a tap changes it at once, before the save comes back.
@@ -67,9 +75,12 @@
 	const partSaved = $derived(app.form?.partSaved === concert.id);
 	/** Picks piece by piece, shown at once while the save runs. */
 	let piecePicks = $state<Record<string, string>>({});
+	/** Per-piece picks opened by hand, though still the same as the concert's. */
+	let openPicks = $state<Record<string, boolean>>({});
 	$effect(() => {
 		void concert;
 		piecePicks = {};
+		openPicks = {};
 	});
 	async function pickPiece(form: HTMLFormElement | undefined) {
 		await tick();
@@ -99,7 +110,8 @@
 			} catch {
 				// Not SvelteKit's JSON error, e.g. a Cloudflare error page: the status says enough.
 			}
-			return { reason: t.myParts.skipHttp(response.status, message) };
+			if (message) console.error(`Part ${id}: ${message}`);
+			return { reason: t.myParts.skipHttp(response.status) };
 		}
 		try {
 			// Some publishers' PDFs are encrypted without a password (copy protection only); the
@@ -129,7 +141,10 @@
 		saving = null;
 	}
 
-	const removeOffline = () => offlineParts.remove(files.map((file) => file.id));
+	/** Asked first: in a hall without reception the parts would be gone (#511). */
+	const removeOffline = () => {
+		if (confirm(t.pwa.confirmRemove(savedHere))) offlineParts.remove(files.filter((file) => offlineParts.has(file.id)).map((file) => file.id));
+	};
 
 	/** Online the usual place (the viewer); offline the kept copy, in the viewer when its page is kept too. */
 	const partHref = (part: { id: string; url: string }) => (!online && offlineParts.has(part.id) ? offlineParts.offlineHref(part.id) : part.url);
@@ -200,30 +215,19 @@
 
 <section class="concert" id="konzert-{concert.id}">
 	<div class="concert-head">
-		<div>
-			<!-- The concert's page (programme, rehearsals, sign-up) is one tap away. -->
-			<h2><a class="concert-title" href="/kalender/{encodeURIComponent(concert.id)}">{concert.title}<Icon name="chevron" size={18} /></a></h2>
-			{#if concert.label}<p class="muted">{concert.label}</p>{/if}
-		</div>
-		{#if label && concert.pieces.length}
-			<div class="merge">
-				{#if canMerge && files.length}
-					<button class="btn" onclick={perform} title={t.myParts.concertMode.hint}><Icon name="eye" size={16} />{t.myParts.concertMode.open}</button>
+		<!-- The concert's page (programme, rehearsals, sign-up) is one tap away. -->
+		<h2><a class="concert-title" href="/kalender/{encodeURIComponent(concert.id)}">{concert.title}<Icon name="chevron" size={18} /></a></h2>
+		<!-- The switcher's card already gives the date (#504). -->
+		{#if showDate && concert.label}<p class="muted">{concert.label}</p>{/if}
+		{#if label && counted.length}
+			<!-- How much of the programme has a part: full and green once every piece has one. -->
+			<p class="found" class:complete>
+				<span class="bar" aria-hidden="true"><span style:width="{(found / counted.length) * 100}%"></span></span>
+				{#if complete}<Icon name="check" size={14} />{/if}{t.myParts.summary(found, counted.length)}
+				{#if firstGap >= 0}
+					<a class="gap-link" href="#stueck-{concert.id}-{firstGap}">{t.myParts.missingLink(counted.length - found)}</a>
 				{/if}
-				{#if canMerge}
-					<button class="btn secondary" onclick={merge} disabled={!!progress || !files.length} title={t.myParts.mergeHint}>
-						<Icon name="file" size={16} />{progress ?? t.myParts.merge}
-					</button>
-				{:else}
-					<span class="muted small">{t.myParts.mergeOff}</span>
-				{/if}
-				{#if canMerge && supported && files.length}
-					<button class="btn ghost" onclick={saveOffline} disabled={!!saving || !online} title={t.pwa.hint}>
-						<Icon name="download" size={16} />{saving ?? (savedHere ? t.pwa.update : t.pwa.save)}
-					</button>
-				{/if}
-				<span class="muted small">{t.myParts.summary(found, concert.pieces.length)}</span>
-			</div>
+			</p>
 		{/if}
 	</div>
 	{#if concert.part}
@@ -241,16 +245,9 @@
 					playingForm?.requestSubmit();
 				}}
 			/>
-			{#if partSaved}<span class="muted small" role="status">{t.myParts.playing.saved}</span>
-			{:else if !concert.part.answered}<span class="muted small">{t.myParts.playing.yes}</span>{/if}
+			{#if partSaved}<span class="muted small" role="status">{app.form?.partAnswered ? t.myParts.playing.saved : t.myParts.playing.savedOwn}</span>{/if}
 		</form>
 		{#if partError}<p class="msg error" role="alert">{partError}</p>{/if}
-	{/if}
-	{#if savedHere}
-		<p class="offline-note">
-			<Icon name="check" size={14} />{t.pwa.saved(savedHere)}
-			{#if online}<button class="link" onclick={removeOffline}>{t.pwa.remove}</button>{/if}
-		</p>
 	{/if}
 	{#if saveFailed}<p class="msg error" role="alert">{t.pwa.failed(saveFailed)}</p>{/if}
 	{#if concert.note}<p class="msg info">{concert.note}</p>{/if}
@@ -269,124 +266,183 @@
 	{:else}
 		<ol class="pieces">
 			{#each concert.pieces as piece, i (i)}
-				<li class="piece" class:none={label && !piece.matches.some(hasPart)}>
+				{@const headingId = `stueck-${concert.id}-${i}-titel`}
+				<li class="piece" id="stueck-{concert.id}-{i}" class:none={label && !piece.matches.some(hasPart)}>
 					<span class="position">{piece.position ?? i + 1}</span>
 					<div class="body">
-						<!-- The Hörbeispiel always follows the piece's name; composers get a line of their own below. -->
-						<div class="heading">
-							<div class="title">
-								{#if piece.pieceId}
-									<a href="/stuecke/{encodeURIComponent(piece.pieceId)}">{piece.title}</a>
-								{:else}{piece.title}{/if}
-								{#if piece.recordingCount > 1 && piece.pieceId}
-									<a class="listen" href="/stuecke/{encodeURIComponent(piece.pieceId)}#hoerbeispiel" title={t.piece.recordings}>
-										<Icon name="headphones" size={14} />{t.piece.recordings}
-									</a>
-								{:else if piece.recording}
-									<a class="listen" href={piece.recording} target="_blank" rel="noopener noreferrer nofollow" title={t.piece.recording}>
-										<Icon name="headphones" size={14} />{t.piece.recording}
-									</a>
-								{/if}
+						<div class="about">
+							<!-- The Hörbeispiel always follows the piece's name; composers get a line of their own below. -->
+							<div class="heading">
+								<div class="title">
+									<!-- A heading per piece, to jump from piece to piece with a screen reader (#509). -->
+									<h3 id={headingId}>
+										{#if piece.pieceId}
+											<a href="/stuecke/{encodeURIComponent(piece.pieceId)}">{piece.title}</a>
+										{:else}{piece.title}{/if}
+									</h3>
+									{#if piece.recordingCount > 1 && piece.pieceId}
+										<a class="listen" href="/stuecke/{encodeURIComponent(piece.pieceId)}#hoerbeispiel" title={t.piece.recordings}>
+											<Icon name="headphones" size={14} />{t.piece.recordings}
+										</a>
+									{:else if piece.recording}
+										<a class="listen" href={piece.recording} target="_blank" rel="noopener noreferrer nofollow" title={t.piece.recording}>
+											<Icon name="headphones" size={14} />{t.piece.recording}
+										</a>
+									{/if}
+								</div>
+								{#if piece.subtitle}<span class="subtitle muted">{piece.subtitle}</span>{/if}
 							</div>
-							{#if piece.subtitle}<span class="subtitle muted">{piece.subtitle}</span>{/if}
+							{#if piece.pick && piece.pieceId}
+								<!-- Geige I in this piece, Geige II in the next: saved for this concert only. Folded while it's
+								     the same as for the whole concert (#507). -->
+								{@const pieceId = piece.pieceId}
+								{@const value = piecePicks[pieceId] ?? piece.pick.current}
+								{#if value !== playing || openPicks[pieceId]}
+									<form
+										class="piece-part"
+										method="POST"
+										action="?/piecePart"
+										bind:this={pieceForms[pieceId]}
+										use:enhance={() => async ({ update }) => update({ reset: false })}
+									>
+										<input type="hidden" name="konzert" value={piece.pick.concert} />
+										<input type="hidden" name="stueck" value={pieceId} />
+										<input type="hidden" name="instrument" value={value} />
+										<Segmented
+											label={t.myParts.playing.inPiece(piece.title)}
+											options={[...sections.map((name) => ({ value: name, label: name })), { value: '', label: t.myParts.playing.all }]}
+											{value}
+											onchange={(next) => {
+												piecePicks[pieceId] = next;
+												openPicks[pieceId] = true;
+												pickPiece(pieceForms[pieceId]);
+											}}
+										/>
+									</form>
+								{:else}
+									<button type="button" class="link differs" onclick={() => (openPicks[pieceId] = true)}>{t.myParts.playing.differs}</button>
+								{/if}
+							{/if}
 						</div>
-						{#if piece.pick && piece.pieceId}
-							<!-- Geige I in this piece, Geige II in the next: saved for this concert only. -->
-							{@const pieceId = piece.pieceId}
-							<form
-								class="piece-part"
-								method="POST"
-								action="?/piecePart"
-								bind:this={pieceForms[pieceId]}
-								use:enhance={() => async ({ update }) => update({ reset: false })}
-							>
-								<input type="hidden" name="konzert" value={piece.pick.concert} />
-								<input type="hidden" name="stueck" value={pieceId} />
-								<input type="hidden" name="instrument" value={piecePicks[pieceId] ?? piece.pick.current} />
-								<Segmented
-									label={t.myParts.playing.inPiece(piece.title)}
-									options={[...sections.map((name) => ({ value: name, label: name })), { value: '', label: t.myParts.playing.all }]}
-									value={piecePicks[pieceId] ?? piece.pick.current}
-									onchange={(value) => {
-										piecePicks[pieceId] = value;
-										pickPiece(pieceForms[pieceId]);
-									}}
-								/>
-							</form>
-						{/if}
+						<!-- The parts: under the name on a phone, beside it on a wide screen. -->
+						<div class="files">
+							{#if !piece.hasMusic}
+								<span class="hint">{t.myParts.noMusic}</span>
+							{:else}
+								{#each piece.matches as match (match.label)}
+									<div class="match">
+										{#if several || match.assigned}<span class="instrument">{match.label}{#if match.assigned}<span class="tag">{t.partAssignments.assigned}</span>{/if}</span>{/if}
+										{#if hasPart(match)}
+											<ul class="parts">
+												{#each [...match.own.map((p) => ({ ...p, shared: false })), ...match.shared.map((p) => ({ ...p, shared: true }))] as part (part.id)}
+													<li>
+														<!-- A missing part is only a placeholder: nothing to open. -->
+														<svelte:element
+															this={part.status === 'missing' ? 'span' : 'a'}
+															class="part"
+															class:problem={part.status !== 'ok'}
+															class:missing={part.status === 'missing'}
+															href={part.status === 'missing' ? undefined : partHref(part)}
+															target={part.status === 'missing' || inApp(partHref(part)) ? undefined : '_blank'}
+															rel={part.status === 'missing' || inApp(partHref(part)) ? undefined : 'noopener noreferrer'}
+															aria-describedby={headingId}
+														>
+															<InstrumentGlyph glyph={part.glyph} size={18} />
+															<span>{part.status === 'missing' ? part.label : t.myParts.open(part.label)}</span>
+															{#if part.shared}<span class="tag">{t.myParts.shared}</span>{/if}
+															{#if part.status !== 'ok'}<span class="tag warn">{t.piece.partStatus[part.status]}</span>{/if}
+															{#each part.notes as note (note)}<span class="tag">{note}</span>{/each}
+															{#if offlineParts.has(part.id)}<span class="tag ok">{t.pwa.offlineBadge}</span>{/if}
+														</svelte:element>
+														{#if canReport && piece.pieceId}
+															<button
+																type="button"
+																class="flag"
+																title={t.reports.reportPartIn(part.label, piece.title)}
+																aria-label={t.reports.reportPartIn(part.label, piece.title)}
+																onclick={() => (reporting = { pieceId: piece.pieceId!, fileId: part.id, part: part.label, piece: piece.title })}
+																><Icon name="flag" size={14} /></button
+															>
+														{/if}
+													</li>
+												{/each}
+											</ul>
+										{:else if match.scored === false}
+											<!-- The Besetzung has no such instrument: nothing is missing (#506). -->
+											<span class="hint">{t.myParts.sitsOut(match.label)}</span>
+										{:else}
+											<span class="hint" class:warn={match.scored}
+												>{#if match.scored}<Icon name="alert" size={14} />{t.myParts.partMissing(match.label)}{:else}{t.myParts.noPart(match.label)}{/if}
+												{#if canReport && piece.pieceId}
+													<button
+														type="button"
+														class="link"
+														aria-label={t.reports.reportPartIn(match.label, piece.title)}
+														onclick={() =>
+															(reporting = {
+																pieceId: piece.pieceId!,
+																part: match.label,
+																piece: piece.title,
+																missing: { instrument: match.instrument, number: match.number }
+															})}>{t.reports.flag}</button
+													>
+												{/if}
+											</span>
+										{/if}
+									</div>
+								{/each}
+							{/if}
+						</div>
 						{#if piece.notes.length}
-							<!-- Agreed in rehearsal (#125): cuts and repeats right where the part is opened. -->
+							<!-- Agreed in rehearsal (#125): cuts and repeats right where the part is opened; after it on a
+							     phone, so the part stays on the first screen (#504), under the name on a wide screen. -->
 							<ul class="piece-notes" aria-label={t.pieceNotes.inMyParts}>
 								{#each piece.notes as note, n (n)}
 									<li><Icon name="note" size={14} /><span>{note.text}{#if note.section}<span class="muted">{` · ${note.section}`}</span>{/if}</span></li>
 								{/each}
 							</ul>
 						{/if}
-						{#if !piece.hasMusic}
-							<span class="hint">{t.myParts.noMusic}</span>
-						{:else}
-							{#each piece.matches as match (match.label)}
-								<div class="match">
-									{#if several || match.assigned}<span class="instrument">{match.label}{#if match.assigned}<span class="tag">{t.partAssignments.assigned}</span>{/if}</span>{/if}
-									{#if hasPart(match)}
-										<ul class="parts">
-											{#each [...match.own.map((p) => ({ ...p, shared: false })), ...match.shared.map((p) => ({ ...p, shared: true }))] as part (part.id)}
-												<li>
-													<!-- A missing part is only a placeholder: nothing to open. -->
-													<svelte:element
-														this={part.status === 'missing' ? 'span' : 'a'}
-														class="part"
-														class:problem={part.status !== 'ok'}
-														class:missing={part.status === 'missing'}
-														href={part.status === 'missing' ? undefined : partHref(part)}
-														target={part.status === 'missing' || inApp(partHref(part)) ? undefined : '_blank'}
-														rel={part.status === 'missing' || inApp(partHref(part)) ? undefined : 'noopener noreferrer'}
-													>
-														<InstrumentGlyph glyph={part.glyph} size={18} />
-														<span>{part.status === 'missing' ? part.label : t.myParts.open(part.label)}</span>
-														{#if part.shared}<span class="tag">{t.myParts.shared}</span>{/if}
-														{#if part.status !== 'ok'}<span class="tag warn">{t.piece.partStatus[part.status]}</span>{/if}
-														{#each part.notes as note (note)}<span class="tag">{note}</span>{/each}
-														{#if offlineParts.has(part.id)}<span class="tag ok">{t.pwa.offlineBadge}</span>{/if}
-													</svelte:element>
-													{#if canReport && piece.pieceId}
-														<button
-															type="button"
-															class="flag"
-															title={t.reports.reportPart(part.label)}
-															aria-label={t.reports.reportPart(part.label)}
-															onclick={() => (reporting = { pieceId: piece.pieceId!, fileId: part.id, part: part.label })}><Icon name="flag" size={14} /></button
-														>
-													{/if}
-												</li>
-											{/each}
-										</ul>
-									{:else}
-										<span class="hint warn"
-											><Icon name="alert" size={14} />{t.myParts.noPart(match.label)}
-											{#if canReport && piece.pieceId}
-												<button
-													type="button"
-													class="link"
-													onclick={() => (reporting = { pieceId: piece.pieceId!, part: match.label, missing: { instrument: match.instrument, number: match.number } })}
-													>{t.reports.flag}</button
-												>
-											{/if}
-										</span>
-									{/if}
-								</div>
-							{/each}
-						{/if}
 					</div>
 				</li>
 			{/each}
 		</ol>
 	{/if}
+
+	{#if label && concert.pieces.length}
+		<!-- For the whole concert: under the programme on a phone, so the parts come first (#504);
+		     beside the title on a wide screen. -->
+		<div class="actions">
+			<div class="merge">
+				{#if canMerge && files.length}
+					<button class="btn secondary" onclick={perform} title={t.myParts.concertMode.hint}><Icon name="eye" size={18} /><span>{t.myParts.concertMode.open}</span></button>
+				{/if}
+				{#if canMerge}
+					<button class="btn secondary" onclick={merge} disabled={!!progress || !files.length} title={t.myParts.mergeHint}>
+						<Icon name="file" size={18} /><span>{progress ?? t.myParts.merge}</span>
+					</button>
+				{:else}
+					<span class="muted small">{t.myParts.mergeOff}</span>
+				{/if}
+				{#if canMerge && supported && files.length}
+					<button class="btn ghost" onclick={saveOffline} disabled={!!saving || !online} title={t.pwa.hint}>
+						<Icon name="download" size={18} /><span>{saving ?? (!savedHere ? t.pwa.save : savedHere < files.length ? t.pwa.saveMissing : t.pwa.update)}</span>
+					</button>
+				{/if}
+			</div>
+			{#if savedHere}
+				<p class="offline-note">
+					<Icon name="check" size={14} />{savedHere < files.length ? t.pwa.coverage(savedHere, files.length) : t.pwa.saved(savedHere)}
+					{#if online}<button class="link" onclick={removeOffline}>{t.pwa.remove}</button>{/if}
+				</p>
+			{/if}
+			{#if canMerge && files.length}<p class="actions-hint">{t.myParts.actionsHint}</p>{/if}
+		</div>
+	{/if}
 </section>
 
 {#if reporting}
 	{#key reporting}
-		<QuickReport {...reporting} open onclose={() => (reporting = null)} />
+		<QuickReport {...reporting} chooseKind open onclose={() => (reporting = null)} />
 	{/key}
 {/if}
 
@@ -395,10 +451,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-2);
-		margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+		justify-content: flex-end;
+		gap: 0 var(--space-2);
+		margin: 0;
 		color: var(--ok);
-		font-size: var(--text-sm);
+		font-size: var(--text-xs);
+		font-weight: 600;
 	}
 
 	.offline-note .link {
@@ -407,7 +465,9 @@
 		background: none;
 		color: var(--text-muted);
 		font: inherit;
+		font-weight: 400;
 		text-decoration: underline;
+		text-underline-offset: 3px;
 		cursor: pointer;
 	}
 
@@ -416,17 +476,101 @@
 		color: var(--ok);
 	}
 
+	/* The title and the concert's actions side by side on a wide screen; everything else full width. */
 	.concert {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: var(--space-4);
+		align-items: start;
 		scroll-margin-top: calc(var(--header-height) + var(--space-4));
 	}
 
+	.concert > * {
+		grid-column: 1 / -1;
+	}
+
+	.concert > .concert-head {
+		grid-column: 1;
+		grid-row: 1;
+	}
+
+	.concert > .actions {
+		grid-column: 2;
+		grid-row: 1;
+		align-self: end;
+		margin-bottom: var(--space-5);
+	}
+
 	.concert-head {
+		display: grid;
+		gap: var(--space-1);
+		min-width: 0;
+		margin-bottom: var(--space-5);
+	}
+
+	.concert-head h2,
+	.concert-head p {
+		margin: 0;
+	}
+
+	.actions {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	/* Only where tooltips don't show: on a phone, under the actions. */
+	.actions-hint {
+		display: none;
+		margin: 0;
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+	}
+
+	.gap-link {
+		display: inline-flex;
+		align-items: center;
+		color: var(--warn);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	/* A slim bar, as the capacity on a facts card: the accent while parts are missing, OK once all are there. */
+	.found {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		margin-bottom: var(--space-4);
+		gap: var(--space-1) var(--space-2);
+		margin-top: var(--space-1) !important;
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+		font-weight: 600;
+	}
+
+	.found .bar {
+		display: block;
+		flex: none;
+		width: 72px;
+		height: 6px;
+		margin-right: var(--space-1);
+		border-radius: var(--radius-pill);
+		background: var(--surface-2);
+		overflow: hidden;
+	}
+
+	.found .bar span {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: var(--accent);
+		transition: width 0.25s var(--ease);
+	}
+
+	.found.complete {
+		color: var(--ok);
+	}
+
+	.found.complete .bar span {
+		background: var(--ok);
 	}
 
 	.concert-title {
@@ -479,24 +623,41 @@
 		gap: var(--space-2);
 	}
 
-	.merge .small {
-		flex-basis: 100%;
-		text-align: right;
-	}
-
-	/* On phones under the title, full width: two equal buttons instead of a ragged column. */
+	/* On phones the actions follow the programme: a row of equal tiles, icon over label. */
 	@media (max-width: 560px) {
+		.concert > .actions {
+			grid-column: 1 / -1;
+			grid-row: auto;
+			margin: var(--space-5) 0 0;
+		}
+
+		.offline-note {
+			justify-content: flex-start;
+		}
+
+		.actions-hint {
+			display: block;
+		}
+
 		.merge {
+			display: grid;
+			grid-auto-columns: minmax(0, 1fr);
+			grid-auto-flow: column;
 			width: 100%;
 		}
 
 		.merge .btn {
-			flex: 1 1 0;
-			justify-content: center;
-		}
-
-		.merge .small {
-			text-align: left;
+			flex-direction: column;
+			gap: 2px;
+			height: auto;
+			min-height: 64px;
+			padding: var(--space-2) var(--space-1);
+			border-radius: var(--radius-control);
+			font-size: var(--text-xs);
+			line-height: 1.2;
+			text-align: center;
+			white-space: normal;
+			hyphens: auto;
 		}
 	}
 
@@ -515,13 +676,14 @@
 		font-size: var(--text-sm);
 	}
 
+	/* Stand Grey, not the tint: the tint is for what can be tapped (#511, The Folder Tab Rule). */
 	.piece-notes {
 		display: grid;
-		gap: 4px;
+		gap: var(--space-1);
 		margin: 0;
 		padding: var(--space-2) var(--space-3);
 		border-radius: var(--radius-m);
-		background: var(--accent-soft);
+		background: var(--surface-2);
 		list-style: none;
 		font-size: var(--text-sm);
 		font-weight: 600;
@@ -557,9 +719,11 @@
 	}
 
 	.piece {
+		scroll-margin-top: calc(var(--header-height) + var(--space-4));
 		display: flex;
 		gap: var(--space-3);
 		padding: var(--space-4);
+		transition: background var(--fast) var(--ease);
 	}
 
 	.piece + .piece {
@@ -574,6 +738,7 @@
 		color: var(--text-muted);
 	}
 
+	/* The place in the programme: in the accent's tint where a part waits, grey where none does. */
 	.position {
 		display: grid;
 		place-items: center;
@@ -581,17 +746,57 @@
 		width: 28px;
 		height: 28px;
 		border-radius: 50%;
-		background: var(--surface-2);
-		color: var(--text-muted);
+		background: var(--accent-soft);
+		color: var(--accent);
 		font-size: var(--text-xs);
 		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.piece.none .position {
+		background: var(--surface-2);
+		color: var(--text-muted);
 	}
 
 	.body {
 		display: grid;
-		gap: var(--space-2);
+		gap: var(--space-3);
 		flex: 1;
 		min-width: 0;
+	}
+
+	.about,
+	.files {
+		display: grid;
+		gap: var(--space-2);
+		min-width: 0;
+		align-content: start;
+	}
+
+	/* Wide screens: the name and notes on the left, the part to open on the right of the same row. */
+	@media (min-width: 720px) {
+		.body {
+			grid-template-columns: minmax(0, 1fr) auto;
+			column-gap: var(--space-5);
+		}
+
+		.body > .files {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+		}
+
+		.body > .piece-notes {
+			grid-column: 1;
+		}
+
+		.files {
+			justify-items: end;
+			max-width: 360px;
+		}
+
+		.files .parts {
+			justify-content: flex-end;
+		}
 	}
 
 	.title {
@@ -610,6 +815,26 @@
 
 	.subtitle {
 		font-size: var(--text-md);
+	}
+
+	.title h3 {
+		margin: 0;
+		font: inherit;
+	}
+
+	/* The per-piece part pick, folded while it's the same as the concert's (#507). */
+	.differs {
+		justify-self: start;
+		min-height: 32px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--accent);
+		font: inherit;
+		font-size: var(--text-sm);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
 	}
 
 	.title a:hover {
@@ -664,6 +889,31 @@
 		cursor: pointer;
 	}
 
+	@media (pointer: coarse) {
+		.flag {
+			width: var(--tap);
+			height: var(--tap);
+		}
+
+		.part {
+			min-height: var(--tap);
+		}
+
+		/* Text actions reach 44px on touch (#509). */
+		.hint .link,
+		.offline-note .link,
+		.differs,
+		.gap-link {
+			min-height: var(--tap);
+			padding: 0 var(--space-2);
+		}
+
+		.hint .link {
+			display: inline-flex;
+			align-items: center;
+		}
+	}
+
 	.flag:hover {
 		background: var(--surface-2);
 		color: var(--accent);
@@ -699,13 +949,23 @@
 		padding: 6px var(--space-3);
 		border: 1px solid transparent;
 		border-radius: var(--radius-control);
-		background: var(--accent-soft);
-		color: var(--accent);
+		background: var(--accent);
+		color: var(--accent-contrast);
 		font-size: var(--text-md);
 		font-weight: 600;
 		transition:
-			background var(--fast) var(--ease),
+			filter var(--fast) var(--ease),
 			transform var(--fast) var(--ease);
+	}
+
+	/* Opening the part is what the page is for (#504): the one solid fill in each row. */
+	a.part .tag {
+		background: color-mix(in oklab, var(--accent-contrast) 88%, transparent);
+		color: var(--accent);
+	}
+
+	a.part .tag.ok {
+		color: var(--ok);
 	}
 
 	a.part:active {
@@ -718,7 +978,7 @@
 	}
 
 	a.part:hover {
-		background: color-mix(in oklab, var(--accent) 24%, transparent);
+		filter: brightness(1.06);
 	}
 
 	.part.problem {
