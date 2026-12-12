@@ -416,6 +416,13 @@
 	$effect(() => {
 		if (sheetOpen && stage) return phone.bringUp(stage);
 	});
+	// Toasts and the update notice sit above the tools while they're up from the bottom (see Toast).
+	$effect(() => {
+		if (!sheetOpen) return;
+		const root = document.documentElement;
+		root.style.setProperty('--dock-height', `${dockHeight}px`);
+		return () => root.style.removeProperty('--dock-height');
+	});
 
 	/** The page's left edge in the stage: centred, or moved aside for the docked tools. */
 	const pageLeft = $derived(toolbox.active && !spot ? dock.page : Math.max(0, (size ? stageWidth - size.width : 0) / 2));
