@@ -10,12 +10,14 @@
 	import { PageMarks } from '#lib/practice/page-marks.svelte.ts';
 	import { MAX_ZOOM, PageZoom, ZOOM_STEP } from '#lib/practice/page-zoom.svelte.ts';
 	import { Pen } from '#lib/practice/pen.svelte.ts';
-	import { ASIDE, dockFor, lying, PANEL, pileFor } from '#lib/practice/score-layout.ts';
+	import { PhoneLayout, toolsSheet } from '#lib/practice/phone-layout.svelte.ts';
+	import { ASIDE, dockFor, lying, pileFor } from '#lib/practice/score-layout.ts';
 	import { SectionOffers, type Offer } from '#lib/practice/section-offers.svelte.ts';
-	import { nudged, ToolSpots, type Spot } from '#lib/practice/tool-spots.svelte.ts';
+	import { ToolSpots } from '#lib/practice/tool-spots.svelte.ts';
 	import { keptPages, sendPending } from '#lib/offline/marks.ts';
 	import { flushSync, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
+	import PracticeDock from './PracticeDock.svelte';
 
 	/**
 	 * A part in the practice viewer: one page at a time, fitted to the screen or to its width,
@@ -665,6 +667,8 @@
 	 * room for it, above or below.
 	 */
 	let controlsBox = $state<HTMLDivElement>();
+	/** On a phone: the view, zoom and print buttons shown (see .more-toggle). */
+	let moreOpen = $state(false);
 	const floating = $derived(full && !pen.on && !(penAllowed && section.offer) && !section.note);
 	let controlsHeight = $state(0);
 	const spare = $derived(full && size && !scrolls ? stageHeight - size.height : 0);
@@ -694,56 +698,21 @@
 	let areaWidth = $state(0);
 	let dockWidth = $state(0);
 	let dockHeight = $state(0);
-	let dockBox = $state<HTMLDivElement>();
 	let areaBox = $state<HTMLDivElement>();
 	const layout = $derived(`${full ? 'full' : 'page'}-${windowWidth > windowHeight ? 'landscape' : 'portrait'}`);
 	const placed = new ToolSpots(() => ({ layout, areaWidth, areaHeight, dockWidth, dockHeight }));
 	const spot = $derived(placed.spot);
-	/** Where the panel is now, docked or moved, in the area's coordinates. */
-	function spotNow(): Spot {
-		if (spot) return spot;
-		const box = dockBox!.getBoundingClientRect();
-		const area = areaBox!.getBoundingClientRect();
-		return { x: box.left - area.left, y: box.top - area.top };
-	}
-
-	let drag: { id: number; from: Spot; startX: number; startY: number; moved: boolean } | null = null;
-	let lastTap = 0;
-	function grab(event: PointerEvent) {
-		if (event.button !== 0 || !dockBox || !areaBox) return;
-		drag = { id: event.pointerId, from: spotNow(), startX: event.clientX, startY: event.clientY, moved: false };
-		try {
-			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-		} catch {
-			// The pointer is gone already; the move still follows it while it's over the grip.
-		}
-		event.preventDefault();
-	}
-	function pull(event: PointerEvent) {
-		if (drag?.id !== event.pointerId) return;
-		const dx = event.clientX - drag.startX;
-		const dy = event.clientY - drag.startY;
-		if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-		drag.moved = true;
-		placed.place({ x: drag.from.x + dx, y: drag.from.y + dy }, false);
-	}
-	function drop(event: PointerEvent) {
-		if (drag?.id !== event.pointerId) return;
-		const moved = drag.moved;
-		drag = null;
-		if (moved) return placed.place(placed.snap(spot ?? spotNow()), true);
-		// A double tap, also by finger, where dblclick doesn't come: back to automatic.
-		if (event.timeStamp - lastTap < 350) placed.place(null, true);
-		lastTap = event.timeStamp;
-	}
-	function nudge(event: KeyboardEvent) {
-		const to = nudged(spotNow(), event.key, event.shiftKey);
-		if (to === undefined) return;
-		placed.place(to, true);
-		// Not a page turn, and not leaving full screen.
-		event.preventDefault();
-		event.stopPropagation();
-	}
+	// On a phone: the page as tall as the screen below it, and up above the tools from the bottom (see PhoneLayout).
+	const phone = new PhoneLayout();
+	$effect(() => phone.watch());
+	$effect(() => {
+		void [controlsHeight, windowWidth, windowHeight];
+		if (stage && root && !full) return phone.measure(stage, root.parentElement);
+	});
+	const sheetOpen = $derived(toolsSheet({ phone: phone.phone, full, open: !!toolbox.active, place: dock.place, moved: !!spot }));
+	$effect(() => {
+		if (sheetOpen && stage) return phone.bringUp(stage);
+	});
 
 	/** The page's left edge in the stage: centred, or moved aside for the docked tools. */
 	const pageLeft = $derived(toolbox.active && !spot ? dock.page : Math.max(0, ((size ? stageWidth - size.width : 0) / 2)));
@@ -760,21 +729,21 @@
 <!-- In full screen the controls float over the page's top and fade away; the page gets the whole height.
      The pointer handlers here and on .controls only wake the controls; keyboard users get them through focusin. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="score" class:full class:night bind:this={root} onpointermove={onrootmove}>
+<div class="score" class:full class:night bind:this={root} onpointermove={onrootmove} class:tools-up={sheetOpen} style:--sheet={sheetOpen ? `${dockHeight}px` : undefined} style:--stage-top={phone.stageTop ? `${phone.stageTop}px` : undefined}>
 	{#if floating && bar.bare}
 		<button type="button" class="reveal" class:below={bar.below} onclick={() => bar.wake()} aria-label={t.practice.viewer.showControls} title={t.practice.viewer.showControls}><Icon name="menu" size={18} /></button>
 	{/if}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="controls" class:floating class:below={full && bar.below} class:bare={floating && bar.bare} bind:this={controlsBox} bind:offsetHeight={controlsHeight} onfocusin={() => floating && bar.wake()} onpointerdown={() => floating && bar.wake()} onpointerenter={(event) => (bar.mouseOver = event.pointerType === 'mouse')} onpointerleave={() => (bar.mouseOver = false)} inert={floating && bar.bare}>
-	<div class="bar">
+	<div class="bar" class:more={moreOpen}>
 		{#if extra}<div class="group">{@render extra()}</div>{/if}
-		<div class="group">
+		<div class="group pager">
 			<button type="button" class="tool" onclick={back} disabled={showing[0] <= 1 && !scrolls && !onpast} aria-label={t.viewer.previous}><Icon name="back" size={16} /></button>
 			<span class="pages">{showing.length > 1 ? t.viewer.spread(showing[0], showing[showing.length - 1], pages) : t.viewer.page(page, pages || 1)}</span>
 			<button type="button" class="tool" onclick={forward} disabled={showing[showing.length - 1] >= pages && !scrolls && !onpast} aria-label={t.viewer.next}><Icon name="chevron" size={16} /></button>
 		</div>
 		<div class="group">
-			<label class="tool text view" title={t.practice.viewer.view}>
+			<label class="tool text view extra" title={t.practice.viewer.view}>
 				<Icon name={mode === 'width' || mode === 'half' ? 'fitWidth' : 'fitHeight'} size={15} />
 				<span class="sr-only">{t.practice.viewer.view}</span>
 				<select value={view} onchange={(event) => choose(event.currentTarget.value as View)}>
@@ -783,7 +752,7 @@
 					{/each}
 				</select>
 			</label>
-			<span class="zoom" role="group" aria-label={t.practice.viewer.zoom}>
+			<span class="zoom extra" role="group" aria-label={t.practice.viewer.zoom}>
 				<button type="button" class="tool" onclick={() => zoomTo(zoom.level / ZOOM_STEP)} disabled={!zoom.zoomed} aria-label={t.practice.viewer.zoomOut}><Icon name="minus" size={16} /></button>
 				<button type="button" class="tool text percent" onclick={() => zoomTo(1)} disabled={!zoom.zoomed} aria-label={t.practice.viewer.zoomReset}>{Math.round(zoom.level * 100)} %</button>
 				<button type="button" class="tool" onclick={() => zoomTo(zoom.level * ZOOM_STEP)} disabled={zoom.level >= MAX_ZOOM} aria-label={t.practice.viewer.zoomIn}><Icon name="plus" size={16} /></button>
@@ -802,8 +771,10 @@
 				{full ? t.practice.viewer.exitFullscreen : t.practice.viewer.fullscreen}
 			</button>
 			{#if printable}
-				<button type="button" class="tool" onclick={print} disabled={!score || printing} aria-busy={printing} aria-label={t.practice.viewer.print} title={t.practice.viewer.print}><Icon name="print" size={16} /></button>
+				<button type="button" class="tool extra" onclick={print} disabled={!score || printing} aria-busy={printing} aria-label={t.practice.viewer.print} title={t.practice.viewer.print}><Icon name="print" size={16} /></button>
 			{/if}
+			<!-- A phone: the view, the zoom and printing behind one button, so the bar stays two rows. -->
+			<button type="button" class="tool more-toggle" class:on={moreOpen} aria-expanded={moreOpen} onclick={() => (moreOpen = !moreOpen)} aria-label={t.practice.viewer.moreControls} title={t.practice.viewer.moreControls}><Icon name="dots" size={18} /></button>
 			{#if full}
 				<button type="button" class="tool" onclick={() => bar.move()} aria-label={bar.below ? t.practice.viewer.barTop : t.practice.viewer.barBottom} title={bar.below ? t.practice.viewer.barTop : t.practice.viewer.barBottom}><Icon name={bar.below ? 'barTop' : 'barBottom'} size={16} /></button>
 			{/if}
@@ -815,65 +786,68 @@
 
 	{#if pen.on}
 		<div class="bar pen" role="toolbar" aria-label={t.practice.marks.title}>
-			<div class="group">
-				{#each MARK_COLORS as each (each)}
-					<button
-						type="button"
-						class="swatch {each}"
-						class:on={pen.ink === each && pen.tool !== 'eraser'}
-						aria-pressed={pen.ink === each && pen.tool !== 'eraser'}
-						onclick={() => pen.pick(each)}
-						title={t.practice.marks[each]}
-					>
-						<span class="dot"></span><span class="label">{t.practice.marks[each]}</span>
-					</button>
-				{/each}
-				<button type="button" class="tool text" class:on={pen.tool === 'eraser'} aria-pressed={pen.tool === 'eraser'} onclick={() => pen.choose('eraser')}>{t.practice.marks.eraser}</button>
+			<!-- On a phone one row that scrolls sideways, so the page stays in view while drawing. -->
+			<div class="strip">
+				<div class="group">
+					{#each MARK_COLORS as each (each)}
+						<button
+							type="button"
+							class="swatch {each}"
+							class:on={pen.ink === each && pen.tool !== 'eraser'}
+							aria-pressed={pen.ink === each && pen.tool !== 'eraser'}
+							onclick={() => pen.pick(each)}
+							title={t.practice.marks[each]}
+						>
+							<span class="dot"></span><span class="label">{t.practice.marks[each]}</span>
+						</button>
+					{/each}
+					<button type="button" class="tool text" class:on={pen.tool === 'eraser'} aria-pressed={pen.tool === 'eraser'} onclick={() => pen.choose('eraser')}>{t.practice.marks.eraser}</button>
+				</div>
+				<!-- Symbols: a tap on the page places one; they hardly fill the page, as lines do. -->
+				<div class="group symbols" role="group" aria-label={t.practice.marks.symbolsTitle}>
+					{#each MARK_SYMBOLS as each (each)}
+						<button
+							type="button"
+							class="tool symbol {pen.ink}"
+							class:on={pen.tool === each}
+							aria-pressed={pen.tool === each}
+							onclick={() => pen.choose(each)}
+							title={t.practice.marks.symbols[each]}
+							aria-label={t.practice.marks.symbols[each]}
+						>
+							<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+								{#each preview(each) as d, i (i)}<path {d} />{/each}
+							</svg>
+						</button>
+					{/each}
+				</div>
+				<div class="group">
+					<button type="button" class="tool text" onclick={undo}>{t.practice.marks.undo}</button>
+					<button type="button" class="tool text" onclick={clear} disabled={!current.length}>{t.practice.marks.clear}</button>
+					{#if canShare}
+						<button type="button" class="tool text" class:on={!!section.shared} aria-pressed={!!section.shared} onclick={() => (section.shared ? unshare() : share())}>
+							<Icon name="users" size={15} />{section.shared ? t.practice.share.unshare : t.practice.share.share}
+						</button>
+					{/if}
+				</div>
 			</div>
-			<!-- Symbols: a tap on the page places one; they hardly fill the page, as lines do. -->
-			<div class="group symbols" role="group" aria-label={t.practice.marks.symbolsTitle}>
-				{#each MARK_SYMBOLS as each (each)}
-					<button
-						type="button"
-						class="tool symbol {pen.ink}"
-						class:on={pen.tool === each}
-						aria-pressed={pen.tool === each}
-						onclick={() => pen.choose(each)}
-						title={t.practice.marks.symbols[each]}
-						aria-label={t.practice.marks.symbols[each]}
-					>
-						<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-							{#each preview(each) as d, i (i)}<path {d} />{/each}
-						</svg>
-					</button>
-				{/each}
-			</div>
-			<div class="group">
-				<button type="button" class="tool text" onclick={undo}>{t.practice.marks.undo}</button>
-				<button type="button" class="tool text" onclick={clear} disabled={!current.length}>{t.practice.marks.clear}</button>
-				{#if canShare}
-					<button type="button" class="tool text" class:on={!!section.shared} aria-pressed={!!section.shared} onclick={() => (section.shared ? unshare() : share())}>
-						<Icon name="users" size={15} />{section.shared ? t.practice.share.unshare : t.practice.share.share}
-					</button>
-				{/if}
-				<span class="state" class:failed={own.saving === 'failed' || own.refused} role="status">
-					{own.refused
-						? t.practice.marks.pageFull
-						: own.saving === 'saving'
-							? t.practice.marks.saving
-							: own.saving === 'failed'
-								? t.practice.marks.failed(own.failure)
-								: own.saving === 'queued'
-									? t.practice.marks.queued
-								: fullness > 0.8
-									? t.practice.marks.nearlyFull
-									: own.saving === 'saved'
-										? t.practice.marks.saved
-										: section.shared
-											? t.practice.marks.sharedNote
-											: t.practice.marks.private}
-				</span>
-			</div>
+			<span class="state" class:failed={own.saving === 'failed' || own.refused} role="status">
+				{own.refused
+					? t.practice.marks.pageFull
+					: own.saving === 'saving'
+						? t.practice.marks.saving
+						: own.saving === 'failed'
+							? t.practice.marks.failed(own.failure)
+							: own.saving === 'queued'
+								? t.practice.marks.queued
+							: fullness > 0.8
+								? t.practice.marks.nearlyFull
+								: own.saving === 'saved'
+									? t.practice.marks.saved
+									: section.shared
+										? t.practice.marks.sharedNote
+										: t.practice.marks.private}
+			</span>
 		</div>
 	{/if}
 
@@ -902,49 +876,7 @@
 
 	<div class="area" class:docked={!!toolbox.active} bind:this={areaBox} bind:clientHeight={areaHeight} bind:clientWidth={areaWidth}>
 	<!-- The tools: rendered once, so a running metronome or drone carries on when the panel moves, folds or closes. -->
-	{#if panel && toolbox.opened.length}
-		<div
-			class="dock {spot ? 'free' : dock.place}"
-			class:folded={spot && placed.folded}
-			hidden={!toolbox.active}
-			bind:this={dockBox}
-			bind:offsetWidth={dockWidth}
-			bind:offsetHeight={dockHeight}
-			style:top={spot ? `${spot.y}px` : dock.top}
-			style:left={spot ? `${spot.x}px` : dock.left}
-			style:width={spot ? (placed.folded ? undefined : `${Math.min(PANEL + 40, areaWidth)}px`) : dock.width}
-			style:max-height={spot ? `${areaHeight}px` : dock.height}
-		>
-			<div class="handle">
-				<button
-					type="button"
-					class="grip"
-					aria-label={t.practice.viewer.moveTools}
-					onpointerdown={grab}
-					onpointermove={pull}
-					onpointerup={drop}
-					onpointercancel={() => (drag = null)}
-					onkeydown={nudge}><Icon name="grip" size={18} /></button>
-				{#if spot && placed.folded}
-					<button type="button" class="pill" onclick={() => (placed.folded = false)} aria-expanded="false">{tools.find((each) => each.value === toolbox.active)?.label}</button>
-				{:else if spot}
-					<button type="button" class="icon" onclick={() => (placed.folded = true)} aria-expanded="true" aria-label={t.practice.viewer.fold} title={t.practice.viewer.fold}><Icon name="minus" size={16} /></button>
-					<button type="button" class="icon" onclick={() => placed.place(null, true)} aria-label={t.practice.viewer.autoPlace} title={t.practice.viewer.autoPlace}><Icon name="refresh" size={16} /></button>
-				{/if}
-				{#if popOut && !(spot && placed.folded)}
-					<button type="button" class="icon" onclick={() => popOut() && toolbox.close()} aria-label={t.practice.viewer.popOut} title={t.practice.viewer.popOut}><Icon name="external" size={16} /></button>
-				{/if}
-				{#if !(spot && placed.folded)}
-					<button type="button" class="close" onclick={() => toolbox.close()} aria-label={t.practice.viewer.closeTools}>×</button>
-				{/if}
-			</div>
-			<div class="panels" hidden={!!spot && placed.folded}>
-				{#each toolbox.opened as tool (tool)}
-					<div class="tool-panel" hidden={toolbox.active !== tool}>{@render panel(tool)}</div>
-				{/each}
-			</div>
-		</div>
-	{/if}
+	<PracticeDock {tools} {panel} {popOut} {toolbox} {placed} {dock} area={areaBox} {areaWidth} {areaHeight} bind:width={dockWidth} bind:height={dockHeight} />
 	<p class="sr-only" role="status">{placed.note}</p>
 	{#if overlay}{@render overlay()}{/if}
 
@@ -1153,131 +1085,6 @@
 	.full .area {
 		flex: 1;
 		min-height: 0;
-	}
-
-	.dock {
-		position: absolute;
-		z-index: 3;
-		overflow-y: auto;
-		padding: var(--space-3);
-		border: 1px solid var(--hairline);
-		border-radius: var(--radius-m);
-		background: var(--surface);
-		box-shadow: var(--shadow);
-		container-type: inline-size;
-		overscroll-behavior: contain;
-	}
-
-	.dock[hidden],
-	.tool-panel[hidden] {
-		display: none;
-	}
-
-	/* No room beside or below: above the page, which keeps its size and moves down. */
-	.dock.above {
-		position: static;
-		order: -1;
-		max-width: 720px;
-		margin-bottom: var(--space-2);
-	}
-
-	/* In full screen the page keeps most of the height: the tools scroll in what's left. */
-	.full .dock.above {
-		flex: none;
-		max-height: 45%;
-		margin: var(--space-2) var(--space-2) 0;
-	}
-
-	/* The grip, the moved panel's own buttons and the close button, staying in view while it scrolls. */
-	.handle {
-		position: sticky;
-		top: calc(-1 * var(--space-3));
-		z-index: 1;
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-		margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) var(--space-2);
-		background: var(--surface);
-	}
-
-	.grip {
-		display: grid;
-		place-items: center;
-		width: 30px;
-		height: 30px;
-		border: 0;
-		border-radius: var(--radius-s, 6px);
-		background: none;
-		color: var(--text-muted);
-		font-size: var(--text-lg);
-		line-height: 1;
-		cursor: grab;
-		/* The finger moves the panel, not the page. */
-		touch-action: none;
-	}
-
-	.grip:active {
-		cursor: grabbing;
-	}
-
-	.icon {
-		display: grid;
-		place-items: center;
-		width: 30px;
-		height: 30px;
-		border: 0;
-		border-radius: 50%;
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-
-	.pill {
-		min-height: 30px;
-		padding: 0 var(--space-3);
-		border: 1px solid var(--hairline);
-		border-radius: 999px;
-		background: none;
-		color: var(--text);
-		font: inherit;
-		font-size: var(--text-sm);
-		font-weight: 600;
-		white-space: nowrap;
-		cursor: pointer;
-	}
-
-	.panels[hidden] {
-		display: none;
-	}
-
-	/* Moved by the player: over the page, where they put it. */
-	.dock.free {
-		z-index: 4;
-	}
-
-	.dock.folded {
-		/* Sized by its pill, which a size container wouldn't be. */
-		container-type: normal;
-		overflow: visible;
-		padding: var(--space-2) var(--space-3);
-	}
-
-	.dock.folded .handle {
-		margin: 0;
-	}
-
-	.close {
-		flex: none;
-		width: 30px;
-		height: 30px;
-		margin-left: auto;
-		border: 0;
-		border-radius: 50%;
-		background: color-mix(in oklab, var(--text) 8%, transparent);
-		color: var(--text-muted);
-		font-size: var(--text-lg);
-		line-height: 1;
-		cursor: pointer;
 	}
 
 	.bar {
@@ -1567,23 +1374,122 @@
 		font-size: var(--text-xs);
 	}
 
-	@media (max-width: 560px) {
-		.swatch .label {
-			display: none;
-		}
+	/* The more-controls button is a phone's; elsewhere the view, zoom and print sit in the bar. */
+	.more-toggle {
+		display: none;
+	}
 
-		/* A phone: the toolbar's buttons a little smaller, so it stays one or two slim rows. */
+	/* Touch: every control a finger's width, never smaller to squeeze a row in. */
+	@media (pointer: coarse) {
 		.tool,
 		.swatch {
-			min-width: 34px;
-			height: 34px;
-			padding: 0 var(--space-2);
+			min-width: 44px;
+			height: 44px;
+		}
+	}
+
+	/* The pen bar's buttons in one piece; on a phone they scroll sideways in one row. */
+	.strip {
+		display: contents;
+	}
+
+	@media (max-width: 560px) {
+		/* The colour's name stays the button's name for screen readers; only the dot shows. */
+		.swatch .label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		.tool,
+		.swatch {
 			font-size: var(--text-xs);
 		}
 
 		.pages {
 			min-width: 6em;
 			font-size: var(--text-xs);
+		}
+
+		/* The bar: turning pages and the dots in the first row, pen, tools and full screen in the
+		   second, the view, zoom and print in a third when the dots open it. */
+		.bar:not(.pen, .offer) {
+			justify-content: flex-start;
+			row-gap: var(--space-1);
+		}
+
+		.bar:not(.pen, .offer) > .group {
+			display: contents;
+		}
+
+		.more-toggle {
+			order: 1;
+			display: inline-flex;
+			margin-left: auto;
+		}
+
+		/* The line break between the first row and the rest. */
+		.bar:not(.pen, .offer)::after {
+			content: '';
+			order: 2;
+			flex-basis: 100%;
+		}
+
+		.bar:not(.pen, .offer) > .group:not(.pager) > :not(.more-toggle) {
+			order: 3;
+		}
+
+		.bar .extra {
+			display: none;
+		}
+
+		.bar.more .extra {
+			order: 4;
+			display: inline-flex;
+		}
+
+		/* The offer: its icon beside the sentence, not on a row of its own. */
+		.offer p {
+			flex-wrap: nowrap;
+			align-items: flex-start;
+		}
+
+		.bar.pen {
+			display: grid;
+			gap: var(--space-1);
+		}
+
+		.strip {
+			display: flex;
+			gap: var(--space-3);
+			padding-bottom: var(--space-1);
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scrollbar-width: none;
+		}
+
+		.strip .group {
+			flex: none;
+			flex-wrap: nowrap;
+		}
+
+		.score:not(.full) .stage {
+			height: calc(100dvh - var(--stage-top, 190px) - var(--space-2));
+			min-height: 180px;
+		}
+
+		/* The tools open: the page right above them, scrolled to the top of the screen. */
+		.score.tools-up {
+			padding-bottom: var(--sheet);
+		}
+
+		/* Under the app's header, which stays at the top of the screen. */
+		.score.tools-up .stage {
+			height: calc(100dvh - var(--header-height) - var(--sheet) - var(--space-2));
+			scroll-margin-top: var(--header-height);
 		}
 	}
 </style>
