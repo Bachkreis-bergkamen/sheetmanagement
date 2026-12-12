@@ -53,7 +53,7 @@
 				let reason = '';
 				try {
 					const response = await fetch(`/api/noten/${encodeURIComponent(part.id)}`);
-					if (!response.ok) reason = t.myParts.skipHttp(response.status, '');
+					if (!response.ok) reason = t.myParts.skipHttp(response.status);
 					else {
 						// Copy-protected publisher PDFs open with the empty password (#80).
 						const doc = await PDFDocument.load(await response.arrayBuffer(), { password: '' });

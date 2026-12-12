@@ -675,9 +675,11 @@
 			transform: scale(0.94);
 		}
 
+		/* No side padding and a touch tighter: "Meine Noten" fits whole at 375px (#511). */
 		.tabbar .label {
 			max-width: 100%;
-			padding: 0 2px;
+			padding: 0;
+			letter-spacing: -0.01em;
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;

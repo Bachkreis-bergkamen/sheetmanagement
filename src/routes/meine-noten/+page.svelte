@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { afterNavigate, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -17,43 +19,70 @@
 	let picking = $state(false);
 	const showPicker = $derived(picking || !data.choices.length);
 
-	/** Concerts are added as you scroll; the one the page starts at is always among them. */
-	const STEP = 2;
-	const focusIndex = $derived(Math.max(0, data.concerts.findIndex((concert) => concert.id === data.focus)));
-	let extra = $state(0);
-	const count = $derived(Math.min(data.concerts.length, focusIndex + STEP + extra));
-	const shown = $derived(data.concerts.slice(0, count));
-
-	/** Adds the next concerts when the end of the list comes into view. */
-	function more(sentinel: HTMLElement) {
-		const observer = new IntersectionObserver((entries) => {
-			if (entries.some((entry) => entry.isIntersecting)) extra += STEP;
-		}, { rootMargin: '400px' });
-		observer.observe(sentinel);
-		return { destroy: () => observer.disconnect() };
-	}
-
-	async function scrollTo(id: string) {
-		const index = data.concerts.findIndex((concert) => concert.id === id);
-		if (index >= count) extra += index - count + 1;
+	// Focus follows the swap (#509): into the picker when it opens, back to "Ändern" when it closes.
+	let prompt = $state<HTMLElement>();
+	let changeButton = $state<HTMLButtonElement>();
+	async function openPicker() {
+		picking = true;
 		await tick();
-		document.getElementById(`konzert-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		prompt?.focus();
+	}
+	async function closePicker() {
+		picking = false;
+		await tick();
+		changeButton?.focus();
 	}
 
-	function jump(event: SubmitEvent) {
-		event.preventDefault();
-		const id = new FormData(event.currentTarget as HTMLFormElement).get('konzert');
-		if (typeof id === 'string') scrollTo(id);
-	}
+	type Shown = (typeof data.concerts)[number];
 
-	// Opened for one concert ("Meine Noten fürs Herbstkonzert"): start there.
-	$effect(() => {
-		if (data.focus && focusIndex > 0) scrollTo(data.focus);
+	/**
+	 * One concert at a time, picked in the switcher: the one asked for ("Meine Noten fürs
+	 * Herbstkonzert"), else the next with a programme. A tap switches at once; the link it
+	 * stands for does the same without JavaScript.
+	 */
+	let chosen = $state<string | null>(null);
+	/** Set by a tap, so only a switch rises in, not the page as it opens. */
+	let switched = $state(false);
+	const concert = $derived(
+		data.concerts.find((each) => each.id === chosen) ?? data.concerts.find((each) => each.id === data.focus) ?? data.concerts[0]
+	);
+	afterNavigate(() => {
+		chosen = null;
+		switched = false;
 	});
+
+	/** The concert's own address, keeping ?probe and ?instrument: shareable and reloadable. */
+	function hrefFor(target: Shown) {
+		const url = new URL(page.url.href);
+		if (target.kind === 'probe') url.searchParams.delete('konzert');
+		else url.searchParams.set('konzert', target.id);
+		return `${url.pathname}${url.search}`;
+	}
+
+	function choose(event: MouseEvent, target: Shown) {
+		// A new tab or window stays the browser's.
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+		event.preventDefault();
+		chosen = target.id;
+		switched = true;
+		replaceState(hrefFor(target), {});
+		(event.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+	}
+
+	/** Opened on a later concert: its card in the middle of the switcher, without moving the page. */
+	function centred(strip: HTMLElement) {
+		const card = strip.querySelector<HTMLElement>('[aria-current="page"]');
+		if (card) strip.scrollLeft = card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2;
+	}
+
+	/** "5. Jan. 2027 · in 25 Tagen": the date, and how far off while it's ahead. */
+	const when = (item: Shown) =>
+		[item.jump, item.days !== undefined && item.days >= 0 ? t.concerts.relative(item.days) : ''].filter(Boolean).join(' · ');
 </script>
 
 <Title title={t.myParts.title} />
-<PageHeader title={t.myParts.title} lead={t.myParts.lead} />
+<!-- The lead only before the instrument is known; afterwards it's a line every visit (#504). -->
+<PageHeader title={t.myParts.title} lead={data.choices.length ? undefined : t.myParts.lead} />
 
 {#if data.status === 'pausiert' || data.status === 'inaktiv'}
 	<p class="msg info status">
@@ -71,10 +100,11 @@
 			use:enhance={() =>
 				async ({ update }) => {
 					await update({ reset: false });
-					picking = false;
+					// Saved: back on the chip, focus on "Ändern" (#509); a first pick too.
+					if (data.choices.length) await closePicker();
 				}}
 		>
-			<p class="muted wide">
+			<p class="muted wide" tabindex="-1" bind:this={prompt}>
 				{data.unknown ? t.myParts.unknownInstrument(data.unknown) : t.myParts.pickInstruments}
 			</p>
 			<div class="wide">
@@ -83,49 +113,67 @@
 				{/key}
 			</div>
 			<button class="btn">{t.myParts.save}</button>
-			{#if data.choices.length}<button class="btn ghost" type="button" onclick={() => (picking = false)}>{t.reports.cancel}</button>{/if}
+			{#if data.choices.length}<button class="btn ghost" type="button" onclick={closePicker}>{t.reports.cancel}</button>{/if}
 		</form>
 	{:else}
 		<div class="chip">
-			{#if data.choices[0]}<InstrumentGlyph glyph={glyphOf(data.choices[0].instrument)} size={20} />{:else}<Icon name="user" size={16} />{/if}
+			<span class="glyph">
+				{#if data.choices[0]}<InstrumentGlyph glyph={glyphOf(data.choices[0].instrument)} size={20} />{:else}<Icon name="user" size={16} />{/if}
+			</span>
 			<strong>{data.label}</strong>
-			<button class="link" onclick={() => (picking = true)}>{t.myParts.change}</button>
-			{#if form?.saved}<span class="muted">· {t.myParts.saved}</span>{/if}
+			<button class="link" bind:this={changeButton} onclick={openPicker}>{t.myParts.change}</button>
+			{#if form?.saved}
+				<span class="saved" role="status"
+					><Icon name="check" size={14} />{t.myParts.saved}{#if data.canMerge}<span class="everywhere">{t.myParts.savedEverywhere}</span>{/if}</span
+				>
+			{/if}
 		</div>
-	{/if}
-
-	{#if data.concerts.length > 1}
-		<!-- Jumps to a concert in the list below; without JavaScript it reloads with that one on top. -->
-		<form class="concert-picker" method="GET" onsubmit={jump}>
-			<label class="field">
-				{t.myParts.jumpTo}
-				<select name="konzert" value={data.focus} onchange={(event) => event.currentTarget.form?.requestSubmit()}>
-					{#each data.concerts as concert (concert.id)}
-						<option value={concert.id}>{concert.title}{concert.jump ? ` · ${concert.jump}` : ''}</option>
-					{/each}
-				</select>
-			</label>
-			<noscript><button class="btn ghost small">{t.myParts.show}</button></noscript>
-		</form>
 	{/if}
 </div>
 
-<OfflineShelf offline={data.features.offline} />
+{#if data.concerts.length > 1}
+	<!-- One card per concert (and the rehearsal asked for); the chosen one is shown below. -->
+	<nav class="switcher" aria-label={t.myParts.jumpTo}>
+		<ul use:centred>
+			{#each data.concerts as item (item.id)}
+				<li>
+					<a
+						class="card {item.kind}"
+						href={hrefFor(item)}
+						aria-current={item.id === concert?.id ? 'page' : undefined}
+						onclick={(event) => choose(event, item)}
+					>
+						{#if item.day}
+							<span class="date" aria-hidden="true">
+								<span class="day">{item.day}</span>
+								<span class="month">{item.month}</span>
+							</span>
+						{/if}
+						<span class="text">
+							<span class="name">{item.title}</span>
+							<span class="when">{when(item)}</span>
+						</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</nav>
+{/if}
 
-{#if !data.concerts.length}
+{#if !concert}
 	<p class="msg info">{t.myParts.noConcert}</p>
 {:else}
-	<div class="concerts">
-		{#each shown as concert (concert.id)}
-			<MyPartsConcert {concert} label={data.label} sections={data.sections} canMerge={data.canMerge} />
-		{/each}
-	</div>
-	{#if count < data.concerts.length}
-		<div class="more" use:more>
-			<button class="btn ghost" onclick={() => (extra += STEP)}>{t.myParts.more(data.concerts.length - count)}</button>
+	{#key concert.id}
+		<div class="stage" class:rise={switched}>
+			<MyPartsConcert {concert} label={data.label} sections={data.sections} canMerge={data.canMerge} showDate={data.concerts.length < 2} />
 		</div>
-	{/if}
+	{/key}
 {/if}
+
+<!-- Everything kept on this device, from any concert: one quiet line under the programme (#302). -->
+<div class="shelf">
+	<OfflineShelf offline={data.features.offline} />
+</div>
 
 <style>
 	.controls {
@@ -134,7 +182,7 @@
 		align-items: end;
 		justify-content: space-between;
 		gap: var(--space-3);
-		margin-bottom: var(--space-5);
+		margin-bottom: var(--space-4);
 	}
 
 	.picker {
@@ -153,29 +201,195 @@
 		flex-basis: 100%;
 	}
 
+	/* What the member plays: the folder's name tag, with a way to change it. */
 	.chip {
 		display: inline-flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-2);
+		gap: var(--space-1) var(--space-2);
 		min-height: var(--tap);
-		padding: 0 var(--space-4);
+		padding: 0 var(--space-4) 0 var(--space-1);
 		border-radius: var(--radius-pill);
 		background: var(--accent-soft);
 		color: var(--accent);
 	}
 
+	.glyph {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		background: var(--surface);
+	}
+
 	.link {
+		min-height: 32px;
+		padding: 0 var(--space-1);
 		border: 0;
 		background: none;
 		color: inherit;
 		font: inherit;
 		font-size: var(--text-sm);
 		text-decoration: underline;
+		text-underline-offset: 3px;
 		cursor: pointer;
 	}
 
-	.concert-picker select {
-		max-width: 320px;
+	.saved {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1);
+		color: var(--ok);
+		font-size: var(--text-sm);
+		font-weight: 600;
+	}
+
+	/* The concerts side by side, swiped on a phone: a date block and the name on each card. */
+	.switcher {
+		margin: 0 calc(-1 * var(--space-4)) var(--space-5);
+	}
+
+	.switcher ul {
+		display: flex;
+		gap: var(--space-2);
+		margin: 0;
+		padding: var(--space-1) var(--space-4);
+		list-style: none;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-padding-inline: var(--space-4);
+		scroll-snap-type: x proximity;
+		scrollbar-width: none;
+	}
+
+	.switcher ul::-webkit-scrollbar {
+		display: none;
+	}
+
+	.switcher li {
+		flex: none;
+		scroll-snap-align: start;
+	}
+
+	.card {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: 64px;
+		max-width: 240px;
+		padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-l);
+		background: var(--surface);
+		color: var(--text);
+		transition:
+			background var(--fast) var(--ease),
+			border-color var(--fast) var(--ease),
+			transform var(--fast) var(--ease);
+	}
+
+	.card:hover {
+		border-color: var(--border);
+	}
+
+	.card:active {
+		transform: scale(0.97);
+	}
+
+	.card[aria-current='page'] {
+		border-color: var(--accent);
+		background: var(--accent-soft);
+	}
+
+	.date {
+		display: grid;
+		justify-items: center;
+		align-content: center;
+		flex: none;
+		width: 44px;
+		height: 48px;
+		border-radius: var(--radius-control);
+		background: color-mix(in oklab, var(--text-muted) 12%, transparent);
+		color: var(--text-muted);
+		line-height: 1.1;
+	}
+
+	.card.konzert .date {
+		background: var(--accent);
+		color: var(--accent-contrast);
+	}
+
+	.day {
+		font-size: var(--text-xl);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.month {
+		font-size: var(--text-2xs);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.text {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.everywhere {
+		color: var(--text-muted);
+		font-weight: 400;
+	}
+
+	.picker [tabindex='-1']:focus {
+		outline: none;
+	}
+
+	/* Two lines, so a long name ("Sommerkonzert in der Martin-Luther-Kirche") still reads (#511). */
+	.name {
+		display: -webkit-box;
+		overflow: hidden;
+		font-weight: 600;
+		line-height: 1.25;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	.card[aria-current='page'] .name {
+		color: var(--accent);
+	}
+
+	.when {
+		overflow: hidden;
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* A switch rises in, so the eye follows the change; the page's own opening does the rest. */
+	.stage.rise {
+		animation: rise 0.25s var(--ease);
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	.shelf {
+		margin-top: var(--space-6);
+	}
+
+	.shelf:empty {
+		display: none;
 	}
 
 	.msg {
@@ -194,28 +408,5 @@
 	.muted {
 		color: var(--text-muted);
 		font-weight: 400;
-	}
-
-	.small {
-		font-size: var(--text-xs);
-	}
-
-	.concerts {
-		display: grid;
-		gap: var(--space-7);
-	}
-
-	@media (max-width: 560px) {
-		.concert-picker,
-		.concert-picker select {
-			width: 100%;
-			max-width: none;
-		}
-	}
-
-	.more {
-		display: flex;
-		justify-content: center;
-		margin-top: var(--space-6);
 	}
 </style>

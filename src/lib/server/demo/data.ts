@@ -375,6 +375,8 @@ export function demoSheet(now: number): Map<string, string[][]> {
 				arranger: p.arranger ?? '',
 				duration: p.duration ?? '',
 				publisher: p.publisher ?? '',
+				// A Besetzung for the strings-only piece, so a flute player sees "spielt hier nicht mit" (#506).
+				...(p.id === 'demo-nachtmusik' ? { instrumentation: 'Geige 1 & 2, Bratsche, Cello, Kontrabass' } : {}),
 				// Film music shows the film's logo on its banner (#312).
 				...(p.id === 'demo-007' ? { genre: 'Filmmusik' } : {}),
 				// Background for the Moderation and the Programmheft (#411), for two, so the gaps show.

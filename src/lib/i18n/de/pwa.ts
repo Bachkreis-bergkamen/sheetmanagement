@@ -5,6 +5,11 @@ export const pwa = {
 	saving: (done: number, total: number) => `Speichere ${done} von ${total} …`,
 	saved: (n: number) => (n === 1 ? '1 Stimme offline gespeichert' : `${n} Stimmen offline gespeichert`),
 	update: 'Offline-Kopie erneuern',
+	/** Some of the concert's parts are kept, not all (#507). */
+	saveMissing: 'Fehlende offline speichern',
+	coverage: (n: number, total: number) => `${n} von ${total} Stimmen offline`,
+	/** Asked before deleting: at rehearsal without reception they'd be gone (#511). */
+	confirmRemove: (n: number) => (n === 1 ? '1 Stimme von diesem Gerät löschen? Ohne Empfang ist sie dann nicht mehr da.' : `${n} Stimmen von diesem Gerät löschen? Ohne Empfang sind sie dann nicht mehr da.`),
 	newVersion: 'Neue Version verfügbar',
 	reload: 'Neu laden',
 	remove: 'Offline-Kopie löschen',

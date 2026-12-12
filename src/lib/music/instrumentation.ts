@@ -301,3 +301,14 @@ export function unscoredVoices(
 	if (!detail?.parts.length || !instrumentation?.trim()) return [];
 	return missingVoices(readInstrumentation(instrumentation, config), playedParts(detail), config);
 }
+
+/**
+ * Whether the Besetzung has a voice for the instrument (#506): false for a flute in a string
+ * serenade, so Meine Noten says "doesn't play here" instead of "part missing". Undefined while
+ * the Besetzung is empty or names no instrument the app knows: then nobody can tell.
+ */
+export function scoredFor(instrumentation: string | undefined, instrument: string, config: OrchestraConfig): boolean | undefined {
+	const voices = readInstrumentation(instrumentation, config);
+	if (!voices.length) return undefined;
+	return voices.some((voice) => voice.instrument === instrument || !!voice.holds?.includes(instrument));
+}

@@ -178,14 +178,15 @@ test('the Besetzung read from the score flags an instrument without a part (#249
 });
 
 test('every score read at once, counted by text layer, and taken over (#249)', async ({ page }) => {
-	// Reading nine scores, the scans by text recognition, is slower than a click.
+	// Reading eight scores, the scans by text recognition, is slower than a click.
 	test.setTimeout(60_000);
 	await open(page, '/fehlende-stimmen');
 	const run = page.locator('.run');
 	await run.getByRole('button', { name: 'Partituren lesen' }).click();
 	// Text recognition of the scans takes its time.
 	await expect(run.getByRole('button', { name: '1 Besetzung übernehmen' })).toBeVisible({ timeout: 25_000 });
-	await expect(run.locator('.stats')).toContainText('9 mit Textebene');
+	// Eine kleine Nachtmusik has its Besetzung already (#506), so eight are left to read.
+	await expect(run.locator('.stats')).toContainText('8 mit Textebene');
 	await expect(run.getByRole('textbox', { name: 'Egmont Ouvertüre' })).toHaveValue(/^Piccolo; Flöte 1 & 2/);
 	await run.getByRole('button', { name: '1 Besetzung übernehmen' }).click();
 	await expect(run.getByText('1 Besetzung gespeichert.')).toBeVisible();
@@ -250,9 +251,29 @@ test('picking an instrument from the grid (#165)', async ({ page }) => {
 	await page.getByRole('button', { name: /^Instrument/ }).first().click();
 	await page.getByRole('searchbox', { name: 'Instrument suchen …' }).fill('cello');
 	await page.getByRole('button', { name: 'Cello', exact: true }).click();
-	await page.locator('form.picker').getByRole('button', { name: 'Merken' }).click();
-	await expect(page.getByText('Gemerkt.')).toBeVisible();
+	await page.locator('form.picker').getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await expect(page.locator('.chip')).toContainText('Cello');
+	// Focus goes back to "Ändern", not to the page (#509).
+	await expect(page.getByRole('button', { name: 'Ändern' })).toBeFocused();
+});
+
+test('picking the part for a concert doesn’t say I’m coming (#505)', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/meine-noten');
+	// Mia plays Geige II; Geige I too now.
+	await page.getByRole('button', { name: 'Ändern' }).click();
+	// The box is drawn over the hidden checkbox; the checkbox takes the click.
+	await page.locator('form.picker input[name="number"][value="0:1"]').check({ force: true });
+	await page.locator('form.picker').getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
+	// One picker for the concert; the pieces' own are folded while they're the same.
+	await expect(page.getByRole('button', { name: 'In diesem Stück anders …' }).first()).toBeVisible();
+	await page.locator('form.playing').getByText('Geige I', { exact: true }).click();
+	await expect(page.getByText('Gemerkt. Zu- oder absagen kannst du beim Konzert.')).toBeVisible();
+	await expect(page.locator('a.part', { hasText: 'Geige II' })).toHaveCount(0);
+	await open(page, '/kalender/demo-herbstkonzert');
+	await expect(page.getByRole('button', { name: 'Ich komme' })).not.toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the current programme in Drive follows the programme (#60)', async ({ page }) => {
