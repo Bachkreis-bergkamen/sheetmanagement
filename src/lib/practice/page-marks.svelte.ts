@@ -1,4 +1,4 @@
-import { keepPage, mergeMarks, type KeptPage } from '../offline/marks.ts';
+import { keepPage, keptPages, mergeMarks, sendPending, type KeptPage } from '../offline/marks.ts';
 import { MAX_PAGE_POINTS, MAX_STROKES, pagePoints, type Stroke } from './marks.ts';
 
 /** `queued`: drawn offline, kept on the device until it can be sent. */
@@ -152,5 +152,31 @@ export class PageMarks {
 			clearTimeout(timer);
 			void this.save(page, true);
 		}
+	}
+
+	/**
+	 * Keeps the marks in step with the viewer; called once as it starts. The marks the server
+	 * sent, with what this device drew and the server hasn't got (or, offline, a page kept days
+	 * ago); back online, what was drawn offline goes out; leaving, what's still waiting goes now.
+	 */
+	follow(saved: () => Record<number, Stroke[]>) {
+		$effect.pre(() => {
+			this.marks = { ...saved() };
+		});
+		$effect(() => {
+			const server = saved();
+			let stale = false;
+			void keptPages(this.#file()).then((kept) => {
+				if (!stale) this.merge(server, kept, navigator.onLine);
+			});
+			return () => (stale = true);
+		});
+		$effect(() => {
+			const online = () => void sendPending().then(() => this.sent());
+			if (navigator.onLine) online();
+			addEventListener('online', online);
+			return () => removeEventListener('online', online);
+		});
+		$effect(() => () => this.leave());
 	}
 }
