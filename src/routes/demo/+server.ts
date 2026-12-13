@@ -21,7 +21,9 @@ import type { RequestHandler } from './$types';
 /** The demo banner's buttons: switch the demo user, or go back to the sample data. Demo mode only. */
 export const POST: RequestHandler = async ({ request, cookies, url }) => {
 	if (!isDemo()) error(404, 'Not found');
-	const data = await request.formData();
+	// Not a form (a stray request): a client's mistake, not the server's.
+	const data = await request.formData().catch(() => null);
+	if (!data) error(400);
 	const role = data.get('rolle');
 	if (role === 'mitglied' || role === 'verwaltung' || role === 'eltern') {
 		cookies.set(DEMO_ROLE_COOKIE, role, { path: '/', httpOnly: true, sameSite: 'lax', secure: url.protocol === 'https:' });

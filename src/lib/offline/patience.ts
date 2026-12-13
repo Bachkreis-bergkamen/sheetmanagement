@@ -19,6 +19,25 @@ export async function networkOr(fresh: Promise<Response>, kept: () => Promise<Re
 }
 
 /**
+ * How long a request that sends what waited on the device (answers, pen marks, practice time,
+ * check-ins at the door) may take, answer included, before it counts as failed and waits for the
+ * next try. On a hall's weak Wi-Fi a request often hangs rather than fails (#303); without a limit
+ * the one hanging held up every later try until the page was opened again.
+ */
+export const SEND_MS = 30_000;
+
+/**
+ * fetch(), given up after `ms`: the request and the reading of its answer are aborted then, and the
+ * promise (or the body's) rejects. Only for requests safe to send again.
+ */
+export function sendWithin(input: RequestInfo | URL, init: RequestInit = {}, ms = SEND_MS): Promise<Response> {
+	const controller = new AbortController();
+	// Not cleared on the answer: reading its body is covered too. Aborting a finished request does nothing.
+	setTimeout(() => controller.abort(new DOMException('The request took too long.', 'TimeoutError')), ms);
+	return fetch(input, { ...init, signal: controller.signal });
+}
+
+/**
  * The pages shown from the device at once and brought up to date afterwards (#187): the start
  * page, "Meine Noten" and a piece's page, the member pages the worker keeps every day anyway.
  */
