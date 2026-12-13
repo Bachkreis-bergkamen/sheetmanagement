@@ -7,6 +7,7 @@
 	import { loadList, loadPending, saveList, savePending, type PendingCheckIn } from '#lib/tickets/door-store.ts';
 	import { admit, searchDoor, type Admission, type DoorTicket } from '#lib/tickets/tickets.ts';
 	import { codeReader } from '#lib/tickets/scanner.ts';
+	import { sendWithin } from '#lib/offline/patience.ts';
 
 	let { data } = $props();
 	const d = t.tickets.doorPage;
@@ -48,7 +49,7 @@
 		syncing = true;
 		const sent = [...pending];
 		try {
-			const response = await fetch(api, {
+			const response = await sendWithin(api, {
 				method: sent.length ? 'POST' : 'GET',
 				headers: sent.length ? { 'content-type': 'application/json' } : {},
 				body: sent.length ? JSON.stringify({ checkIns: sent }) : undefined

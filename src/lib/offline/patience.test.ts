@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AT_ONCE_MAX_AGE_MS, networkOr, PATIENCE_MS, showAtOnce } from './patience.ts';
+import { AT_ONCE_MAX_AGE_MS, networkOr, PATIENCE_MS, SEND_MS, sendWithin, showAtOnce } from './patience.ts';
 
 describe('networkOr (#303)', () => {
 	beforeEach(() => vi.useFakeTimers());
@@ -64,5 +64,31 @@ describe('showAtOnce (#187)', () => {
 		expect(showAtOnce({ ...start, cache: 'no-cache' }, now, now, true)).toBe(false);
 		// Offline the copy comes anyway, through the usual fallback.
 		expect(showAtOnce(start, now, now, false)).toBe(false);
+	});
+});
+
+describe('sendWithin (#303)', () => {
+	beforeEach(() => vi.useFakeTimers());
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	/** A request that never answers, until it is aborted. */
+	const hanging = vi.fn((_: unknown, init: RequestInit) => new Promise<Response>((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason))));
+
+	it('gives up on a request that hangs, after SEND_MS', async () => {
+		vi.stubGlobal('fetch', hanging);
+		const result = sendWithin('/api/ueben', { method: 'POST' });
+		const settled = expect(result).rejects.toMatchObject({ name: 'TimeoutError' });
+		await vi.advanceTimersByTimeAsync(SEND_MS - 1);
+		expect(hanging).toHaveBeenCalledWith('/api/ueben', expect.objectContaining({ method: 'POST' }));
+		await vi.advanceTimersByTimeAsync(1);
+		await settled;
+	});
+
+	it('passes an answer in time through', async () => {
+		vi.stubGlobal('fetch', vi.fn(async () => new Response('ok')));
+		expect(await (await sendWithin('/api/ueben')).text()).toBe('ok');
 	});
 });

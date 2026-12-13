@@ -6,6 +6,7 @@
  */
 import { MAX_QUEUED_SECONDS } from '#lib/practice/practice.ts';
 import { readLocalJson, writeLocal } from '#lib/local-storage.ts';
+import { sendWithin } from './patience.ts';
 
 /** Per account, so time kept on a shared device never counts for the next one who signs in there. */
 const keyOf = (account: string) => `practice-pending:${account.toLowerCase()}`;
@@ -54,7 +55,7 @@ export function sendQueuedPractice(account: string): Promise<void> {
 		for (const [file, seconds] of Object.entries(read(account))) {
 			let result: 'sent' | 'refused' | 'retry';
 			try {
-				const response = await fetch('/api/ueben', {
+				const response = await sendWithin('/api/ueben', {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
 					body: JSON.stringify({ file, seconds, queued: true })

@@ -6,6 +6,7 @@
  * (src/service-worker/index.ts, MARKS).
  */
 import type { Stroke } from '#lib/practice/marks.ts';
+import { sendWithin } from './patience.ts';
 
 export const MARKS = 'marks-v1';
 
@@ -76,7 +77,7 @@ export function sendPending(): Promise<number> {
 			const key = parseKey(request.url);
 			const kept = (await (await cache.match(request))?.json().catch(() => null)) as KeptPage | null;
 			if (!key || !kept?.pending) continue;
-			const response = await fetch('/api/ueben/notizen', {
+			const response = await sendWithin('/api/ueben/notizen', {
 				method: 'PUT',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ file: key.file, page: key.page, strokes: kept.strokes })
