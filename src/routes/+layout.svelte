@@ -3,6 +3,7 @@
 	import { sendPending } from '#lib/offline/marks.ts';
 	import { sendQueuedPractice } from '#lib/offline/practice-queue.ts';
 	import { loadPendingAnswers, sendQueuedAnswers } from '#lib/offline/answers.svelte.ts';
+	import { atOncePage } from '#lib/offline/patience.ts';
 	import '../app.css';
 	import { afterNavigate, invalidateAll, onNavigate } from '$app/navigation';
 	import { untrack } from 'svelte';
@@ -93,17 +94,19 @@
 		return () => clearTimeout(later);
 	});
 
-	// The start page may come from the device at once (#187): once the fresh one is there, its data is
-	// loaded again, so the next date and the answers are today's. Asked once, for the page opened.
+	// The start page, "Meine Noten" and a piece's page may come from the device at once (#187): once
+	// the fresh one is there, its data is loaded again, so dates, answers and parts are today's.
+	// Asked once, for the page opened; not when the member has moved on meanwhile.
 	$effect(() => {
 		const worker = 'serviceWorker' in navigator ? navigator.serviceWorker.controller : null;
-		if (!worker || untrack(() => page.url.pathname) !== '/') return;
+		const opened = untrack(() => page.url.pathname);
+		if (!worker || !atOncePage(opened)) return;
 		const channel = new MessageChannel();
 		const quiet = setTimeout(() => channel.port1.close(), 30_000);
 		channel.port1.onmessage = (event) => {
 			clearTimeout(quiet);
 			channel.port1.close();
-			if (event.data === true && page.url.pathname === '/') void invalidateAll();
+			if (event.data === true && page.url.pathname === opened) void invalidateAll();
 		};
 		worker.postMessage({ type: 'fresh?' }, [channel.port2]);
 	});

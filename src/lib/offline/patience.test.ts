@@ -48,8 +48,17 @@ describe('showAtOnce (#187)', () => {
 		expect(showAtOnce(start, now + 60_000, now, true)).toBe(false);
 	});
 
-	it('only for the start page, opened plainly and online', () => {
-		expect(showAtOnce({ ...start, path: '/meine-noten' }, now, now, true)).toBe(false);
+	it('also for "Meine Noten" and a piece page, not for other pages', () => {
+		expect(showAtOnce({ ...start, path: '/meine-noten' }, now, now, true)).toBe(true);
+		expect(showAtOnce({ ...start, path: '/stuecke/abc123' }, now, now, true)).toBe(true);
+		expect(showAtOnce({ ...start, path: '/stuecke' }, now, now, true)).toBe(false);
+		expect(showAtOnce({ ...start, path: '/stuecke/abc123/bearbeiten' }, now, now, true)).toBe(false);
+		expect(showAtOnce({ ...start, path: '/kalender' }, now, now, true)).toBe(false);
+		expect(showAtOnce({ ...start, path: '/ueben/abc123' }, now, now, true)).toBe(false);
+	});
+
+	it('only opened plainly and online', () => {
+		expect(showAtOnce({ ...start, path: '/meine-noten', search: '?konzert=x' }, now, now, true)).toBe(false);
 		expect(showAtOnce({ ...start, search: '?probe=1' }, now, now, true)).toBe(false);
 		expect(showAtOnce({ ...start, cache: 'reload' }, now, now, true)).toBe(false);
 		expect(showAtOnce({ ...start, cache: 'no-cache' }, now, now, true)).toBe(false);

@@ -18,18 +18,21 @@ export async function networkOr(fresh: Promise<Response>, kept: () => Promise<Re
 	return (await kept()) ?? fresh;
 }
 
-/** The pages shown from the device at once and brought up to date afterwards (#187): the start page. */
-const AT_ONCE = new Set(['/']);
+/**
+ * The pages shown from the device at once and brought up to date afterwards (#187): the start
+ * page, "Meine Noten" and a piece's page, the member pages the worker keeps every day anyway.
+ */
+export const atOncePage = (path: string) => path === '/' || path === '/meine-noten' || /^\/stuecke\/[^/]+$/.test(path);
 /** A copy older than this waits for the network as before: a week-old start page would mislead. */
 export const AT_ONCE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Whether a page is opened from its copy on the device straight away instead of waiting for the
- * server (#187): the start page, opened plainly (no query, not a reload, which asks for fresh),
- * online, with a copy kept within a week. The page then asks for its data and swaps it in.
+ * server (#187): one of atOncePage's, opened plainly (no query, not a reload, which asks for
+ * fresh), online, with a copy kept within a week. The page then asks for its data and swaps it in.
  */
 export function showAtOnce(page: { path: string; search: string; cache: RequestCache }, keptAt: number | null, now: number, online: boolean): boolean {
-	if (!online || !AT_ONCE.has(page.path) || page.search) return false;
+	if (!online || !atOncePage(page.path) || page.search) return false;
 	if (page.cache === 'reload' || page.cache === 'no-cache' || page.cache === 'no-store') return false;
 	return keptAt !== null && Number.isFinite(keptAt) && now - keptAt >= 0 && now - keptAt < AT_ONCE_MAX_AGE_MS;
 }
