@@ -477,7 +477,8 @@ sw.addEventListener('fetch', (event) => {
 			event.waitUntil(fresh.then(() => stored).catch(() => undefined));
 			try {
 				if (!library) return await fresh;
-				// The start page from the device at once (#187); the fresh one is kept meanwhile and the page
+				// The start page, "Meine Noten" and a piece's page from the device at once (#187, atOncePage);
+				// the fresh one is kept meanwhile and the page
 				// asks for its data once it runs. Only a page opened in a window: one fetched ahead has none.
 				if (!data && event.resultingClientId) {
 					const shown = await cache.match(key);
