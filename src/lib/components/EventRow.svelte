@@ -40,12 +40,11 @@
 		</span>
 		<span class="meta">
 			<span class="sr">{event.date.long}</span>
-			{#if !saysType}<span class="type">{typeLabel}</span>{' · '}{/if}
-			{#if showRelative && !event.past}<span class="relative">{t.concerts.relative(event.daysUntil)}</span>{' · '}{/if}
-			{event.date.time || t.concerts.allDay}
-			<!-- The venue's name; the full address is on the event's page. -->
-			{#if event.location}{' · '}{event.location.split(',')[0].trim()}{/if}
-			{#if concertTitle && event.type !== 'konzert' && !saysConcert}{' · '}{t.concerts.forConcert(concertTitle)}{/if}
+			{#if !saysType}<span class="type">{typeLabel}</span>{'\u00a0· '}{/if}
+			{#if showRelative && !event.past}<span class="relative">{t.concerts.relative(event.daysUntil)}</span>{'\u00a0· '}{/if}
+			<!-- The venue's name (the full address is on the event's page). One line in the template: a
+			     line break there would be a space before the dot, and the dot could start a line. -->
+			{event.date.time || t.concerts.allDay}{#if event.location}{'\u00a0· '}{event.location.split(',')[0].trim()}{/if}{#if concertTitle && event.type !== 'konzert' && !saysConcert}{'\u00a0· '}{t.concerts.forConcert(concertTitle)}{/if}
 		</span>
 		{#if answered || event.tentative}
 			<span class="pills">

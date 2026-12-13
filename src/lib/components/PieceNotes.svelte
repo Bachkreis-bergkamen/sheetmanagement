@@ -43,18 +43,18 @@
 		{#each items as note, i (i)}
 			<li class="note">
 				<p class="text">{note.text}</p>
+				{#if notes.form && note.id}
+					<form class="remove" method="POST" action="?/deleteNote" use:enhance={saving.submit()}>
+						<input type="hidden" name="id" value={note.id} />
+						<button class="delete" disabled={saving.busy} aria-label={t.pieceNotes.deleteNamed(note.text.slice(0, 40))} title={t.pieceNotes.delete}>
+							<Icon name="trash" size={15} />
+						</button>
+					</form>
+				{/if}
 				<div class="meta">
 					{#if note.section}<span class="tag">{t.pieceNotes.forSection(note.section)}</span>{/if}
 					{#if note.concert}<span class="tag concert">{t.pieceNotes.forConcert(note.concert)}</span>{/if}
 					<span class="ui-muted">{t.pieceNotes.meta(note.by, note.at)}</span>
-					{#if notes.form && note.id}
-						<form method="POST" action="?/deleteNote" use:enhance={saving.submit()}>
-							<input type="hidden" name="id" value={note.id} />
-							<button class="delete" disabled={saving.busy} aria-label={t.pieceNotes.deleteNamed(note.text.slice(0, 40))} title={t.pieceNotes.delete}>
-								<Icon name="trash" size={15} />
-							</button>
-						</form>
-					{/if}
 				</div>
 			</li>
 		{/each}
@@ -140,8 +140,11 @@
 		list-style: none;
 	}
 
+	/* The note, its delete button beside it at the top; who and when on the line below. */
 	.note {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
 		gap: var(--space-2);
 		padding: var(--space-3) var(--space-4);
 		border: 1px solid var(--hairline);
@@ -182,8 +185,13 @@
 		margin: 0 0 var(--space-2) var(--space-1);
 	}
 
-	.meta form {
-		margin-left: auto;
+	.meta {
+		grid-column: 1 / -1;
+	}
+
+	/* Optically level with the first line of the note's text. */
+	.remove {
+		margin: calc(var(--space-1) * -1) calc(var(--space-2) * -1) 0 0;
 	}
 
 	.delete {

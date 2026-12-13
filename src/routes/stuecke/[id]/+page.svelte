@@ -670,11 +670,12 @@
 		font-size: var(--text-sm);
 	}
 
+	/* The icon beside the first line; the text and the link share one left edge. */
 	.loan {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start;
+		gap: var(--space-1) var(--space-3);
 		margin-bottom: var(--space-5);
 		padding: var(--space-3) var(--space-4);
 		border-radius: var(--radius-m);
@@ -690,12 +691,16 @@
 	}
 
 	.loan :global(svg) {
-		flex: none;
+		margin-top: 0.15em;
 	}
 
 	.loan p {
-		flex: 1;
-		min-width: min(100%, 220px);
+		margin: 0;
+	}
+
+	.loan a {
+		grid-column: 2;
+		justify-self: start;
 	}
 
 	.loan-hint {
@@ -1023,6 +1028,23 @@
 	/* With no part of one's own the tools start on the left. */
 	.card-actions > .tools-row:first-child {
 		margin-left: 0;
+	}
+
+	/* On a phone the tools sit in two even columns instead of a ragged wrap. */
+	@media (max-width: 559px) {
+		.tools-row {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			width: 100%;
+			margin-left: 0;
+		}
+
+		.tools-row .btn,
+		.tools-row form,
+		.tools-row form .btn {
+			justify-content: flex-start;
+			width: 100%;
+		}
 	}
 
 	.tools-row .btn {

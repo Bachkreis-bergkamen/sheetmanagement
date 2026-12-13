@@ -7,6 +7,7 @@
  */
 import { ANSWERS, type Answer } from '#lib/signups/signups.ts';
 import { readLocalJson, writeLocal } from '#lib/local-storage.ts';
+import { sendWithin } from './patience.ts';
 
 /** Per account, so an answer kept on a shared device is never sent as the next one who signs in there. */
 const keyOf = (account: string) => `answers-pending:${account.toLowerCase()}`;
@@ -83,7 +84,7 @@ export function sendQueuedAnswers(account: string): Promise<number> {
 			try {
 				const body = new FormData();
 				body.set('answer', answer);
-				const response = await fetch(path, { method: 'POST', body, headers: { accept: 'application/json', 'x-sveltekit-action': 'true' } });
+				const response = await sendWithin(path, { method: 'POST', body, headers: { accept: 'application/json', 'x-sveltekit-action': 'true' } });
 				result = outcome(response.status, await response.json().catch(() => null));
 			} catch {
 				result = 'retry';

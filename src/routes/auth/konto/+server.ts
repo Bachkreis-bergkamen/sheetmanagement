@@ -15,7 +15,9 @@ import type { RequestHandler } from './$types';
 export const POST: RequestHandler = async ({ request, cookies }) => {
 	const auth = authConfig();
 	if (auth.mode !== 'on' || auth.problems.length || isDemo()) error(404);
-	const data = await request.formData();
+	// Not a form (a stray request): a client's mistake, not the server's.
+	const data = await request.formData().catch(() => null);
+	if (!data) error(400);
 	const action = String(data.get('aktion') ?? '');
 	const email = String(data.get('email') ?? '');
 	const secret = auth.sessionSecret;
