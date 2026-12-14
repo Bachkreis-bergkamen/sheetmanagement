@@ -3,7 +3,7 @@
 # checks, unit tests and end-to-end tests; "Run workflow" deploys main by hand.
 # Needs two repository secrets: CLOUDFLARE_API_TOKEN (template "Edit Cloudflare Workers")
 # and CLOUDFLARE_ACCOUNT_ID. The app's own settings stay Cloudflare secrets; they're
-# not needed here. The worker name comes from wrangler.toml.
+# not needed here. The worker names come from cloudflare.config.ts.
 name: Deploy
 
 on:
@@ -42,23 +42,26 @@ jobs:
         run: pnpm test
       - run: pnpm build
 
+      # adapter-cloudflare 10 builds Cloudflare's Build Output (.cloudflare/output), which the cf
+      # CLI (version from package.json) uploads as it is.
       - name: Deploy
         id: deploy
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # Uses the wrangler version from package.json.
-          command: deploy
+        run: pnpm exec cf deploy --prebuilt --message "${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # The database's tables (#161). After the deploy, which creates the database on the first
       # run; the app applies the same files on first use, so the order doesn't matter much.
+      # cf takes the database's id, not its name, so it's looked up first.
       - name: Database schema
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: d1 migrations apply DB --remote
+        run: |
+          id=$(pnpm exec cf d1 list --name noten --fields uuid name | jq -r '.[] | select(.name == "noten") | .uuid')
+          [ -n "$id" ] || { echo "No D1 database named noten."; exit 1; }
+          pnpm exec cf d1 migrations apply "$id" --dir migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Smoke test
         run: bash .github/scripts/smoke-test.sh "${{ vars.APP_URL }}"
@@ -72,10 +75,11 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: rollback --yes --message "Smoke test failed for ${{ github.sha }}"
+          # Wrangler has the rollback; without a Wrangler config it needs the Worker's name.
+          command: rollback --name noten --yes --message "Smoke test failed for ${{ github.sha }}"
 
   # The public demo (#121): English, invented sample data, no Google account and no secrets.
-  # A separate Worker ("noten-demo" in wrangler.toml), next to the real one on the same account.
+  # A separate Worker ("noten-demo" in cloudflare.config.ts), next to the real one on the same account.
   demo:
     name: Deploy the demo
     needs: deploy
@@ -93,19 +97,17 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      # The Wrangler environment is chosen when building (adapter-cloudflare 9): the generated
-      # wrangler.json is then the demo Worker's, so the deploy needs no --env.
-      - run: pnpm build
+      # The Worker is chosen when building (--mode demo): the Build Output is then the demo
+      # Worker's, so the deploy needs no flag for it.
+      - run: pnpm build:demo
         env:
           APP_LANGUAGE: en
-          CLOUDFLARE_ENV: demo
 
       - name: Deploy
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+        run: pnpm exec cf deploy --prebuilt --message "${{ github.sha }}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # The demo signs everyone in, so the start page answers right away instead of redirecting.
       - name: Smoke test

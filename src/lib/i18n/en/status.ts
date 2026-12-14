@@ -104,7 +104,7 @@ export const status: Texts['status'] = {
 	storeNoSchema: 'D1 is connected, but the schema is still missing.',
 	storeNoSchemaHint: 'It is created on deploy, on first use or with “Set up sheet”.',
 	storeMemory: 'Without D1: notifications and the reminder log are only kept in memory and are lost on a restart.',
-	storeMemoryHint: 'Add the DB binding in wrangler.toml, see the README.',
+	storeMemoryHint: 'Add the DB binding in cloudflare.config.ts, see the README.',
 	storeDemo: 'Demo: everything in memory only.',
 	storeFailed: (message: string) => `D1 doesn't answer: ${message}`,
 	/** The error log (#191). */
@@ -153,7 +153,7 @@ export const status: Texts['status'] = {
 		driveWrite: 'Reports as comments on the files, status words in file names, syncing programme folders (DRIVE_WRITE).',
 		youtube: "Suggests a piece's duration from its reference recording (YOUTUBE_API_KEY).",
 		push: 'Reminders on phones and notices to the admins when something breaks (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY).',
-		database: 'Keeps notifications, reminders and date polls for good (DB in wrangler.toml).',
+		database: 'Keeps notifications, reminders and date polls for good (DB in cloudflare.config.ts).',
 		legal: 'Name, address and email for the privacy notice and terms (LEGAL_ADDRESS, LEGAL_EMAIL).',
 		email: "Sign-in links and reminders by email, sent from the orchestra's Google account; connect it at the top of this page."
 	}

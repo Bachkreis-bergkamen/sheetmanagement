@@ -67,7 +67,7 @@ const SHARED = [
 	/^vite\.config\./,
 	/^svelte\.config\./,
 	/^tsconfig\.json$/,
-	/^wrangler\.toml$/, // the demo's bindings come from [env.demo]
+	/^cloudflare\.config\.ts$/, // the demo's bindings come from its demo Worker
 	/^e2e\/(?!.*\.spec\.ts$)/, // demo.ts, ports.ts: every spec uses them
 	/^\.github\/workflows\/ci\.yml$/,
 	/^\.github\/scripts\/e2e-specs\.mjs$/

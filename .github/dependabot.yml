@@ -13,7 +13,7 @@ updates:
       svelte:
         patterns: ['svelte', 'svelte-check', '@sveltejs/*', 'vite']
       cloudflare:
-        patterns: ['wrangler', '@sveltejs/adapter-cloudflare']
+        patterns: ['wrangler', 'cf', '@sveltejs/adapter-cloudflare']
       minor-and-patch:
         update-types: [minor, patch]
 

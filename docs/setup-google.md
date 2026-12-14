@@ -79,17 +79,17 @@ CALENDAR_ID="<calendar id>"
 REPERTOIRE_SHEET_ID="<sheet id>"
 ```
 
-**For the deployed app**, store each value as a Cloudflare secret. Wrangler asks for the value, so it never ends up in your shell history:
+**For the deployed app**, store each value as a Cloudflare secret. `pnpm secret` asks for the value, so it never ends up in your shell history (or pipe it in: `pnpm secret GOOGLE_SERVICE_ACCOUNT_JSON < key.json`):
 
 ```bash
-pnpm wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON
-pnpm wrangler secret put DRIVE_ARCHIVE_FOLDER_ID
-pnpm wrangler secret put CALENDAR_ID
-pnpm wrangler secret put REPERTOIRE_SHEET_ID
+pnpm secret GOOGLE_SERVICE_ACCOUNT_JSON
+pnpm secret DRIVE_ARCHIVE_FOLDER_ID
+pnpm secret CALENDAR_ID
+pnpm secret REPERTOIRE_SHEET_ID
 ```
 
 
-The secrets go to the worker named in `wrangler.toml` (`name = "noten"`). If you deploy under another name, change it there, so deploys and secrets always go to the same worker. (Passing `--name` on the command line works for `wrangler` directly, but `pnpm run deploy -- --name …` does not reach it.)
+The secrets go to the worker named `noten`: `pnpm secret` is `cf workers secrets update --worker noten --type secret_text` (in `package.json`), and the deploy uses `name: 'noten'` in `cloudflare.config.ts`. If you deploy under another name, change it in both places, so deploys and secrets always go to the same worker.
 
 ## 7. Check
 
@@ -142,7 +142,7 @@ Until this step, the app is open to anyone with the link and nobody can change a
    openssl rand -base64 32
    ```
 
-4. Add the values like in step 6 (`.dev.vars` locally, `pnpm wrangler secret put …` for the deployed app):
+4. Add the values like in step 6 (`.dev.vars` locally, `pnpm secret …` for the deployed app):
 
    ```
    GOOGLE_OAUTH_CLIENT_ID="<client id>"
@@ -195,25 +195,18 @@ Until this step, the app is open to anyone with the link and nobody can change a
   - `https://<app>/api/konzerte.ics` is the published upcoming concerts as a calendar to subscribe to, with the programme in the description.
   - On the website, for example: `const { upcoming, past } = await (await fetch('https://noten.example.org/api/konzerte')).json();`
 - **Date polls (optional, #95):** the orga team agrees on dates on **Terminumfragen** (`/termine`) before they go into the calendar. Polls and answers are kept in a small Cloudflare D1 database, not in the sheet:
-  1. Create it once: `pnpm wrangler d1 create noten --jurisdiction eu`.
-  2. Add the binding it prints to `wrangler.toml`, named `DB`:
-     ```toml
-     [[d1_databases]]
-     binding = "DB"
-     database_name = "noten"
-     database_id = "<the id from step 1>"
-     ```
-  3. Deploy. The app makes its tables on first use; there's nothing to migrate. Until then the page says it isn't set up.
+  1. The binding `DB` in `cloudflare.config.ts` names it `noten`, and the deploy creates it. To keep it in the EU, create it once before the first deploy: `pnpm cf d1 create --name noten --jurisdiction eu`.
+  2. Deploy. The app makes its tables on first use; there's nothing to migrate. Until then the page says it isn't set up.
   - Who may start and close polls: the right `termine.planen` in **Rechte** (the preset gives it to Orga and Vorstand). A poll is for the groups chosen when it's started: only their members see and answer it, and the menu shows **Terminumfragen** to them.
   - Closing a poll with a date gives a link that opens Google Calendar with the event filled in; the app itself doesn't write to the calendar.
-  - Backups: D1 keeps 30 days of history (Time Travel), see `pnpm wrangler d1 time-travel info noten`.
+  - Backups: D1 keeps 30 days of history (Time Travel), see `pnpm wrangler d1 time-travel info noten` (Wrangler's own command, after `pnpm wrangler login`).
   - **Weekly backup to Drive (optional, #186):** once D1 is the source, set `DRIVE_BACKUP_FOLDER_ID` to a Drive folder that **only the admins** can open (it holds members' names and email addresses). Every week the app puts `daten-<date>.json` there, the same file as **Alles herunterladen**, keeps the last 8 and moves older ones to the bin. It writes as the account connected on **Status → "Drive-Konto für Uploads verbinden"**; without one, as the service account with `DRIVE_WRITE=true`, which only works in a shared drive (Content manager). **Status → Hintergrundaufgaben → Sicherung in Drive** runs it at once.
   - **Restoring a backup:** on **Setup → Datenbank**, **Aus einer Sicherung wiederherstellen** takes a file from **Alles herunterladen** and replaces everything in D1 with it (D1 becomes the source). Rows that no longer fit, e.g. a programme entry whose concert is missing, are left out and counted.
-- **Turning sign-in off again:** set `FORCE_AUTH` to `false` (`pnpm wrangler secret put FORCE_AUTH`). The other values stay, and deleting `FORCE_AUTH` turns sign-in back on. While it's off, the app works as before step 9: anyone with the link can view everything, including `/einstellungen/tabelle` and `/einstellungen/status`, and nobody can change anything, report problems or add wishes. Use it for an instance that should be public, or to get in while Google sign-in is broken.
+- **Turning sign-in off again:** set `FORCE_AUTH` to `false` (`pnpm secret FORCE_AUTH`). The other values stay, and deleting `FORCE_AUTH` turns sign-in back on. While it's off, the app works as before step 9: anyone with the link can view everything, including `/einstellungen/tabelle` and `/einstellungen/status`, and nobody can change anything, report problems or add wishes. Use it for an instance that should be public, or to get in while Google sign-in is broken.
 
 ## 10. Optional extras
 
-None of these is needed to start; `/einstellungen/status` lists the ones that aren't set up yet, each with a link here. Values are stored as secrets like the others (`pnpm wrangler secret put <NAME>`).
+None of these is needed to start; `/einstellungen/status` lists the ones that aren't set up yet, each with a link here. Values are stored as secrets like the others (`pnpm secret <NAME>`).
 
 ### Current-programme folders
 
@@ -234,21 +227,21 @@ None of these is needed to start; `/einstellungen/status` lists the ones that ar
 1. In the Cloud project from step 1: **APIs & Services → Library**, search **YouTube Data API v3**, **Enable**.
 2. **APIs & Services → Credentials → Create credentials → API key**.
 3. Optional but sensible: **Edit API key → API restrictions → Restrict key → YouTube Data API v3**.
-4. `pnpm wrangler secret put YOUTUBE_API_KEY` and paste the key.
+4. `pnpm secret YOUTUBE_API_KEY` and paste the key.
 
 ### Notifications
 
 `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: reminders on members' phones (unanswered rehearsals, rented music that is due) and a notice to the admins when the Google connection breaks. Members turn them on per device under **Profil**. No Google setup and no email account needed.
 
 1. `node scripts/vapid-keys.mjs` prints a new key pair.
-2. Store both values with `pnpm wrangler secret put VAPID_PUBLIC_KEY` and `pnpm wrangler secret put VAPID_PRIVATE_KEY`.
+2. Store both values with `pnpm secret VAPID_PUBLIC_KEY` and `pnpm secret VAPID_PRIVATE_KEY`.
 3. Keep them: a new pair makes every device sign up again.
 
 The privacy contact (`LEGAL_EMAIL`) is passed to the push services as the app's contact.
 
 ### Database (D1)
 
-The binding `DB` in `wrangler.toml`: where notifications, the reminder log, date polls and members' own practice time are kept. The deploy creates it on its own; to keep it in the EU, create it first with `pnpm wrangler d1 create noten --jurisdiction eu` and add its `database_id` to `wrangler.toml` (see "Date polls" in step 9). The deploy workflow applies the tables from `migrations/`; `/einstellungen/status` shows the version.
+The binding `DB` in `cloudflare.config.ts`: where notifications, the reminder log, date polls and members' own practice time are kept. The deploy creates it on its own; to keep it in the EU, create it first with `pnpm cf d1 create --name noten --jurisdiction eu` (see "Date polls" in step 9). The deploy workflow applies the tables from `migrations/`; `/einstellungen/status` shows the version.
 
 ### Privacy contact
 

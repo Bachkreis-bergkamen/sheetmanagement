@@ -6,6 +6,7 @@ node_modules
 test-results
 playwright-report
 .svelte-kit
+.cloudflare
 .wrangler
 build
 dist

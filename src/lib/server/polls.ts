@@ -8,7 +8,7 @@ import type { D1 } from './db/sql.ts';
 import { getAccessList } from './repertoire.ts';
 
 /**
- * Date polls (#95) live in D1, the binding "DB" in wrangler.toml (#161); without it the feature
+ * Date polls (#95) live in D1, the binding "DB" in cloudflare.config.ts (#161); without it the feature
  * says it isn't set up. The demo keeps them in memory, with a sample poll.
  */
 

@@ -5,8 +5,8 @@ import { defineConfig } from 'vitest/config';
 import pkg from './package.json' with { type: 'json' };
 import { commit } from './scripts/commit.mjs';
 
-// `pnpm dev:demo` (vite --mode demo) runs the demo: [env.demo] in wrangler.toml, with local
-// settings from .dev.vars.demo instead of .dev.vars.
+// `pnpm dev:demo` (vite --mode demo) runs the demo: the demo Worker in cloudflare.config.ts, with
+// local settings from .dev.vars.demo instead of .dev.vars.
 // The app's language (#124): APP_LANGUAGE=en when building, in the environment or a .env file
 // (loadEnv reads both).
 // One language per deployment, so the texts of the other one aren't shipped. Not LANGUAGE:
@@ -32,19 +32,14 @@ function textsLanguage(lang: 'de' | 'en'): Plugin {
 	};
 }
 
-export default defineConfig(({ mode }) => {
-	// The Wrangler environment (adapter-cloudflare 9 reads it through Cloudflare's Vite plugin):
-	// [env.demo] for `pnpm dev:demo`. A build for the demo sets CLOUDFLARE_ENV=demo itself, so the
-	// generated wrangler.json is the demo Worker's.
-	if (mode === 'demo') process.env.CLOUDFLARE_ENV ??= 'demo';
-	return config(mode);
-});
+// The mode also picks the Worker in cloudflare.config.ts: `--mode demo` builds or runs the demo.
+export default defineConfig(({ mode }) => config(mode));
 
 const config = (mode: string) => ({
 	plugins: [
 		textsLanguage(language(mode)),
 		sveltekit({
-			adapter: adapter({ platformProxy: { environment: process.env.CLOUDFLARE_ENV || undefined } }),
+			adapter: adapter(),
 			// An open app notices a deploy within a few minutes and offers "Neu laden" (#140).
 			version: { pollInterval: 5 * 60 * 1000 },
 			// Which scripts may run (#358): the app's own, SvelteKit's inline ones by nonce, and

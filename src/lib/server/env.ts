@@ -12,7 +12,7 @@ import type { D1 } from './db/sql.ts';
 import { switchedOn } from '#lib/text.ts';
 
 /**
- * Deployment settings. Set them with `wrangler secret put <NAME>` in production
+ * Deployment settings. Set them with `pnpm secret <NAME>` in production
  * and in `.dev.vars` locally; see `.dev.vars.example`.
  */
 export interface AppEnv {
@@ -78,11 +78,11 @@ export interface AppEnv {
 	DEMO?: string;
 	/** "true": the finished app, without the "Beta" badge every page shows until then. */
 	RELEASE?: string;
-	/** KV namespace binding from wrangler.toml; optional, memory is used without it. */
+	/** KV namespace binding from cloudflare.config.ts; optional, memory is used without it. */
 	CACHE?: KvStore;
-	/** Durable Object binding from wrangler.toml: the queue for writes to the sheet (#156). Optional. */
+	/** Durable Object binding from cloudflare.config.ts: the queue for writes to the sheet (#156). Optional. */
 	SHEET_LOCK?: LockNamespace;
-	/** D1 binding from wrangler.toml: data the app writes itself (#161). Optional, memory is used without it. */
+	/** D1 binding from cloudflare.config.ts: data the app writes itself (#161). Optional, memory is used without it. */
 	DB?: D1;
 	/** Web Push keys (#157), made with `node scripts/vapid-keys.mjs`. Without them there are no notifications. */
 	VAPID_PUBLIC_KEY?: string;

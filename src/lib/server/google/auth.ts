@@ -38,7 +38,7 @@ const TOKEN_TIMEOUT_MS = 10_000;
 
 /**
  * Accepts the key file's JSON as is, or base64-encoded (which avoids quoting
- * trouble when pasting it into `.dev.vars` or `wrangler secret put`).
+ * trouble when pasting it into `.dev.vars` or `pnpm secret`).
  */
 export function parseServiceAccountKey(value: string): ServiceAccountKey {
 	const text = value.trim();

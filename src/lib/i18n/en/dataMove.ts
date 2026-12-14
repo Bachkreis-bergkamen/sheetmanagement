@@ -6,7 +6,7 @@ export const dataMove: Texts['dataMove'] = {
 	lead: 'Where the data you maintain lives: pieces, concerts, programmes, members, rights, sign-ups, rentals, notes and settings.',
 	sourceSheet: 'The Google Sheet is the source. Every page reads it, every change goes into it.',
 	sourceD1: 'The database (D1) is the source. The sheet is a copy written again every night; changes made there are lost at the next export.',
-	noD1: 'Without a D1 database the sheet stays the source. Add the DB binding in wrangler.toml, see the README.',
+	noD1: 'Without a D1 database the sheet stays the source. Add the DB binding in cloudflare.config.ts, see the README.',
 	preview: 'What would be taken over',
 	previewLead: 'Read from the sheet just now. Nothing changes until you take it over.',
 	tabRows: (tab: string, rows: number) => `${tab}: ${rows === 1 ? '1 row' : `${rows} rows`}`,

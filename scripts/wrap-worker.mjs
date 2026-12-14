@@ -3,17 +3,18 @@
 // Trigger's `scheduled` handler from src/worker/, and its `fetch` relabels the OAuth form posts
 // (src/worker/oauth-forms.ts).
 //
-// Since adapter-cloudflare 9 the worker is .svelte-kit/cloudflare/worker/index.js, next to the
-// wrangler.json the adapter generates for `wrangler deploy`. That config uploads the files as
-// they are (no_bundle), so the TypeScript in src/worker/ is built here, with Vite, into one
-// entry: the adapter's worker moves to kit.js, and index.js re-exports it with the classes.
+// Since adapter-cloudflare 10 the worker is the bundle in .cloudflare/output (Cloudflare's Build
+// Output), which `cf deploy --prebuilt` uploads as it is: index.js is the main module and the
+// other JavaScript files are found next to it. So the TypeScript in src/worker/ is built here,
+// with Vite, into one entry: the adapter's worker moves to kit.js, and index.js re-exports it with
+// the classes.
 // The job tokens live on globalThis (src/lib/server/jobs/token.ts), so the entry and the app
 // share them although they are built apart.
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'vite';
 
-const dir = '.svelte-kit/cloudflare/worker';
+const dir = '.cloudflare/output/v1/workers/default/bundle';
 const main = `${dir}/index.js`;
 const kit = `${dir}/kit.js`;
 const entry = `${dir}/_entry.js`;

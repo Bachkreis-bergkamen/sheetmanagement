@@ -45,14 +45,14 @@ export interface D1Statement {
 	run(): Promise<unknown>;
 }
 
-/** The files in migrations/, by name, in order. The same files `wrangler d1 migrations apply` uses. */
+/** The files in migrations/, by name, in order. The same files `cf d1 migrations apply` uses. */
 export const MIGRATIONS: [name: string, sql: string][] = Object.entries(
 	import.meta.glob<string>('/migrations/*.sql', { query: '?raw', import: 'default', eager: true })
 )
 	.map(([path, sql]): [string, string] => [path.split('/').pop()!, sql])
 	.sort(([a], [b]) => a.localeCompare(b));
 
-/** Wrangler's own bookkeeping table, so the app and `wrangler d1 migrations apply` agree on what ran. */
+/** The bookkeeping table of `cf d1 migrations apply` (and Wrangler's), so the app and the deploy agree on what ran. */
 const BOOKKEEPING = `CREATE TABLE IF NOT EXISTS d1_migrations(
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	name TEXT UNIQUE,

@@ -104,7 +104,7 @@ export const status = {
 	storeNoSchema: 'D1 ist verbunden, das Schema fehlt aber noch.',
 	storeNoSchemaHint: 'Es wird beim Deploy angelegt, beim ersten Gebrauch oder mit „Tabelle einrichten“.',
 	storeMemory: 'Ohne D1: Benachrichtigungen und das Protokoll der Erinnerungen liegen nur im Speicher und sind nach einem Neustart weg.',
-	storeMemoryHint: 'Die DB-Bindung in wrangler.toml anlegen, siehe README.',
+	storeMemoryHint: 'Die DB-Bindung in cloudflare.config.ts anlegen, siehe README.',
 	storeDemo: 'Demo: alles nur im Speicher.',
 	storeFailed: (message: string) => `D1 antwortet nicht: ${message}`,
 	/** The error log (#191). */
@@ -153,7 +153,7 @@ export const status = {
 		driveWrite: 'Meldungen als Kommentare an den Dateien, Statuswörter im Dateinamen, Programm-Ordner abgleichen (DRIVE_WRITE).',
 		youtube: 'Schlägt die Dauer eines Stücks aus seinem Hörbeispiel vor (YOUTUBE_API_KEY).',
 		push: 'Erinnerungen aufs Handy und Hinweise an die Verwaltung bei Störungen (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY).',
-		database: 'Speichert Benachrichtigungen, Erinnerungen und Terminumfragen dauerhaft (DB in wrangler.toml).',
+		database: 'Speichert Benachrichtigungen, Erinnerungen und Terminumfragen dauerhaft (DB in cloudflare.config.ts).',
 		legal: 'Name, Anschrift und E-Mail für Datenschutz und Nutzungsbedingungen (LEGAL_ADDRESS, LEGAL_EMAIL).',
 		email: 'Anmeldelinks und Erinnerungen per E-Mail, verschickt vom Google-Konto des Orchesters; oben auf dieser Seite verbinden.'
 	}
