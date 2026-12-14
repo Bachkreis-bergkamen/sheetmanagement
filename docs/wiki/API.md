@@ -1,0 +1,195 @@
+# HTTP API
+
+The app has three kinds of addresses besides its pages:
+
+| Kind | Who calls it | Stable? |
+|---|---|---|
+| [**Public**](#public-endpoints) | The orchestra's website, calendar apps, monitoring | **Yes.** Versioned, CORS open, no sign-in |
+| [**MCP and OAuth**](#mcp-and-oauth) | AI assistants on a member's behalf | **Yes.** Standard protocols, see [[MCP]] |
+| [**App-internal**](#app-internal-endpoints) | The app's own pages and service worker, with the session cookie | **No.** They change with the pages; listed for reference only |
+
+The public, MCP and OAuth endpoints are described machine-readably in [`docs/openapi.yaml`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/docs/openapi.yaml) (OpenAPI 3.1). Paste it into any OpenAPI viewer, e.g. [editor.swagger.io](https://editor.swagger.io).
+
+Every address below is relative to the app, e.g. `https://noten.example.org/api/konzerte`.
+
+## Public endpoints
+
+These hold only what someone chose to make public, so any site may read them (`Access-Control-Allow-Origin: *`). JSON feeds carry a `version`: it changes only when a field is removed or changes meaning, never for new fields. Read them tolerantly.
+
+### `GET /api/konzerte`: published concerts
+
+The concerts an organiser published on the concert's page (box *Website*), for the orchestra's website. `upcoming` comes in date order, `past` newest first (for a Chronik). Cached for 5 minutes.
+
+```json
+{
+  "version": 1,
+  "orchestra": "Musterorchester",
+  "upcoming": [
+    {
+      "id": "abc123",
+      "slug": "herbstkonzert-2026",
+      "title": "Herbstkonzert",
+      "date": "2026-11-15",
+      "dateText": "Sonntag, 15. November 2026",
+      "start": "2026-11-15T17:00:00+01:00",
+      "end": "2026-11-15T19:00:00+01:00",
+      "allDay": false,
+      "location": "Aula, Musterschule",
+      "orchestras": ["EO", "A"],
+      "partners": [{ "shortName": "KCH", "name": "Kammerchor Unna", "kind": "Chor" }],
+      "program": [{ "title": "Eine kleine Nachtmusik", "composer": "W. A. Mozart", "orchestra": "EO" }],
+      "text": { "de": "Ein Abend mit …", "en": "An evening of …" },
+      "ticketNote": { "de": "Eintritt frei, Spenden erbeten" },
+      "tickets": true
+    }
+  ],
+  "past": []
+}
+```
+
+| Field | Notes |
+|---|---|
+| `date` | `2026-11-15`, `1957-12` or `1957`: as exact as the date is known |
+| `start`, `end`, `allDay` | Only for concerts still in the calendar |
+| `program[].orchestra` | Our orchestra's short name, a partner's `shortName`, or `"EO, KCH"` for pieces played together |
+| `organizer` | Set when another ensemble organises it. Then use its `ticketUrl`, never `/api/karten` |
+| `tickets` | `true`: reserve through [`/api/karten/{id}`](#get-post-apikartenconcert-concert-tickets) |
+| `text`, `ticketNote` | `{ de?, en? }` |
+
+### `GET /api/konzerte.ics`: published concerts as a calendar
+
+The same upcoming concerts as an iCalendar file to subscribe to, e.g. linked from the website.
+
+### `GET /api/fotos`: photos for the website
+
+Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), newest album first. 404 while the feature is off.
+
+| Query | |
+|---|---|
+| `konzert=<id>` | Only one concert's photos (the `id` from `/api/konzerte`) |
+| `fahrt=<id>` | Only one trip's photos |
+| `limit=<n>` | At most *n* (default 100, at most 500) |
+
+```json
+{
+  "version": 1,
+  "orchestra": "Musterorchester",
+  "photos": [
+    {
+      "id": "p1",
+      "caption": "Generalprobe",
+      "width": 1600,
+      "height": 1067,
+      "thumbnail": "https://…/api/fotos/p1/klein",
+      "image": "https://…/api/fotos/p1/gross",
+      "album": { "kind": "konzert", "title": "Herbstkonzert", "date": "2026-11-15", "event": "abc123" }
+    }
+  ]
+}
+```
+
+`album.kind` is `konzert`, `fahrt` or `sonstiges`. `album.event` is a concert's `id` from `/api/konzerte`, and `album.trip` a trip's.
+
+### `GET /api/fotos/{id}/{size}`: one image
+
+`size` is `klein` (thumbnail) or `gross`. Anyone can load a photo approved for the website. Other photos load only for members who can see them in the album. Everything else answers 404, so nobody can learn which ids exist.
+
+### `GET`, `POST /api/karten/{concert}`: concert tickets
+
+Feature *tickets* (opt-in, see `docs/tickets-plan.md`). 404 while off, or when the concert has no open sale.
+
+**GET** returns the sale and nothing about buyers. It's cached for 10 seconds because `left` changes with every order.
+
+```json
+{
+  "concertId": "abc123", "title": "Herbstkonzert", "dateText": "Sonntag, 15. November 2026",
+  "start": "2026-11-15T17:00:00+01:00", "location": "Aula",
+  "state": "open", "seating": "free", "left": 112, "maxPerOrder": 8,
+  "onlineUntil": "2026-11-15T12:00:00+01:00",
+  "prices": [{ "type": "voll", "label": "Erwachsene", "cents": 1200, "feeCents": 50, "onlineCents": 1250 }],
+  "onlineFee": { "percent": 0, "cents": 50 },
+  "partners": [{ "name": "Kammerchor Unna", "kind": "Chor" }]
+}
+```
+
+`state` is `open`, `closed`, `ended` or `soldout`.
+
+**POST** makes a reservation that is paid at the Abendkasse and confirmed by email:
+
+```json
+{ "name": "Erika Mustermann", "email": "erika@example.org", "tickets": { "voll": 2 } }
+```
+
+| Answer | |
+|---|---|
+| `200 { ok: true, orderId, path, url, mailed }` | Reserved. `url` is the buyer's ticket page |
+| `400 { ok: false, problem, message }` | `problem` is `empty`, `tooMany`, `unknownType`, `name`, `email` or `count`. `message` is ready to show |
+| `404` / `409` | No sale, or `closed`, `ended`, `soldout`, `full` |
+| `429` | Too many orders from one address, buyer or concert in an hour |
+
+### `GET /kalender/{token}.ics`: a member's personal calendar
+
+The feed a member creates under **Profil → Termine im eigenen Kalender**. The token in the address is the key, and it ends when the member makes a new link or revokes it. It's not for websites; it's listed here because calendar apps call it without a session.
+
+### `GET /api/health`: uptime check
+
+`{ "ok": true }`. It doesn't touch Google, so it answers even while Google is slow.
+
+## MCP and OAuth
+
+AI assistants reach the app through `POST /mcp`. They sign in through the OAuth 2.1 endpoints under `/oauth/` and the discovery documents under `/.well-known/`. Setup, tools, token lifetimes and security are on [[MCP]].
+
+| Address | |
+|---|---|
+| `POST /mcp` | MCP (JSON-RPC 2.0, Streamable HTTP, stateless) with `Authorization: Bearer …` |
+| `GET /.well-known/oauth-protected-resource/mcp` | RFC 9728 resource metadata |
+| `GET /.well-known/oauth-authorization-server` | RFC 8414 server metadata |
+| `POST /oauth/register` | RFC 7591 dynamic client registration |
+| `GET /oauth/authorize` | Consent page |
+| `POST /oauth/token` | Tokens |
+| `POST /oauth/revoke` | RFC 7009 revocation |
+
+## App-internal endpoints
+
+These serve the app's own pages. They need the **session cookie** of a signed-in member (except where noted) and **change without notice**. To build something on the members' data, use [[MCP]] instead: it is stable, scoped to one member and revocable.
+
+### For every signed-in member
+
+| Method and address | What |
+|---|---|
+| `GET /api/suche` | Every piece and concert, for the quick search (Ctrl+K) |
+| `GET /api/noten/{fileId}` | One part's PDF from the archive, fetched by the service account |
+| `GET /api/hoerbeispiel/{fileId}` | An audio file of a piece's folder, with `Range` support |
+| `GET /api/offline` | What the service worker keeps offline (feature *offline*) |
+| `GET /api/portraet`, `GET /api/filmbild` | Composer portraits and film stills for the piece pages |
+| `POST /api/meldungen` | A problem report about a piece or part |
+| `POST`, `DELETE /api/push`, `POST /api/push/test` | This device's notifications |
+| `POST /api/ueben` | Practice seconds from the viewer (only with practice time on) |
+| `GET`, `PUT /api/ueben/notizen` | The member's own marks in their parts |
+| `POST`, `DELETE /api/ueben/notizen/teilen`, `POST /api/ueben/notizen/angebot` | Offering marks to the section, answering an offer |
+| `POST /api/ueben/runde`, `/tage`, `/fortschritt`, `/teilen` | The Übebereich (feature *drills*) |
+| `GET /profil/daten.json` | *Meine Daten herunterladen*: everything the app keeps about the member (Art. 15 GDPR) |
+
+### For those with a right
+
+| Method and address | Right |
+|---|---|
+| `GET /api/orte?q=` | `termine.planen` or `archiv.bearbeiten`: place suggestions |
+| `GET /api/imslp?stueck=`, `GET /api/youtube/{id}` | `stuecke.bearbeiten`: missing parts on IMSLP, a video's length |
+| `GET /kalender/{id}/musikfolge.csv` | `programme.bearbeiten`: the GEMA music list |
+| `GET /kalender/{id}/karten/gaeste.csv`, `GET`, `POST /api/einlass/{concert}` | `karten.verwalten`: guest list, the door app |
+| `GET /fahrten/{id}/auswertung/{liste}.csv` | Those who may read the trip's lists |
+| `GET /api/daten` | `mitglieder.verwalten`: *Alles herunterladen*, every tab as JSON |
+
+### Without a session
+
+| Method and address | What |
+|---|---|
+| `POST /api/csp` | The browser's reports of blocked scripts |
+| `POST /api/fehler`, `/api/tempo`, `/api/seitenaufruf` | Error reports, speed samples and page counts from the app (members) |
+| `GET /api/warm` | Fills the caches after a deploy. Reports only what loaded |
+| `POST /api/jobs` | The Cron Trigger only. Anyone else gets 403 |
+
+## Errors
+
+Public and internal endpoints answer with plain HTTP status codes: `401` not signed in, `403` missing right, `404` unknown or the feature is off, `429` rate limit, `503` Google unreachable. JSON endpoints add a German `message` where a person may see it. The OAuth endpoints use the standard `{ "error", "error_description" }`, and `/mcp` uses JSON-RPC errors inside a `200`, with tool errors as `isError: true` results.

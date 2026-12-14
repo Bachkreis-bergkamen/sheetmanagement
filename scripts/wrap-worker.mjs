@@ -1,6 +1,7 @@
 // Runs after `vite build` (#156, #160). The SvelteKit adapter writes a worker that only exports
 // `fetch`; the deployed worker also has to export the Durable Object classes and the Cron
-// Trigger's `scheduled` handler from src/worker/.
+// Trigger's `scheduled` handler from src/worker/, and its `fetch` relabels the OAuth form posts
+// (src/worker/oauth-forms.ts).
 //
 // Since adapter-cloudflare 10 the worker is the bundle in .cloudflare/output (Cloudflare's Build
 // Output), which `cf deploy --prebuilt` uploads as it is: index.js is the main module and the
@@ -30,10 +31,12 @@ fs.writeFileSync(
 	`// Written by scripts/wrap-worker.mjs: SvelteKit's worker plus the Durable Objects and the Cron Trigger.
 import kit from './kit.js';
 import { scheduled } from '${src('scheduled.ts')}';
+import { relabelOAuthForm } from '${src('oauth-forms.ts')}';
 export { SheetWriteLock } from '${src('sheet-write-lock.ts')}';
 
 export default {
 	...kit,
+	fetch: (request, env, ctx) => kit.fetch(relabelOAuthForm(request), env, ctx),
 	scheduled: (controller, env, ctx) => ctx.waitUntil(scheduled(kit, env, ctx))
 };
 `
@@ -66,4 +69,5 @@ try {
 
 const wrapped = fs.readFileSync(main, 'utf8');
 if (!wrapped.includes('SheetWriteLock') || !wrapped.includes('./kit.js')) throw new Error(`${main} doesn't export the worker with SheetWriteLock.`);
-console.log(`Wrapped ${main}: SheetWriteLock and scheduled added.`);
+if (!wrapped.includes('relabelOAuthForm')) throw new Error(`${main} doesn't relabel the OAuth form posts.`);
+console.log(`Wrapped ${main}: SheetWriteLock, scheduled and the OAuth form relabelling added.`);

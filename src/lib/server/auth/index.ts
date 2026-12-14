@@ -168,6 +168,21 @@ export async function accessFromCookies(cookies: Cookies, auth: AuthConfig): Pro
 	return resolveAccess(user, list, auth.bootstrapAdmins);
 }
 
+/**
+ * Access for someone known only by their email, as a Google sign-in would get it: an app a
+ * member connected over OAuth (docs/wiki/MCP.md). Looked up on every request like a session,
+ * so removing the member ends what the app may do at once.
+ */
+export async function accessForEmail(email: string, auth: Extract<AuthConfig, { mode: 'on' }>): Promise<Access> {
+	const address = email.trim().toLowerCase();
+	const { list, failed } = await readAccessList();
+	const user: User = { email: address, name: list?.membersByEmail.get(address)?.name || address };
+	// Bootstrap admins don't depend on the sheet, as in accessFromCookies.
+	if (auth.bootstrapAdmins.includes(address)) return resolveAccess(user, null, auth.bootstrapAdmins);
+	if (failed) return { ...resolveAccess(user, null, []), unavailable: true };
+	return resolveAccess(user, list, auth.bootstrapAdmins);
+}
+
 /** Pages anyone may open, signed in or not. */
 export function isPublicPath(path: string): boolean {
 	return (
@@ -201,7 +216,15 @@ export function isPublicPath(path: string): boolean {
 		// Concert tickets (docs/tickets-plan.md): the website's sale, and a buyer's tickets, whose
 		// address holds the order's long random id.
 		path.startsWith('/api/karten/') ||
-		path.startsWith('/karte/')
+		path.startsWith('/karte/') ||
+		// Apps connected over MCP (docs/wiki/MCP.md) have no session: discovery, registration and
+		// the token endpoint are open by the protocol, and /mcp checks its bearer token itself.
+		// The consent page, /oauth/authorize, is not in here: it needs the member signed in.
+		path === '/mcp' ||
+		path.startsWith('/.well-known/oauth-') ||
+		path === '/oauth/register' ||
+		path === '/oauth/token' ||
+		path === '/oauth/revoke'
 	);
 }
 

@@ -59,7 +59,8 @@ export const settings = {
 		polls: 'Mehrere Daten zur Wahl stellen und den Termin finden, der den meisten passt.',
 		kummer: 'Anonyme Nachrichten an die Leitung, privat beantwortet; auch der Weg der Eltern zur Leitung.',
 		parents: 'Eltern-Konten für junge Mitglieder: Termine der Kinder, Entschuldigungen, Mitteilungen. Ausgeschaltet haben Eltern-Konten keinen Zugang.',
-		chronicle: 'Vergangene Konzerte und Saisons des Orchesters, mit Rückblick auf die Saison.'
+		chronicle: 'Vergangene Konzerte und Saisons des Orchesters, mit Rückblick auf die Saison.',
+		mcp: 'Mitglieder können KI-Assistenten wie Claude mit ihrem Konto verbinden: Stücke und Termine nachschlagen, zu- oder absagen. Was der Assistent liest, geht an seinen Anbieter.'
 	} as Record<string, string>,
 	instruments: 'Instrumente',
 	instrumentsLead:

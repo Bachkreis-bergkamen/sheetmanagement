@@ -2,7 +2,7 @@ import { sqlData } from './data-sql.ts';
 import { sqlTickets } from './tickets-sql.ts';
 import { fingerprint, type ErrorGroup, type ErrorSource } from '#lib/errors/errors.ts';
 import type { VitalCount } from '#lib/vitals/vitals.ts';
-import { reminderKey, type Account, type MarkShare, type PageCount, type PageMarks, type PartCheck, type PracticeDay, type PushDevice, type SentReminder, type Store, type TourOutcome } from './types.ts';
+import { reminderKey, type Account, type MarkShare, type OAuthGrant, type PageCount, type PageMarks, type PartCheck, type PracticeDay, type PushDevice, type SentReminder, type Store, type TourOutcome } from './types.ts';
 
 type ErrorRow = { fingerprint: string; source: ErrorSource; place: string; message: string; status: number | null; count: number; first_at: string; last_at: string; notified: number };
 const errorFrom = (row: ErrorRow): ErrorGroup => ({
@@ -18,6 +18,18 @@ const errorFrom = (row: ErrorRow): ErrorGroup => ({
 });
 
 type ShareRow = { id: string; sender: string; file: string; pages: string; created_at: string };
+type GrantRow = { id: string; email: string; client_name: string; redirect_host: string; scope: string; refresh_hash: string; created_at: string; used_at: string };
+const grantFrom = (row: GrantRow): OAuthGrant => ({
+	id: row.id,
+	email: row.email,
+	client: row.client_name,
+	redirectHost: row.redirect_host,
+	scope: row.scope,
+	refreshHash: row.refresh_hash,
+	createdAt: row.created_at,
+	usedAt: row.used_at
+});
+
 const shareFrom = (row: ShareRow): MarkShare => ({ id: row.id, sender: row.sender, file: row.file, pages: JSON.parse(row.pages), at: row.created_at });
 
 /** The part of a Cloudflare D1 binding this app uses. Plain SQL, no ORM. */
@@ -520,6 +532,44 @@ export function sqlStore(db: D1): Store {
 		},
 		async pruneHits(hours) {
 			await run(`DELETE FROM rate_limits WHERE window_start <= datetime('now', ?)`, `-${hours} hours`);
+		},
+
+		async grantsOf(email) {
+			return (await all<GrantRow>('SELECT * FROM oauth_grants WHERE email = ? ORDER BY used_at DESC', email)).map(grantFrom);
+		},
+		async grantById(id) {
+			const [row] = await all<GrantRow>('SELECT * FROM oauth_grants WHERE id = ?', id);
+			return row ? grantFrom(row) : null;
+		},
+		async saveGrant(grant) {
+			await run(
+				'INSERT INTO oauth_grants (id, email, client_name, redirect_host, scope, refresh_hash) VALUES (?, ?, ?, ?, ?, ?)',
+				grant.id,
+				grant.email,
+				grant.client,
+				grant.redirectHost,
+				grant.scope,
+				grant.refreshHash
+			);
+		},
+		async rotateGrant(id, from, to) {
+			// One statement: of two uses of the same token at once, only one finds the old hash.
+			const rows = await all<{ id: string }>(
+				`UPDATE oauth_grants SET refresh_hash = ?, used_at = datetime('now') WHERE id = ? AND refresh_hash = ? RETURNING id`,
+				to,
+				id,
+				from
+			);
+			return rows.length > 0;
+		},
+		async deleteGrant(id, email) {
+			await run('DELETE FROM oauth_grants WHERE id = ? AND email = ?', id, email);
+		},
+		async deleteGrantsOf(email) {
+			await run('DELETE FROM oauth_grants WHERE email = ?', email);
+		},
+		async pruneGrants(days) {
+			await run(`DELETE FROM oauth_grants WHERE used_at <= datetime('now', ?)`, `-${days} days`);
 		},
 
 		async getState(key) {

@@ -55,6 +55,7 @@ Drive, Calendar and Sheets stay fully usable on their own. Nothing is locked in.
 - **Attendance, rented music, the GEMA list, wishes and reports.**
 - **History:** every past concert by decade, first performances, the numbers; a printable season report.
 - **Practice tools:** metronome, tuner and drone next to the part.
+- **AI assistants (opt-in):** members connect Claude or another MCP client to their account, to look up pieces and dates and to answer them, never with more rights than their own.
 - **Privacy built in:** sign-in with Google or by email link, data export per member (GDPR Art. 15), optional retention period.
 
 More in the [wiki](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/Features).
@@ -101,6 +102,8 @@ Step by step, with automatic deploys from GitHub, reminders, email and backups: 
 | | |
 |---|---|
 | [Wiki](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki) | Features, deploying, configuration, the demo, FAQ |
+| [HTTP API](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/API) · [docs/openapi.yaml](docs/openapi.yaml) | The public feeds for the orchestra's website, tickets, and every other endpoint |
+| [MCP server](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/MCP) | Connecting AI assistants: setup, tools, OAuth, security |
 | [docs/setup-google.md](docs/setup-google.md) | Connecting Google Drive, Calendar, Sheets and Gmail |
 | [PRODUCT.md](PRODUCT.md) | Who it's for and what it's meant to do |
 | [DESIGN.md](DESIGN.md) | The design system |

@@ -17,5 +17,6 @@ export const features = {
 	kummer: 'Kummerkasten',
 	parents: 'Elternbereich',
 	chronicle: 'Chronik',
-	album: 'Fotos & Eindrücke'
+	album: 'Fotos & Eindrücke',
+	mcp: 'KI-Assistenten (MCP)'
 } as const;
