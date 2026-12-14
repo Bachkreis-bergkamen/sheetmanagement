@@ -7,17 +7,18 @@
 
 import type { TabKey } from '#lib/repertoire/sheet.ts';
 
-export const FEATURES = ['loans', 'musicReport', 'attendance', 'signups', 'wishes', 'calendarFeed', 'offline', 'seasons', 'tickets', 'drills', 'trips', 'lending', 'duties', 'polls', 'kummer', 'parents', 'chronicle', 'album'] as const;
+export const FEATURES = ['loans', 'musicReport', 'attendance', 'signups', 'wishes', 'calendarFeed', 'offline', 'seasons', 'tickets', 'drills', 'trips', 'lending', 'duties', 'polls', 'kummer', 'parents', 'chronicle', 'album', 'mcp'] as const;
 
 export type Feature = (typeof FEATURES)[number];
 export type Features = Record<Feature, boolean>;
 
 /**
  * Off unless the deployment turns them on: selling tickets has legal and payment consequences,
- * so an orchestra has to choose it (docs/tickets-plan.md). /einstellungen can turn them off
+ * so an orchestra has to choose it (docs/tickets-plan.md). So does letting members connect AI
+ * apps to their account over MCP (docs/wiki/MCP.md): the orchestra's data then reaches those apps' providers. /einstellungen can turn them off
  * again, but not on.
  */
-export const OPT_IN: readonly Feature[] = ['tickets'];
+export const OPT_IN: readonly Feature[] = ['tickets', 'mcp'];
 
 /** The words FEATURES_OFF accepts besides the names above: the pages' German names. */
 const ALIASES: Record<string, Feature> = {
@@ -49,7 +50,9 @@ const ALIASES: Record<string, Feature> = {
 	elternbereich: 'parents',
 	chronik: 'chronicle',
 	fotos: 'album',
-	fotoalbum: 'album'
+	fotoalbum: 'album',
+	assistenten: 'mcp',
+	ki: 'mcp'
 };
 
 const byName = new Map<string, Feature>([...FEATURES.map((feature) => [feature.toLowerCase(), feature] as const), ...Object.entries(ALIASES)]);
@@ -93,6 +96,8 @@ export function featureOfPath(path: string): Feature | undefined {
 	if (path === '/eltern/nachrichten' || path.startsWith('/eltern/nachrichten/')) return 'kummer';
 	if (path === '/eltern' || path.startsWith('/eltern/')) return 'parents';
 	if (path === '/chronik' || path.startsWith('/chronik/')) return 'chronicle';
+	// Apps connected over MCP (docs/wiki/MCP.md): the endpoint, its sign-in and discovery.
+	if (path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/.well-known/oauth-')) return 'mcp';
 	// The feed sits next to the calendar's pages: only the .ics file itself.
 	if (/^\/kalender\/[^/]+\.ics$/.test(path)) return 'calendarFeed';
 	if (/^\/kalender\/[^/]+\/anwesenheit(\/|$)/.test(path)) return 'attendance';

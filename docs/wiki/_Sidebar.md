@@ -4,6 +4,8 @@
 - [[Demo]]
 - [[Deploying]]
 - [[Configuration]]
+- [[HTTP API|API]]
+- [[MCP server|MCP]]
 - [[Phone and offline|Phone-and-offline]]
 - [[FAQ]]
 

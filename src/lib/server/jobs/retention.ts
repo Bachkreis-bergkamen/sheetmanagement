@@ -8,6 +8,7 @@ import { getStore } from '../db/index.ts';
 import { daysBefore, KEEP_DAYS } from '#lib/page-counts.ts';
 import { getSchedule } from '../schedule.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '../sheet-writes.ts';
+import { GRANT_IDLE_DAYS } from '../oauth/oauth.ts';
 import type { JobResult } from './index.ts';
 
 /**
@@ -26,6 +27,10 @@ export async function applyRetention(): Promise<JobResult> {
 	await getStore()
 		.pruneHits(24)
 		.catch((error) => console.error('Pruning the rate limits failed:', error));
+	// Apps connected over MCP and not used for long: the member would connect again anyway.
+	await getStore()
+		.pruneGrants(GRANT_IDLE_DAYS)
+		.catch((error) => console.error('Pruning the connected apps failed:', error));
 	const settings = await readTab('settings').catch((cause) => (cause instanceof SheetLayoutError ? undefined : Promise.reject(cause)));
 	const seasons = settings ? readSettings(settings.rows).retention : undefined;
 	if (!seasons) return { ok: true, summary: t.status.retentionOff };

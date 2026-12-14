@@ -18,6 +18,8 @@ Drive and Calendar stay fully usable on their own. The app reads them and adds o
 | try it on my computer | [[Demo]] |
 | run it for my orchestra | [[Deploying]], then [[Configuration]] |
 | know how it works on phones | [[Phone and offline\|Phone-and-offline]] |
+| build on its data (website, calendar) | [[HTTP API\|API]] |
+| connect Claude or another AI assistant | [[MCP server\|MCP]] |
 | find an answer | [[FAQ]] |
 | help build it | [CONTRIBUTING.md](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/CONTRIBUTING.md) |
 

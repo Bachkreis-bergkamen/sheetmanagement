@@ -60,7 +60,8 @@ export const settings: Texts['settings'] = {
 		polls: 'Offer several dates and find the one that suits most.',
 		kummer: 'Anonymous messages to the leaders, answered privately; also how parents reach the leaders.',
 		parents: 'Parent accounts for young members: their children’s dates, excuses, notices. While off, parent accounts have no access.',
-		chronicle: 'The orchestra’s past concerts and seasons, with a look back at each season.'
+		chronicle: 'The orchestra’s past concerts and seasons, with a look back at each season.',
+		mcp: 'Members can connect AI assistants such as Claude to their account: look up pieces and dates, accept or decline. What the assistant reads goes to its provider.'
 	} as Record<string, string>,
 	instruments: 'Instruments',
 	instrumentsLead:

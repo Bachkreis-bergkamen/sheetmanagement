@@ -161,6 +161,9 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		store.setDrillProgress(email, null),
 		store.setPhotoConsent(email, null, ''),
 		store.deleteMarks(email),
+		// Apps connected over MCP (docs/wiki/MCP.md): their tokens stop at once.
+		store.deleteGrantsOf(email),
+		...aliases.map((alias) => store.deleteGrantsOf(alias)),
 		pollStore()?.forget(email, stand),
 		tripStore()?.forget(email, stand),
 		albumStore().then((album) => album?.forget(email, stand)),

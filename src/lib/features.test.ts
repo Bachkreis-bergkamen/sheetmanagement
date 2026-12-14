@@ -3,7 +3,7 @@ import { ALL_ON, featureOfPath, resolveFeatures } from './features.ts';
 
 describe('resolveFeatures', () => {
 	it('has everything on by default, except what a deployment must turn on itself', () => {
-		expect(resolveFeatures()).toEqual({ features: { ...ALL_ON, tickets: false }, unknown: [] });
+		expect(resolveFeatures()).toEqual({ features: { ...ALL_ON, tickets: false, mcp: false }, unknown: [] });
 	});
 
 	it('turns on what FEATURES_ON or the preset names, and FEATURES_OFF wins', () => {
@@ -11,12 +11,13 @@ describe('resolveFeatures', () => {
 		expect(resolveFeatures({ tickets: true }).features.tickets).toBe(true);
 		expect(resolveFeatures({}, 'karten', 'tickets').features.tickets).toBe(false);
 		expect(resolveFeatures({}, '', 'tikets').unknown).toEqual(['tikets']);
+		expect(resolveFeatures({}, '', 'KI').features.mcp).toBe(true);
 	});
 
 	it('turns off what FEATURES_OFF names, by key or German word, on top of the preset', () => {
 		const { features, unknown } = resolveFeatures({ offline: false }, 'Leihmaterial, gema;anwesenheit  calendarFeed');
 		expect(Object.entries(features).filter(([, on]) => !on).map(([key]) => key).sort()).toEqual(
-			['attendance', 'calendarFeed', 'loans', 'musicReport', 'offline', 'tickets'].sort()
+			['attendance', 'calendarFeed', 'loans', 'mcp', 'musicReport', 'offline', 'tickets'].sort()
 		);
 		expect(unknown).toEqual([]);
 	});
@@ -34,6 +35,7 @@ describe('featureOfPath', () => {
 		expect(featureOfPath('/kalender/abc/anwesenheit')).toBe('attendance');
 		expect(featureOfPath('/kalender/abc/anwesenheit/__data.json')).toBe('attendance');
 		expect(featureOfPath('/kalender/abc/musikfolge.csv')).toBe('musicReport');
+		for (const path of ['/mcp', '/oauth/authorize', '/oauth/token', '/.well-known/oauth-protected-resource/mcp']) expect(featureOfPath(path)).toBe('mcp');
 		for (const path of ['/kalender/abc/karten', '/einlass/abc', '/karte/xyz', '/api/karten/abc', '/api/einlass/abc']) {
 			expect(featureOfPath(path)).toBe('tickets');
 		}

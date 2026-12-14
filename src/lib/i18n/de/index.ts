@@ -25,6 +25,7 @@ export { features } from './features.ts';
 export { tickets } from './tickets.ts';
 export { pwa } from './pwa.ts';
 export { feed } from './feed.ts';
+export { mcp } from './mcp.ts';
 export { check } from './check.ts';
 export { duration } from './duration.ts';
 export { rehearsalPlan } from './rehearsalPlan.ts';

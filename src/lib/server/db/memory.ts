@@ -1,5 +1,5 @@
 import { fingerprint, type ErrorGroup } from '#lib/errors/errors.ts';
-import { reminderKey, type Account, type MarkShare, type PageCount, type PageMarks, type PageRole, type PartCheck, type PushDevice, type Store, type StoredResult, type TourOutcome } from './types.ts';
+import { reminderKey, type Account, type MarkShare, type OAuthGrant, type PageCount, type PageMarks, type PageRole, type PartCheck, type PushDevice, type Store, type StoredResult, type TourOutcome } from './types.ts';
 import { memoryData } from './data-memory.ts';
 import { memoryTickets } from './tickets-memory.ts';
 import { MIGRATIONS } from './sql.ts';
@@ -46,6 +46,7 @@ export function memoryStore(now = () => Date.now()): Store {
 	const errors = new Map<string, ErrorGroup>();
 	const requests = new Map<string, { startedAt: number; result?: StoredResult }>();
 	const vitalCounts = new Map<string, number>();
+	const grants = new Map<string, OAuthGrant>();
 	const daysAgo = (days: number) => sqlTime(now() - days * 86_400_000);
 	const latest = MIGRATIONS.at(-1)?.[0] ?? null;
 
@@ -312,6 +313,33 @@ export function memoryStore(now = () => Date.now()): Store {
 		},
 		async pruneHits(hours) {
 			for (const [key, hit] of hits) if (now() - hit.since >= hours * 3_600_000) hits.delete(key);
+		},
+
+		grantsOf: async (email) =>
+			[...grants.values()]
+				.filter((grant) => grant.email === email)
+				.sort((a, b) => b.usedAt.localeCompare(a.usedAt))
+				.map((grant) => ({ ...grant })),
+		grantById: async (id) => (grants.has(id) ? { ...grants.get(id)! } : null),
+		async saveGrant(grant) {
+			const at = sqlTime(now());
+			grants.set(grant.id, { ...grant, createdAt: at, usedAt: at });
+		},
+		async rotateGrant(id, from, to) {
+			const grant = grants.get(id);
+			if (!grant || grant.refreshHash !== from) return false;
+			grants.set(id, { ...grant, refreshHash: to, usedAt: sqlTime(now()) });
+			return true;
+		},
+		async deleteGrant(id, email) {
+			if (grants.get(id)?.email === email) grants.delete(id);
+		},
+		async deleteGrantsOf(email) {
+			for (const [id, grant] of grants) if (grant.email === email) grants.delete(id);
+		},
+		async pruneGrants(days) {
+			const cutoff = daysAgo(days);
+			for (const [id, grant] of grants) if (grant.usedAt <= cutoff) grants.delete(id);
 		},
 
 		getState: async (key) => state.get(key) ?? null,

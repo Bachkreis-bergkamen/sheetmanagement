@@ -19,5 +19,6 @@ export const features: Texts['features'] = {
 	kummer: 'Suggestion box',
 	parents: 'Parents’ area',
 	chronicle: 'Chronicle',
-	album: 'Photos & impressions'
+	album: 'Photos & impressions',
+	mcp: 'AI assistants (MCP)'
 };
