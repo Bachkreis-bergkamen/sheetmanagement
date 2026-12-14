@@ -14,6 +14,10 @@ describe('the page tools’ helpers', () => {
 		});
 	});
 
+	it('says so instead of failing when the data isn’t devalue’s', () => {
+		expect(decode('{not json')).toMatch(/^\(data the app can’t show here: /);
+	});
+
 	it('withholds links that are keys in themselves', () => {
 		expect(decode(stringify({ feed: 'https://noten.example/kalender/abc.def.ics', link: '/auth/link/xyz', page: '/kalender/demo-probe-3', note: 'see /fahrten/a' }))).toEqual({
 			feed: '(link withheld: the member copies it in the app)',

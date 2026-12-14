@@ -154,11 +154,12 @@ function plain(value: unknown, path = new Set<object>()): unknown {
 
 /** A devalue string or flattened array as plain JSON. */
 export function decode(serialized: string | unknown[]): unknown {
-	const parsed = typeof serialized === 'string' ? JSON.parse(serialized) : serialized;
 	try {
+		const parsed = typeof serialized === 'string' ? JSON.parse(serialized) : serialized;
 		return plain(unflatten(parsed, REVIVERS));
 	} catch (cause) {
-		// A type of the app's own that devalue doesn't know: say so rather than fail the page.
+		// A type of the app's own that devalue doesn't know, or data that isn't devalue's at all:
+		// say so rather than fail the page.
 		return `(data the app can’t show here: ${cause instanceof Error ? cause.message : String(cause)})`;
 	}
 }

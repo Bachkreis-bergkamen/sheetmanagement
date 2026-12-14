@@ -48,13 +48,28 @@ export function decodeEntities(text: string): string {
 	});
 }
 
+/**
+ * A tag's attributes, quoted values whole: Svelte doesn't escape ">" inside an attribute
+ * (value="Bus > Zug"), so a plain [^>]* would end the tag there.
+ */
+const ATTRS = String.raw`(?:"[^"]*"|'[^']*'|[^>"'])*`;
+const tags = (source: string) => new RegExp(source.replaceAll('ATTRS', ATTRS), 'gi');
+const ANY_TAG = tags(String.raw`<ATTRS>`);
+const FORM = tags(String.raw`<form\b(ATTRS)>([\s\S]*?)<\/form>`);
+const HEADING = tags(String.raw`<(h[1-4]|legend|summary)\bATTRS>([\s\S]*?)<\/\1>`);
+const LABEL = tags(String.raw`<label\b(ATTRS)>([\s\S]*?)<\/label>`);
+const OPTION = tags(String.raw`<option\b(ATTRS)>([\s\S]*?)<\/option>`);
+const ELEMENTS = tags(
+	String.raw`<(input)\bATTRS>|<(select)\b(ATTRS)>([\s\S]*?)<\/select>|<(textarea)\b(ATTRS)>([\s\S]*?)<\/textarea>|<(button)\b(ATTRS)>([\s\S]*?)<\/button>`
+);
+
 /** The text of some HTML: tags and comments out, spaces collapsed. */
 export function textOf(html: string): string {
 	return decodeEntities(
 		html
 			.replace(/<!--[\s\S]*?-->/g, '')
 			.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, '')
-			.replace(/<[^>]*>/g, ' ')
+			.replace(ANY_TAG, ' ')
 	)
 		.replace(/\s+/g, ' ')
 		.trim();
@@ -90,13 +105,13 @@ export function formsOf(html: string, page: string): PageForm[] {
 	const forms: PageForm[] = [];
 	let lastHeading: string | undefined;
 	let at = 0;
-	for (const match of clean.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/gi)) {
+	for (const match of clean.matchAll(FORM)) {
 		lastHeading = headingBefore(clean.slice(at, match.index), lastHeading);
 		at = match.index + match[0].length;
-		const tag = attributes(match[0].slice(0, match[0].indexOf('>') + 1));
+		const tag = attributes(`<form${match[1]}>`);
 		const method = (tag.method ?? 'get').toLowerCase() === 'post' ? 'post' : 'get';
 		const target = actionOf(tag.action, page);
-		const { fields, buttons } = fieldsOf(match[1], labels, page);
+		const { fields, buttons } = fieldsOf(match[2], labels, page);
 		if (!fields.length && !buttons.length) continue;
 		forms.push({
 			action: method === 'get' ? (tag.action ?? page) : target.action,
@@ -111,14 +126,14 @@ export function formsOf(html: string, page: string): PageForm[] {
 }
 
 function headingBefore(html: string, fallback: string | undefined): string | undefined {
-	const headings = [...html.matchAll(/<(h[1-4]|legend|summary)\b[^>]*>([\s\S]*?)<\/\1>/gi)];
+	const headings = [...html.matchAll(HEADING)];
 	const last = headings.at(-1);
 	return last ? textOf(last[2]).slice(0, 120) || fallback : fallback;
 }
 
 function labelsById(html: string): Map<string, string> {
 	const labels = new Map<string, string>();
-	for (const match of html.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label>/gi)) {
+	for (const match of html.matchAll(LABEL)) {
 		const target = attributes(`<label${match[1]}>`).for;
 		if (target) labels.set(target, textOf(match[2]));
 	}
@@ -130,12 +145,12 @@ function fieldsOf(html: string, labels: Map<string, string>, page: string): Pick
 	const buttons: PageForm['buttons'] = [];
 	const byName = new Map<string, FormField>();
 	// The label around a field names it when no `for` does: remember each label's text by position.
-	const wrapping = [...html.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/gi)].map((match) => ({ from: match.index, to: match.index + match[0].length, text: textOf(match[1]) }));
+	const wrapping = [...html.matchAll(LABEL)].map((match) => ({ from: match.index, to: match.index + match[0].length, text: textOf(match[2]) }));
 	const labelAt = (index: number) => wrapping.find((label) => label.from < index && index < label.to)?.text;
-	const elements = /<(input)\b[^>]*>|<(select)\b([^>]*)>([\s\S]*?)<\/select>|<(textarea)\b([^>]*)>([\s\S]*?)<\/textarea>|<(button)\b([^>]*)>([\s\S]*?)<\/button>/gi;
 
-	for (const match of html.matchAll(elements)) {
-		if (match[10]) {
+	for (const match of html.matchAll(ELEMENTS)) {
+		// By the tag's name: an empty button has no content to test.
+		if (match[8]) {
 			const tag = attributes(`<button${match[9]}>`);
 			if ((tag.type ?? 'submit') !== 'submit' || 'disabled' in tag) continue;
 			const target = tag.formaction !== undefined ? actionOf(tag.formaction, page) : undefined;
@@ -148,13 +163,19 @@ function fieldsOf(html: string, labels: Map<string, string>, page: string): Pick
 		}
 		const raw = match[1] ? match[0] : match[2] ? `<select${match[3]}>` : `<textarea${match[6]}>`;
 		const tag = attributes(raw);
-		if (!tag.name || 'disabled' in tag) continue;
+		if ('disabled' in tag) continue;
 		const type = match[1] ? (tag.type ?? 'text').toLowerCase() : match[2] ? 'select' : 'textarea';
+		// A submit input is a button, named or not; only a named one sends its value.
 		if (type === 'submit' && match[1]) {
 			const target = tag.formaction !== undefined ? actionOf(tag.formaction, page) : undefined;
-			buttons.push({ label: tag.value ?? '', ...(target ? { action: target.action, ...(target.path ? { path: target.path } : {}) } : {}), name: tag.name, value: tag.value ?? '' });
+			buttons.push({
+				label: (tag['aria-label'] ?? tag.value ?? '').slice(0, 80) || tag.title || '',
+				...(target ? { action: target.action, ...(target.path ? { path: target.path } : {}) } : {}),
+				...(tag.name ? { name: tag.name, value: tag.value ?? '' } : {})
+			});
 			continue;
 		}
+		if (!tag.name) continue;
 		if (SKIPPED_TYPES.has(type)) continue;
 		const label = (tag.id && labels.get(tag.id)) || tag['aria-label'] || labelAt(match.index) || undefined;
 		const value = type === 'textarea' ? decodeEntities(match[7]) : type === 'select' ? undefined : tag.value;
@@ -182,7 +203,7 @@ function fieldsOf(html: string, labels: Map<string, string>, page: string): Pick
 			...(tag.placeholder ? { placeholder: tag.placeholder.slice(0, 120) } : {})
 		};
 		if (type === 'select') {
-			field.options = [...match[4].matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option>/gi)].map((option) => {
+			field.options = [...match[4].matchAll(OPTION)].map((option) => {
 				const attrs = attributes(`<option${option[1]}>`);
 				const text = textOf(option[2]);
 				return { value: attrs.value ?? text, label: text, ...('selected' in attrs ? { selected: true as const } : {}) };

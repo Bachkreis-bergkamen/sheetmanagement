@@ -26,7 +26,9 @@ async function open(locals: App.Locals, id: string) {
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { store, me, key, role, thread, messages } = await open(locals, params.id);
-	await store.markRead(thread.id, role === 'author' ? `author:${key}` : me);
+	// An app's connection that may only read (locals.app, docs/wiki/MCP.md) changes nothing, not
+	// even what counts as unread: the Leitung's list stays as it was.
+	if (!locals.app || locals.app.scopes.includes('write')) await store.markRead(thread.id, role === 'author' ? `author:${key}` : me);
 	const leitung = await getLeitung();
 	const nameOf = (email: string) => leitung.find((person) => person.email === email)?.name ?? email.split('@')[0];
 	return {

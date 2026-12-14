@@ -74,6 +74,29 @@ describe('the forms of a page', () => {
 		expect(formsOf(html, '/p').map((form) => form.action)).toEqual(['save']);
 	});
 
+	it('reads a ">" inside an attribute as part of its value', () => {
+		const html = '<form method="post" action="?/save" aria-label="A > B"><label for="n">Notiz <span title="x > y">!</span></label><input id="n" name="note" value="Bus > Zug" required><select name="s"><option value="a>b" selected>A</option></select><button title="1 > 0">OK</button></form>';
+		expect(formsOf(html, '/p')).toEqual([
+			{
+				action: 'save',
+				method: 'post',
+				heading: 'A > B',
+				fields: [
+					{ name: 'note', type: 'text', label: 'Notiz !', value: 'Bus > Zug', required: true },
+					{ name: 's', type: 'select', options: [{ value: 'a>b', label: 'A', selected: true }] }
+				],
+				buttons: [{ label: 'OK' }]
+			}
+		]);
+	});
+
+	it('lists submit inputs and empty buttons, named or not', () => {
+		const html = '<form method="post" action="?/close"><input type="submit" value="Schließen"><input type="submit" name="mode" value="all" formaction="?/closeAll"><button aria-label="Weg"></button></form>';
+		expect(formsOf(html, '/p')).toEqual([
+			{ action: 'close', method: 'post', fields: [], buttons: [{ label: 'Schließen' }, { label: 'all', action: 'closeAll', name: 'mode', value: 'all' }, { label: 'Weg' }] }
+		]);
+	});
+
 	it('takes text out of HTML', () => {
 		expect(textOf('<b>Anna</b>&nbsp;&amp; <script>x()</script>Ben <!-- c -->')).toBe('Anna & Ben');
 	});
