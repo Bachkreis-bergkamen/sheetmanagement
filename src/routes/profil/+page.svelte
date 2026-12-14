@@ -24,6 +24,8 @@
 	const photoSave = new FormState();
 	const passwords = new FormState();
 	const links = new FormState();
+	const apps = new FormState();
+	const appCopier = new Copier();
 	/** Other accounts kept on this device, to switch to. */
 	const others = $derived((data.accounts ?? []).filter((account) => account.email.toLowerCase() !== data.email.toLowerCase()));
 	const linkConfirm =$derived(data.accessLink?.viaLink ? t.ownLink.confirmRenewViaLink : t.ownLink.confirmRenew);
@@ -347,6 +349,42 @@
 			</section>
 		{/if}
 
+		{#if data.member && data.apps}
+			<!-- AI assistants connected over MCP (docs/wiki/MCP.md): what may act in the member's name. -->
+			<section class="ui-card feed" id="apps">
+				<h3><Icon name="sparkle" size={18} />{t.mcp.profile.title}</h3>
+				<p class="muted">{t.mcp.profile.lead}</p>
+				{#if form && 'appMessage' in form && form.appMessage}<p class="msg error" role="alert">{form.appMessage}</p>{/if}
+				{#if form && 'appRevoked' in form}<p class="msg ok" role="status">{t.mcp.profile.revoked}</p>{/if}
+				{#if data.apps.list.length}
+					<ul class="apps">
+						{#each data.apps.list as app (app.id)}
+							<li>
+								<span>
+									<strong>{app.name}</strong>
+									<small class="muted">{app.host} · {app.write ? t.mcp.profile.readWrite : t.mcp.profile.read}</small>
+									<small class="muted">{t.mcp.profile.since(app.since)} · {t.mcp.profile.used(app.used)}</small>
+								</span>
+								<form method="POST" action="?/appRevoke" use:enhance={apps.submit()} onsubmit={(event) => confirm(t.mcp.profile.confirmRevoke(app.name)) || event.preventDefault()}>
+									<input type="hidden" name="id" value={app.id} />
+									<button class="btn small ghost" disabled={apps.busy}>{t.mcp.profile.revoke}</button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="muted small">{t.mcp.profile.none}</p>
+				{/if}
+				<p class="muted small">{t.mcp.profile.howTo}</p>
+				<div class="feed-actions">
+					<button class="btn ghost" type="button" onclick={() => appCopier.copy(data.apps?.url ?? '')}>
+						<Icon name={appCopier.copied ? 'check' : 'link'} size={16} />{appCopier.copied ? t.mcp.profile.copied : t.mcp.profile.copy}
+					</button>
+				</div>
+				<input class="feed-url" readonly value={data.apps.url} aria-label={t.mcp.profile.title} onfocus={(event) => event.currentTarget.select()} />
+			</section>
+		{/if}
+
 		<div class="ui-list settings" id="konten">
 			<form class="setting" method="POST" action="/auth/logout">
 				<span>{t.auth.signedInAs(data.email)}</span>
@@ -486,6 +524,37 @@
 		color: var(--text-muted);
 		font: inherit;
 		font-size: var(--text-xs);
+	}
+
+	.apps {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.apps li {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-2) 0;
+		border-bottom: 1px solid var(--border);
+	}
+
+	.apps li:last-child {
+		border-bottom: 0;
+	}
+
+	.apps span {
+		display: grid;
+		min-width: 0;
+	}
+
+	.apps strong,
+	.apps small {
+		overflow-wrap: anywhere;
 	}
 
 	.account {

@@ -15,10 +15,13 @@ Set with `pnpm wrangler secret put <NAME>`, or in `.dev.vars` locally. The full 
 | `ORCHESTRA_LOGO` | A file in `static/` or an https link; replaces `static/logo.png` |
 | `ORCHESTRA_LINKS` | Footer links: `"Website https://…; Instagram https://…"` |
 | `FEATURES_OFF` | Features not used, e.g. `"leihmaterial, gema"` |
+| `FEATURES_ON` | Opt-in features, e.g. `"karten, mcp"` |
 
 ## Features that can be turned off
 
 Rented music, the GEMA list, attendance, sign-ups, wishes, the calendar feed, saving parts offline, the seasonal drawings and trips (`fahrten`): with `features` in the preset or `FEATURES_OFF`. Their pages, menu entries and sheet tabs go away.
+
+Two features are **off until a deployment turns them on**, with `FEATURES_ON` or the preset, because they reach beyond the orchestra: concert tickets (`karten`, see `docs/tickets-plan.md`) and AI assistants over MCP (`mcp`, see [[MCP]]). /einstellungen can turn them off again, but not on.
 
 For trips, `adultOrchestras` in the preset names the orchestras of grown-ups (the Bachkreis: `['EO']`). Members of none of them, like members with a parent account, count as young: they sign up as musicians only and for the whole trip. Without it, only members with a parent account count as young.
 

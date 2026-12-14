@@ -293,8 +293,45 @@ export interface Store {
 	/** Forgets rate-limit windows that started this many hours ago or earlier; from the daily retention job. */
 	pruneHits(hours: number): Promise<void>;
 
+	/** The apps a member connected over OAuth (docs/wiki/MCP.md), most recently used first. */
+	grantsOf(email: string): Promise<OAuthGrant[]>;
+	grantById(id: string): Promise<OAuthGrant | null>;
+	/** Remembers a member's consent for an app, with the hash of its first refresh token. */
+	saveGrant(grant: Omit<OAuthGrant, 'createdAt' | 'usedAt'>): Promise<void>;
+	/**
+	 * Replaces the refresh token's hash, only if it still is `from`, and notes the use. False
+	 * when it isn't: the token was used already, by a retry or by someone who copied it.
+	 */
+	rotateGrant(id: string, from: string, to: string): Promise<boolean>;
+	/** Ends one connection; only the member's own, so an id alone can't end another's. */
+	deleteGrant(id: string, email: string): Promise<void>;
+	/** Ends every connection of a member; for "Mitglied löschen". */
+	deleteGrantsOf(email: string): Promise<void>;
+	/** Forgets connections unused for this many days; from the daily retention job. */
+	pruneGrants(days: number): Promise<void>;
+
 	getState(key: string): Promise<string | null>;
 	setState(key: string, value: string): Promise<void>;
+}
+
+/**
+ * An app a member connected over OAuth (docs/wiki/MCP.md), e.g. Claude, for the MCP server:
+ * one per consent, until it is revoked on /profil or goes unused for GRANT_IDLE_DAYS.
+ */
+export interface OAuthGrant {
+	id: string;
+	email: string;
+	/** The name the app registered with, as it said it; shown with `redirectHost`. */
+	client: string;
+	/** Where the consent sent the member back to: the app's real address, which a name can't fake. */
+	redirectHost: string;
+	/** "read", or "read write". */
+	scope: string;
+	/** SHA-256 of the refresh token valid now (base64url); each use replaces it. */
+	refreshHash: string;
+	/** "2026-12-14 08:30:00" (UTC). */
+	createdAt: string;
+	usedAt: string;
 }
 
 export const reminderKey = (subject: string, recipient: string) => `${subject}\n${recipient}`;

@@ -26,6 +26,25 @@ describe.each([
 		expect(await store.pushOf('a@x.org')).toEqual([]);
 	});
 
+	it('keeps apps connected over OAuth: rotates a refresh hash once, ends only the member’s own', async () => {
+		const store = make();
+		const grant = { id: 'g1', email: 'a@x.org', client: 'Claude', redirectHost: 'claude.ai', scope: 'read write', refreshHash: 'h1' };
+		await store.saveGrant(grant);
+		await store.saveGrant({ ...grant, id: 'g2', email: 'b@x.org' });
+		expect(await store.grantsOf('a@x.org')).toEqual([expect.objectContaining({ ...grant, createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/) })]);
+		// Only the hash it holds now is replaced: a token used twice finds it gone the second time.
+		expect(await store.rotateGrant('g1', 'h1', 'h2')).toBe(true);
+		expect(await store.rotateGrant('g1', 'h1', 'h3')).toBe(false);
+		expect((await store.grantById('g1'))?.refreshHash).toBe('h2');
+		// Someone else's id ends nothing.
+		await store.deleteGrant('g2', 'a@x.org');
+		expect(await store.grantById('g2')).not.toBeNull();
+		await store.deleteGrantsOf('a@x.org');
+		expect(await store.grantsOf('a@x.org')).toEqual([]);
+		await store.pruneGrants(0);
+		expect(await store.grantById('g2')).toBeNull();
+	});
+
 	it('remembers part checks, and dismissed hints until the file changes', async () => {
 		const store = make();
 		await store.savePartCheck({ fileId: 'f1', modified: '2026-10-01', pages: 4, skipped: false });

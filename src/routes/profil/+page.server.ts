@@ -51,6 +51,7 @@ export const load: PageServerLoad = async ({ locals, url, cookies }) => {
 		password: await password(user.signedInAs ?? member.email, cookies),
 		accessLink: accessLink(member.linkVersion, !!list?.tables.members?.missing.includes('linkVersion'), !!locals.access.viaLink),
 		push: await push(member.email),
+		apps: await connectedApps(user.email, url.origin),
 		mail: await mail(member.email),
 		practice: await practice(member.email),
 		lent: await lent(member.email),
@@ -65,6 +66,28 @@ export const load: PageServerLoad = async ({ locals, url, cookies }) => {
 		orchestras: config.orchestras
 	};
 };
+
+/**
+ * The AI assistants connected over MCP (docs/wiki/MCP.md), by the address the member signed in
+ * with, as the consent stored them. Null while the orchestra hasn't turned the feature on.
+ */
+async function connectedApps(email: string, origin: string) {
+	if (!isOn('mcp')) return null;
+	const grants = await getStore()
+		.grantsOf(normalizeEmail(email))
+		.catch((error) => (console.error('Loading the connected apps failed:', error), []));
+	return {
+		url: `${origin}/mcp`,
+		list: grants.map((grant) => ({
+			id: grant.id,
+			name: grant.client,
+			host: grant.redirectHost,
+			write: grant.scope.split(' ').includes('write'),
+			since: formatDay(grant.createdAt.slice(0, 10), config.locale),
+			used: formatDay(grant.usedAt.slice(0, 10), config.locale)
+		}))
+	};
+}
 
 /** The jobs this member took for dates from today on (#298), the next first. */
 async function upcomingDuties(email: string) {
@@ -250,6 +273,20 @@ export const actions: Actions = {
 
 	feed: ({ locals }) => changeFeed(locals, nextLinkVersion),
 	feedRevoke: ({ locals }) => changeFeed(locals, revokedLinkVersion),
+
+	/** Disconnects an app connected over MCP: its tokens stop working at once. Only the member's own. */
+	appRevoke: async ({ locals, request }) => {
+		const user = locals.access.user;
+		if (locals.auth === 'off' || !user) redirect(303, '/anmelden');
+		const id = String((await request.formData()).get('id') ?? '').slice(0, 100);
+		try {
+			await getStore().deleteGrant(id, normalizeEmail(user.email));
+			return { appRevoked: true };
+		} catch (error) {
+			console.error('Disconnecting an app failed:', error);
+			return fail(503, { appMessage: t.mcp.profile.failed });
+		}
+	},
 
 	/** Turns reminders by email off or on again; kept in the store, not the sheet. */
 	mail: async ({ locals, request }) => {

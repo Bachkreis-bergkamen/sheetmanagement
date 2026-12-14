@@ -1,0 +1,516 @@
+openapi: 3.1.0
+info:
+  title: Sheetmanagement API
+  version: '1'
+  summary: The stable endpoints of an orchestra's sheet music app.
+  description: |
+    The public feeds for the orchestra's website, the ticket sale, and the MCP server with its
+    OAuth 2.1 authorization server for AI assistants.
+
+    The app's own internal endpoints (session cookie, change without notice) are left out on
+    purpose; they are listed in docs/wiki/API.md. Each deployment is its own server: replace
+    the server URL below with the orchestra's address.
+
+    JSON feeds carry a `version` that changes only when a field is removed or changes meaning.
+    New fields can appear at any time, so read them tolerantly.
+  license:
+    name: MIT
+    identifier: MIT
+externalDocs:
+  description: HTTP API and MCP server in the wiki
+  url: https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/API
+servers:
+  - url: https://{app}
+    variables:
+      app:
+        default: noten.example.org
+        description: The orchestra's deployment
+  - url: https://noten-demo.bachkreis.workers.dev
+    description: The public demo (made-up data)
+tags:
+  - name: Website
+    description: Public, no sign-in, CORS open
+  - name: Tickets
+    description: Concert ticket sale (opt-in feature "karten")
+  - name: MCP
+    description: The MCP server for AI assistants (opt-in feature "mcp")
+  - name: OAuth
+    description: OAuth 2.1 authorization server guarding /mcp
+  - name: Operations
+paths:
+  /api/konzerte:
+    get:
+      tags: [Website]
+      summary: Published concerts
+      description: Concerts an organiser published for the website. `upcoming` in date order, `past` newest first. Cached 5 minutes.
+      operationId: listPublishedConcerts
+      responses:
+        '200':
+          description: The feed
+          headers:
+            Access-Control-Allow-Origin: { schema: { type: string, const: '*' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConcertFeed' }
+  /api/konzerte.ics:
+    get:
+      tags: [Website]
+      summary: Published upcoming concerts as iCalendar
+      operationId: publishedConcertsCalendar
+      responses:
+        '200':
+          description: A calendar to subscribe to
+          content:
+            text/calendar: { schema: { type: string } }
+  /api/fotos:
+    get:
+      tags: [Website]
+      summary: Photos approved for the website
+      description: Newest album first. 404 while the photo album feature is off.
+      operationId: listPublicPhotos
+      parameters:
+        - { name: konzert, in: query, description: Only this concert's photos (an id from /api/konzerte), schema: { type: string } }
+        - { name: fahrt, in: query, description: Only this trip's photos, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        '200':
+          description: The photos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoFeed' }
+        '404': { description: The feature is off }
+  /api/fotos/{id}/{size}:
+    get:
+      tags: [Website]
+      summary: One photo
+      description: Open to anyone for a photo approved for the website; others only for members who see it. Anything else is 404.
+      operationId: getPhoto
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: size, in: path, required: true, schema: { type: string, enum: [klein, gross] } }
+      responses:
+        '200':
+          description: The image
+          content:
+            image/*: { schema: { type: string, format: binary } }
+        '404': { description: Unknown, not public, or the feature is off }
+  /api/karten/{concert}:
+    parameters:
+      - { name: concert, in: path, required: true, description: The concert id from /api/konzerte, schema: { type: string } }
+    get:
+      tags: [Tickets]
+      summary: A concert's ticket sale
+      description: Prices and seats left; nothing about buyers. Cached 10 seconds.
+      operationId: getTicketSale
+      responses:
+        '200':
+          description: The sale
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketSale' }
+        '404': { description: No open sale, or the feature is off }
+    post:
+      tags: [Tickets]
+      summary: Reserve tickets
+      description: Paid at the Abendkasse; the buyer gets an email with the tickets.
+      operationId: reserveTickets
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TicketOrder' }
+      responses:
+        '200':
+          description: Reserved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, orderId, path, mailed]
+                properties:
+                  ok: { const: true }
+                  orderId: { type: string }
+                  path: { type: string, description: The buyer's ticket page in the app }
+                  url: { type: [string, 'null'], description: The same as a full address }
+                  mailed: { type: boolean }
+        '400': { $ref: '#/components/responses/TicketProblem' }
+        '404': { $ref: '#/components/responses/TicketProblem' }
+        '409': { $ref: '#/components/responses/TicketProblem' }
+        '429': { $ref: '#/components/responses/TicketProblem' }
+  /api/health:
+    get:
+      tags: [Operations]
+      summary: Uptime check
+      operationId: health
+      responses:
+        '200':
+          description: Up
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { const: true } } }
+
+  /mcp:
+    post:
+      tags: [MCP]
+      summary: MCP endpoint (Streamable HTTP, stateless)
+      description: |
+        One JSON-RPC 2.0 message per request, one JSON answer. Methods: `initialize`, `ping`,
+        `tools/list`, `tools/call`; notifications get 202. No sessions, no server-sent events,
+        no batches. Protocol versions 2025-11-25, 2025-06-18, 2025-03-26. Tools and their
+        arguments are listed by `tools/list` and in docs/wiki/MCP.md.
+      operationId: mcp
+      security: [{ oauth: [read] }]
+      parameters:
+        - { name: MCP-Protocol-Version, in: header, schema: { type: string, enum: ['2025-11-25', '2025-06-18', '2025-03-26'] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JsonRpcRequest' }
+            examples:
+              listDates:
+                value: { jsonrpc: '2.0', id: 3, method: tools/call, params: { name: list_dates, arguments: { days: 30, type: probe } } }
+      responses:
+        '200':
+          description: 'The JSON-RPC answer; tool failures are results with `isError: true`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JsonRpcResponse' }
+        '202': { description: A notification was received }
+        '400': { description: Not JSON, a batch, or an unsupported MCP-Protocol-Version }
+        '401':
+          description: No valid access token. `WWW-Authenticate` names the resource metadata to start OAuth.
+          headers:
+            WWW-Authenticate:
+              schema: { type: string }
+              example: Bearer resource_metadata="https://noten.example.org/.well-known/oauth-protected-resource/mcp"
+        '403':
+          description: The member has no access any more, or a write tool on a read-only connection (`insufficient_scope`, `scope="read write"`)
+        '503': { description: The member list can't be read from Google just now }
+    get:
+      tags: [MCP]
+      summary: No server-sent event stream
+      operationId: mcpStream
+      responses:
+        '405': { description: Every answer comes with its POST }
+
+  /.well-known/oauth-protected-resource/mcp:
+    get:
+      tags: [OAuth]
+      summary: Protected resource metadata (RFC 9728)
+      operationId: protectedResourceMetadata
+      responses:
+        '200':
+          description: Metadata
+          content:
+            application/json:
+              example:
+                resource: https://noten.example.org/mcp
+                authorization_servers: [https://noten.example.org]
+                scopes_supported: [read, write]
+                bearer_methods_supported: [header]
+                resource_name: Musterorchester
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [OAuth]
+      summary: Authorization server metadata (RFC 8414)
+      operationId: authorizationServerMetadata
+      responses:
+        '200':
+          description: Metadata
+          content:
+            application/json:
+              example:
+                issuer: https://noten.example.org
+                authorization_endpoint: https://noten.example.org/oauth/authorize
+                token_endpoint: https://noten.example.org/oauth/token
+                registration_endpoint: https://noten.example.org/oauth/register
+                revocation_endpoint: https://noten.example.org/oauth/revoke
+                response_types_supported: [code]
+                grant_types_supported: [authorization_code, refresh_token]
+                code_challenge_methods_supported: [S256]
+                token_endpoint_auth_methods_supported: [none]
+                scopes_supported: [read, write]
+                authorization_response_iss_parameter_supported: true
+  /oauth/register:
+    post:
+      tags: [OAuth]
+      summary: Dynamic client registration (RFC 7591)
+      description: Nothing is stored; the client id carries the name and redirect addresses, signed. Every client is public (no secret). 20 per hour per address.
+      operationId: registerClient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [redirect_uris]
+              properties:
+                client_name: { type: string, maxLength: 80 }
+                redirect_uris:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items: { type: string, format: uri, maxLength: 500, description: 'https, http on localhost/127.0.0.1/[::1], or a reverse-domain scheme' }
+                grant_types: { type: array, items: { type: string }, description: Must include authorization_code if given }
+      responses:
+        '201':
+          description: Registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  client_id: { type: string }
+                  client_id_issued_at: { type: integer }
+                  client_name: { type: string }
+                  redirect_uris: { type: array, items: { type: string } }
+                  grant_types: { type: array, items: { type: string } }
+                  response_types: { type: array, items: { type: string } }
+                  token_endpoint_auth_method: { const: none }
+        '400': { $ref: '#/components/responses/OAuthError' }
+        '429': { $ref: '#/components/responses/OAuthError' }
+  /oauth/authorize:
+    get:
+      tags: [OAuth]
+      summary: Consent page
+      description: An HTML page for the signed-in member. Redirects back with `code`, `state` and `iss`, or `error=access_denied`.
+      operationId: authorize
+      parameters:
+        - { name: response_type, in: query, required: true, schema: { const: code } }
+        - { name: client_id, in: query, required: true, schema: { type: string } }
+        - { name: redirect_uri, in: query, description: Required when the client registered more than one, schema: { type: string } }
+        - { name: code_challenge, in: query, required: true, schema: { type: string, minLength: 43, maxLength: 128 } }
+        - { name: code_challenge_method, in: query, required: true, schema: { const: S256 } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: scope, in: query, description: '"read" or "read write"; none asks for both', schema: { type: string } }
+        - { name: resource, in: query, description: The /mcp address (RFC 8707), schema: { type: string } }
+      responses:
+        '200': { description: The consent page (text/html) }
+        '303': { description: Back to the client with a code or an error }
+  /oauth/token:
+    post:
+      tags: [OAuth]
+      summary: Tokens
+      description: A code is taken once. Every refresh replaces the refresh token; one shown again ends the connection. 60 per 10 minutes per address.
+      operationId: token
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - type: object
+                  title: Authorization code
+                  required: [grant_type, code, client_id, code_verifier]
+                  properties:
+                    grant_type: { const: authorization_code }
+                    code: { type: string }
+                    client_id: { type: string }
+                    redirect_uri: { type: string }
+                    code_verifier: { type: string, minLength: 43, maxLength: 128 }
+                    resource: { type: string }
+                - type: object
+                  title: Refresh
+                  required: [grant_type, refresh_token]
+                  properties:
+                    grant_type: { const: refresh_token }
+                    refresh_token: { type: string }
+      responses:
+        '200':
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token: { type: string }
+                  token_type: { const: Bearer }
+                  expires_in: { type: integer, const: 3600 }
+                  refresh_token: { type: string }
+                  scope: { type: string, examples: ['read write'] }
+        '400': { $ref: '#/components/responses/OAuthError' }
+        '429': { $ref: '#/components/responses/OAuthError' }
+  /oauth/revoke:
+    post:
+      tags: [OAuth]
+      summary: Revocation (RFC 7009)
+      description: Either token ends its connection. Unknown tokens are no error.
+      operationId: revoke
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { type: object, required: [token], properties: { token: { type: string }, token_type_hint: { type: string } } }
+      responses:
+        '200': { description: Done }
+
+components:
+  securitySchemes:
+    oauth:
+      type: oauth2
+      description: OAuth 2.1 with PKCE (S256) for public clients; register dynamically first.
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth/authorize
+          tokenUrl: /oauth/token
+          refreshUrl: /oauth/token
+          scopes:
+            read: Read the pieces, concerts and dates the member sees
+            write: Answer dates and log practice time in the member's name
+  responses:
+    OAuthError:
+      description: An OAuth error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string, examples: [invalid_grant, invalid_redirect_uri, slow_down] }
+              error_description: { type: string }
+    TicketProblem:
+      description: Not reserved
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ok: { const: false }
+              problem: { type: string, enum: [empty, tooMany, unknownType, name, email, count, closed, ended, soldout, full, rate, noConcert] }
+              message: { type: string, description: Ready to show, in the deployment's language }
+  schemas:
+    Bilingual:
+      type: object
+      properties: { de: { type: string }, en: { type: string } }
+    ConcertFeed:
+      type: object
+      required: [version, orchestra, upcoming, past]
+      properties:
+        version: { type: integer, const: 1 }
+        orchestra: { type: string }
+        upcoming: { type: array, items: { $ref: '#/components/schemas/PublicConcert' } }
+        past: { type: array, description: Newest first, items: { $ref: '#/components/schemas/PublicConcert' } }
+    PublicConcert:
+      type: object
+      required: [id, slug, title, date, dateText, orchestras, partners, program]
+      properties:
+        id: { type: string }
+        slug: { type: string, description: Unique in the feed; changes with the title }
+        title: { type: string }
+        date: { type: string, description: '"2026-12-13", "1957-12" or "1957"' }
+        dateText: { type: string }
+        start: { type: string, description: ISO date or date-time, for concerts still in the calendar }
+        end: { type: string }
+        allDay: { type: boolean }
+        location: { type: string }
+        orchestras: { type: array, items: { type: string } }
+        partners:
+          type: array
+          items:
+            type: object
+            required: [shortName, name]
+            properties:
+              shortName: { type: string }
+              name: { type: string }
+              kind: { type: string }
+              conductor: { type: string }
+              website: { type: string }
+              logo: { type: string }
+        organizer:
+          type: object
+          description: Another ensemble organises it; tickets are sold there
+          properties: { name: { type: string }, website: { type: string } }
+        program:
+          type: array
+          items:
+            type: object
+            required: [title]
+            properties:
+              title: { type: string }
+              composer: { type: string }
+              orchestra: { type: string, description: '"EO", a partner''s shortName, or "EO, KCH" when played together' }
+        text: { $ref: '#/components/schemas/Bilingual' }
+        ticketUrl: { type: string }
+        ticketNote: { $ref: '#/components/schemas/Bilingual' }
+        tickets: { type: boolean, description: 'Reserve through /api/karten/{id}' }
+    PhotoFeed:
+      type: object
+      required: [version, orchestra, photos]
+      properties:
+        version: { type: integer, const: 1 }
+        orchestra: { type: string }
+        photos:
+          type: array
+          items:
+            type: object
+            required: [id, width, height, thumbnail, image, album]
+            properties:
+              id: { type: string }
+              caption: { type: string }
+              width: { type: integer }
+              height: { type: integer }
+              thumbnail: { type: string, format: uri }
+              image: { type: string, format: uri }
+              album:
+                type: object
+                properties:
+                  kind: { type: string, enum: [konzert, fahrt, sonstiges] }
+                  title: { type: string }
+                  date: { type: string, description: '"1972", "1972-06" or "2026-11-14"' }
+                  event: { type: string, description: A concert id as in /api/konzerte }
+                  trip: { type: string }
+    TicketSale:
+      type: object
+      properties:
+        concertId: { type: string }
+        title: { type: string }
+        dateText: { type: string }
+        start: { type: string }
+        location: { type: string }
+        state: { type: string, enum: [open, closed, ended, soldout] }
+        seating: { const: free }
+        left: { type: integer }
+        maxPerOrder: { type: integer }
+        onlineUntil: { type: string }
+        prices:
+          type: array
+          items:
+            type: object
+            properties:
+              type: { type: string }
+              label: { type: string }
+              cents: { type: integer, description: At the Abendkasse }
+              feeCents: { type: integer, description: Online surcharge }
+              onlineCents: { type: integer }
+        onlineFee: { type: object, properties: { percent: { type: number }, cents: { type: integer } } }
+        partners: { type: array, items: { type: object, properties: { name: { type: string }, kind: { type: string } } } }
+    TicketOrder:
+      type: object
+      required: [name, email, tickets]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        tickets:
+          type: object
+          description: How many of each price type
+          additionalProperties: { type: integer, minimum: 0 }
+          examples: [{ voll: 2, ermaessigt: 1 }]
+    JsonRpcRequest:
+      type: object
+      required: [jsonrpc, method]
+      properties:
+        jsonrpc: { const: '2.0' }
+        id: { type: [string, integer], description: Leave out for a notification }
+        method: { type: string, enum: [initialize, ping, tools/list, tools/call, notifications/initialized] }
+        params: { type: object }
+    JsonRpcResponse:
+      type: object
+      required: [jsonrpc, id]
+      properties:
+        jsonrpc: { const: '2.0' }
+        id: { type: [string, integer, 'null'] }
+        result: { type: object }
+        error:
+          type: object
+          properties: { code: { type: integer }, message: { type: string } }
