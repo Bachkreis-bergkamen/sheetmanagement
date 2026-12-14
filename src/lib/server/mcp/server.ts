@@ -1,6 +1,6 @@
 import { orchestra, runInBackground } from '../env.ts';
 import { recordError, messageOf } from '../errors.ts';
-import { describe, TOOLS, toolsFor, ToolError, type ToolContext } from './tools.ts';
+import { describe, TOOLS, toolsFor, ToolError, type Tool, type ToolContext } from './tools.ts';
 
 /**
  * The MCP server (docs/wiki/MCP.md): JSON-RPC 2.0 over Streamable HTTP, stateless. Every POST
@@ -45,7 +45,9 @@ function isRequest(message: unknown): message is JsonRpcRequest {
 const instructions = (name: string) =>
 	`The sheet music and concert app of ${name}. You act as one member: you see what they see and nothing more. ` +
 	'Start with whoami. Use search to find pieces and concerts, get_piece and get_concert for details, list_dates for rehearsals and concerts. ' +
-	'Ask the member before answer_date or log_practice. Texts from the orchestra are mostly German. Every result has a url into the app.';
+	'Everything else the app does (trips, lending instruments, Dienste, polls, photos, Kummerkasten, tickets, attendance, programmes, admin) goes through its pages: ' +
+	'list_pages shows the areas this member may use, read_page reads one (with forms: true also its forms), submit_form sends a form as the page does. ' +
+	'Ask the member before answer_date, log_practice or submit_form, and say what will change. Texts from the orchestra are mostly German. Every result has a url into the app.';
 
 /** One message in, one answer out; null for a notification or a response, which get none. */
 export async function handleMessage(message: unknown, context: ToolContext): Promise<JsonRpcResponse | null> {
@@ -89,15 +91,24 @@ export async function handleMessage(message: unknown, context: ToolContext): Pro
 	}
 }
 
-/** A tool's result as MCP content: the JSON as text for every client, and as structured content. */
-async function call(tool: (typeof TOOLS)[number], args: Record<string, unknown>, context: ToolContext) {
+/**
+ * Runs a tool for MCP and for the REST API: its value, or the message to give. A ToolError is
+ * the model's or client's to fix and isn't logged; anything else is the server's and is.
+ */
+export async function runTool(tool: Tool, args: Record<string, unknown>, context: ToolContext, place = `/mcp ${tool.name}`): Promise<{ ok: true; value: object } | { ok: false; message: string; ours: boolean }> {
 	try {
-		const value = await tool.run(args, context);
-		return { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }], structuredContent: value };
+		return { ok: true, value: await tool.run(args, context) };
 	} catch (cause) {
-		if (cause instanceof ToolError) return { isError: true, content: [{ type: 'text', text: cause.message }] };
-		console.error(`MCP tool ${tool.name} failed:`, cause);
-		runInBackground(recordError({ source: 'server', place: `/mcp ${tool.name}`, message: messageOf(cause), status: 500 }));
-		return { isError: true, content: [{ type: 'text', text: 'That failed on the server just now; try again in a minute.' }] };
+		if (cause instanceof ToolError) return { ok: false, message: cause.message, ours: false };
+		console.error(`Tool ${tool.name} failed:`, cause);
+		runInBackground(recordError({ source: 'server', place, message: messageOf(cause), status: 500 }));
+		return { ok: false, message: 'That failed on the server just now; try again in a minute.', ours: true };
 	}
+}
+
+/** A tool's result as MCP content: the JSON as text for every client, and as structured content. */
+async function call(tool: Tool, args: Record<string, unknown>, context: ToolContext) {
+	const result = await runTool(tool, args, context);
+	if (!result.ok) return { isError: true, content: [{ type: 'text', text: result.message }] };
+	return { content: [{ type: 'text', text: JSON.stringify(result.value, null, 2) }], structuredContent: result.value };
 }

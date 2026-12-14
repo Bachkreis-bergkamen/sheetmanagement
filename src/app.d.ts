@@ -1,5 +1,6 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 import type { Access } from '#lib/access/access.ts';
+import type { AppAccess } from '#lib/server/oauth/member.ts';
 import type { Reads } from '#lib/server/timing.ts';
 
 declare global {
@@ -16,6 +17,8 @@ declare global {
 			/** Whether Google sign-in is configured; see authConfig(). */
 			auth: 'on' | 'off';
 			access: Access;
+			/** An app acting for the member with an OAuth bearer token (docs/wiki/API.md), instead of a session. */
+			app?: AppAccess;
 			/** How long each timed read of this request's loads took (#187); see timing.ts. */
 			reads?: Reads;
 		}

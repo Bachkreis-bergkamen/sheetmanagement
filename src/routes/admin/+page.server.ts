@@ -55,7 +55,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		// Drills opened for members by hand (#327), when the Übebereich is on.
 		drillUnlocks: isOn('drills') ? Object.fromEntries(await getStore().drillUnlocksAll().catch(() => new Map<string, string[]>())) : null,
-		invites: await invites(auth, url.origin),
+		invites: await invites(auth, url.origin, !!locals.app),
 		inviteDays: INVITE_DAYS,
 		state: ready ? ('ready' as const) : ('not-set-up' as const),
 		sheetUrl,
@@ -123,13 +123,17 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 /**
  * Open invitation links, with their address: an admin may copy one again. Null while sign-in
- * is off or the store (D1) isn't there, since joining needs a password account.
+ * is off or the store (D1) isn't there, since joining needs a password account. An invitation's
+ * id is its key: an app acting for an admin (locals.app, docs/wiki/API.md) sees that there are
+ * invitations, never the ids, so it can't get a way in.
  */
-async function invites(auth: ReturnType<typeof authConfig>, origin: string) {
+async function invites(auth: ReturnType<typeof authConfig>, origin: string, forApp: boolean) {
 	if (auth.mode !== 'on') return null;
 	try {
 		await getStore().accountOf('');
-		return (await openInvites()).map(({ id, label, groups, expiresAt }) => ({ id, label, groups, expiresAt, url: inviteUrl(origin, id) }));
+		return (await openInvites()).map(({ id, label, groups, expiresAt }, index) =>
+			forApp ? { id: `withheld-${index + 1}`, label, groups, expiresAt, url: '' } : { id, label, groups, expiresAt, url: inviteUrl(origin, id) }
+		);
 	} catch {
 		return null;
 	}

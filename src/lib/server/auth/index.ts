@@ -224,7 +224,10 @@ export function isPublicPath(path: string): boolean {
 		path.startsWith('/.well-known/oauth-') ||
 		path === '/oauth/register' ||
 		path === '/oauth/token' ||
-		path === '/oauth/revoke'
+		path === '/oauth/revoke' ||
+		// The REST API for apps (docs/wiki/API.md) answers only a bearer token, with its own 401.
+		path === '/api/v1' ||
+		path.startsWith('/api/v1/')
 	);
 }
 

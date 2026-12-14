@@ -98,6 +98,8 @@ export function featureOfPath(path: string): Feature | undefined {
 	if (path === '/chronik' || path.startsWith('/chronik/')) return 'chronicle';
 	// Apps connected over MCP (docs/wiki/MCP.md): the endpoint, its sign-in and discovery.
 	if (path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/.well-known/oauth-')) return 'mcp';
+	// The REST API for apps (docs/wiki/API.md) comes with it: the same tools and tokens.
+	if (path === '/api/v1' || path.startsWith('/api/v1/')) return 'mcp';
 	// The feed sits next to the calendar's pages: only the .ics file itself.
 	if (/^\/kalender\/[^/]+\.ics$/.test(path)) return 'calendarFeed';
 	if (/^\/kalender\/[^/]+\/anwesenheit(\/|$)/.test(path)) return 'attendance';

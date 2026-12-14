@@ -1,7 +1,7 @@
-import { accessForEmail } from '#lib/server/auth/index.ts';
 import { handleMessage, INVALID_REQUEST, PARSE_ERROR, PROTOCOL_VERSIONS, rpcError, ScopeError } from '#lib/server/mcp/server.ts';
 import { CORS, json, notHere, preflight } from '#lib/server/oauth/http.ts';
-import { bearer, oauthSetup, readAccess } from '#lib/server/oauth/oauth.ts';
+import { appAccess, readOnly, sharingAppAccess } from '#lib/server/oauth/member.ts';
+import { oauthSetup } from '#lib/server/oauth/oauth.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -12,32 +12,19 @@ import type { RequestHandler } from './$types';
 
 const MAX_BODY = 64 * 1024;
 
-/** 401 with where to find the authorization server (RFC 9728, 5.1): how a client starts the sign-in. */
-function unauthorized(origin: string, tokenGiven: boolean) {
-	const metadata = `${origin}/.well-known/oauth-protected-resource/mcp`;
-	const challenge = `Bearer resource_metadata="${metadata}"${tokenGiven ? ', error="invalid_token", error_description="The access token is invalid, expired or revoked."' : ''}`;
-	return json({ error: 'invalid_token', error_description: 'Sign in through OAuth first.' }, 401, { 'www-authenticate': challenge });
-}
-
-export const POST: RequestHandler = async ({ request, url }) => {
-	const setup = oauthSetup();
-	if (!setup) return notHere();
-	const token = bearer(request);
-	const found = await readAccess(token, setup.secret, url.origin);
-	if (!found) return unauthorized(url.origin, !!token);
+export const POST: RequestHandler = async ({ request, url, fetch }) => {
+	const found = await appAccess(request, url.origin);
+	if (!found.ok) {
+		if (found.response.status === 404) return notHere();
+		// MCP clients read errors as JSON-RPC: this one says to try again.
+		if (found.response.status === 503) return json(rpcError(null, INVALID_REQUEST, 'The member list can’t be read just now; try again in a minute.'), 503, { 'retry-after': '60' });
+		return found.response;
+	}
+	const { app } = found;
 
 	const version = request.headers.get('mcp-protocol-version');
 	if (version && !(PROTOCOL_VERSIONS as readonly string[]).includes(version)) {
 		return json(rpcError(null, INVALID_REQUEST, `Unsupported MCP-Protocol-Version ${version}; this server speaks ${PROTOCOL_VERSIONS.join(', ')}.`), 400);
-	}
-
-	const access = await accessForEmail(found.grant.email, setup.auth);
-	if (access.unavailable) return json(rpcError(null, INVALID_REQUEST, 'The member list can’t be read just now; try again in a minute.'), 503, { 'retry-after': '60' });
-	// Removed from "Mitglieder", or a parent account (which sees only the parents' area): nothing here.
-	if (!access.member || access.parent?.only || !access.rights.has('ansehen')) {
-		return json({ error: 'insufficient_scope', error_description: 'This account has no access to the orchestra’s data any more.' }, 403, {
-			'www-authenticate': 'Bearer error="insufficient_scope", error_description="No access to the orchestra’s data."'
-		});
 	}
 
 	const body = await request.text();
@@ -50,16 +37,14 @@ export const POST: RequestHandler = async ({ request, url }) => {
 	}
 	if (Array.isArray(message)) return json(rpcError(null, INVALID_REQUEST, 'Send one message per request; batches are not supported.'), 400);
 
-	const context = { locals: { auth: 'on' as const, access }, email: found.grant.email, origin: url.origin, scopes: found.scopes };
+	// The page tools call the app's own pages with this request's token, which SvelteKit's fetch passes on.
+	const context = { locals: { auth: 'on' as const, access: app.access }, email: app.email, origin: url.origin, scopes: app.scopes, fetch };
 	try {
-		const reply = await handleMessage(message, context);
+		const reply = await sharingAppAccess(request, app, () => handleMessage(message, context));
 		return reply ? json(reply) : new Response(null, { status: 202, headers: CORS });
 	} catch (cause) {
 		if (!(cause instanceof ScopeError)) throw cause;
-		const metadata = `${url.origin}/.well-known/oauth-protected-resource/mcp`;
-		return json({ error: 'insufficient_scope', error_description: 'This connection may only read. Connect again and leave “write” ticked.' }, 403, {
-			'www-authenticate': `Bearer error="insufficient_scope", scope="read write", resource_metadata="${metadata}"`
-		});
+		return readOnly(url.origin);
 	}
 };
 

@@ -10,6 +10,8 @@ import { canonicalUrl } from '#lib/server/canonical.ts';
 import { appEnv, isOn, runInBackground } from '#lib/server/env.ts';
 import { messageOf, recordError } from '#lib/server/errors.ts';
 import { isScheduledCall } from '#lib/server/jobs/token.ts';
+import { API_PATHS, appAccess, fromPageTool, notForApps, openToApps, readOnly, sharedAppAccess } from '#lib/server/oauth/member.ts';
+import { bearer, oauthSetup } from '#lib/server/oauth/oauth.ts';
 import { accessForDate } from '#lib/server/library.ts';
 import { refreshStoredSettings } from '#lib/server/repertoire.ts';
 import { once, peekRequestId, requestKey } from '#lib/server/requests.ts';
@@ -22,6 +24,14 @@ const SECURITY_HEADERS = {
 	'x-content-type-options': 'nosniff',
 	'referrer-policy': 'strict-origin-when-cross-origin'
 };
+
+/** Addresses that take a bearer token of their own kind: MCP, OAuth, the health check. */
+const OWN_TOKENS = /^\/(mcp|oauth|\.well-known|api\/health)(\/|$)/;
+
+function withHeaders(response: Response, headers: Record<string, string>): Response {
+	for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+	return response;
+}
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const marks: [string, number][] = [];
@@ -42,9 +52,29 @@ export const handle: Handle = async ({ event, resolve }) => {
 	mark('settings');
 	const auth = authConfig();
 	event.locals.auth = auth.mode;
-	// The health check must answer even while Google doesn't.
-	event.locals.access =
-		event.url.pathname === '/api/health' ? resolveAccess(null, null, []) : await accessFromCookies(event.cookies, auth);
+	const write = event.request.method !== 'GET' && event.request.method !== 'HEAD';
+	// An app acting for a member (docs/wiki/API.md): its bearer token stands in for the session on
+	// the REST API and on the pages its tools read and send, so it gets exactly the member's rights
+	// and every check below. Only while apps may connect at all; /mcp and the OAuth addresses read
+	// their tokens themselves.
+	if (bearer(event.request) && oauthSetup() && !OWN_TOKENS.test(event.url.pathname)) {
+		if (!API_PATHS.test(event.url.pathname) && !fromPageTool(event.request)) {
+			return withHeaders(notForApps('Apps use /mcp or the REST API under /api/v1 with this token; their read_page and submit_form reach every page.'), SECURITY_HEADERS);
+		}
+		if (!openToApps(event.url.pathname, event.url.search)) return withHeaders(notForApps(), SECURITY_HEADERS);
+		// A page tool's request: its /mcp or /api/v1 call has just checked the same token.
+		const shared = sharedAppAccess(event.request);
+		const found = shared ? { ok: true as const, app: shared } : await appAccess(event.request, event.url.origin);
+		if (!found.ok) return withHeaders(found.response, SECURITY_HEADERS);
+		// The REST API takes POST for reading tools too: callTool checks each tool's scope itself.
+		if (write && !API_PATHS.test(event.url.pathname) && !found.app.scopes.includes('write')) return withHeaders(readOnly(event.url.origin), SECURITY_HEADERS);
+		event.locals.access = found.app.access;
+		event.locals.app = found.app;
+	} else {
+		// The health check must answer even while Google doesn't.
+		event.locals.access =
+			event.url.pathname === '/api/health' ? resolveAccess(null, null, []) : await accessFromCookies(event.cookies, auth);
+	}
 	// The parents' area turned off (#395): parent accounts have no access, members keep theirs.
 	if (event.locals.access.parent && !isOn('parents')) event.locals.access = withoutParentArea(event.locals.access);
 	// A date's pages, its programme, plan and attendance (#305): a role limited to some orchestras
@@ -57,7 +87,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// Every request, reads included, passes the sign-in check here (GHSA-j5xv-r2gr-2rpm): the root
 	// layout's load can be skipped by a data request, and endpoints never run it. The layout's
 	// redirects stay for the nicer page.
-	const write = event.request.method !== 'GET' && event.request.method !== 'HEAD';
 	// The Cron Trigger's own call to /api/jobs (#160) has no session; its token is the proof.
 	const scheduled = isScheduledCall(event.request);
 	if (auth.mode === 'on' && !isPublicPath(event.url.pathname) && !scheduled) {

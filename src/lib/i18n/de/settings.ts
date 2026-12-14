@@ -60,7 +60,7 @@ export const settings = {
 		kummer: 'Anonyme Nachrichten an die Leitung, privat beantwortet; auch der Weg der Eltern zur Leitung.',
 		parents: 'Eltern-Konten für junge Mitglieder: Termine der Kinder, Entschuldigungen, Mitteilungen. Ausgeschaltet haben Eltern-Konten keinen Zugang.',
 		chronicle: 'Vergangene Konzerte und Saisons des Orchesters, mit Rückblick auf die Saison.',
-		mcp: 'Mitglieder können KI-Assistenten wie Claude mit ihrem Konto verbinden: Stücke und Termine nachschlagen, zu- oder absagen. Was der Assistent liest, geht an seinen Anbieter.'
+		mcp: 'Mitglieder können KI-Assistenten wie Claude und eigene Programme (REST-API) mit ihrem Konto verbinden: alles nachschlagen und erledigen, was sie selbst in der App dürfen. Was der Assistent liest, geht an seinen Anbieter.'
 	} as Record<string, string>,
 	instruments: 'Instrumente',
 	instrumentsLead:

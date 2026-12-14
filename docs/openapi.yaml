@@ -34,6 +34,8 @@ tags:
     description: Concert ticket sale (opt-in feature "karten")
   - name: MCP
     description: The MCP server for AI assistants (opt-in feature "mcp")
+  - name: REST
+    description: The MCP tools as plain HTTP for programs, with the same OAuth token
   - name: OAuth
     description: OAuth 2.1 authorization server guarding /mcp
   - name: Operations
@@ -194,6 +196,58 @@ paths:
       responses:
         '405': { description: Every answer comes with its POST }
 
+  /api/v1:
+    get:
+      tags: [REST]
+      summary: The tools this token may call
+      description: |
+        The MCP server's tools as plain HTTP (docs/wiki/API.md), with the same OAuth access token.
+        `GET` for tools that only read, `POST` with a JSON body for every tool (needs `write`).
+      operationId: restTools
+      security: [{ oauth: [read] }]
+      responses:
+        '200':
+          description: The tools, each with its `inputSchema`, `method` and `url`
+          content:
+            application/json:
+              example:
+                version: 1
+                member: anna@example.org
+                scopes: [read, write]
+                tools: [{ name: read_page, title: Read a page, method: GET, url: 'https://noten.example.org/api/v1/read_page', inputSchema: { type: object } }]
+        '401': { description: No valid access token; `WWW-Authenticate` as for `/mcp` }
+  /api/v1/{tool}:
+    parameters:
+      - { name: tool, in: path, required: true, schema: { type: string }, example: read_page }
+    get:
+      tags: [REST]
+      summary: Call a reading tool, arguments in the query
+      description: Numbers and true/false are read by the tool's schema; `fields` as JSON.
+      operationId: restCallGet
+      security: [{ oauth: [read] }]
+      responses:
+        '200': { description: 'The tool''s result, as in MCP''s `structuredContent`', content: { application/json: { schema: { type: object } } } }
+        '400': { description: 'Wrong arguments, or the page refused: `{ error, message }`', content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+        '401': { description: No valid access token }
+        '403': { description: The member may not, or `insufficient_scope` }
+        '404': { description: No such tool, or MCP is off }
+        '405': { description: A tool that changes data, sent as GET }
+    post:
+      tags: [REST]
+      summary: Call any tool, arguments as a JSON object
+      operationId: restCallPost
+      security: [{ oauth: [read, write] }]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+            examples:
+              lend:
+                value: { path: /leihinstrumente/g1, action: lend, fields: { email: anna@example.org, from: '2026-12-14' } }
+      responses:
+        '200': { description: 'The tool''s result', content: { application/json: { schema: { type: object } } } }
+        '400': { description: 'Wrong arguments, or the page refused: `{ error, message }`', content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+        '403': { description: '`insufficient_scope` on a read-only connection, or something no app may do' }
   /.well-known/oauth-protected-resource/mcp:
     get:
       tags: [OAuth]
@@ -359,6 +413,12 @@ components:
             read: Read the pieces, concerts and dates the member sees
             write: Answer dates and log practice time in the member's name
   responses:
+    ApiError:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, enum: [invalid_request, not_found, method_not_allowed, server_error] }
+        message: { type: string }
     OAuthError:
       description: An OAuth error
       content:
