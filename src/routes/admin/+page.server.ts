@@ -268,6 +268,10 @@ export const actions: Actions = {
 			const childEmails = [...new Set(found.map((other) => normalizeEmail(other!.values.email)).filter((child) => child !== email))];
 			const aliases = checkAliases(field(data, 'aliases'), email, members);
 			if (typeof aliases === 'string') return aliases;
+			// Another address signs in as this member: an app (locals.app, docs/wiki/API.md) may
+			// keep or drop them, never add one, or it would have a way in of its own.
+			const known = new Set(parseEmailList(row.values.aliases));
+			if (locals.app && aliases.some((alias) => !known.has(alias))) return t.admin.aliasNotForApps;
 			const needed = [...(childEmails.length ? ['children' as const] : []), ...(aliases.length ? ['aliases' as const] : [])].filter((key) => members.missing.includes(key));
 			const table = needed.length ? await ensureColumns('members', needed) : members;
 			// Roles as ticked; the form lists every group the member has, so none is lost.

@@ -158,7 +158,7 @@ The MCP tools as plain HTTP, for scripts and programs that don't speak MCP. Same
 |---|---|
 | `GET /api/v1` | The tools this token may call, with their `inputSchema`, `method` and `url` |
 | `GET /api/v1/{tool}?…` | A tool that only reads, arguments in the query. Numbers and `true`/`false` are read by the schema |
-| `POST /api/v1/{tool}` | Any tool, arguments as a JSON object. Needs the `write` scope |
+| `POST /api/v1/{tool}` | Any tool, arguments as a JSON object (an empty body for none; read as JSON whatever its content type). Needs the `write` scope for a tool that changes data |
 
 Every request needs `Authorization: Bearer <access token>`. Get one with the OAuth flow on [[MCP]] (`/oauth/register`, `/oauth/authorize` with PKCE, `/oauth/token`); a desktop or command-line program can use a loopback redirect such as `http://127.0.0.1:8765/callback`.
 

@@ -74,7 +74,9 @@ const CLOSED_PATHS = /^\/(anmelden|zugang|auth|oauth|antwort|mcp|\.well-known)(\
 const CLOSED_ACTIONS: Record<string, readonly string[]> = {
 	'/profil': ['password', 'link', 'appRevoke', 'feed', 'feedRevoke'],
 	// An invitation is a way in for whoever holds its link; the app never sees an id to revoke either.
-	'/admin': ['link', 'invite', 'inviteRevoke']
+	// A new member or an approved request is one for whoever holds that address, so an app acting
+	// for an admin can't add one (its own provider's address, say). editMember refuses new aliases.
+	'/admin': ['link', 'invite', 'inviteRevoke', 'addMember', 'approve']
 };
 
 /** Whether an app may open this address with its token. A form action is the query key starting with "/", as SvelteKit reads it. */

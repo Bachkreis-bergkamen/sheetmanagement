@@ -7,7 +7,8 @@ describe('what apps may open with a token', () => {
 		expect(openToApps('/fahrten/abc', '')).toBe(true);
 		expect(openToApps('/leihinstrumente/x', '?/lend')).toBe(true);
 		expect(openToApps('/profil', '?/save')).toBe(true);
-		expect(openToApps('/admin', '?/approve')).toBe(true);
+		expect(openToApps('/admin', '?/editMember')).toBe(true);
+		expect(openToApps('/admin', '?/grant')).toBe(true);
 	});
 
 	it('keeps signing in, credentials and consent with the member, however the address is written', () => {
@@ -21,6 +22,9 @@ describe('what apps may open with a token', () => {
 		// An invitation is a way in of its own.
 		expect(openToApps('/admin', '?/invite')).toBe(false);
 		expect(openToApps('/admin', '?/inviteRevoke')).toBe(false);
+		// So is a new member or an approved request: whoever holds that address signs in.
+		expect(openToApps('/admin', '?/addMember')).toBe(false);
+		expect(openToApps('/admin/', '?/approve')).toBe(false);
 		expect(openToApps('/profil', '?/feed')).toBe(false);
 	});
 
