@@ -27,7 +27,7 @@
 		"@axe-core/playwright": "^4.14.1",
 		"@cantoo/pdf-lib": "2.11.1",
 		"@playwright/test": "^1.65.2",
-		"@sveltejs/adapter-cloudflare": "^9.0.1",
+		"@sveltejs/adapter-cloudflare": "^10.0.0",
 		"@sveltejs/kit": "^3.5.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"eslint": "^10.16.0",
@@ -41,7 +41,7 @@
 		"valibot": "^1.6.0",
 		"vite": "^8.4.2",
 		"vitest": "^5.1.2",
-		"wrangler": "^4.171.0",
+		"wrangler": "^4.173.1",
 		"zxing-wasm": "3.1.8"
 	},
 	"engines": {
