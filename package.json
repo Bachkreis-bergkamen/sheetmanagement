@@ -27,7 +27,7 @@
 		"@axe-core/playwright": "^4.14.1",
 		"@cantoo/pdf-lib": "2.11.1",
 		"@playwright/test": "^1.66.0",
-		"@sveltejs/adapter-cloudflare": "^9.0.1",
+		"@sveltejs/adapter-cloudflare": "^10.0.0",
 		"@sveltejs/kit": "^3.5.2",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"eslint": "^10.16.0",
