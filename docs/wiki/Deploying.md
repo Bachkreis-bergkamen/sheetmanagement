@@ -2,19 +2,19 @@
 
 Running Sheetmanagement costs nothing: Cloudflare's free plan and Google's free APIs are enough for an orchestra.
 
-**Free or Workers Paid?** The app is written for the free plan: heavy work runs in the browser or in small steps of the cron job, so requests stay under its 10 ms CPU limit. Workers Paid ($5 a month) raises that limit to 30 s by default and lifts the daily caps on KV writes and Workers Logs. It's worth it once `/einstellungen/status` or the Workers Logs show Error 1102 (CPU limit exceeded), or for a large archive. Nothing in `wrangler.toml` has to change when you switch.
+**Free or Workers Paid?** The app is written for the free plan: heavy work runs in the browser or in small steps of the cron job, so requests stay under its 10 ms CPU limit. Workers Paid ($5 a month) raises that limit to 30 s by default and lifts the daily caps on KV writes and Workers Logs. It's worth it once `/einstellungen/status` or the Workers Logs show Error 1102 (CPU limit exceeded), or for a large archive. Nothing in `cloudflare.config.ts` has to change when you switch.
 
 ## 1. Deploy the app
 
 1. Create a free [Cloudflare account](https://dash.cloudflare.com/sign-up).
-2. `pnpm wrangler login`
-3. `pnpm run deploy` (`run` is needed: `pnpm deploy` is a built-in pnpm command). The app is then live at `https://noten.<your-account>.workers.dev`. Change `name` in `wrangler.toml` for another subdomain.
+2. `pnpm cf auth login`
+3. `pnpm run deploy` (`run` is needed: `pnpm deploy` is a built-in pnpm command). The app is then live at `https://noten.<your-account>.workers.dev`. Change `name` in `cloudflare.config.ts` (and `--worker` in the `secret` script in `package.json`) for another subdomain.
 
 For the English interface: `APP_LANGUAGE=en pnpm run deploy`, or `APP_LANGUAGE=en` in a `.env` file. Pick the language before the first deploy; see [[Configuration]].
 
 ## 2. Connect Google
 
-Follow [docs/setup-google.md](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/docs/setup-google.md) (about 15 minutes, free): a service account for Drive, Calendar and Sheets, and Google sign-in. Values are stored as Cloudflare secrets, e.g. `pnpm wrangler secret put ORCHESTRA_NAME`. All of them are listed in [`.dev.vars.example`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/.dev.vars.example).
+Follow [docs/setup-google.md](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/docs/setup-google.md) (about 15 minutes, free): a service account for Drive, Calendar and Sheets, and Google sign-in. Values are stored as Cloudflare secrets, e.g. `pnpm secret ORCHESTRA_NAME`. All of them are listed in [`.dev.vars.example`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/.dev.vars.example).
 
 ## 3. Check and prepare
 
@@ -26,7 +26,7 @@ The app runs fine on `workers.dev`. To move it to an address like `noten.example
 
 1. Add the domain to the same Cloudflare account as the Worker (its nameservers point to Cloudflare).
 2. Workers & Pages → the Worker → **Settings → Domains & Routes → Add → Custom domain**: `noten.example.org`. Cloudflare creates the DNS record and the certificate.
-3. `pnpm wrangler secret put APP_URL` with `https://noten.example.org`. The `workers.dev` address then redirects there (308, path and query kept), so old bookmarks and calendar subscriptions keep working.
+3. `pnpm secret APP_URL` with `https://noten.example.org`. The `workers.dev` address then redirects there (308, path and query kept), so old bookmarks and calendar subscriptions keep working.
 4. Google Cloud → the OAuth client: add `https://noten.example.org/auth/callback` under **Authorized redirect URIs** (keep the old one until everyone has moved).
 5. If email is connected, connect it again on `/einstellungen/status` from the new address: links in emails use the address it was connected from.
 6. Update the GitHub variable `APP_URL`.
@@ -37,15 +37,15 @@ Members sign in once more, and anyone who installed the app or turned on notific
 
 | Binding | What | Notes |
 |---|---|---|
-| `CACHE` (KV) | Cache of the archive index | Created on the first deploy; Wrangler may write its id into `wrangler.toml`, it's not secret |
+| `CACHE` (KV) | Cache of the archive index | Created on the first deploy; later deploys keep the one the Worker is bound to |
 | `SHEET_LOCK` (Durable Object) | Lets saves to the sheet take turns | Stores nothing; added to the worker by `scripts/wrap-worker.mjs` |
 | `DB` (D1) | Push subscriptions, which reminders went out | See below |
 
-To keep the database in the EU, create it before the first deploy with `pnpm wrangler d1 create noten --jurisdiction eu` and put its `database_id` into `wrangler.toml`. Its tables are in `migrations/`. D1 keeps 30 days of history ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)): `pnpm wrangler d1 time-travel restore noten --timestamp=…` goes back to any minute in that time. With `DRIVE_BACKUP_FOLDER_ID` set, a weekly JSON copy of all data also goes to a Drive folder, outside Cloudflare (see the setup guide, step 9).
+To keep the database in the EU, create it before the first deploy with `pnpm cf d1 create --name noten --jurisdiction eu`; the deploy then uses it by its name. Its tables are in `migrations/`. D1 keeps 30 days of history ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)): `pnpm wrangler d1 time-travel restore noten --timestamp=…` (after `pnpm wrangler login`) goes back to any minute in that time. With `DRIVE_BACKUP_FOLDER_ID` set, a weekly JSON copy of all data also goes to a Drive folder, outside Cloudflare (see the setup guide, step 9).
 
 ## Reminders and background jobs
 
-Web Push needs a key pair: `node scripts/vapid-keys.mjs`, then `pnpm wrangler secret put VAPID_PUBLIC_KEY` and `… VAPID_PRIVATE_KEY`. Members turn notifications on per device under **Profile**.
+Web Push needs a key pair: `node scripts/vapid-keys.mjs`, then `pnpm secret VAPID_PUBLIC_KEY` and `pnpm secret VAPID_PRIVATE_KEY`. Members turn notifications on per device under **Profile**.
 
 A Cron Trigger (every 10 minutes) runs whatever is due: filling caches, reminders about unanswered rehearsals and rented music that's due, a daily check of the Google connection that notifies admins when it breaks, the check for missing or short parts, and, if a retention period is set, removing names from old sign-ups and attendance. `/einstellungen/status` shows when each last ran.
 
@@ -60,7 +60,7 @@ Every merge into `main` can deploy by itself (`.github/workflows/deploy.yml`): t
 In the repository settings it needs:
 
 - Secret `CLOUDFLARE_API_TOKEN`: a token from the template **Edit Cloudflare Workers** with **D1: Edit** added.
-- Secret `CLOUDFLARE_ACCOUNT_ID`: shown by `pnpm wrangler whoami`.
+- Secret `CLOUDFLARE_ACCOUNT_ID`: shown by `pnpm cf auth whoami`.
 - Variable `APP_URL`: e.g. `https://noten.<your-account>.workers.dev`.
 - Variable `DEMO_URL` (optional): e.g. `https://noten-demo.<your-account>.workers.dev`, for the demo's smoke test.
 

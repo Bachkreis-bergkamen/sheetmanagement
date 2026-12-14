@@ -6,7 +6,7 @@ Name, logo, accent colour, the look (*bold*: condensed headings and the logo beh
 
 ## Variables
 
-Set with `pnpm wrangler secret put <NAME>`, or in `.dev.vars` locally. The full list is in [`.dev.vars.example`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/.dev.vars.example).
+Set with `pnpm secret <NAME>`, or in `.dev.vars` locally. The full list is in [`.dev.vars.example`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/.dev.vars.example).
 
 | Variable | What |
 |---|---|

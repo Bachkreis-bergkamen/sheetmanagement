@@ -13,7 +13,7 @@ import { warmCaches } from './warm.ts';
 
 /**
  * Work that runs on a schedule, not when someone opens a page (#160): one Cron Trigger
- * (wrangler.toml) calls /api/jobs every few minutes, which runs the jobs that are due.
+ * (cloudflare.config.ts) calls /api/jobs every few minutes, which runs the jobs that are due.
  * Each job is a plain function that /status can also start by hand. A job stays within
  * the free plan's CPU limit: it does a small step and leaves the rest for the next run.
  */

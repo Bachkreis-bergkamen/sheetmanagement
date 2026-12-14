@@ -87,7 +87,7 @@ APP_LANGUAGE=en pnpm dev:demo
 
 ## Running it for your orchestra
 
-1. Create a free [Cloudflare account](https://dash.cloudflare.com/sign-up), then `pnpm wrangler login` and `pnpm run deploy`.
+1. Create a free [Cloudflare account](https://dash.cloudflare.com/sign-up), then `pnpm cf auth login` and `pnpm run deploy`.
 2. Connect Google Drive, Calendar and Sheets: [docs/setup-google.md](docs/setup-google.md) (about 15 minutes, free).
 3. Open `/einstellungen/status` to check every connection, then `/einstellungen/tabelle` to prepare the sheet.
 4. Name, logo, colour and features: an admin changes them on `/einstellungen`, no code needed.

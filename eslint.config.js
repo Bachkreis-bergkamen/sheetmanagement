@@ -10,7 +10,7 @@ import ts from 'typescript-eslint';
 const unused = ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true }];
 
 export default ts.config(
-	{ ignores: ['.svelte-kit/', '.wrangler/', 'build/', 'node_modules/', 'playwright-report/', 'test-results/', 'static/', 'src/service-worker/', '**/*.js', '**/*.mjs'] },
+	{ ignores: ['.svelte-kit/', '.cloudflare/', '.wrangler/', 'build/', 'node_modules/', 'playwright-report/', 'test-results/', 'static/', 'src/service-worker/', '**/*.js', '**/*.mjs'] },
 	{ linterOptions: { reportUnusedDisableDirectives: 'error' } },
 	...svelte.configs.base,
 	// After the Svelte block, so .svelte.ts files (runes) are read as TypeScript too.

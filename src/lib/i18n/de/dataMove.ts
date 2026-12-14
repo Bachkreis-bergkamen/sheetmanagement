@@ -4,7 +4,7 @@ export const dataMove = {
 	lead: 'Wo die Daten liegen, die ihr pflegt: Stücke, Konzerte, Programme, Mitglieder, Rechte, Anmeldungen, Leihmaterial, Notizen und Einstellungen.',
 	sourceSheet: 'Die Google-Tabelle ist die Quelle. Jede Seite liest sie, jede Änderung geht hinein.',
 	sourceD1: 'Die Datenbank (D1) ist die Quelle. Die Tabelle ist eine Kopie, die jede Nacht neu geschrieben wird; Änderungen dort gehen beim nächsten Export verloren.',
-	noD1: 'Ohne D1-Datenbank bleibt die Tabelle die Quelle. Die DB-Bindung in wrangler.toml anlegen, siehe README.',
+	noD1: 'Ohne D1-Datenbank bleibt die Tabelle die Quelle. Die DB-Bindung in cloudflare.config.ts anlegen, siehe README.',
 	preview: 'Was übernommen würde',
 	previewLead: 'Gelesen gerade eben aus der Tabelle. Nichts ist geändert, bis du übernimmst.',
 	tabRows: (tab: string, rows: number) => `${tab}: ${rows === 1 ? '1 Zeile' : `${rows} Zeilen`}`,

@@ -1,5 +1,5 @@
 # Copy to `.dev.vars` for local development (it is git-ignored).
-# In production, set each value with `wrangler secret put <NAME>`. Never commit real values.
+# In production, set each value with `pnpm secret <NAME>`. Never commit real values.
 # Step-by-step instructions for the Google values: docs/setup-google.md
 
 # Name, short name, logo, accent colour and features can also be set by an admin on
