@@ -46,31 +46,66 @@ export function queuePractice(account: string, file: string, seconds: number) {
 	write(account, addToQueue(read(account), file, seconds));
 }
 
+/**
+ * The report on its way: taken out of the queue with an id before it's sent, and sent again with
+ * the same id until the server answers. A report the server counted but whose answer got lost
+ * (#303: a request given up after SEND_MS) is then only counted once.
+ */
+export type Report = { id: string; file: string; seconds: number };
+
+const sendingKeyOf = (account: string) => `practice-sending:${account.toLowerCase()}`;
+
+function readReport(account: string): Report | null {
+	const parsed = readLocalJson(sendingKeyOf(account)) as Partial<Report> | undefined;
+	if (!parsed || typeof parsed.id !== 'string' || typeof parsed.file !== 'string' || typeof parsed.seconds !== 'number' || !(parsed.seconds > 0)) return null;
+	return { id: parsed.id, file: parsed.file, seconds: parsed.seconds };
+}
+
+function reportId(): string {
+	return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * The report to send next: the one already on its way, or the next part's time taken out of the
+ * queue. Null when nothing waits, or when storage can't keep the report (then it isn't sent:
+ * without a kept id a lost answer could count it twice).
+ */
+function nextReport(account: string): Report | null {
+	const kept = readReport(account);
+	if (kept) return kept;
+	const queue = read(account);
+	const [file, seconds] = Object.entries(queue)[0] ?? [];
+	if (!file || !seconds) return null;
+	const report = { id: reportId(), file, seconds };
+	if (!writeLocal(sendingKeyOf(account), JSON.stringify(report))) return null;
+	delete queue[file];
+	write(account, queue);
+	return report;
+}
+
 let sending: Promise<void> | null = null;
 
 /** Sends what's waiting, one report per part; what can't go yet stays. */
 export function sendQueuedPractice(account: string): Promise<void> {
 	if (typeof navigator !== 'undefined' && !navigator.onLine) return Promise.resolve();
 	sending ??= (async () => {
-		for (const [file, seconds] of Object.entries(read(account))) {
+		for (let report = nextReport(account); report; report = nextReport(account)) {
 			let result: 'sent' | 'refused' | 'retry';
 			try {
 				const response = await sendWithin('/api/ueben', {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ file, seconds, queued: true })
+					body: JSON.stringify({ file: report.file, seconds: report.seconds, queued: true, report: report.id })
 				});
 				result = outcome(response.status);
 			} catch {
 				result = 'retry';
 			}
+			// Kept with its id for the next try.
 			if (result === 'retry') break;
-			// Sent or refused for good: it goes. Time added meanwhile for the same part stays.
-			const now = read(account);
-			const left = (now[file] ?? 0) - seconds;
-			if (left > 0) now[file] = left;
-			else delete now[file];
-			write(account, now);
+			// Sent or refused for good: it goes. Time added meanwhile is in the queue. Storage that
+			// won't let it go would hand the same report back forever.
+			if (!writeLocal(sendingKeyOf(account), null)) break;
 		}
 	})().finally(() => (sending = null));
 	return sending;
