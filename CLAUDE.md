@@ -1,3 +1,11 @@
+## Pull requests
+
+- Commit each finished step with a sensible message without asking first. Never commit on main: branch off the latest origin/main before the first commit.
+- "PR", "ship it" or "push" means: commit, push the branch and open the pull request against main, in one go. Turn on auto-merge (`gh pr merge --auto --merge`) only when asked for it.
+- Once a pull request is merged, run `node scripts/tidy-branches.mjs` to delete the merged local branches.
+- To see the live errors and failing jobs from /einstellungen/status, run `node scripts/live-errors.mjs` instead of asking for the page. Feature wishes from /wuensche become issues with `node scripts/wishes-to-issues.mjs`: show the dry run and create (`--create`) only after the person agrees, since the repository is public.
+- After opening or pushing to a pull request, wait for its checks (`gh pr checks <number> --watch`) and fix what fails before saying the work is done. A failure is yours to read in the run's log (`gh run view <id> --log-failed`), not the person's to paste back.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
