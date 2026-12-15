@@ -155,6 +155,15 @@ html {
 	/* No double-tap zoom: a second tap on a tab while a slow page (the Archiv) loads zoomed in and
 	   stayed there. Pinching still zooms; the Üben score handles its own double tap. */
 	touch-action: manipulation;
+	/* What gets focus or is jumped to stops clear of the sticky header (WCAG 2.4.11). */
+	scroll-padding-block-start: var(--header-height);
+}
+
+/* On phones also clear of the tab bar and, on the start page, the answer dock above it. */
+@media (max-width: 720px) {
+	html {
+		scroll-padding-block-end: calc(var(--tabbar-height) + var(--dock-height, 0px) + env(safe-area-inset-bottom));
+	}
 }
 
 /* Phone browsers (Samsung Internet, iOS Safari) zoom into a focused form control whose text is
