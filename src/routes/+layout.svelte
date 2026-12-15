@@ -694,14 +694,15 @@
 			transform: scale(0.94);
 		}
 
-		/* No side padding and a touch tighter: "Meine Noten" fits whole at 375px (#511). */
+		/* No side padding and a touch tighter: "Meine Noten" fits whole at 375px (#511). Narrower,
+		   a label takes a second line rather than losing its end; two lines still fit the bar. */
 		.tabbar .label {
 			max-width: 100%;
 			padding: 0;
 			letter-spacing: -0.01em;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
+			line-height: 1.1;
+			text-align: center;
+			hyphens: auto;
 		}
 
 		/* The current tab's icon sits on a soft pill that grows in, like a native tab bar. */
