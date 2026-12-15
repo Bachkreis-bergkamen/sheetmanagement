@@ -166,6 +166,11 @@ html {
 	}
 }
 
+/* The practice viewer places its page itself (PhoneLayout.bringUp), with room for its tools. */
+html:has(main.wide) {
+	scroll-padding-block: 0;
+}
+
 /* Phone browsers (Samsung Internet, iOS Safari) zoom into a focused form control whose text is
    under 16px, and don't zoom back out. Controls set smaller use max(var(--control-min), …);
    checkboxes and radios, often hidden behind a drawn box, get the floor directly. */
