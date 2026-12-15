@@ -3,7 +3,6 @@ import type { ShownEvent } from '#lib/events/schedule.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { parsePlanEdit, planRehearsalSave, planVersion } from '#lib/rehearsals/plan.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { getLibrary, namedItem, type Library } from '#lib/server/library.ts';
 import { getRehearsalPlan } from '#lib/server/repertoire.ts';
 import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError } from '#lib/server/sheet-writes.ts';
@@ -22,8 +21,7 @@ function concertOf(library: Library, id: string) {
 /** What the sheet's "Probe" column says, so the tab stays readable without the app. */
 const label = (rehearsal: ShownEvent) => `${rehearsal.displayTitle} · ${rehearsal.date.long}`;
 
-export const load: PageServerLoad = async ({ params, locals }) => {
-	requireRight(locals, 'programme.bearbeiten');
+export const load: PageServerLoad = async ({ params }) => {
 	const [library, plan] = await Promise.all([getLibrary(), getRehearsalPlan()]);
 	const { event, rehearsals } = concertOf(library, params.id);
 	const concert = { id: event.id, title: event.displayTitle };
@@ -65,8 +63,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ params, request, locals }) => {
-		requireRight(locals, 'programme.bearbeiten');
+	default: async ({ params, request }) => {
 		const data = await request.formData();
 		const library = await getLibrary();
 		const { rehearsals } = concertOf(library, params.id);

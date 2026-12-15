@@ -425,10 +425,6 @@ export function seesDate(member: Pick<Member, 'orchestras'> | undefined, event: 
 export const isAdminOnly = (member: Pick<Member, 'status'> | undefined) => member?.status === 'verwaltung' || member?.status === 'eltern';
 
 /**
- * The pages a parent account may open: their area, their profile and messages to the Leitung,
- * and what the app itself calls in the background. Everything else leads to /eltern.
- */
-/**
  * The access while the parents' area is turned off (#395): a parent account is then like an
  * address without access, and a member with children keeps everything but the area.
  */
@@ -436,13 +432,6 @@ export function withoutParentArea<A extends Pick<Access, 'member' | 'parent'>>(a
 	if (!access.parent) return access;
 	const { parent, ...rest } = access;
 	return (parent.only ? { ...rest, member: false } : rest) as A;
-}
-
-export function parentMayOpen(path: string): boolean {
-	const under = (base: string) => path === base || path.startsWith(base + '/');
-	// A date's Dienste and lifts (#298, #196): parents help out and drive too.
-	if (/^\/kalender\/[^/]+\/dienste\/?$/.test(path)) return true;
-	return ['/eltern', '/profil', '/kummerkasten', '/fahrten', '/karte', '/demo', '/api/seitenaufruf', '/api/tempo', '/api/push', '/api/fehler', '/api/warm'].some(under);
 }
 
 /** Members who count for a concert's instrumentation: active ones in its orchestra. */

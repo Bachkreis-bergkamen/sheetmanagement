@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
-import { navGroups, organiserGroups } from '#lib/nav.ts';
+import { organiserGroups } from '#lib/nav.ts';
+import { navGroups } from '#lib/server/nav-groups.ts';
 import { features } from '#lib/server/env.ts';
 import { countsByPage, openWork } from '#lib/server/todo.ts';
 import type { PageServerLoad } from './$types';

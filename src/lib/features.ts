@@ -79,34 +79,3 @@ export function resolveFeatures(preset: Partial<Features> = {}, off = '', on = '
 
 /** Sheet tabs only a feature uses: /setup doesn't create them while it's off. */
 export const FEATURE_TABS: Partial<Record<TabKey, Feature>> = { loans: 'loans', attendance: 'attendance', signups: 'signups', wishes: 'wishes' };
-
-/** The feature a page or file belongs to, so its form actions and downloads answer 404 while it's off. */
-export function featureOfPath(path: string): Feature | undefined {
-	if (path === '/leihmaterial' || path.startsWith('/leihmaterial/')) return 'loans';
-	if (path === '/wuensche' || path.startsWith('/wuensche/')) return 'wishes';
-	if (path === '/fahrten' || path.startsWith('/fahrten/')) return 'trips';
-	if (path === '/leihinstrumente' || path.startsWith('/leihinstrumente/')) return 'lending';
-	// The photo album (#66), its images and the website's list.
-	if (path === '/fotos' || path.startsWith('/fotos/') || path === '/api/fotos' || path.startsWith('/api/fotos/')) return 'album';
-	if (path === '/dienste' || path.startsWith('/dienste/') || /^\/kalender\/[^/]+\/dienste(\/|$)/.test(path)) return 'duties';
-	// #395: date polls, the Kummerkasten, the parents' area and the Chronik.
-	if (path === '/termine' || path.startsWith('/termine/')) return 'polls';
-	if (path === '/kummerkasten' || path.startsWith('/kummerkasten/')) return 'kummer';
-	// The parents' messages go to the Leitung through the Kummerkasten: they need both.
-	if (path === '/eltern/nachrichten' || path.startsWith('/eltern/nachrichten/')) return 'kummer';
-	if (path === '/eltern' || path.startsWith('/eltern/')) return 'parents';
-	if (path === '/chronik' || path.startsWith('/chronik/')) return 'chronicle';
-	// Apps connected over MCP (docs/wiki/MCP.md): the endpoint, its sign-in and discovery.
-	if (path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/.well-known/oauth-')) return 'mcp';
-	// The REST API for apps (docs/wiki/API.md) comes with it: the same tools and tokens.
-	if (path === '/api/v1' || path.startsWith('/api/v1/')) return 'mcp';
-	// The feed sits next to the calendar's pages: only the .ics file itself.
-	if (/^\/kalender\/[^/]+\.ics$/.test(path)) return 'calendarFeed';
-	if (/^\/kalender\/[^/]+\/anwesenheit(\/|$)/.test(path)) return 'attendance';
-	if (/^\/kalender\/[^/]+\/musikfolge\.csv$/.test(path)) return 'musicReport';
-	if (/^\/kalender\/[^/]+\/karten(\/|$)/.test(path)) return 'tickets';
-	if (/^\/(einlass|karte|api\/karten|api\/einlass)(\/|$)/.test(path)) return 'tickets';
-	// The hub and the leaders' overview only: /ueben/<file> is the practice viewer of a part, which stays.
-	if (/^\/(ueben(\/stand)?(\/__data\.json)?|api\/ueben\/(runde|tage|teilen))$/.test(path)) return 'drills';
-	return undefined;
-}

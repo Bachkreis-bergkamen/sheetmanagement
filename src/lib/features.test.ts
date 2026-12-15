@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_ON, featureOfPath, resolveFeatures } from './features.ts';
+import { featureOfPath } from '#lib/pages.ts';
+import { ALL_ON, resolveFeatures } from './features.ts';
 
 describe('resolveFeatures', () => {
 	it('has everything on by default, except what a deployment must turn on itself', () => {

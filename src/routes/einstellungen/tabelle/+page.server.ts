@@ -1,6 +1,5 @@
 import { fail } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
-import { requireAdminWhenSignInIsOn } from '#lib/server/auth/index.ts';
 import { FEATURE_TABS } from '#lib/features.ts';
 import { LAYOUT, REPERTOIRE_TABS, type TabKey } from '#lib/repertoire/sheet.ts';
 import { features } from '#lib/server/env.ts';
@@ -23,8 +22,7 @@ function describe(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
-export const load: PageServerLoad = async ({ locals }) => {
-	requireAdminWhenSignInIsOn(locals);
+export const load: PageServerLoad = async () => {
 	let serviceAccountEmail: string | undefined;
 	try {
 		const spreadsheetId = requireSetting('REPERTOIRE_SHEET_ID');
@@ -64,8 +62,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ locals }) => {
-		requireAdminWhenSignInIsOn(locals);
+	default: async () => {
 		try {
 			const result = await setUpSheet(getGoogle().client, requireSetting('REPERTOIRE_SHEET_ID'), {
 				orchestras: config.orchestras,

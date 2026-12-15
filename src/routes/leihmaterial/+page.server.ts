@@ -4,8 +4,6 @@ import { formatDay } from '#lib/events/format.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { checkLoan, daysUntilDue, loanState, sortLoans } from '#lib/loans/loans.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
-import { requireFeature } from '#lib/server/env.ts';
 import { formText } from '#lib/server/feedback.ts';
 import { getLibrary, namedItem } from '#lib/server/library.ts';
 import { getLoans } from '#lib/server/repertoire.ts';
@@ -13,11 +11,8 @@ import { appendRecords, readTab, refreshAfterWrite, SheetLayoutError, updateReco
 import type { Actions, PageServerLoad } from './$types';
 
 // Looking after the sheet music is what "stuecke.bearbeiten" is for.
-const RIGHT = 'stuecke.bearbeiten';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
-	requireFeature('loans');
-	requireRight(locals, RIGHT);
+export const load: PageServerLoad = async ({ url }) => {
 	const [library, loans] = await Promise.all([getLibrary(), getLoans()]);
 	if (!loans) return { state: 'not-set-up' as const };
 	const day = (value?: string) => (value ? formatDay(value, config.locale) : undefined);
@@ -65,8 +60,7 @@ async function setReturned(data: FormData, returned: boolean) {
 }
 
 export const actions: Actions = {
-	add: async ({ request, locals }) => {
-		requireRight(locals, RIGHT);
+	add: async ({ request }) => {
 		const data = await request.formData();
 		const input = {
 			piece: formText(data, 'piece', 300),
@@ -89,13 +83,11 @@ export const actions: Actions = {
 		return { added: true };
 	},
 
-	returned: async ({ request, locals }) => {
-		requireRight(locals, RIGHT);
+	returned: async ({ request }) => {
 		return setReturned(await request.formData(), true);
 	},
 
-	reopen: async ({ request, locals }) => {
-		requireRight(locals, RIGHT);
+	reopen: async ({ request }) => {
 		return setReturned(await request.formData(), false);
 	}
 };

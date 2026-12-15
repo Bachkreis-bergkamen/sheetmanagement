@@ -1,4 +1,5 @@
 import type { Access } from '#lib/access/access.ts';
+import { appsMayOpen } from '#lib/pages.ts';
 import { accessForEmail } from '../auth/index.ts';
 import { json } from './http.ts';
 import { bearer, oauthSetup, readAccess, type Scope } from './oauth.ts';
@@ -67,19 +68,10 @@ export async function appAccess(request: Request, origin: string): Promise<{ ok:
 /**
  * What no app may do with a token, whatever the member may: sign in or out, make or change
  * sign-in credentials (passwords, access links, invitations, calendar feeds, other apps' connections) or give
- * consent. An app acts for the member; it never gets a way in of its own. The page tools also
- * withhold such links where a page shows them (withheld() in mcp/pages.ts).
+ * consent. An app acts for the member; it never gets a way in of its own. The page registry
+ * (#lib/pages.ts) names those Seiten and actions; the page tools also withhold such links where a
+ * page shows them (withheld() in mcp/pages.ts).
  */
-const CLOSED_PATHS = /^\/(anmelden|zugang|auth|oauth|antwort|mcp|\.well-known)(\/|$)/;
-const CLOSED_ACTIONS: Record<string, readonly string[]> = {
-	'/profil': ['password', 'link', 'appRevoke', 'feed', 'feedRevoke'],
-	// An invitation is a way in for whoever holds its link; the app never sees an id to revoke either.
-	// A new member or an approved request is one for whoever holds that address, so an app acting
-	// for an admin can't add one (its own provider's address, say). editMember refuses new aliases.
-	'/admin': ['link', 'invite', 'inviteRevoke', 'addMember', 'approve']
-};
-
-/** Whether an app may open this address with its token. A form action is the query key starting with "/", as SvelteKit reads it. */
 export function openToApps(given: string, search: string): boolean {
 	// As the router reads it: "/%70rofil" is /profil.
 	let path: string;
@@ -88,11 +80,9 @@ export function openToApps(given: string, search: string): boolean {
 	} catch {
 		return false;
 	}
-	if (CLOSED_PATHS.test(path)) return false;
-	const closed = CLOSED_ACTIONS[path.replace(/\/+$/, '') || '/'];
-	if (!closed) return true;
+	// A form action is the query key starting with "/", as SvelteKit reads it.
 	const actions = [...new URLSearchParams(search).keys()].filter((key) => key.startsWith('/')).map((key) => key.slice(1));
-	return !actions.some((action) => closed.includes(action));
+	return appsMayOpen(path, undefined) && actions.every((action) => appsMayOpen(path, action));
 }
 
 /**

@@ -1,7 +1,8 @@
 import type { Right } from '#lib/access/access.ts';
 import type { IconName } from '#lib/components/Icon.svelte';
-import { ALL_ON, type Features } from '#lib/features.ts';
+import type { Features } from '#lib/features.ts';
 import * as t from '#lib/i18n/texts.ts';
+import type { NavGroupKey } from '#lib/pages.ts';
 
 /**
  * The app's pages grouped by who uses them: what every member plays and joins in, then the
@@ -20,7 +21,7 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-	key: 'musik' | 'mitmachen' | 'pflege' | 'verwaltung' | 'bereich' | 'eltern';
+	key: NavGroupKey | 'bereich';
 	label: string;
 	items: NavItem[];
 	/**
@@ -49,105 +50,6 @@ export interface NavContext {
 
 const has = (rights: NavContext['rights'], right: Right) =>
 	Array.isArray(rights) ? rights.includes(right) : (rights as ReadonlySet<Right>).has(right);
-
-export function navGroups({ auth, rights, features = ALL_ON, polls = false, parent }: NavContext): NavGroup[] {
-	if (parent === 'only' && auth === 'on') {
-		return [
-			{
-				key: 'eltern',
-				label: t.nav.groups.eltern,
-				items: [
-					{ href: '/eltern', label: t.nav.parents, icon: 'users', primary: true },
-					...(features.kummer ? [{ href: '/eltern/nachrichten', label: t.nav.parentMessages, icon: 'mail' as const, primary: true }] : []),
-					// Their child's trips (#334, #299): to confirm the sign-up and see the plan.
-					...(features.trips ? [{ href: '/fahrten', label: t.nav.trips, icon: 'suitcase' as const }] : []),
-					{ href: '/profil', label: t.nav.profile, icon: 'user', primary: true }
-				]
-			}
-		];
-	}
-	const admin = has(rights, 'mitglieder.verwalten');
-	const groups: NavGroup[] = [
-		{
-			key: 'musik',
-			label: t.nav.groups.musik,
-			items: [
-				{ href: '/meine-noten', label: t.nav.myParts, icon: 'parts', primary: true },
-				{ href: '/kalender', label: t.nav.concerts, icon: 'calendar', primary: true },
-				{ href: '/stuecke', label: t.nav.pieces, icon: 'music' },
-				// The Übebereich's drills (#300): on the device, so also with sign-in off.
-				...(features.drills ? [{ href: '/ueben', label: t.nav.drills, icon: 'note' as const }] : []),
-				...(features.chronicle ? [{ href: '/chronik', label: t.nav.chronicle, icon: 'history' as const }] : [])
-			]
-		},
-		{
-			key: 'mitmachen',
-			label: t.nav.groups.mitmachen,
-			// Wishes need someone signed in, so each +1 counts once; the profile too.
-			items:
-				auth === 'on'
-					? [
-							...(features.wishes ? [{ href: '/wuensche', label: t.nav.wishes, icon: 'bulb' as const }] : []),
-							...(polls && features.polls ? [{ href: '/termine', label: t.nav.polls, icon: 'poll' as const }] : []),
-							// Konzert- and Probenfahrten (#334): sign up, and the plan of each day.
-							...(features.trips ? [{ href: '/fahrten', label: t.nav.trips, icon: 'suitcase' as const }] : []),
-							// Photos and impressions of concerts, rehearsals and trips (#66).
-							...(features.album ? [{ href: '/fotos', label: t.nav.album, icon: 'camera' as const }] : []),
-							// The parents' area, for a member whose children play too.
-							...(parent === 'also' && features.parents ? [{ href: '/eltern', label: t.nav.parents, icon: 'users' as const }] : []),
-							// Anonymous messages to the Leitung, and its inbox for those who read it.
-							...(features.kummer ? [{ href: '/kummerkasten', label: t.nav.kummer, icon: 'mail' as const }] : []),
-							// Also behind the avatar in the header; in the tab bar for members (see primaryNav).
-							{ href: '/profil', label: t.nav.profile, icon: 'user' as const, primary: true }
-						]
-					: []
-		},
-		{
-			// The music librarian's desk: what's broken, missing or borrowed, and the archive's details.
-			key: 'pflege',
-			label: t.nav.groups.pflege,
-			workspace: true,
-			organiser: true,
-			items: [
-				...(has(rights, 'stuecke.bearbeiten')
-					? [
-							{ href: '/meldungen', label: t.nav.reports, icon: 'flag' as const },
-							{ href: '/fehlende-stimmen', label: t.nav.gaps, icon: 'alert' as const },
-							{ href: '/stuecke/angaben', label: t.nav.details, icon: 'sparkle' as const },
-							{ href: '/namen', label: t.nav.naming, icon: 'text' as const },
-							...(features.loans ? [{ href: '/leihmaterial', label: t.nav.loans, icon: 'loan' as const }] : [])
-						]
-					: []),
-				// The choirs and orchestras concerts are given with, for those who plan the programmes.
-				...(has(rights, 'programme.bearbeiten') ? [{ href: '/ensembles', label: t.nav.ensembles, icon: 'users' as const }] : [])
-			]
-		},
-		{
-			key: 'verwaltung',
-			label: t.nav.groups.verwaltung,
-			workspace: true,
-			organiser: true,
-			items: [
-				...(admin && auth === 'on' ? [{ href: '/admin', label: t.nav.admin, icon: 'shield' as const }] : []),
-				// Notices to the parents, shown in their area.
-				...(has(rights, 'eltern.informieren') && features.parents && auth === 'on' ? [{ href: '/eltern/mitteilungen', label: t.nav.parentNotices, icon: 'bell' as const }] : []),
-				// The instruments the orchestra lends to members (#296).
-				...(has(rights, 'instrumente.verwalten') && features.lending && auth === 'on' ? [{ href: '/leihinstrumente', label: t.nav.lending, icon: 'loan' as const }] : []),
-				// Dienste for concerts (#298): open places and who did how many.
-				...(has(rights, 'dienste.verwalten') && features.duties && auth === 'on' ? [{ href: '/dienste', label: t.nav.duties, icon: 'users' as const }] : []),
-				// Who may appear in photos and videos (#299), for those who see who comes.
-				...(has(rights, 'anmeldungen.sehen') && auth === 'on' ? [{ href: '/fotoerlaubnis', label: t.nav.photos, icon: 'camera' as const }] : []),
-				// What members share from the Übebereich with their conductor and teachers (#300).
-				...(has(rights, 'ueben.begleiten') && features.drills && auth === 'on' ? [{ href: '/ueben/stand', label: t.nav.drillsOverview, icon: 'note' as const }] : []),
-				// Every setting in one place (#185): the orchestra, the sheet and data, the status.
-				...(admin || auth === 'off'
-					? [{ href: auth === 'on' ? '/einstellungen' : '/einstellungen/status', label: t.nav.settings, icon: 'sliders' as const }]
-					: [])
-			]
-		}
-	];
-	return groups.filter((group) => group.items.length);
-}
 
 /**
  * The navigation entry for the current page: the most specific one, so "/stuecke/angaben"

@@ -1,7 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { parseEntries, planProgramSave, programVersion, type EditorEntry, type ProgramTable } from '#lib/repertoire/program-edit.ts';
 import { addPieceFromProgram, pickablePieces } from '#lib/server/archive.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { isOn } from '#lib/server/env.ts';
 import { getLibrary, type Library, type LibraryConcert } from '#lib/server/library.ts';
 import { leadFirst, playedBy } from '#lib/repertoire/orchestras.ts';
@@ -34,7 +33,6 @@ const performersOfRow = (concert: LibraryConcert, value: string | undefined) =>
 	leadFirst(value, concert.orchestras, concert.partners.map((partner) => partner.shortName));
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
-	requireRight(locals, 'programme.bearbeiten');
 	const [library, repertoire, feedback] = await Promise.all([getLibrary(), getRepertoire(), getFeedback()]);
 	const concert = library.concertsById.get(params.id);
 	if (!concert) error(404, t.messages.noConcert);
@@ -196,8 +194,7 @@ export const actions: Actions = {
 	/** A piece that isn't in the archive yet, created from the search; the editor adds it to the programme. */
 	newPiece: async ({ request, locals }) => addPieceFromProgram(locals, await request.formData()),
 
-	save: async ({ params, request, locals }) => {
-		requireRight(locals, 'programme.bearbeiten');
+	save: async ({ params, request }) => {
 		const data = await request.formData();
 		const entries = parseEntries(String(data.get('entries') ?? ''));
 		if (!entries) return fail(400, { message: t.messages.programUnreadable });
@@ -239,8 +236,7 @@ export const actions: Actions = {
 	},
 
 	/** Plays another concert's programme from now on; this concert's own rows go. */
-	share: async ({ params, request, locals }) => {
-		requireRight(locals, 'programme.bearbeiten');
+	share: async ({ params, request }) => {
 		const data = await request.formData();
 		const library = await getLibrary();
 		const concert = library.concertsById.get(params.id);

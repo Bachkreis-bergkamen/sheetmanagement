@@ -3,7 +3,6 @@ import { countingMembers } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { parseInstruments, playedParts } from '#lib/music/my-parts.ts';
 import { partSet } from '#lib/music/part-set.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { getAccessList, getMusicConfig, getPartAssignments } from '#lib/server/repertoire.ts';
 import { choicesAt } from '#lib/music/part-assignments.ts';
@@ -13,8 +12,7 @@ import type { PageServerLoad } from './$types';
  * A full set of parts for a concert (#195): per piece of the programme, the copies of each part
  * from who plays what, to check and change, then printed as one PDF built in the browser.
  */
-export const load: PageServerLoad = async ({ params, locals }) => {
-	requireRight(locals, 'stuecke.bearbeiten');
+export const load: PageServerLoad = async ({ params }) => {
 	const [library, access, music, assignments] = await Promise.all([getLibrary(), getAccessList(), getMusicConfig(), getPartAssignments()]);
 	const concert = library.concertsById.get(params.id);
 	if (!concert) error(404, t.messages.noConcert);

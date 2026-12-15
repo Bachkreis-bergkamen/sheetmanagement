@@ -1,7 +1,6 @@
 import { redirect, fail } from '@sveltejs/kit';
 import { FEATURES, type Feature } from '#lib/features.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { defaultSettings, features, offeredFeature } from '#lib/server/env.ts';
 import { refreshStoredSettings } from '#lib/server/repertoire.ts';
 import { appendRecords, ensureColumns, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '#lib/server/sheet-writes.ts';
@@ -27,10 +26,10 @@ import type { Actions, PageServerLoad } from './$types';
  */
 
 function requireAdmin(locals: App.Locals) {
-	// Changes everyone's app, so only with sign-in on and only for admins. While sign-in is
-	// off the settings start at their status, which is how a deployment is set up (#185).
+	// Changes everyone's app, so only with sign-in on and only for admins (the page registry
+	// checks the right). While sign-in is off the settings start at their status, which is how a
+	// deployment is set up (#185).
 	if (locals.auth === 'off') redirect(303, '/einstellungen/status');
-	requireRight(locals, 'mitglieder.verwalten');
 }
 
 export const load: PageServerLoad = async ({ locals }) => {

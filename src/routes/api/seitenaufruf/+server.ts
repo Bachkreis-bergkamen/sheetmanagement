@@ -1,7 +1,8 @@
 import { getStore, type PageRole } from '#lib/server/db/index.ts';
 import { features } from '#lib/server/env.ts';
 import { today } from '#lib/server/members.ts';
-import { navGroups, organiserGroups } from '#lib/nav.ts';
+import { organiserGroups } from '#lib/nav.ts';
+import { navGroups } from '#lib/server/nav-groups.ts';
 import { isPageRoute } from '#lib/page-counts.ts';
 import type { RequestHandler } from './$types';
 

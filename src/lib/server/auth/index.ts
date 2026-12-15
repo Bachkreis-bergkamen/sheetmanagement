@@ -183,54 +183,6 @@ export async function accessForEmail(email: string, auth: Extract<AuthConfig, { 
 	return resolveAccess(user, list, auth.bootstrapAdmins);
 }
 
-/** Pages anyone may open, signed in or not. */
-export function isPublicPath(path: string): boolean {
-	return (
-		path === '/anmelden' ||
-		path === '/zugang' ||
-		// Linked from Google's sign-in screen, so they must be readable without an account.
-		path === '/datenschutz' ||
-		path === '/nutzungsbedingungen' ||
-		// How to put the app on the home screen (#279): shared in the orchestra's chat before anyone signs in.
-		path === '/install' ||
-		path.startsWith('/auth/') ||
-		// Answering a sign-up from a reminder email (#123): the signed link is the proof.
-		path.startsWith('/antwort/') ||
-		path === '/api/health' ||
-		// The deploy's smoke test warms the caches without a session; it reports only what loaded.
-		path === '/api/warm' ||
-		// Browsers fetch the manifest without cookies.
-		path === '/manifest.webmanifest' ||
-		// pdf.js's WebAssembly files: only redirects to the bundled ones.
-		path.startsWith('/pdfjs-wasm/') ||
-		// A member's calendar feed (#122): calendar apps have no session; the signed token in the address is the key.
-		/^\/kalender\/[^/]+\.ics$/.test(path) ||
-		// The browser's reports of what the script policy would block (#358) come without the sign-in.
-		path === '/api/csp' ||
-		// Published concerts for the orchestra's website (#197): only what an organiser published.
-		path === '/api/konzerte' ||
-		path === '/api/konzerte.ics' ||
-		// Photos for the website (#66): the list holds only what was made public; each image checks itself.
-		path === '/api/fotos' ||
-		path.startsWith('/api/fotos/') ||
-		// Concert tickets (docs/tickets-plan.md): the website's sale, and a buyer's tickets, whose
-		// address holds the order's long random id.
-		path.startsWith('/api/karten/') ||
-		path.startsWith('/karte/') ||
-		// Apps connected over MCP (docs/wiki/MCP.md) have no session: discovery, registration and
-		// the token endpoint are open by the protocol, and /mcp checks its bearer token itself.
-		// The consent page, /oauth/authorize, is not in here: it needs the member signed in.
-		path === '/mcp' ||
-		path.startsWith('/.well-known/oauth-') ||
-		path === '/oauth/register' ||
-		path === '/oauth/token' ||
-		path === '/oauth/revoke' ||
-		// The REST API for apps (docs/wiki/API.md) answers only a bearer token, with its own 401.
-		path === '/api/v1' ||
-		path.startsWith('/api/v1/')
-	);
-}
-
 /** For actions and pages that change things: a 403 unless the right is held. */
 export function requireRight(locals: App.Locals, right: Right) {
 	if (!locals.access.rights.has(right)) {

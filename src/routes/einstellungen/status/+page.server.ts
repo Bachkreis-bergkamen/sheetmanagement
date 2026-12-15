@@ -14,7 +14,7 @@ import { pushReady } from '#lib/server/push/index.ts';
 import { disconnectMail, mailAccount, mailError } from '#lib/server/mail/index.ts';
 import { canConnectDrive, disconnectDrive, driveAccount } from '#lib/server/drive-account.ts';
 import { extras } from '#lib/server/extras.ts';
-import { authConfig, requireAdminWhenSignInIsOn } from '#lib/server/auth/index.ts';
+import { authConfig } from '#lib/server/auth/index.ts';
 import { GoogleApiError } from '#lib/server/google/client.ts';
 import { listEvents } from '#lib/server/google/calendar.ts';
 import { ACCESS_TABS } from '#lib/access/access.ts';
@@ -39,7 +39,6 @@ const MIN_REFRESH_AGE_MS = 60 * 1000;
 const canAct = (locals: App.Locals) => locals.auth === 'on' || isDemo();
 
 function requireActing(locals: App.Locals) {
-	requireAdminWhenSignInIsOn(locals);
 	if (locals.auth === 'off' && !isDemo()) error(403, t.status.signInFirst);
 }
 
@@ -105,7 +104,6 @@ const dateTime = new Intl.DateTimeFormat(config.locale, { dateStyle: 'medium', t
 const dateOnly = new Intl.DateTimeFormat(config.locale, { dateStyle: 'medium', timeZone: 'UTC' });
 
 export const load: PageServerLoad = async ({ url, locals }) => {
-	requireAdminWhenSignInIsOn(locals);
 	let serviceAccountEmail: string | undefined;
 	const account: Check = await (async () => {
 		try {

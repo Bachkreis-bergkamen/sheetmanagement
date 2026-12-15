@@ -21,7 +21,7 @@
 	import Tour from '#lib/components/Tour.svelte';
 	import UpdateNotice from '#lib/components/UpdateNotice.svelte';
 	import WorkspaceTabs from '#lib/components/WorkspaceTabs.svelte';
-	import { currentItem, inOrganiserArea, menuGroups, navGroups, ORGANISER_HUB, primaryNav, workspaceOf } from '#lib/nav.ts';
+	import { currentItem, inOrganiserArea, menuGroups, ORGANISER_HUB, primaryNav, workspaceOf } from '#lib/nav.ts';
 	import { orchestraLinks, safeLink } from '#lib/links.ts';
 	import { versionLabel } from '#lib/version.ts';
 	import { watchInstall } from '#lib/install/state.svelte.ts';
@@ -33,7 +33,7 @@
 	useInstrumentOverrides(data.instruments);
 	$effect.pre(() => useInstrumentOverrides(data.instruments));
 
-	const groups = $derived(navGroups({ auth: data.auth, rights: data.rights, features: data.features, polls: data.polls, parent: data.parent }));
+	const groups = $derived(data.groups);
 	const nav = $derived(primaryNav(groups));
 	const path = $derived(page.url.pathname);
 	// The practice tools' own window (#410): the tools alone, without the app's bars.

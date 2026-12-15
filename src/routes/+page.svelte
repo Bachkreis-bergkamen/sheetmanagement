@@ -5,7 +5,7 @@
 	import InstallHint from '#lib/components/InstallHint.svelte';
 	import SignupAnswers from '#lib/components/SignupAnswers.svelte';
 	import Title from '#lib/components/Title.svelte';
-	import { navGroups, ORGANISER_HUB, organiserGroups } from '#lib/nav.ts';
+	import { ORGANISER_HUB, organiserGroups } from '#lib/nav.ts';
 	import { pendingAnswers } from '#lib/offline/answers.svelte.ts';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { ShownEvent } from '#lib/events/schedule.ts';
@@ -99,7 +99,7 @@
 
 	// Every page by group, so the start page doubles as a map of the app. The organisers' work
 	// is one entry, "Verwaltung", its groups named underneath (#185); its page leads on from there.
-	const all = $derived(navGroups({ auth: data.auth, rights: data.rights, features: data.features, polls: data.polls, parent: data.parent }));
+	const all = $derived(data.groups);
 	const work = $derived(organiserGroups(all));
 	const sections = $derived([
 		...all

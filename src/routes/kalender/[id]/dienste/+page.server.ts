@@ -8,7 +8,6 @@ import * as t from '#lib/i18n/texts.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import { DUTY_RIGHT, dutyPerson, dutyStore, helpers } from '#lib/server/duties.ts';
-import { requireFeature } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { today } from '#lib/server/members.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
@@ -40,7 +39,6 @@ async function dateOf(id: string) {
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-	requireFeature('duties');
 	const { store, event } = await dateOf(params.id);
 	const list = await getAccessList().catch(() => null);
 	const me = await dutyPerson(locals, list);
@@ -106,7 +104,6 @@ const failed = (what: string, cause: unknown) => {
 
 export const actions: Actions = {
 	take: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		const me = await dutyPerson(locals);
 		if (!me) error(403, t.messages.noRight);
 		const { store, event, slot } = await jobIn(params.id, await request.formData());
@@ -122,7 +119,6 @@ export const actions: Actions = {
 	},
 
 	leave: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		const me = await dutyPerson(locals);
 		if (!me) error(403, t.messages.noRight);
 		const { store, event, slot } = await jobIn(params.id, await request.formData());
@@ -137,7 +133,6 @@ export const actions: Actions = {
 	},
 
 	offer: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		const me = await dutyPerson(locals);
 		if (!me) error(403, t.messages.noRight);
 		const data = await request.formData();
@@ -154,7 +149,6 @@ export const actions: Actions = {
 	},
 
 	takeOver: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		const me = await dutyPerson(locals);
 		if (!me) error(403, t.messages.noRight);
 		const data = await request.formData();
@@ -173,7 +167,6 @@ export const actions: Actions = {
 	},
 
 	nudge: async ({ locals, params }) => {
-		requireFeature('duties');
 		requireRight(locals, DUTY_RIGHT);
 		const { store, event } = await dateOf(params.id);
 		if (event.past) return fail(409, { message: t.duties.past });
@@ -186,7 +179,6 @@ export const actions: Actions = {
 	},
 
 	addRide: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		const me = await dutyPerson(locals);
 		if (!me) error(403, t.messages.noRight);
 		const { store, event } = await dateOf(params.id);
@@ -202,7 +194,6 @@ export const actions: Actions = {
 	},
 
 	removeRide: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		const me = await dutyPerson(locals);
 		if (!me) error(403, t.messages.noRight);
 		const { store } = await dateOf(params.id);
@@ -215,7 +206,6 @@ export const actions: Actions = {
 	},
 
 	assign: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		requireRight(locals, DUTY_RIGHT);
 		const data = await request.formData();
 		const { store, slot } = await jobIn(params.id, data);
@@ -234,7 +224,6 @@ export const actions: Actions = {
 	},
 
 	unassign: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		requireRight(locals, DUTY_RIGHT);
 		const data = await request.formData();
 		const { store, slot } = await jobIn(params.id, data);
@@ -250,7 +239,6 @@ export const actions: Actions = {
 	},
 
 	add: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		requireRight(locals, DUTY_RIGHT);
 		const { store, event } = await dateOf(params.id);
 		const data = await request.formData();
@@ -265,7 +253,6 @@ export const actions: Actions = {
 	},
 
 	update: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		requireRight(locals, DUTY_RIGHT);
 		const data = await request.formData();
 		const { store, slot } = await jobIn(params.id, data);
@@ -284,7 +271,6 @@ export const actions: Actions = {
 	},
 
 	remove: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		requireRight(locals, DUTY_RIGHT);
 		const { store, slot } = await jobIn(params.id, await request.formData());
 		if (!slot) return fail(404, { message: t.duties.gone });
@@ -297,7 +283,6 @@ export const actions: Actions = {
 	},
 
 	useTemplate: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		requireRight(locals, DUTY_RIGHT);
 		const { store, event } = await dateOf(params.id);
 		const id = String((await request.formData()).get('template') ?? '');
@@ -316,7 +301,6 @@ export const actions: Actions = {
 	},
 
 	saveTemplate: async ({ locals, params, request }) => {
-		requireFeature('duties');
 		requireRight(locals, DUTY_RIGHT);
 		const { store, event } = await dateOf(params.id);
 		const name = String((await request.formData()).get('name') ?? '').trim().replace(/\s+/g, ' ').slice(0, 100);

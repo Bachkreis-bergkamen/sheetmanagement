@@ -4,7 +4,6 @@ import * as t from '#lib/i18n/texts.ts';
 import { hasCompleteParts, imslpHas, imslpVoices, mayBeOnImslp, searchUrl } from '#lib/music/imslp.ts';
 import { voiceText } from '#lib/music/instrumentation.ts';
 import { isGap } from '#lib/repertoire/missing-parts.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { imslpWork } from '#lib/server/imslp.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import type { RequestHandler } from './$types';
@@ -14,8 +13,7 @@ import type { RequestHandler } from './$types';
  * page, the parts it has, and for each missing part whether one of them fits. Only for pieces
  * where looking can help (mayBeOnImslp); the page shows the button only for those.
  */
-export const GET: RequestHandler = async ({ url, locals }) => {
-	requireRight(locals, 'stuecke.bearbeiten');
+export const GET: RequestHandler = async ({ url }) => {
 	const library = await getLibrary();
 	const piece = library.piecesById.get(url.searchParams.get('stueck') ?? '');
 	if (!piece) error(404, t.error.notFound);

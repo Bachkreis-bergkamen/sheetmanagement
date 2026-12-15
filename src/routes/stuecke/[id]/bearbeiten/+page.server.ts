@@ -4,7 +4,6 @@ import { gapsOf, nextWithGaps, parseGapFilter } from '#lib/repertoire/details.ts
 import * as t from '#lib/i18n/texts.ts';
 import { searchText } from '#lib/music/text.ts';
 import { checkPieceValues, EDITABLE, maxLength, findPieceRow, pieceValues, pieceVersion, renameInProgram, writableValues, type PieceValues } from '#lib/repertoire/piece-edit.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { instrumentationFromParts } from '#lib/music/instrumentation.ts';
 import { playableInstruments, playedParts } from '#lib/music/my-parts.ts';
@@ -14,10 +13,8 @@ import { listItems } from '#lib/repertoire/lists.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord, updateRecords } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const RIGHT = 'stuecke.bearbeiten';
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
-	requireRight(locals, RIGHT);
 	const [library, repertoire] = await Promise.all([getLibrary(), getRepertoire()]);
 	const piece = library.piecesById.get(params.id);
 	if (!piece) error(404, t.messages.noPiece);
@@ -74,8 +71,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ params, request, locals }) => {
-		requireRight(locals, RIGHT);
+	default: async ({ params, request }) => {
 		const data = await request.formData();
 		// A medley's contents and a piece's background (#411) may run longer than one line.
 		const submitted = Object.fromEntries(

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Access } from '#lib/access/access.ts';
 import { gate } from './gate.ts';
-import { isPublicPath } from './index.ts';
+import { isPublicPath } from '#lib/pages.ts';
 
 const user = { email: 'anna@example.org', name: 'Anna' };
 const member: Access = { user, member: true, bootstrapAdmin: false, rights: new Set(['ansehen']) };

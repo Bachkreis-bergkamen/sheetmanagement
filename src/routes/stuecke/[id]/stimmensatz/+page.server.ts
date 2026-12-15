@@ -4,7 +4,6 @@ import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { parseInstruments, playedParts } from '#lib/music/my-parts.ts';
 import { partSet } from '#lib/music/part-set.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { getAccessList, getMusicConfig, getPartAssignments } from '#lib/server/repertoire.ts';
 import { choicesAt } from '#lib/music/part-assignments.ts';
@@ -15,8 +14,7 @@ import type { PageServerLoad } from './$types';
  * The Stimmensatz of one piece (#251), e.g. for a rehearsal weekend or a piece handed out early:
  * the copies from who plays in the chosen orchestra (?orchester=), or in all of them.
  */
-export const load: PageServerLoad = async ({ params, locals, url }) => {
-	requireRight(locals, 'stuecke.bearbeiten');
+export const load: PageServerLoad = async ({ params, url }) => {
 	const [library, access, music, assignments] = await Promise.all([getLibrary(), getAccessList(), getMusicConfig(), getPartAssignments()]);
 	const piece = library.piecesById.get(params.id);
 	if (!piece) error(404, t.messages.noPiece);

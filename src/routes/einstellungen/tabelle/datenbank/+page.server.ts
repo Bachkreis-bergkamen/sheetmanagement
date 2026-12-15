@@ -1,7 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import * as t from '#lib/i18n/texts.ts';
-import { requireAdminWhenSignInIsOn } from '#lib/server/auth/index.ts';
 import { dataState } from '#lib/server/data-source.ts';
 import { backToSheet, BackupFormatError, exportToSheet, importFromSheet, planImport, restoreFromBackup } from '#lib/server/data-transfer.ts';
 import { getStore } from '#lib/server/db/index.ts';
@@ -20,8 +19,7 @@ const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 /** A real D1 database; the memory store would lose everything on the next start. */
 const hasD1 = () => getStore().kind === 'd1' || isDemo();
 
-export const load: PageServerLoad = async ({ locals }) => {
-	requireAdminWhenSignInIsOn(locals);
+export const load: PageServerLoad = async () => {
 	const state = await dataState({ force: true });
 	if (state.source === 'd1') {
 		const data = await getStore().readData();
@@ -36,8 +34,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	import: async ({ locals }) => {
-		requireAdminWhenSignInIsOn(locals);
+	import: async () => {
 		if (!hasD1()) return fail(400, { problem: t.dataMove.noD1 });
 		try {
 			const plan = await importFromSheet();
@@ -47,8 +44,7 @@ export const actions: Actions = {
 			return fail(500, { problem: message(cause) });
 		}
 	},
-	export: async ({ locals }) => {
-		requireAdminWhenSignInIsOn(locals);
+	export: async () => {
 		try {
 			const { tabs, rows } = await exportToSheet();
 			return { done: t.dataMove.exported(rows, tabs) };
@@ -57,8 +53,7 @@ export const actions: Actions = {
 			return fail(500, { problem: message(cause) });
 		}
 	},
-	restore: async ({ locals, request }) => {
-		requireAdminWhenSignInIsOn(locals);
+	restore: async ({ request }) => {
 		if (!hasD1()) return fail(400, { problem: t.dataMove.noD1 });
 		const file = (await request.formData()).get('backup');
 		if (!(file instanceof File) || !file.size) return fail(400, { problem: t.dataMove.restoreNoFile });
@@ -72,8 +67,7 @@ export const actions: Actions = {
 			return fail(500, { problem: message(cause) });
 		}
 	},
-	back: async ({ locals }) => {
-		requireAdminWhenSignInIsOn(locals);
+	back: async () => {
 		try {
 			await backToSheet();
 			return { done: t.dataMove.back };

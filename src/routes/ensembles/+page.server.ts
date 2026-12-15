@@ -3,7 +3,6 @@ import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { checkEnsemble, readEnsembles, type EnsembleField } from '#lib/repertoire/ensembles.ts';
 import { sameOrchestra } from '#lib/repertoire/orchestras.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { formText } from '#lib/server/feedback.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { appendRecords, deleteRows, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecord, withSheetLock } from '#lib/server/sheet-writes.ts';
@@ -14,7 +13,6 @@ import type { Actions, PageServerLoad } from './$types';
  * the sheet. Concerts pick them under "Mitwirkende" on their page; logo, conductor and website
  * go to the orchestra's website with the concert. For those who plan the programmes.
  */
-const RIGHT = 'programme.bearbeiten';
 const FIELDS: EnsembleField[] = ['shortName', 'name', 'kind', 'conductor', 'website', 'logo'];
 
 /** The tab read now; null while it doesn't exist (the first save adds it). */
@@ -37,8 +35,7 @@ async function usage() {
 			.map((concert) => ({ id: concert.id, title: concert.title, date: concert.label?.year ?? concert.dateText ?? '' }));
 }
 
-export const load: PageServerLoad = async ({ locals }) => {
-	requireRight(locals, RIGHT);
+export const load: PageServerLoad = async () => {
 	const [table, usedBy] = await Promise.all([readEnsembleTab(), usage()]);
 	const rows = (table?.rows ?? []).filter((row) => row.values.name || row.values.shortName);
 	return {
@@ -63,8 +60,7 @@ function failed(cause: unknown, values: Record<string, string>, row?: number) {
 }
 
 export const actions: Actions = {
-	add: async ({ request, locals }) => {
-		requireRight(locals, RIGHT);
+	add: async ({ request }) => {
 		const values = input(await request.formData());
 		try {
 			await ensureTab('ensembles');
@@ -82,8 +78,7 @@ export const actions: Actions = {
 		return { added: values.name || values.shortName };
 	},
 
-	save: async ({ request, locals }) => {
-		requireRight(locals, RIGHT);
+	save: async ({ request }) => {
 		const data = await request.formData();
 		const row = Number(formText(data, 'row'));
 		const was = formText(data, 'was');
@@ -112,8 +107,7 @@ export const actions: Actions = {
 		return { saved: row };
 	},
 
-	remove: async ({ request, locals }) => {
-		requireRight(locals, RIGHT);
+	remove: async ({ request }) => {
 		const data = await request.formData();
 		const row = Number(formText(data, 'row'));
 		const was = formText(data, 'was');

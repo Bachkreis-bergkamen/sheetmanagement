@@ -3,12 +3,10 @@ import { albumDay, albumHref, albumKey, cleanText, FIRST_YEAR, TITLE_MAX } from 
 import * as t from '#lib/i18n/texts.ts';
 import { albumChoices, albumStore, albumViewer } from '#lib/server/album.ts';
 import { today } from '#lib/server/members.ts';
-import { requireFeature } from '#lib/server/env.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** What photos can be added to (#66): every past concert back to the founding, recent dates, trips, own albums. */
 export const load: PageServerLoad = async ({ locals }) => {
-	requireFeature('album');
 	if (!(await albumViewer(locals))) error(403, t.album.membersOnly);
 	const store = await albumStore();
 	if (!store) return { state: 'not-set-up' as const };

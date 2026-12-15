@@ -5,7 +5,6 @@ import { forScanning, hintKind, scanQueue, SUGGESTED_STATUS, type Report } from 
 import * as t from '#lib/i18n/texts.ts';
 import type { MarkableStatus } from '#lib/music/status-word.ts';
 import { PRIORITIES } from '#lib/repertoire/priority.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { placeholderName } from '#lib/music/naming.ts';
 import { fileWords } from '#lib/music/instrument-label.ts';
 import { fileUrl, folderUrl } from '#lib/server/catalog.ts';
@@ -21,7 +20,6 @@ import {
 } from '#lib/server/feedback.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { dismissPartHint, getPartHints } from '#lib/server/part-checks.ts';
-import { REPORT_RIGHT } from '#lib/server/report-notices.ts';
 import { getFeedback } from '#lib/server/repertoire.ts';
 import { scanners } from '#lib/server/scan-tasks.ts';
 import { driveWriteEnabled, getArchiveIndex } from '#lib/server/services.ts';
@@ -35,13 +33,11 @@ import type { Actions, PageServerLoad } from './$types';
  */
 
 // Looking after the sheet music is what "stuecke.bearbeiten" is for.
-const RIGHT = REPORT_RIGHT;
 const STATUS_WORDS = Object.keys(config.naming.status) as MarkableStatus[];
 const VIEWS = { neu: 'inbox', scannen: 'scan', erledigt: 'done' } as const;
 type Library = Awaited<ReturnType<typeof getLibrary>>;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	requireRight(locals, RIGHT);
 	const view = VIEWS[url.searchParams.get('ansicht') as keyof typeof VIEWS] ?? 'inbox';
 	const mineOnly = url.searchParams.has('meine');
 	const [feedback, library, people] = await Promise.all([getFeedback(), getLibrary(), scanners().catch(() => [])]);
@@ -175,7 +171,6 @@ async function readJob(data: FormData): Promise<ScanJob | string> {
 }
 
 function user(locals: App.Locals) {
-	requireRight(locals, RIGHT);
 	return locals.access.user ?? undefined;
 }
 
@@ -225,8 +220,7 @@ export const actions: Actions = {
 		return { saved: true };
 	},
 
-	confirmMissing: async ({ locals, request }) => {
-		requireRight(locals, RIGHT);
+	confirmMissing: async ({ request }) => {
 		const data = await request.formData();
 		const id = formText(data, 'id', 40);
 		const report = (await getFeedback())?.reports.find((r) => r.id === id);
@@ -247,8 +241,7 @@ export const actions: Actions = {
 	},
 
 	/** The suggested Hörbeispiel becomes the piece's, and the report is done. */
-	useSuggestion: async ({ locals, request }) => {
-		requireRight(locals, RIGHT);
+	useSuggestion: async ({ request }) => {
 		const data = await request.formData();
 		const id = formText(data, 'id', 40);
 		const report = (await getFeedback())?.reports.find((r) => r.id === id);
@@ -257,8 +250,7 @@ export const actions: Actions = {
 		return run(() => useSuggestedRecording(id, sheet));
 	},
 
-	mark: async ({ locals, request }) => {
-		requireRight(locals, RIGHT);
+	mark: async ({ request }) => {
 		const data = await request.formData();
 		const status = formText(data, 'status') as MarkableStatus;
 		if (!STATUS_WORDS.includes(status)) return fail(400, { message: t.reports.failed });
