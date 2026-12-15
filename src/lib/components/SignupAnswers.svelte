@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import { FormState, showToast } from '#lib/forms.svelte.ts';
+	import { FormState, showError } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { actionPath, dropQueuedAnswer, pendingAnswers, queueAnswer } from '#lib/offline/answers.svelte.ts';
 	import { ANSWERS, type Answer } from '#lib/signups/signups.ts';
@@ -17,7 +17,8 @@
 		action,
 		answer,
 		label,
-		toastErrors = false
+		toastErrors = false,
+		onsaved
 	}: {
 		/** The event page's "answer" action, e.g. "?/answer" or "/kalender/<id>?/answer". */
 		action: string;
@@ -26,6 +27,8 @@
 		label: string;
 		/** On another page than the event's: stay there, and a failed save shows as a toast. */
 		toastErrors?: boolean;
+		/** After the answer is saved, e.g. for the start page to move focus and say so. */
+		onsaved?: (answer: Answer) => void;
 	} = $props();
 
 	const saving = new FormState();
@@ -38,14 +41,17 @@
 	const submit = $derived(saving.submit({
 		onStart: ({ submitter }) => (tapped = submitter?.getAttribute('name') === 'answer' ? submitter.getAttribute('value') : null),
 		stay: toastErrors,
-		onSuccess: () => account && dropQueuedAnswer(account, path),
+		onSuccess: () => {
+			if (account) dropQueuedAnswer(account, path);
+			if (tapped && ANSWERS.includes(tapped as Answer)) onsaved?.(tapped as Answer);
+		},
 		onFailure: (data) => {
-			if (toastErrors) showToast(typeof data?.signupError === 'string' ? data.signupError : t.signups.failed);
+			if (toastErrors) showError(typeof data?.signupError === 'string' ? data.signupError : t.signups.failed);
 		},
 		offline: ({ submitter }) => {
 			const value = submitter?.getAttribute('value') as Answer;
 			if (account && ANSWERS.includes(value)) queueAnswer(account, path, value);
-			else showToast(t.common.saveFailed);
+			else showError(t.common.saveFailed);
 		}
 	}));
 	const chosen = $derived((saving.busy && tapped) || waiting || answer);
@@ -61,7 +67,8 @@
 			aria-pressed={chosen === option}
 			name="answer"
 			value={option}
-			disabled={saving.busy}
+			aria-disabled={saving.busy}
+			onclick={(event) => saving.busy && event.preventDefault()}
 		>
 			<span class="mark"><Icon name={ICONS[option]} size={16} /></span>
 			<span class="word">{t.signups.answers[option]}</span>
@@ -143,7 +150,7 @@
 		background: color-mix(in oklab, var(--tone) 6%, var(--surface));
 	}
 
-	.answer:active {
+	.answer:not([aria-disabled='true']):active {
 		transform: scale(0.97);
 	}
 
@@ -175,12 +182,13 @@
 		}
 	}
 
-	/* While saving, the chosen answer already shows; only the others step back. */
-	.answer:disabled {
+	/* While saving, the chosen answer already shows; only the others step back. Not disabled
+	   outright, so the keyboard's place stays on the button pressed. */
+	.answer[aria-disabled='true'] {
 		cursor: progress;
 	}
 
-	.answer:disabled:not(.chosen) {
+	.answer[aria-disabled='true']:not(.chosen) {
 		opacity: 0.6;
 	}
 </style>

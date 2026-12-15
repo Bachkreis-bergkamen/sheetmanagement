@@ -13,6 +13,12 @@ export function showToast(message: string, ms = 6000) {
 	hideTimer = setTimeout(() => (toast.message = null), ms);
 }
 
+/** A failure stays until it's closed: it says what to do, and that can take longer than a few seconds to read (WCAG 2.2.1). */
+export function showError(message: string) {
+	toast.message = message;
+	clearTimeout(hideTimer);
+}
+
 export interface SubmitOptions {
 	/** Clear the form after a successful save, e.g. an "add" form. */
 	reset?: boolean;
@@ -65,7 +71,7 @@ export class FormState {
 						return;
 					}
 					if (result.type === 'error') {
-						showToast(result.status === 503 ? t.common.saveUnavailable : result.status === 409 ? t.common.stillSaving : t.common.saveFailed);
+						showError(result.status === 503 ? t.common.saveUnavailable : result.status === 409 ? t.common.stillSaving : t.common.saveFailed);
 						return;
 					}
 					await update({ reset: !!options.reset && result.type === 'success', ...(options.stay ? { navigate: false } : {}) });
@@ -73,7 +79,7 @@ export class FormState {
 					if (result.type === 'failure') options.onFailure?.(result.data);
 				} catch (error) {
 					console.error(error);
-					showToast(t.common.saveFailed);
+					showError(t.common.saveFailed);
 				} finally {
 					this.busy = false;
 				}

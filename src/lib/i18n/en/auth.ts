@@ -7,9 +7,9 @@ export const auth: Texts['auth'] = {
 	privacy: 'The app only learns your name and email address.',
 	notReady: "Sign-in isn't fully set up yet:",
 	errors: {
-		abgebrochen: 'Sign-in was cancelled.',
+		abgebrochen: 'Sign-in was cancelled. Just sign in again.',
 		abgelaufen: 'Sign-in has expired. Please try again.',
-		konto: 'This Google account has no verified email address.',
+		konto: 'This Google account has no verified email address. Sign in with another account, or with email and password below.',
 		oidc: "Signing in with the provider didn't work just now. Please try again.",
 		'oidc-konto': 'This account has no verified email address. Please sign in another way.',
 		google: "Google didn't confirm the sign-in just now. Please try again."

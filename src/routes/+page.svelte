@@ -7,7 +7,9 @@
 	import Title from '#lib/components/Title.svelte';
 	import { ORGANISER_HUB, organiserGroups } from '#lib/nav.ts';
 	import { pendingAnswers } from '#lib/offline/answers.svelte.ts';
+	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import type { Answer } from '#lib/signups/signups.ts';
 	import type { ShownEvent } from '#lib/events/schedule.ts';
 	import { dateFormat, splitTrailingEmoji } from '#lib/events/format.ts';
 	import { config } from '#lib/config/index.ts';
@@ -32,6 +34,27 @@
 
 	/** Answered dates show one short line (#214); "ändern" brings the buttons back for that date. */
 	const changing = new SvelteSet<string>();
+
+	/** Said to screen readers once an answer is saved: the buttons it was given with are gone by then. */
+	let said = $state('');
+	/** The answers of one date, buttons or the answered line, wherever the layout put them. */
+	const answersOf = (id: string) => `[data-answers="${CSS.escape(id)}"]`;
+
+	/** Answered: the keyboard goes on from "ändern", where the buttons were, and the answer is said. */
+	async function saved(event: ShownEvent, answer: Answer) {
+		said = '';
+		await tick();
+		said = `${t.signups.status[answer]} · ${event.displayTitle}`;
+		document.querySelector<HTMLElement>(`${answersOf(event.id)} .link`)?.focus();
+	}
+
+	/** "ändern": the buttons come back, the keyboard on the answer given. */
+	async function change(event: ShownEvent) {
+		changing.add(event.id);
+		await tick();
+		const answers = answersOf(event.id);
+		(document.querySelector<HTMLElement>(`${answers} [aria-pressed='true']`) ?? document.querySelector<HTMLElement>(`${answers} button`))?.focus();
+	}
 
 	const firstName = $derived(data.user?.name.split(' ')[0] ?? '');
 
@@ -153,14 +176,14 @@
 	{@const action = `/kalender/${encodeURIComponent(event.id)}?/answer`}
 	<!-- An answer given offline and still to be sent (#191) keeps the buttons up, with their line saying so. -->
 	{#if answer && !changing.has(event.id) && !pendingAnswers.queue[action]}
-		<p class="answered">
+		<p class="answered" data-answers={event.id}>
 			<span class="answer-mark {answer}"><Icon name={ANSWER_ICONS[answer]} size={14} />{t.signups.status[answer]}</span>
-			<button class="link" onclick={() => changing.add(event.id)} aria-label="{t.signups.change}: {t.signups.question} {event.displayTitle}">{t.signups.change}</button>
+			<button class="link" onclick={() => change(event)} aria-label="{t.signups.change}: {t.signups.question} {event.displayTitle}">{t.signups.change}</button>
 		</p>
 	{:else}
-		<div class="rsvp">
+		<div class="rsvp" data-answers={event.id}>
 			<span class="question">{answer ? t.signups.yourAnswer : open}</span>
-			<SignupAnswers {action} {answer} label="{t.signups.question} {event.displayTitle}" toastErrors />
+			<SignupAnswers {action} {answer} label="{t.signups.question} {event.displayTitle}" toastErrors onsaved={(given) => saved(event, given)} />
 		</div>
 	{/if}
 {/snippet}
@@ -194,6 +217,9 @@
 		</a>
 	{/if}
 {/snippet}
+
+<!-- Always on the page, so a screen reader hears it change. -->
+<p class="sr-only" role="status">{said}</p>
 
 <div class="home">
 	<!-- The next date comes first for everyone, organisers too; their open work follows (#220). -->

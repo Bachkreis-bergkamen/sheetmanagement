@@ -263,7 +263,7 @@
 		style:top="{spot.top}px"
 		style:visibility={placed ? undefined : 'hidden'}
 		{onkeydown}
-		transition:fly={{ y: 12, duration: 220 }}
+		transition:fly={{ y: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 12, duration: 220 }}
 	>
 		{#if step}
 			<!-- The words change at once; the ring gliding to its next place is the step's motion. -->

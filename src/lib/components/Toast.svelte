@@ -8,7 +8,7 @@
 	{#if toast.message}
 		<div class="toast">
 			<span>{toast.message}</span>
-			<button type="button" onclick={() => (toast.message = null)} aria-label={t.nav.close} title={t.nav.close}>
+			<button type="button" onclick={() => (toast.message = null)} aria-label={t.common.dismiss} title={t.common.dismiss}>
 				<Icon name="x" size={16} />
 			</button>
 		</div>

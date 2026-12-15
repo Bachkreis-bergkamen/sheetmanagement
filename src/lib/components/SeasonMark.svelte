@@ -86,6 +86,15 @@
 
 	const uid = $props.id();
 	const ref = (name: string) => `#${uid}-${name}`;
+
+	// The scene moves as the page arrives, then holds still where it is: moving on its own for
+	// longer than five seconds next to the page would need a pause button (WCAG 2.2.2).
+	let still = $state(false);
+	$effect(() => {
+		if (variant !== 'scene') return;
+		const timer = setTimeout(() => (still = true), 5000);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 {#snippet mark(px: number)}
@@ -104,7 +113,7 @@
 
 {#if season}
 	{#if variant === 'scene'}
-		<svg class="scene" data-season={season} viewBox="0 0 160 100" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+		<svg class="scene" class:still data-season={season} viewBox="0 0 160 100" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
 			<defs>
 				<symbol id="{uid}-leaf" viewBox="0 0 24 24">{@html leaf()}</symbol>
 				<symbol id="{uid}-blossom" viewBox="0 0 24 24">{@html blossom()}</symbol>
@@ -437,6 +446,10 @@
 
 	.alone {
 		display: grid;
+	}
+
+	.scene.still :global(*) {
+		animation-play-state: paused;
 	}
 
 	/* Standing still for those who asked for less motion. */

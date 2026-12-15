@@ -4,7 +4,7 @@
 	import PracticeScore from '#lib/components/PracticeScore.svelte';
 	import PracticeTools from '#lib/components/PracticeTools.svelte';
 	import Title from '#lib/components/Title.svelte';
-	import { showToast } from '#lib/forms.svelte.ts';
+	import { showError } from '#lib/forms.svelte.ts';
 	import { BEAT_SECONDS, PracticeClock } from '#lib/practice/practice.ts';
 	import { outcome, queuePractice, sendQueuedPractice } from '#lib/offline/practice-queue.ts';
 	import QuickReport from '#lib/components/QuickReport.svelte';
@@ -32,7 +32,7 @@
 	 */
 	function popOut() {
 		const opened = window.open(`/ueben/${encodeURIComponent(data.file)}/werkzeuge`, 'practice-tools', 'popup,width=380,height=640');
-		if (!opened) showToast(t.practice.viewer.popOutBlocked);
+		if (!opened) showError(t.practice.viewer.popOutBlocked);
 		else opened.focus();
 		return !!opened;
 	}
