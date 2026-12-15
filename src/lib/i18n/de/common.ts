@@ -2,6 +2,8 @@ export const common = {
 	comingSoon: 'Bald verfügbar',
 	backHome: 'Zur Übersicht',
 	loading: 'Seite lädt',
+	/** The close button of a message at the bottom of the screen. */
+	dismiss: 'Meldung schließen',
 	saveFailed: 'Speichern hat nicht geklappt. Deine Eingaben sind noch da – bitte versuch es noch einmal.',
 	saveUnavailable: 'Google antwortet nicht, nichts gespeichert. Deine Eingaben sind noch da – versuch es gleich noch einmal.',
 	/** The same save was sent twice and the first one is still running (#191). */

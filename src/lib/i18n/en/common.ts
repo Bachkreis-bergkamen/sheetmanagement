@@ -4,6 +4,7 @@ export const common: Texts['common'] = {
 	comingSoon: 'Coming soon',
 	backHome: 'To the overview',
 	loading: 'Page loading',
+	dismiss: 'Close message',
 	saveFailed: "Saving didn't work. What you entered is still there – please try again.",
 	saveUnavailable: "Google isn't answering, nothing was saved. What you entered is still there – try again in a moment.",
 	stillSaving: 'This is still being saved. Wait a moment, then tap again.',
