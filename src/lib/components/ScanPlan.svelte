@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { FormState, showToast } from '#lib/forms.svelte.ts';
+	import { FormState, showError, showToast } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { PRIORITIES, type Priority } from '#lib/repertoire/missing-parts.ts';
 	import Icon from './Icon.svelte';
@@ -38,7 +38,7 @@
 		action="?/planScan"
 		use:enhance={saving.submit({
 			onSuccess: () => ((open = false), showToast(t.gaps.saved)),
-			onFailure: (data) => showToast(String(data?.message ?? t.common.saveFailed))
+			onFailure: (data) => showError(String(data?.message ?? t.common.saveFailed))
 		})}
 	>
 		{#each ids as id (id)}<input type="hidden" name="id" value={id} />{/each}

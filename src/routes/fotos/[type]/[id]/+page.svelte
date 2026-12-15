@@ -3,7 +3,7 @@
 	import { onDestroy } from 'svelte';
 	import { CAPTION_MAX, clockText, COMMENT_MAX, PHOTOS_PER_UPLOAD, TITLE_MAX } from '#lib/album/album.ts';
 	import { preparePhoto, type PreparedPhoto } from '#lib/album/resize.ts';
-	import { FormState, showToast } from '#lib/forms.svelte.ts';
+	import { FormState, showError } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Crumbs from '#lib/components/Crumbs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -54,12 +54,12 @@
 		if (!files.length) return;
 		preparing = true;
 		const room = PHOTOS_PER_UPLOAD - prepared.length;
-		if (files.length > room) showToast(t.album.problems.tooMany(PHOTOS_PER_UPLOAD));
+		if (files.length > room) showError(t.album.problems.tooMany(PHOTOS_PER_UPLOAD));
 		for (const file of files.slice(0, Math.max(0, room))) {
 			try {
 				prepared.push(await preparePhoto(file));
 			} catch {
-				showToast(u.unreadable(file.name));
+				showError(u.unreadable(file.name));
 			}
 		}
 		preparing = false;

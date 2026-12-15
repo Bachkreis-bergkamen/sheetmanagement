@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { showToast } from '#lib/forms.svelte.ts';
+	import { showError, showToast } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from './Icon.svelte';
 
@@ -24,7 +24,7 @@
 			await navigator.clipboard.writeText(`${text}\n${full}`);
 			showToast(t.common.copied, 4000);
 		} catch {
-			showToast(t.common.copyFailed);
+			showError(t.common.copyFailed);
 		}
 	}
 </script>

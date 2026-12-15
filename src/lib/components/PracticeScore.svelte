@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { showToast, toast } from '#lib/forms.svelte.ts';
+	import { showError, showToast, toast } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import type { OpenScore } from '#lib/music/score-reader.ts';
 	import { FloatingBar } from '#lib/practice/floating-bar.svelte.ts';
@@ -116,7 +116,7 @@
 			toast.message = null;
 		} catch (error) {
 			console.error(error);
-			showToast(t.practice.viewer.printFailed);
+			showError(t.practice.viewer.printFailed);
 		} finally {
 			printing = false;
 		}
