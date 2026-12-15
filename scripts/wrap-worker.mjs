@@ -1,7 +1,7 @@
 // Runs after `vite build` (#156, #160). The SvelteKit adapter writes a worker that only exports
 // `fetch`; the deployed worker also has to export the Durable Object classes and the Cron
 // Trigger's `scheduled` handler from src/worker/, and its `fetch` relabels the OAuth form posts
-// (src/worker/oauth-forms.ts).
+// and the REST API's posts (src/worker/oauth-forms.ts).
 //
 // Since adapter-cloudflare 10 the worker is the bundle in .cloudflare/output (Cloudflare's Build
 // Output), which `cf deploy --prebuilt` uploads as it is: index.js is the main module and the

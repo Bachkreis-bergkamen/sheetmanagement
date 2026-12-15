@@ -6,6 +6,7 @@ The app has three kinds of addresses besides its pages:
 |---|---|---|
 | [**Public**](#public-endpoints) | The orchestra's website, calendar apps, monitoring | **Yes.** Versioned, CORS open, no sign-in |
 | [**MCP and OAuth**](#mcp-and-oauth) | AI assistants on a member's behalf | **Yes.** Standard protocols, see [[MCP]] |
+| [**REST API for apps**](#rest-api-for-apps) | Programs on a member's behalf, with the same token | **Yes.** Versioned (`/api/v1`) |
 | [**App-internal**](#app-internal-endpoints) | The app's own pages and service worker, with the session cookie | **No.** They change with the pages; listed for reference only |
 
 The public, MCP and OAuth endpoints are described machine-readably in [`docs/openapi.yaml`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/docs/openapi.yaml) (OpenAPI 3.1). Paste it into any OpenAPI viewer, e.g. [editor.swagger.io](https://editor.swagger.io).
@@ -149,9 +150,41 @@ AI assistants reach the app through `POST /mcp`. They sign in through the OAuth 
 | `POST /oauth/token` | Tokens |
 | `POST /oauth/revoke` | RFC 7009 revocation |
 
+## REST API for apps
+
+The MCP tools as plain HTTP, for scripts and programs that don't speak MCP. Same feature switch (*mcp*), same OAuth token, same rights: the program acts as the member who connected it and never with more, and it can do **everything the member can do in the app** through `read_page` and `submit_form`. See [[MCP]] for the tools and what no app may do.
+
+| Request | What |
+|---|---|
+| `GET /api/v1` | The tools this token may call, with their `inputSchema`, `method` and `url` |
+| `GET /api/v1/{tool}?…` | A tool that only reads, arguments in the query. Numbers and `true`/`false` are read by the schema |
+| `POST /api/v1/{tool}` | Any tool, arguments as a JSON object (an empty body for none; read as JSON whatever its content type). Needs the `write` scope for a tool that changes data |
+
+Every request needs `Authorization: Bearer <access token>`. Get one with the OAuth flow on [[MCP]] (`/oauth/register`, `/oauth/authorize` with PKCE, `/oauth/token`); a desktop or command-line program can use a loopback redirect such as `http://127.0.0.1:8765/callback`.
+
+```sh
+# Which trips are there?
+curl -H "Authorization: Bearer $TOKEN" "https://noten.example.org/api/v1/read_page?path=/fahrten/abc&forms=true"
+
+# Lend an instrument (organiser with instrumente.verwalten)
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  -d '{"path":"/leihinstrumente/g1","action":"lend","fields":{"email":"anna@example.org","from":"2026-12-14"}}' \
+  https://noten.example.org/api/v1/submit_form
+```
+
+| Answer | |
+|---|---|
+| `200` | The tool's result, as MCP's `structuredContent` |
+| `400 { error: "invalid_request", message }` | Wrong arguments, or the page refused (`message` is the page's own text) |
+| `401` | No valid token. `WWW-Authenticate` names the resource metadata, as for `/mcp` |
+| `403` | The member may not; `insufficient_scope` on a read-only connection; or something no app may do |
+| `404` | No such tool, or the feature is off |
+
+The token works on `/mcp` and `/api/v1` only. A page, form action or file called directly with it answers `403`: the tools reach them for the program and withhold what is a key in itself (access, invitation and calendar-feed links). `read_page` also reads text files and JSON endpoints, e.g. a trip's list as CSV (`/fahrten/{id}/auswertung/{liste}.csv`) or the member's data export (`/profil/daten.json`). Binary files such as a part's PDF stay in the browser.
+
 ## App-internal endpoints
 
-These serve the app's own pages. They need the **session cookie** of a signed-in member (except where noted) and **change without notice**. To build something on the members' data, use [[MCP]] instead: it is stable, scoped to one member and revocable.
+These serve the app's own pages. They need the **session cookie** of a signed-in member (except where noted) and **change without notice**. To build something on the members' data, use [[MCP]] or the [REST API](#rest-api-for-apps) instead: they are stable, scoped to one member and revocable.
 
 ### For every signed-in member
 

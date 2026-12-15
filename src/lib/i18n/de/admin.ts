@@ -90,6 +90,7 @@ export const admin = {
 	roleNameMissing: 'Bitte einen Namen für die Rolle angeben (keine E-Mail-Adresse).',
 	roleNameSigns: 'Ein Rollenname darf keine Klammern, Kommas oder Semikolons enthalten.',
 	lastManager: 'Danach dürfte niemand mehr Mitglieder verwalten und /admin öffnen. Gib das Recht zuerst jemand anderem.',
+	aliasNotForApps: 'Weitere Adressen, mit denen sich jemand anmeldet, trägst du selbst im Browser ein, nicht über eine verbundene App.',
 	addRole: 'Rolle anlegen',
 	roleName: 'Name',
 	roleDescription: 'Beschreibung',

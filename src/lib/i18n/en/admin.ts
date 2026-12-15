@@ -92,6 +92,7 @@ export const admin: Texts['admin'] = {
 	roleNameMissing: 'Please give the role a name (not an email address).',
 	roleNameSigns: 'A role name may not contain brackets, commas or semicolons.',
 	lastManager: 'Afterwards nobody could manage members or open /admin. Give the right to someone else first.',
+	aliasNotForApps: 'Add the other addresses someone signs in with yourself in the browser, not through a connected app.',
 	addRole: 'Add role',
 	roleName: 'Name',
 	roleDescription: 'Description',

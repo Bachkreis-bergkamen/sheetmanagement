@@ -13,4 +13,19 @@ describe('relabelOAuthForm', () => {
 		expect(relabelOAuthForm(post('/oauth/authorize', 'application/x-www-form-urlencoded')).headers.get('content-type')).toBe('application/x-www-form-urlencoded');
 		expect(relabelOAuthForm(post('/profil', 'application/x-www-form-urlencoded')).headers.get('content-type')).toBe('application/x-www-form-urlencoded');
 	});
+
+	it('relabels the REST API’s posts with a bearer token as JSON, so SvelteKit doesn’t take them for cross-site forms', async () => {
+		const api = (path: string, headers: Record<string, string>, body?: string) => new Request(`https://noten.example${path}`, { method: 'POST', headers, body });
+		const bearer = { authorization: 'Bearer abc' };
+		// `curl -X POST` without a body, and `curl -d` with its form type.
+		expect(relabelOAuthForm(api('/api/v1/whoami', bearer)).headers.get('content-type')).toBe('application/json');
+		const typed = relabelOAuthForm(api('/api/v1/read_page', { ...bearer, 'content-type': 'application/x-www-form-urlencoded' }, '{"path":"/"}'));
+		expect(typed.headers.get('content-type')).toBe('application/json');
+		expect(await typed.text()).toBe('{"path":"/"}');
+		expect(relabelOAuthForm(api('/api/v1/x', { ...bearer, 'content-type': 'text/plain' })).headers.get('content-type')).toBe('application/json');
+		// No token: a browser's form, which keeps the origin check; and no other address.
+		expect(relabelOAuthForm(api('/api/v1/whoami', { 'content-type': 'text/plain' })).headers.get('content-type')).toBe('text/plain');
+		expect(relabelOAuthForm(api('/api/v1x', { ...bearer, 'content-type': 'text/plain' })).headers.get('content-type')).toBe('text/plain');
+		expect(relabelOAuthForm(api('/profil', { ...bearer, 'content-type': 'multipart/form-data; boundary=x' })).headers.get('content-type')).toBe('multipart/form-data; boundary=x');
+	});
 });

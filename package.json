@@ -33,11 +33,11 @@
 		"@sveltejs/kit": "^3.5.2",
 		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"cf": "^1.1.0",
-		"eslint": "^10.16.0",
+		"eslint": "^10.17.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"pdfjs-dist": "6.5.438",
 		"svelte": "^5.60.2",
-		"svelte-check": "^4.7.9",
+		"svelte-check": "^4.8.0",
 		"tesseract.js": "7.0.0",
 		"typescript": "^6.0.0",
 		"typescript-eslint": "^8.75.0",
@@ -56,5 +56,8 @@
 			"esbuild",
 			"workerd"
 		]
+	},
+	"dependencies": {
+		"devalue": "^6.0.4"
 	}
 }

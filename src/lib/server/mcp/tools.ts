@@ -10,6 +10,7 @@ import { recordPractice } from '../practice.ts';
 import { getAccessList, getPieceNotes } from '../repertoire.ts';
 import { myAnswers, saveSignup } from '../signups.ts';
 import type { Scope } from '../oauth/oauth.ts';
+import { appPath, PageError, pagesFor, readPage, submitForm, type FieldValue } from './pages.ts';
 
 /**
  * The MCP server's tools (docs/wiki/MCP.md). Each runs as the member who connected the app,
@@ -23,6 +24,8 @@ export interface ToolContext {
 	/** The app's origin, for links. */
 	origin: string;
 	scopes: Scope[];
+	/** SvelteKit's fetch of the request, which passes its bearer token on: the page tools go through it. */
+	fetch: typeof fetch;
 }
 
 /** A wrong argument or something the member may not do: the model is told, nothing is logged. */
@@ -127,7 +130,8 @@ async function visibleConcert(library: Library, id: string, context: ToolContext
 const whoami: Tool = {
 	name: 'whoami',
 	title: 'Who am I',
-	description: 'Who the connected member is in the orchestra: name, instruments, orchestras, roles, and what this connection may do. Call it first to know whose parts and dates matter.',
+	description:
+		'Who the connected member is in the orchestra: name, instruments, orchestras, roles, their rights in the app, and what this connection may do. Call it first to know whose parts and dates matter and which organiser pages they can use.',
 	inputSchema: { type: 'object', properties: {}, additionalProperties: false },
 	scope: 'read',
 	async run(_args, context) {
@@ -138,6 +142,7 @@ const whoami: Tool = {
 			...(member?.instrument ? { instruments: member.instrument } : {}),
 			orchestras: member?.orchestras.length ? member.orchestras : 'all',
 			...(member?.groups.length ? { roles: member.groups } : {}),
+			rights: [...context.locals.access.rights],
 			connectionMay: context.scopes,
 			app: context.origin
 		};
@@ -338,7 +343,94 @@ const logPractice: Tool = {
 	}
 };
 
-export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, answerDate, logPractice];
+// ---------------------------------------------------------------- every page
+
+/** A page tool's own refusals as tool errors, for the model to read. */
+async function pageCall<T>(run: () => Promise<T>): Promise<T> {
+	try {
+		return await run();
+	} catch (cause) {
+		if (cause instanceof PageError) throw new ToolError(cause.message);
+		throw cause;
+	}
+}
+
+const listPages: Tool = {
+	name: 'list_pages',
+	title: 'List the app’s pages',
+	description:
+		'The areas of the app this member can open, with what each is for: trips, lending instruments, Dienste, polls, photo album, Kummerkasten, tickets, attendance, the archive, admin and more, depending on their rights and what the orchestra turned on. {id} stands for an id found on the page above it. Read any of them with read_page.',
+	inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+	scope: 'read',
+	async run(_args, context) {
+		return { pages: pagesFor(context.locals.access).map((page) => ({ ...page, url: `${context.origin}${page.path}` })) };
+	}
+};
+
+const readPageTool: Tool = {
+	name: 'read_page',
+	title: 'Read a page',
+	description:
+		'Reads any page of the app as the member sees it: its data as JSON and, with forms: true, the forms on it (action name, fields with names, types, allowed options and current values). Works for every part of the app the member may open, e.g. /fahrten, /fahrten/{id}/transport, /leihinstrumente, /kalender/{id}/dienste, /termine/{id}. Also reads files and endpoints such as /fahrten/{id}/auswertung/{liste}.csv. Long lists are cut; open a more specific page then. Links inside the data are paths for further read_page calls.',
+	inputSchema: {
+		type: 'object',
+		properties: {
+			path: { type: 'string', maxLength: 500, description: 'A path inside the app, with its query if any, e.g. "/fahrten/abc123" or "/stuecke?q=Mozart".' },
+			// Off by default: the forms come from the rendered page, which runs its loads a second time.
+			forms: { type: 'boolean', default: false, description: 'Also list the page’s forms. Turn on before submit_form.' }
+		},
+		required: ['path'],
+		additionalProperties: false
+	},
+	scope: 'read',
+	async run(args, context) {
+		const path = text(args, 'path', { required: true, max: 500 })!;
+		if (args.forms !== undefined && typeof args.forms !== 'boolean') throw new ToolError('"forms" must be true or false.');
+		return pageCall(async () => readPage(context.fetch, appPath(path, context.origin), { forms: args.forms === true }));
+	}
+};
+
+const submitFormTool: Tool = {
+	name: 'submit_form',
+	title: 'Send a page’s form',
+	description:
+		'Sends one of a page’s forms as the member, exactly as the page’s button does, with the same checks and rights: sign up for a trip, lend an instrument, take a Dienst, answer a poll, record attendance, edit a programme and everything else the app’s pages can do. Call read_page with forms: true first and use a form’s action and field names from there, keeping its hidden fields. Ask the member before sending anything that changes data, and say what it will change. Checkboxes: true or false; several values of one name: a list.',
+	inputSchema: {
+		type: 'object',
+		properties: {
+			path: { type: 'string', maxLength: 500, description: 'The page the form is on (or the path read_page gave for the form or its button, if any).' },
+			action: { type: 'string', maxLength: 100, description: 'The form’s action from read_page, e.g. "lend". Leave out for the page’s default action.' },
+			fields: {
+				type: 'object',
+				description: 'The form’s fields by name: text, numbers, true/false for a checkbox, a list for several values of one name.',
+				additionalProperties: { anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'null' }, { type: 'array', items: { type: ['string', 'number'] } }] }
+			}
+		},
+		required: ['path'],
+		additionalProperties: false
+	},
+	scope: 'write',
+	async run(args, context) {
+		const path = text(args, 'path', { required: true, max: 500 })!;
+		const action = (text(args, 'action', { max: 100 }) ?? '').replace(/^\?\//, '');
+		const fields = args.fields ?? {};
+		if (typeof fields !== 'object' || fields === null || Array.isArray(fields)) throw new ToolError('"fields" must be an object of field names and values.');
+		for (const [name, value] of Object.entries(fields)) {
+			const ok = value === null || ['string', 'number', 'boolean'].includes(typeof value) || (Array.isArray(value) && value.every((entry) => typeof entry === 'string' || typeof entry === 'number'));
+			if (!ok) throw new ToolError(`Field "${name}" must be text, a number, true/false or a list.`);
+		}
+		const url = await pageCall(async () => appPath(path, context.origin));
+		const result = await pageCall(() => submitForm(context.fetch, url, action, fields as Record<string, FieldValue>));
+		if (!result.ok) {
+			// What the page gave besides its message, e.g. the field it means.
+			const more = result.data && typeof result.data === 'object' ? Object.fromEntries(Object.entries(result.data).filter(([key, value]) => key !== 'message' && value !== result.message)) : {};
+			throw new ToolError(`Not done (${result.status}): ${result.message ?? 'the page refused it.'}${Object.keys(more).length ? ` ${JSON.stringify(more)}` : ''}`);
+		}
+		return result;
+	}
+};
+
+export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, answerDate, logPractice, submitFormTool];
 
 /** The tools this connection may see: a write tool needs the scope, a feature tool the feature. */
 export const toolsFor = (scopes: readonly Scope[]) => TOOLS.filter((tool) => (!tool.feature || isOn(tool.feature)) && (tool.scope === 'read' || scopes.includes('write')));
@@ -351,6 +443,7 @@ export function describe(tool: Tool) {
 		title: tool.title,
 		description: tool.description,
 		inputSchema: tool.inputSchema,
-		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: false, idempotentHint: !write || tool.name === 'answer_date', openWorldHint: false }
+		// submit_form reaches every action, deleting ones too.
+		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date', openWorldHint: false }
 	};
 }

@@ -1,6 +1,6 @@
 # MCP server: AI assistants
 
-Members can connect an AI assistant such as Claude to their account. The assistant then looks up pieces, concerts and dates, and with the member's permission accepts or declines dates. It uses the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). The app is the MCP server, and the member signs in with OAuth 2.1 as they would anywhere else.
+Members can connect an AI assistant such as Claude to their account. The assistant can then do **everything the member can do in the app**: look up pieces, concerts and dates, sign up for a trip, take a Dienst, answer a date poll and, for organisers, lend an instrument, plan a trip's rooms or record attendance. It uses the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). The app is the MCP server, and the member signs in with OAuth 2.1 as they would anywhere else. Programs that don't speak MCP use the same tools and token through the [REST API](API#rest-api-for-apps).
 
 An assistant acts **as the member who connected it and never with more rights**. Their rights are read from "Mitglieder" on every request, the same way as for a browser session. Removing someone from the sheet cuts off their assistant at once.
 
@@ -36,7 +36,7 @@ The server address is the app's address plus `/mcp`, for example `https://noten.
 The client opens the app in the browser. If the member isn't signed in yet, they sign in as usual. After that they see the consent page:
 
 - the app's **name**, which the app chose itself, and the **address** it will go back to, which it can't fake
-- what the app may do: **read** always. **Answer dates and log practice time** is a tick the member can remove; without it the app can only read
+- what the app may do: **read** whatever the member can see, always. **Do whatever the member may do** is a tick the member can remove; without it the app can only read
 - *Erlauben* or *Abbrechen*
 
 Afterwards, **Profil → Verbundene Apps** lists every connected app with its address, its rights, when it was connected and when it was last used. *Trennen* stops that app at once.
@@ -47,19 +47,40 @@ Parent accounts (status "eltern") can't connect apps, because they only see the 
 
 | Tool | Needs | What it does | Arguments |
 |---|---|---|---|
-| `whoami` | read | The member: name, instruments, orchestras, roles, and what this connection may do | none |
+| `whoami` | read | The member: name, instruments, orchestras, roles, their rights, and what this connection may do | none |
 | `search` | read | Pieces by title, composer, instrument, song or note, and concerts by title, place or year. Every word must match; accents and case don't matter | `query`, `limit` (1–50, default 10) |
 | `get_piece` | read | One piece: composer, category, programmes, its parts with their status, the concerts it was played at | `id` |
 | `list_dates` | read | Rehearsals, dress rehearsals and concerts the member sees, with their own answer | `from` (YYYY-MM-DD, default today), `days` (1–365, default 60), `type` (`probe`, `generalprobe`, `konzert`, `sonstiges`), `unanswered` |
 | `get_concert` | read | One concert: date, place, orchestras, guests, programme per orchestra, its rehearsals | `id` |
+| `list_pages` | read | The areas of the app this member may open (trips, lending instruments, Dienste, polls, album, Kummerkasten, tickets, admin, …), by their rights and the parts of the app that are on | none |
+| `read_page` | read | Any page as the member sees it: its data as JSON and its forms (action, fields, options, current values). Also files and endpoints, e.g. a trip's CSV lists | `path` (e.g. `/fahrten/abc`), `forms` (default false; turn on before `submit_form`) |
 | `answer_date` | write, *Anmeldungen* on | Accept, maybe or decline an upcoming date. A second answer replaces the first | `id`, `answer` (`yes`, `maybe`, `no`), `comment` (optional, ≤ 500) |
 | `log_practice` | write | Adds minutes to today's practice time. Only works if the member turned practice time on | `minutes` (1–240) |
+| `submit_form` | write | Sends one of a page's forms as its button does: every change the app's pages can make | `path`, `action` (from `read_page`), `fields` (name → text, number, true/false or a list) |
 
-Every result is JSON with a `url` back into the app. Each tool reads the same data and runs the same checks as the matching page: a rehearsal of another orchestra that the page hides is hidden here too. The tools never reach member lists, attendance, admin pages or the sheet itself.
+Every result is JSON with a `url` or `path` back into the app.
 
-A connection that may only read doesn't list the write tools. If a client calls one anyway, the answer is `403 insufficient_scope`, and a client that supports it can ask the member for more.
+### Everything, with the member's rights
 
-**Example conversation:** *"Which rehearsals do I have before the Herbstkonzert, and what are we playing?"* The assistant calls `list_dates`, then `get_concert`, and answers with dates and the programme. *"Say yes to all of them"* leads to one `answer_date` per rehearsal, which the assistant should confirm with the member first.
+The first five tools are made for the common questions. Everything else goes through the app's own pages: `read_page` and `submit_form` call the page and its form action inside the Worker **with the connection's token instead of a session cookie**. So they pass exactly the checks the browser passes:
+
+- the sign-in check, the parent-account rule and the per-orchestra roles (#305) in `handle`
+- whether that part of the app is on (a trip page while *Fahrten* is off is a 404)
+- each page's and each action's own right check, e.g. `instrumente.verwalten` for lending, `fahrten.bearbeiten` for a trip's rooms
+
+What a page doesn't show the member, the tools don't either. A member without `instrumente.verwalten` gets "may not open" for `/leihinstrumente`, and `list_pages` doesn't offer it. A new page works the day it ships, without a new tool.
+
+**What an app never does, whatever the member's rights:** sign in or out, set a password, create access links or calendar feeds, connect, disconnect or approve apps, answer a reminder email's link, or give anyone a way in: no invitations, new members, approved access requests or new sign-in addresses (aliases), even for an admin. Those addresses (`/anmelden`, `/zugang`, `/auth/…`, `/oauth/…`, `/antwort/…`, and the actions `password`, `link`, `feed`, `feedRevoke` and `appRevoke` on /profil and `link`, `invite`, `inviteRevoke`, `addMember` and `approve` on /admin) answer `403` to a token, and their forms aren't listed; `editMember` refuses a new alias. Where a page shows such a link to copy (an invitation, the calendar feed), the tools return *link withheld*. The token itself opens only `/mcp` and `/api/v1`; a page called directly with it answers `403`, so nothing gets past the tools. Uploads and binary files (photos, PDFs) need the browser too.
+
+A connection that may only read doesn't list the write tools, and every non-GET request with its token is refused. If a client calls a write tool anyway, the answer is `403 insufficient_scope`, and a client that supports it can ask the member for more.
+
+**Example conversations:**
+
+- *"Which rehearsals do I have before the Herbstkonzert, and what are we playing?"* → `list_dates`, then `get_concert`.
+- *"Sign me up for the Probenfahrt, I'm vegetarian."* → `list_pages`, `read_page /fahrten`, `read_page /fahrten/{id}` (its sign-up form), then `submit_form` after the member confirms; then the diet on `/fahrten/{id}/listen`.
+- *"Lend the 3/4 violin to Anna until summer."* (organiser with `instrumente.verwalten`) → `read_page /leihinstrumente`, `read_page /leihinstrumente/{id}`, `submit_form` with action `lend`.
+
+The assistant should confirm every change with the member first; the server instructions tell it so.
 
 ## How it works
 
@@ -107,14 +128,15 @@ Redirect addresses can be `https`, `http` on `localhost`, `127.0.0.1` or `[::1]`
 
 ## Security and privacy
 
-- **No more than the member.** The access token carries only the email. Rights, orchestras and the parent-account check come from the sheet on each request.
+- **No more than the member.** The access token carries only the email. Rights, orchestras and the parent-account check come from the sheet on each request, and the pages run their own checks as for the browser.
+- **No way in of its own.** An app can't create passwords, access links or other connections, so ending a connection ends everything it could do.
 - **Visible and revocable.** Every connection is listed on /profil. *Trennen*, `/oauth/revoke`, a new `SESSION_SECRET`, turning the feature off, or deleting the member all end it at once.
 - **Data export and deletion.** *Meine Daten herunterladen* includes the connected apps (name, address, rights, dates; the key only as "stored as a checksum"). *Mitglied löschen* deletes them.
 - **Rate limits.** 20 registrations per hour and 60 token requests per 10 minutes per address.
 - **The consent page** can't be framed (`frame-ancestors 'none'`). Its form has SvelteKit's origin check, and it redirects only to an address the client registered.
-- **What leaves the app:** whatever the tools return goes to the assistant's provider. That's why the feature is opt-in.
+- **What leaves the app:** whatever the tools return goes to the assistant's provider. For organisers that can include member lists, sign-ups and trip lists (diet, emergency contacts). That's why the feature is opt-in.
 
-One technical detail: SvelteKit refuses form-encoded POSTs without the app's own `Origin`, and that's exactly what OAuth token requests are. The worker entry ([`src/worker/oauth-forms.ts`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/src/worker/oauth-forms.ts)) relabels the body of `/oauth/token` and `/oauth/revoke` only, and those two endpoints read no cookies.
+One technical detail: SvelteKit refuses form-encoded POSTs without the app's own `Origin`, and that's exactly what OAuth token requests are. The worker entry ([`src/worker/oauth-forms.ts`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/src/worker/oauth-forms.ts)) relabels the body of `/oauth/token` and `/oauth/revoke`, which read no cookies.
 
 ## Troubleshooting
 
@@ -127,5 +149,7 @@ One technical detail: SvelteKit refuses form-encoded POSTs without the app's own
 | `403` from `/mcp` | The member was removed from "Mitglieder" or is a parent account. With `insufficient_scope, scope="read write"`, the connection may only read |
 | `503` from `/mcp` | The member list couldn't be read from Google just now. Try again in a minute |
 | `log_practice` says practice time is off | The member turns it on under Profil → Üben & deine Daten |
+| `read_page` says the member "may not open" a page | The member lacks the page's right, or a role of theirs holds only for other orchestras |
+| `submit_form` says "No form action" | The action name is wrong, or that part of the app is off. `read_page` lists the page's forms |
 
 To try it locally: add `mcp` to `FEATURES_ON` in `.dev.vars.demo`, run `pnpm dev:demo`, and connect a client to `http://localhost:5173/mcp`. In the demo you're signed in as whichever demo user the banner shows.
