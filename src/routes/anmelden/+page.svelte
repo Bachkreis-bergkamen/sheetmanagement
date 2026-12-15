@@ -6,6 +6,9 @@
 
 	let { data, form } = $props();
 	let sending = $state(false);
+	let email = $state<HTMLInputElement>();
+	/** The fields point at the error under them, so it's read again on going back into one. */
+	const errorId = $derived(form?.passwordError ? 'password-error' : undefined);
 </script>
 
 <Title title={t.auth.title} />
@@ -76,19 +79,21 @@
 				return async ({ update }) => {
 					await update({ reset: false });
 					sending = false;
+					// Refused: the keyboard goes back to the start of the form instead of the page's.
+					if (form?.passwordError) email?.focus();
 				};
 			}}
 		>
 			<label class="field">
 				{t.password.email}
-				<input name="email" type="email" autocomplete="username" required value={form?.email ?? ''} aria-invalid={!!form?.passwordError} />
+				<input name="email" type="email" autocomplete="username" required value={form?.email ?? ''} aria-invalid={!!form?.passwordError} aria-describedby={errorId} bind:this={email} />
 			</label>
 			<label class="field">
 				{t.password.password}
-				<input name="password" type="password" autocomplete="current-password" required maxlength="200" aria-invalid={!!form?.passwordError} />
+				<input name="password" type="password" autocomplete="current-password" required maxlength="200" aria-invalid={!!form?.passwordError} aria-describedby={errorId} />
 			</label>
 			<input type="hidden" name="weiter" value={data.returnTo} />
-			{#if form?.passwordError}<p class="msg error" role="alert">{t.password.signInErrors[form.passwordError]}</p>{/if}
+			{#if form?.passwordError}<p class="msg error" id="password-error" role="alert">{t.password.signInErrors[form.passwordError]}</p>{/if}
 			<button class="btn" disabled={sending}>{t.password.signIn}</button>
 		</form>
 		<p class="small">
