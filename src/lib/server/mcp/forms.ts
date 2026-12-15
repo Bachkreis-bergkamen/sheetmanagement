@@ -63,14 +63,25 @@ const ELEMENTS = tags(
 	String.raw`<(input)\bATTRS>|<(select)\b(ATTRS)>([\s\S]*?)<\/select>|<(textarea)\b(ATTRS)>([\s\S]*?)<\/textarea>|<(button)\b(ATTRS)>([\s\S]*?)<\/button>`
 );
 
+/**
+ * HTML with every match of the patterns taken out, again until none is left: one pass would leave
+ * what a removed piece had split ("<scr<script></script>ipt>" would become "<script>").
+ */
+function without(html: string, patterns: readonly RegExp[], by = ''): string {
+	let before: string;
+	let after = html;
+	do {
+		before = after;
+		for (const pattern of patterns) after = after.replace(pattern, by);
+	} while (after !== before);
+	return after;
+}
+
+const COMMENTS = /<!--[\s\S]*?-->/g;
+
 /** The text of some HTML: tags and comments out, spaces collapsed. */
 export function textOf(html: string): string {
-	return decodeEntities(
-		html
-			.replace(/<!--[\s\S]*?-->/g, '')
-			.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, '')
-			.replace(ANY_TAG, ' ')
-	)
+	return decodeEntities(without(without(html, [COMMENTS, /<(script|style|svg)\b[\s\S]*?<\/\1>/gi]), [ANY_TAG], ' '))
 		.replace(/\s+/g, ' ')
 		.trim();
 }
@@ -100,7 +111,7 @@ export function formsOf(html: string, page: string): PageForm[] {
 	// The page's own content: the app's frame around it (header, menus, the demo's banner) is the same on every page.
 	const main = /<main\b[\s\S]*<\/main>/i.exec(html)?.[0] ?? html;
 	// Templates and scripts hold no forms the member sees.
-	const clean = main.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|template|svg)\b[\s\S]*?<\/\1>/gi, '');
+	const clean = without(main, [COMMENTS, /<(script|style|template|svg)\b[\s\S]*?<\/\1>/gi]);
 	const labels = labelsById(clean);
 	const forms: PageForm[] = [];
 	let lastHeading: string | undefined;

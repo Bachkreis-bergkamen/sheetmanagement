@@ -101,6 +101,12 @@ describe('the forms of a page', () => {
 		expect(textOf('<b>Anna</b>&nbsp;&amp; <script>x()</script>Ben <!-- c -->')).toBe('Anna & Ben');
 	});
 
+	it('takes out scripts and comments that a removed piece had split', () => {
+		expect(textOf('a<scr<script>x</script>ipt>y</script>b <!<!-- -->-- c -->d')).toBe('ab d');
+		const html = '<form method="post" action="?/save"><input name="a"></form><scr<!-- -->ipt><form method="post" action="?/hidden"><input name="x"></form></script>';
+		expect(formsOf(html, '/p').map((form) => form.action)).toEqual(['save']);
+	});
+
 	it('keeps a character reference past Unicode as written instead of failing', () => {
 		expect(decodeEntities('&#x1F3BB; &#99999999; &#x110000;')).toBe('🎻 &#99999999; &#x110000;');
 	});
