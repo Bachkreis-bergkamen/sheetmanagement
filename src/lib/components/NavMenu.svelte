@@ -29,6 +29,9 @@
 		user ? groups.map((group) => ({ ...group, items: group.items.filter((item) => item.href !== '/profil') })).filter((group) => group.items.length) : groups
 	);
 
+	/** Less motion asked for: the panel only fades. The reset in app.css doesn't reach Svelte's script transitions. */
+	const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 	function onkeydown(event: KeyboardEvent) {
 		if (open && event.key === 'Escape') open = false;
 	}
@@ -71,7 +74,7 @@
 
 {#if open}
 	<button class="backdrop" tabindex="-1" aria-label={t.nav.close} onclick={() => (open = false)} transition:fade={{ duration: 150 }}></button>
-	<div class="panel" id="nav-menu" role="dialog" aria-modal="true" aria-label={t.nav.menu} use:trap transition:fly={{ y: 10, duration: 200, opacity: 0 }}>
+	<div class="panel" id="nav-menu" role="dialog" aria-modal="true" aria-label={t.nav.menu} use:trap transition:fly={{ y: lessMotion() ? 0 : 10, duration: 200, opacity: 0 }}>
 		<div class="groups">
 			{#each shown as group (group.key)}
 				<!-- On phones the tab bar has the primary pages: the sheet lists only the others. -->
