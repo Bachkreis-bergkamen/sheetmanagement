@@ -4,9 +4,7 @@ import { dutyCounts, eventPlaces, type DutySlot } from '#lib/duties/duties.ts';
 import { formatDay } from '#lib/events/format.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { readPeriod } from '#lib/repertoire/season.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
-import { DUTY_RIGHT, dutyStore, helpers } from '#lib/server/duties.ts';
-import { requireFeature } from '#lib/server/env.ts';
+import { dutyStore, helpers } from '#lib/server/duties.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { today } from '#lib/server/members.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
@@ -16,9 +14,7 @@ import type { Actions, PageServerLoad } from './$types';
  * The Dienste across dates (#298), for those who organise them: where people are still
  * missing, concerts without any yet, who took how many in a period, and the templates.
  */
-export const load: PageServerLoad = async ({ locals, url }) => {
-	requireFeature('duties');
-	requireRight(locals, DUTY_RIGHT);
+export const load: PageServerLoad = async ({ url }) => {
 	const store = await dutyStore();
 	if (!store) return { state: 'not-set-up' as const };
 	const day = today();
@@ -53,9 +49,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 export const actions: Actions = {
-	removeTemplate: async ({ locals, request }) => {
-		requireFeature('duties');
-		requireRight(locals, DUTY_RIGHT);
+	removeTemplate: async ({ request }) => {
 		const store = await dutyStore();
 		if (!store) return fail(503, { message: t.duties.notSetUp });
 		try {

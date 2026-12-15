@@ -2,9 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { albumHref, formatBytes, watchUrl } from '#lib/album/album.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
-import { ALBUM_RIGHT, albumStorage, consentGaps, resolveAlbumKey, storageUse } from '#lib/server/album.ts';
-import { requireFeature } from '#lib/server/env.ts';
+import { albumStorage, consentGaps, resolveAlbumKey, storageUse } from '#lib/server/album.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const stamp = (iso: string) => new Intl.DateTimeFormat(config.locale, { day: 'numeric', month: 'short', timeZone: config.timeZone }).format(new Date(iso));
@@ -13,9 +11,7 @@ const stamp = (iso: string) => new Intl.DateTimeFormat(config.locale, { day: 'nu
  * The photos waiting for approval (#66), by album. For a calendar date the players without a
  * photo consent are named, so nobody puts them on the website by mistake.
  */
-export const load: PageServerLoad = async ({ locals }) => {
-	requireFeature('album');
-	requireRight(locals, ALBUM_RIGHT);
+export const load: PageServerLoad = async () => {
 	const storage = await albumStorage();
 	if (!storage) return { state: 'not-set-up' as const };
 	const [pending, films, use] = await Promise.all([storage.store.photos({ status: 'pending' }), storage.store.videos({ status: 'pending' }), storageUse(storage.store)]);
@@ -48,7 +44,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 export const actions: Actions = {
 	/** Approves a waiting photo, or changes whether an approved one is on the website ("public"). */
 	approve: async ({ request, locals }) => {
-		requireRight(locals, ALBUM_RIGHT);
 		const storage = await albumStorage();
 		if (!storage) return fail(503, { message: t.album.notSetUp });
 		const data = await request.formData();
@@ -57,7 +52,6 @@ export const actions: Actions = {
 	},
 
 	approveVideo: async ({ request, locals }) => {
-		requireRight(locals, ALBUM_RIGHT);
 		const storage = await albumStorage();
 		if (!storage) return fail(503, { message: t.album.notSetUp });
 		const ok = await storage.store.approveVideo(String((await request.formData()).get('id') ?? ''), locals.access.user?.email ?? '');
@@ -65,8 +59,7 @@ export const actions: Actions = {
 	},
 
 	/** Rejects a recording: it leaves the album; the video on YouTube stays. */
-	rejectVideo: async ({ request, locals }) => {
-		requireRight(locals, ALBUM_RIGHT);
+	rejectVideo: async ({ request }) => {
 		const storage = await albumStorage();
 		if (!storage) return fail(503, { message: t.album.notSetUp });
 		const ok = await storage.store.removeVideo(String((await request.formData()).get('id') ?? ''));
@@ -74,8 +67,7 @@ export const actions: Actions = {
 	},
 
 	/** Rejects a photo: it's deleted with its images. */
-	reject: async ({ request, locals }) => {
-		requireRight(locals, ALBUM_RIGHT);
+	reject: async ({ request }) => {
 		const storage = await albumStorage();
 		if (!storage) return fail(503, { message: t.album.notSetUp });
 		const id = String((await request.formData()).get('id') ?? '');

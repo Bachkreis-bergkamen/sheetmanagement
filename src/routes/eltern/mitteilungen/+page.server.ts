@@ -3,7 +3,6 @@ import { normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { noticeFor, noticeFromForm } from '#lib/parents/notices.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { runInBackground } from '#lib/server/env.ts';
 import { parentNoticeStore } from '#lib/server/parent-notices.ts';
 import { takingPart } from '#lib/server/parents.ts';
@@ -16,10 +15,8 @@ import type { Actions, PageServerLoad } from './$types';
  * devices. For all parents, those of some orchestras, or those of one date's players (#299).
  */
 
-const RIGHT = 'eltern.informieren';
 
-export const load: PageServerLoad = async ({ locals }) => {
-	requireRight(locals, RIGHT);
+export const load: PageServerLoad = async () => {
 	const store = parentNoticeStore();
 	if (!store) return { state: 'not-set-up' as const };
 	const [notices, list, { takesPart, dates }] = await Promise.all([store.list(), getAccessList().catch(() => null), takingPart()]);
@@ -46,7 +43,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 export const actions: Actions = {
 	add: async ({ request, locals }) => {
-		requireRight(locals, RIGHT);
 		const store = parentNoticeStore();
 		const form = await request.formData();
 		const values = {
@@ -80,8 +76,7 @@ export const actions: Actions = {
 		return { added: true };
 	},
 
-	remove: async ({ request, locals }) => {
-		requireRight(locals, RIGHT);
+	remove: async ({ request }) => {
 		const store = parentNoticeStore();
 		if (!store) return fail(503, { error: t.parents.notices.notSetUp });
 		await store.remove(String((await request.formData()).get('id') ?? ''));

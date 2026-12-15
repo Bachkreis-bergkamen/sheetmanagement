@@ -1,9 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { getStore } from '#lib/server/db/index.ts';
-import { requireFeature } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { giveFreeTickets, labelOf, publicPrices, saleOverview } from '#lib/server/tickets.ts';
 import { euro, fromLocalInput, localInput, NO_FEE, onlineFeeOf, parsePrices, pricesText, saleCounts, type TicketSale } from '#lib/tickets/tickets.ts';
@@ -15,7 +13,6 @@ import type { Actions, PageServerLoad } from './$types';
  * for named guests come on top of the seats online.
  */
 
-const RIGHT = 'karten.verwalten';
 /** Online sales end two hours before the concert unless the organiser says otherwise. */
 const DEFAULT_LEAD_HOURS = 2;
 const money = (cents: number) => euro(cents, config.locale.startsWith('de') ? 'de-DE' : config.locale);
@@ -30,9 +27,7 @@ async function concertOf(id: string) {
 	return { ...event, organizer: library.concertsById.get(id)?.organizer?.name };
 }
 
-export const load: PageServerLoad = async ({ params, locals }) => {
-	requireFeature('tickets');
-	requireRight(locals, RIGHT);
+export const load: PageServerLoad = async ({ params }) => {
 	const event = await concertOf(params.id);
 	const sale = await getStore().ticketSale(event.id);
 	const overview = await saleOverview(event.id);
@@ -76,9 +71,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 const decimal = (text: FormDataEntryValue | null) => (String(text ?? '').trim() === '' ? 0 : Number(String(text).trim().replace(',', '.')));
 
 export const actions: Actions = {
-	save: async ({ params, request, locals }) => {
-		requireFeature('tickets');
-		requireRight(locals, RIGHT);
+	save: async ({ params, request }) => {
 		const event = await concertOf(params.id);
 		const data = await request.formData();
 		const values = Object.fromEntries([...data.entries()].map(([key, value]) => [key, String(value)]));
@@ -104,9 +97,7 @@ export const actions: Actions = {
 		return { saved: true };
 	},
 
-	free: async ({ params, request, locals, url }) => {
-		requireFeature('tickets');
-		requireRight(locals, RIGHT);
+	free: async ({ params, request, url }) => {
 		const event = await concertOf(params.id);
 		const data = await request.formData();
 		const fields = { name: data.get('name'), email: data.get('email'), count: data.get('count') };
@@ -126,9 +117,7 @@ export const actions: Actions = {
 		};
 	},
 
-	status: async ({ params, request, locals }) => {
-		requireFeature('tickets');
-		requireRight(locals, RIGHT);
+	status: async ({ params, request }) => {
 		const event = await concertOf(params.id);
 		const data = await request.formData();
 		const id = String(data.get('order') ?? '');

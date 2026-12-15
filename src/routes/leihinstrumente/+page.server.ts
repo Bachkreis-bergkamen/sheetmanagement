@@ -3,16 +3,12 @@ import { config } from '#lib/config/index.ts';
 import { formatDay } from '#lib/events/format.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { instrumentDetails, instrumentFromForm, instrumentName, instrumentState, loanDays, loanUrgency, openLoanOf, sortInstrumentLoans, sortInstruments } from '#lib/lending/lending.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
-import { requireFeature } from '#lib/server/env.ts';
-import { LENDING_RIGHT, lendingStore } from '#lib/server/lending.ts';
+import { lendingStore } from '#lib/server/lending.ts';
 import { today } from '#lib/server/members.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** The instruments the orchestra lends out (#296): what's out and with whom, and the inventory. */
-export const load: PageServerLoad = async ({ locals }) => {
-	requireFeature('lending');
-	requireRight(locals, LENDING_RIGHT);
+export const load: PageServerLoad = async () => {
 	const store = await lendingStore();
 	if (!store) return { state: 'not-set-up' as const };
 	const [instruments, loans] = await Promise.all([store.instruments(), store.loans()]);
@@ -55,8 +51,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	add: async ({ request, locals }) => {
-		requireRight(locals, LENDING_RIGHT);
+	add: async ({ request }) => {
 		const store = await lendingStore();
 		if (!store) return fail(503, { message: t.lending.notSetUp });
 		const data = await request.formData();

@@ -1,4 +1,3 @@
-import { requireRight } from '#lib/server/auth/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { checkNamingSection, namingSections } from '#lib/server/naming.ts';
 import { driveWriteEnabled } from '#lib/server/services.ts';
@@ -6,10 +5,8 @@ import type { PageServerLoad } from './$types';
 
 // Looking after the sheet music is what "stuecke.bearbeiten" is for. Renaming runs in
 // batches through ./umbenennen, so the page can show progress.
-const RIGHT = 'stuecke.bearbeiten';
 
-export const load: PageServerLoad = async ({ locals }) => {
-	requireRight(locals, RIGHT);
+export const load: PageServerLoad = async () => {
 	const library = await getLibrary();
 	const sections = namingSections(library)
 		.map((section) => ({ ...section, checks: checkNamingSection(section) }))

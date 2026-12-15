@@ -3,7 +3,6 @@ import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { beatSeconds, MAX_QUEUED_SECONDS } from '#lib/practice/practice.ts';
 import { getStore } from '#lib/server/db/index.ts';
-import { isOn } from '#lib/server/env.ts';
 import { recordPractice } from '#lib/server/practice.ts';
 import type { RequestHandler } from './$types';
 
@@ -17,7 +16,6 @@ const PER_MINUTE = 6;
  * sending). The answers themselves stay on the device.
  */
 export const POST: RequestHandler = async ({ locals, request }) => {
-	if (!isOn('drills')) error(404, t.error.notFound);
 	const user = locals.access.user;
 	if (locals.auth !== 'on' || !user || !locals.access.member) error(403, t.messages.signInFirst);
 	const body = (await request.json().catch(() => null)) as { seconds?: unknown } | null;

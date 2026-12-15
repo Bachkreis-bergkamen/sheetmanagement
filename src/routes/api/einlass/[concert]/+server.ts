@@ -1,9 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { getStore } from '#lib/server/db/index.ts';
-import { requireFeature } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { doorTickets } from '#lib/server/tickets.ts';
 import { looksLikeCode } from '#lib/tickets/tickets.ts';
@@ -15,7 +13,6 @@ import type { RequestHandler } from './$types';
  * since it last had a connection; the answer is the list again, with the other phones' ones.
  */
 
-const RIGHT = 'karten.einlass';
 const MAX_BATCH = 500;
 
 async function concert(id: string) {
@@ -28,16 +25,12 @@ async function concert(id: string) {
 const listResponse = async (id: string) =>
 	json({ tickets: await doorTickets(id), at: new Date().toISOString() }, { headers: { 'cache-control': 'private, no-store' } });
 
-export const GET: RequestHandler = async ({ params, locals }) => {
-	requireFeature('tickets');
-	requireRight(locals, RIGHT);
+export const GET: RequestHandler = async ({ params }) => {
 	await concert(params.concert);
 	return listResponse(params.concert);
 };
 
 export const POST: RequestHandler = async ({ params, locals, request }) => {
-	requireFeature('tickets');
-	requireRight(locals, RIGHT);
 	await concert(params.concert);
 	const body = (await request.json().catch(() => null)) as { checkIns?: unknown } | null;
 	const raw = Array.isArray(body?.checkIns) ? body.checkIns.slice(0, MAX_BATCH) : [];

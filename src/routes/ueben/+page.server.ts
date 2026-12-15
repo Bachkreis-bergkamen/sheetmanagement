@@ -1,11 +1,8 @@
-import { error } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
-import * as t from '#lib/i18n/texts.ts';
 import { parseInstruments } from '#lib/music/my-parts.ts';
 import { totalSeconds } from '#lib/practice/practice.ts';
 import { getStore } from '#lib/server/db/index.ts';
-import { isOn } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { pickConcerts, programFor } from '#lib/server/my-concerts.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
@@ -21,7 +18,6 @@ import type { PageServerLoad } from './$types';
  * sharing.ts) and, when they're on it, this week's board.
  */
 export const load: PageServerLoad = async ({ locals }) => {
-	if (!isOn('drills')) error(404, t.error.notFound);
 	const user = locals.access.user;
 	const signedIn = locals.auth === 'on' && !!user && !!locals.access.member;
 	const email = user ? normalizeEmail(user.email) : null;

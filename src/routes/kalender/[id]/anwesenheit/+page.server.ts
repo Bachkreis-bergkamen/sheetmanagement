@@ -6,14 +6,12 @@ import type { ShownEvent } from '#lib/events/schedule.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { formatInstrument } from '#lib/music/my-parts.ts';
 import { sectionOf } from '#lib/signups/signups.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
-import { isOn, requireFeature } from '#lib/server/env.ts';
+import { isOn } from '#lib/server/env.ts';
 import { getLibrary, orchestraOf, type Library } from '#lib/server/library.ts';
 import { getAccessList, getAttendance, getSignups } from '#lib/server/repertoire.ts';
 import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError, updateRecords, withSheetLock } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const RIGHT = 'anwesenheit.erfassen';
 
 function eventOf(library: Library, id: string): ShownEvent {
 	const schedule = library.schedule;
@@ -66,9 +64,7 @@ async function people(library: Library, event: ShownEvent) {
 	return { list, attendance, taken: !!recorded?.size };
 }
 
-export const load: PageServerLoad = async ({ params, locals }) => {
-	requireFeature('attendance');
-	requireRight(locals, RIGHT);
+export const load: PageServerLoad = async ({ params }) => {
 	const library = await getLibrary();
 	const event = eventOf(library, params.id);
 	const concert = event.concertId ? library.concertsById.get(event.concertId) : undefined;
@@ -90,8 +86,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ params, request, locals }) => {
-		requireRight(locals, RIGHT);
+	default: async ({ params, request }) => {
 		const data = await request.formData();
 		const library = await getLibrary();
 		const event = eventOf(library, params.id);

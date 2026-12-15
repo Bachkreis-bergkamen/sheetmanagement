@@ -1,4 +1,5 @@
-import { parentMayOpen, type Access } from '#lib/access/access.ts';
+import type { Access } from '#lib/access/access.ts';
+import { parentMayOpen } from '#lib/pages.ts';
 
 /**
  * Who may get past `handle` while sign-in is on (GHSA-j5xv-r2gr-2rpm). Reads are checked here

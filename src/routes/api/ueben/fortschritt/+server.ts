@@ -4,7 +4,6 @@ import * as t from '#lib/i18n/texts.ts';
 import { readData } from '#lib/practice/drills/progress.ts';
 import { MAX_SYNC_BYTES, mergeData, sharedCopy } from '#lib/practice/drills/sync.ts';
 import { getStore } from '#lib/server/db/index.ts';
-import { isOn } from '#lib/server/env.ts';
 import type { RequestHandler } from './$types';
 
 /** A sync after each change (a few seconds apart at most) and when the page opens or closes. */
@@ -16,7 +15,6 @@ const PER_HOUR = 600;
  * meanwhile. An empty copy just fetches what's kept; a reset one (newer `since`) replaces it.
  */
 export const POST: RequestHandler = async ({ locals, request }) => {
-	if (!isOn('drills')) error(404, t.error.notFound);
 	const user = locals.access.user;
 	if (locals.auth !== 'on' || !user || !locals.access.member) error(403, t.messages.signInFirst);
 	const email = normalizeEmail(user.email);

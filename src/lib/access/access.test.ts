@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { planProgramSave, parseEntries, programVersion } from '#lib/repertoire/program-edit.ts';
 import { readTable } from '#lib/repertoire/sheet.ts';
+import { parentMayOpen } from '#lib/pages.ts';
 import {
 	locksOutManagers,
 	memberManagers,
 	accessFor,
 	buildAccessList,
 	isAdminOnly,
-	parentMayOpen,
 	withoutParentArea,
 	formatRoles,
 	parseRoles,

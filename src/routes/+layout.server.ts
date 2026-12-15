@@ -1,12 +1,14 @@
 import { error, redirect, type Cookies } from '@sveltejs/kit';
-import { normalizeEmail, parentMayOpen } from '#lib/access/access.ts';
+import { normalizeEmail } from '#lib/access/access.ts';
 import { shownLogo } from '#lib/branding.ts';
 import { config, instrumentOverrides } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { DEMO_ROLE_COOKIE, isPublicPath } from '#lib/server/auth/index.ts';
+import { DEMO_ROLE_COOKIE } from '#lib/server/auth/index.ts';
+import { isPublicPath, parentMayOpen } from '#lib/pages.ts';
 import { features, isDemo, isRelease, orchestra } from '#lib/server/env.ts';
 import { countsByPage, openWork } from '#lib/server/todo.ts';
-import { navGroups, workspaceOf } from '#lib/nav.ts';
+import { workspaceOf } from '#lib/nav.ts';
+import { navGroups } from '#lib/server/nav-groups.ts';
 import { parseInstruments } from '#lib/music/my-parts.ts';
 import { visiblePolls } from '#lib/server/polls.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
@@ -65,6 +67,8 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 		rights,
 		parent,
 		polls,
+		// The menu (#lib/server/nav-groups.ts): built here, so the page registry stays out of the browser.
+		groups: navGroups({ auth, rights, features: on, polls, parent }),
 		counts,
 		tour,
 		// The live app is still a preview: a "Beta" badge in the header until RELEASE is set.

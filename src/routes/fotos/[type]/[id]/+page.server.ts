@@ -24,7 +24,6 @@ import {
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { albumPieces, albumStorage, albumViewer, checkUpload, resolveAlbum, storageUse } from '#lib/server/album.ts';
-import { requireFeature } from '#lib/server/env.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const typeOf = (value: string): AlbumType => {
@@ -36,7 +35,6 @@ const stamp = (iso: string) => new Intl.DateTimeFormat(config.locale, { day: 'nu
 
 /** One album (#66): its photos, adding more once the date has begun, and what members say about it. */
 export const load: PageServerLoad = async ({ locals, params }) => {
-	requireFeature('album');
 	const type = typeOf(params.type);
 	const viewer = await albumViewer(locals);
 	if (!viewer) error(403, t.album.membersOnly);

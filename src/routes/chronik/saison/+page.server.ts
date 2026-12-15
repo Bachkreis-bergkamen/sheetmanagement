@@ -2,15 +2,13 @@ import { config } from '#lib/config/index.ts';
 import { formatDay } from '#lib/events/format.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
 import { lastTwelveMonths, readPeriod, seasonReport } from '#lib/repertoire/season.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { getChronicle } from '#lib/server/chronicle.ts';
 import { isOn } from '#lib/server/env.ts';
 import { getAttendance, getFeedback } from '#lib/server/repertoire.ts';
 import type { PageServerLoad } from './$types';
 
 /** The season report for the annual meeting (#147), for the board. */
-export const load: PageServerLoad = async ({ locals, url }) => {
-	requireRight(locals, 'mitglieder.verwalten');
+export const load: PageServerLoad = async ({ url }) => {
 	const [{ library, past }, attendance, feedback] = await Promise.all([
 		getChronicle(),
 		isOn('attendance') ? getAttendance() : null,

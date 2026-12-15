@@ -1,6 +1,7 @@
 import { unflatten } from 'devalue';
 import type { Access, Right } from '#lib/access/access.ts';
-import type { Feature } from '#lib/features.ts';
+import type { RouteId } from '$app/types';
+import { listedFor, pageOf } from '#lib/pages.ts';
 import { isOn } from '../env.ts';
 import { openToApps, PAGE_TOOL_HEADER, pageToolKey } from '../oauth/member.ts';
 import { formsOf, type PageForm } from './forms.ts';
@@ -13,81 +14,81 @@ import { formsOf, type PageForm } from './forms.ts';
  * show the member, the tools don't either.
  */
 
-/** The app's areas, for list_pages: where to start. A page's own subpages are linked from it. */
-interface PageInfo {
-	path: string;
-	about: string;
-	/** Shown to those with any of these rights; the page itself decides what they may do there. */
-	rights?: Right[];
-	feature?: Feature;
-	/** Only for parents (members with children among the players). */
-	parents?: true;
-}
+/**
+ * The Seiten listed for apps (list_pages), with what each is for: where to start. A Seite's own
+ * subpages are linked from it. Who sees each listed comes from the page registry (#lib/pages.ts).
+ */
+export const ABOUT: Partial<Record<RouteId, string>> = {
+	'/': 'Start page: what’s next for the member, news from the archive.',
+	'/zu-erledigen': 'Everything waiting for the member in one list: reports, wishes, access requests, rented music, attendance, polls, Kummerkasten.',
+	'/meine-noten': 'The member’s parts for the current programmes.',
+	'/kalender': 'Calendar: rehearsals, concerts and other dates. Organisers (termine.planen) add dates here.',
+	'/kalender/[id]': 'One date: details, sign-up answer and comment, who comes (anmeldungen.sehen), photo consents. Links to its subpages below.',
+	'/kalender/[id]/programm': 'A concert’s programme per orchestra, to edit.',
+	'/kalender/[id]/probenplan': 'The rehearsal plan of a concert: which pieces in which rehearsal.',
+	'/kalender/[id]/drucken': 'Print views of a concert’s programme; the GEMA music list.',
+	'/kalender/[id]/stimmensatz': 'A full set of parts for a concert, from who plays what.',
+	'/kalender/[id]/anwesenheit': 'Attendance of one rehearsal or concert, to record.',
+	'/kalender/[id]/dienste': 'Dienste (jobs) of one date: take or leave a place; organisers set up the jobs and put people down.',
+	'/kalender/[id]/karten': 'A concert’s ticket sale: open it, prices, seats, orders, paid, cancel.',
+	'/stuecke': 'The archive of pieces, searchable.',
+	'/stuecke/[id]': 'One piece: parts, recordings, notes, concerts; organisers edit status, plan it into programmes.',
+	'/stuecke/[id]/bearbeiten': 'Edit a piece’s details in the archive.',
+	'/stuecke/[id]/stimmensatz': 'A set of parts of one piece for an orchestra.',
+	'/stuecke/angaben': 'Pieces with gaps in their details, to fill in.',
+	'/meldungen': 'Problem reports about pieces and parts: triage, hand to scanning, dismiss.',
+	'/fehlende-stimmen': 'Pieces with missing parts.',
+	'/namen': 'File and folder names in the Drive archive that break the naming rules.',
+	'/leihmaterial': 'Rented or borrowed sheet music: what is out, due dates, returned.',
+	'/ensembles': 'Choirs and orchestras concerts are given with.',
+	'/ueben': 'The Übebereich: drills and the member’s practice progress.',
+	'/ueben/stand': 'What members share from the Übebereich with conductor and teachers.',
+	'/chronik': 'The orchestra’s history: concerts by year.',
+	'/chronik/saison': 'The season report for the annual meeting.',
+	'/wuensche': 'Wishes for pieces and the app: add, +1; admins answer and set the status.',
+	'/termine': 'Date polls meant for the member; planners create new ones.',
+	'/termine/[id]': 'One date poll: answer it; its planner closes it or turns it into dates.',
+	'/fahrten': 'Concert and rehearsal trips (Konzert-/Probenfahrten); organisers (fahrten.bearbeiten) create new ones.',
+	'/fahrten/[id]': 'One trip: details, the member’s (or their child’s) sign-up; for organisers who comes, its dates and settings.',
+	'/fahrten/[id]/listen': 'The member’s lists for a trip (diet, emergency contacts, consents), to fill in.',
+	'/fahrten/[id]/plan': 'The trip’s plan day by day; organisers edit it.',
+	'/fahrten/[id]/packliste': 'The packing list: tick off items; organisers edit it.',
+	'/fahrten/[id]/auswertung': 'The trip’s lists of everyone, for organisers and Betreuer·innen; CSV under /fahrten/{id}/auswertung/{liste}.csv.',
+	'/fahrten/[id]/kosten': 'Trip costs: fee per person, reductions, who paid.',
+	'/fahrten/[id]/transport': 'Transport: bus, cars, trains, who goes in which, big instruments.',
+	'/fahrten/[id]/unterkunft': 'Rooms: beds, who sleeps where, room wishes.',
+	'/leihinstrumente': 'The orchestra’s instruments lent to members: inventory, what is out with whom; add instruments.',
+	'/leihinstrumente/[id]': 'One lending instrument: edit, lend, take back, delete, its loans so far.',
+	'/dienste': 'Dienste across dates: open places, who did how many, templates.',
+	'/fotos': 'The photo album: albums of concerts, rehearsals and trips.',
+	'/fotos/[type]/[id]': 'One album (type konzert, fahrt or sonstiges): its photos and comments. Uploading photos needs the browser.',
+	'/fotos/freigabe': 'Photos waiting for approval, and which may go on the website.',
+	'/fotoerlaubnis': 'Who may appear in photos and videos.',
+	'/kummerkasten': 'Anonymous messages to the Leitung; with kummerkasten.lesen also its inbox.',
+	'/kummerkasten/[id]': 'One Kummerkasten thread: read and answer.',
+	'/eltern': 'The parents’ area: their children’s dates, sign-ups and notices.',
+	'/eltern/mitteilungen': 'Notices to parents of young players.',
+	'/profil': 'The member’s own profile: name, instruments, notifications, practice time, data. (Passwords, access links and app connections stay in the browser.)',
+	'/verwaltung': 'The organisers’ area: every organiser page this member may open, with open work.',
+	'/admin': 'Members, roles, rights, access requests and invitations.',
+	'/einstellungen': 'Orchestra settings: name, look, links, which parts of the app are on, instruments.',
+	'/einstellungen/status': 'Status: caches, connected Google accounts, error log, background jobs.',
+	'/einstellungen/tabelle': 'The Google Sheet behind the app and its tabs.',
+	'/einstellungen/tabelle/datenbank': 'Where the data lives: import to and export from the database.'
+};
 
-export const PAGES: PageInfo[] = [
-	{ path: '/', about: 'Start page: what’s next for the member, news from the archive.' },
-	{ path: '/zu-erledigen', about: 'Everything waiting for the member in one list: reports, wishes, access requests, rented music, attendance, polls, Kummerkasten.' },
-	{ path: '/meine-noten', about: 'The member’s parts for the current programmes.' },
-	{ path: '/kalender', about: 'Calendar: rehearsals, concerts and other dates. Organisers (termine.planen) add dates here.' },
-	{ path: '/kalender/{id}', about: 'One date: details, sign-up answer and comment, who comes (anmeldungen.sehen), photo consents. Links to its subpages below.' },
-	{ path: '/kalender/{id}/programm', about: 'A concert’s programme per orchestra, to edit.', rights: ['programme.bearbeiten'] },
-	{ path: '/kalender/{id}/probenplan', about: 'The rehearsal plan of a concert: which pieces in which rehearsal.', rights: ['programme.bearbeiten'] },
-	{ path: '/kalender/{id}/drucken', about: 'Print views of a concert’s programme; the GEMA music list.', rights: ['programme.bearbeiten'] },
-	{ path: '/kalender/{id}/stimmensatz', about: 'A full set of parts for a concert, from who plays what.', rights: ['stuecke.bearbeiten'] },
-	{ path: '/kalender/{id}/anwesenheit', about: 'Attendance of one rehearsal or concert, to record.', rights: ['anwesenheit.erfassen'], feature: 'attendance' },
-	{ path: '/kalender/{id}/dienste', about: 'Dienste (jobs) of one date: take or leave a place; organisers set up the jobs and put people down.', feature: 'duties' },
-	{ path: '/kalender/{id}/karten', about: 'A concert’s ticket sale: open it, prices, seats, orders, paid, cancel.', rights: ['karten.verwalten'], feature: 'tickets' },
-	{ path: '/stuecke', about: 'The archive of pieces, searchable.' },
-	{ path: '/stuecke/{id}', about: 'One piece: parts, recordings, notes, concerts; organisers edit status, plan it into programmes.' },
-	{ path: '/stuecke/{id}/bearbeiten', about: 'Edit a piece’s details in the archive.', rights: ['stuecke.bearbeiten', 'archiv.bearbeiten'] },
-	{ path: '/stuecke/{id}/stimmensatz', about: 'A set of parts of one piece for an orchestra.', rights: ['stuecke.bearbeiten'] },
-	{ path: '/stuecke/angaben', about: 'Pieces with gaps in their details, to fill in.', rights: ['stuecke.bearbeiten'] },
-	{ path: '/meldungen', about: 'Problem reports about pieces and parts: triage, hand to scanning, dismiss.', rights: ['stuecke.bearbeiten'] },
-	{ path: '/fehlende-stimmen', about: 'Pieces with missing parts.', rights: ['stuecke.bearbeiten'] },
-	{ path: '/namen', about: 'File and folder names in the Drive archive that break the naming rules.', rights: ['stuecke.bearbeiten'] },
-	{ path: '/leihmaterial', about: 'Rented or borrowed sheet music: what is out, due dates, returned.', rights: ['stuecke.bearbeiten'], feature: 'loans' },
-	{ path: '/ensembles', about: 'Choirs and orchestras concerts are given with.', rights: ['programme.bearbeiten'] },
-	{ path: '/ueben', about: 'The Übebereich: drills and the member’s practice progress.', feature: 'drills' },
-	{ path: '/ueben/stand', about: 'What members share from the Übebereich with conductor and teachers.', rights: ['ueben.begleiten'], feature: 'drills' },
-	{ path: '/chronik', about: 'The orchestra’s history: concerts by year.', feature: 'chronicle' },
-	{ path: '/chronik/saison', about: 'The season report for the annual meeting.', rights: ['mitglieder.verwalten'], feature: 'chronicle' },
-	{ path: '/wuensche', about: 'Wishes for pieces and the app: add, +1; admins answer and set the status.', feature: 'wishes' },
-	{ path: '/termine', about: 'Date polls meant for the member; planners create new ones.', feature: 'polls' },
-	{ path: '/termine/{id}', about: 'One date poll: answer it; its planner closes it or turns it into dates.', feature: 'polls' },
-	{ path: '/fahrten', about: 'Concert and rehearsal trips (Konzert-/Probenfahrten); organisers (fahrten.bearbeiten) create new ones.', feature: 'trips' },
-	{ path: '/fahrten/{id}', about: 'One trip: details, the member’s (or their child’s) sign-up; for organisers who comes, its dates and settings.', feature: 'trips' },
-	{ path: '/fahrten/{id}/listen', about: 'The member’s lists for a trip (diet, emergency contacts, consents), to fill in.', feature: 'trips' },
-	{ path: '/fahrten/{id}/plan', about: 'The trip’s plan day by day; organisers edit it.', feature: 'trips' },
-	{ path: '/fahrten/{id}/packliste', about: 'The packing list: tick off items; organisers edit it.', feature: 'trips' },
-	{ path: '/fahrten/{id}/auswertung', about: 'The trip’s lists of everyone, for organisers and Betreuer·innen; CSV under /fahrten/{id}/auswertung/{liste}.csv.', feature: 'trips' },
-	{ path: '/fahrten/{id}/kosten', about: 'Trip costs: fee per person, reductions, who paid.', rights: ['fahrten.bearbeiten'], feature: 'trips' },
-	{ path: '/fahrten/{id}/transport', about: 'Transport: bus, cars, trains, who goes in which, big instruments.', rights: ['fahrten.bearbeiten'], feature: 'trips' },
-	{ path: '/fahrten/{id}/unterkunft', about: 'Rooms: beds, who sleeps where, room wishes.', rights: ['fahrten.bearbeiten'], feature: 'trips' },
-	{ path: '/leihinstrumente', about: 'The orchestra’s instruments lent to members: inventory, what is out with whom; add instruments.', rights: ['instrumente.verwalten'], feature: 'lending' },
-	{ path: '/leihinstrumente/{id}', about: 'One lending instrument: edit, lend, take back, delete, its loans so far.', rights: ['instrumente.verwalten'], feature: 'lending' },
-	{ path: '/dienste', about: 'Dienste across dates: open places, who did how many, templates.', rights: ['dienste.verwalten'], feature: 'duties' },
-	{ path: '/fotos', about: 'The photo album: albums of concerts, rehearsals and trips.', feature: 'album' },
-	{ path: '/fotos/{type}/{id}', about: 'One album (type konzert, fahrt or sonstiges): its photos and comments. Uploading photos needs the browser.', feature: 'album' },
-	{ path: '/fotos/freigabe', about: 'Photos waiting for approval, and which may go on the website.', rights: ['fotos.freigeben'], feature: 'album' },
-	{ path: '/fotoerlaubnis', about: 'Who may appear in photos and videos.', rights: ['anmeldungen.sehen'] },
-	{ path: '/kummerkasten', about: 'Anonymous messages to the Leitung; with kummerkasten.lesen also its inbox.', feature: 'kummer' },
-	{ path: '/kummerkasten/{id}', about: 'One Kummerkasten thread: read and answer.', feature: 'kummer' },
-	{ path: '/eltern', about: 'The parents’ area: their children’s dates, sign-ups and notices.', feature: 'parents', parents: true },
-	{ path: '/eltern/mitteilungen', about: 'Notices to parents of young players.', rights: ['eltern.informieren'], feature: 'parents' },
-	{ path: '/profil', about: 'The member’s own profile: name, instruments, notifications, practice time, data. (Passwords, access links and app connections stay in the browser.)' },
-	{ path: '/verwaltung', about: 'The organisers’ area: every organiser page this member may open, with open work.' },
-	{ path: '/admin', about: 'Members, roles, rights, access requests and invitations.', rights: ['mitglieder.verwalten'] },
-	{ path: '/einstellungen', about: 'Orchestra settings: name, look, links, which parts of the app are on, instruments.', rights: ['mitglieder.verwalten'] },
-	{ path: '/einstellungen/status', about: 'Status: caches, connected Google accounts, error log, background jobs.', rights: ['mitglieder.verwalten'] },
-	{ path: '/einstellungen/tabelle', about: 'The Google Sheet behind the app and its tabs.', rights: ['mitglieder.verwalten'] },
-	{ path: '/einstellungen/tabelle/datenbank', about: 'Where the data lives: import to and export from the database.', rights: ['mitglieder.verwalten'] }
-];
-
-/** The areas this member may open, with the parts of the app that are on. */
-export function pagesFor(access: Access): Omit<PageInfo, 'feature' | 'parents'>[] {
-	return PAGES.filter((page) => (!page.feature || isOn(page.feature)) && (!page.parents || !!access.parent) && (!page.rights || page.rights.some((right) => access.rights.has(right)))).map(
-		({ path, about, rights }) => ({ path, about, ...(rights ? { rights } : {}) })
-	);
+/** The Seiten this member may open, with the parts of the app that are on; "{id}" for a parameter. */
+export function pagesFor(access: Access): { path: string; about: string; rights?: readonly Right[] }[] {
+	return (Object.entries(ABOUT) as [RouteId, string][])
+		.filter(([route]) => {
+			const page = pageOf(route)!;
+			return (page.parents !== 'only' || !!access.parent) && listedFor(page, access.rights, 'on', isOn);
+		})
+		.map(([route, about]) => {
+			const page = pageOf(route)!;
+			const rights = page.shownTo ?? page.rights;
+			return { path: route.replace(/\[(\w+)\]/g, '{$1}'), about, ...(rights ? { rights } : {}) };
+		});
 }
 
 // ---------------------------------------------------------------- addresses

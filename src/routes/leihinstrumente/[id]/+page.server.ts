@@ -14,18 +14,14 @@ import {
 	returnFromForm,
 	type LendInstrument
 } from '#lib/lending/lending.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
-import { requireFeature } from '#lib/server/env.ts';
-import { borrowers, LENDING_RIGHT, lendingStore } from '#lib/server/lending.ts';
+import { borrowers, lendingStore } from '#lib/server/lending.ts';
 import type { LendingStore } from '#lib/server/lending-store.ts';
 import { today } from '#lib/server/members.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** One instrument (#296): its details, who has it, lending and taking it back, and its loans so far. */
-export const load: PageServerLoad = async ({ locals, params }) => {
-	requireFeature('lending');
-	requireRight(locals, LENDING_RIGHT);
+export const load: PageServerLoad = async ({ params }) => {
 	const store = await lendingStore();
 	if (!store) error(404, t.lending.notSetUp);
 	const instrument = await store.instrument(params.id);
@@ -72,8 +68,7 @@ const failed = (what: string, cause: unknown) => {
 };
 
 export const actions: Actions = {
-	update: async ({ request, locals, params }) => {
-		requireRight(locals, LENDING_RIGHT);
+	update: async ({ request, params }) => {
 		const found = await opened(params.id);
 		if ('message' in found) return fail(found.status, { message: found.message });
 		const checked = instrumentFromForm(await request.formData());
@@ -89,7 +84,6 @@ export const actions: Actions = {
 	},
 
 	lend: async ({ request, locals, params }) => {
-		requireRight(locals, LENDING_RIGHT);
 		const found = await opened(params.id);
 		if ('message' in found) return fail(found.status, { message: found.message });
 		const people = borrowers(await getAccessList().catch(() => null));
@@ -105,8 +99,7 @@ export const actions: Actions = {
 		return { saved: t.lending.lent(checked.values.name) };
 	},
 
-	giveBack: async ({ request, locals, params }) => {
-		requireRight(locals, LENDING_RIGHT);
+	giveBack: async ({ request, params }) => {
 		const found = await opened(params.id);
 		if ('message' in found) return fail(found.status, { message: found.message });
 		const data = await request.formData();
@@ -122,8 +115,7 @@ export const actions: Actions = {
 		return { saved: t.lending.returned };
 	},
 
-	remove: async ({ locals, params }) => {
-		requireRight(locals, LENDING_RIGHT);
+	remove: async ({ params }) => {
 		const found = await opened(params.id);
 		if ('message' in found) return fail(found.status, { message: found.message });
 		let removed: boolean;

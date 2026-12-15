@@ -2,7 +2,6 @@ import { error } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { getStore } from '#lib/server/db/index.ts';
-import { requireFeature } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { labelOf, orderLines } from '#lib/server/tickets.ts';
 import { qrPath } from '#lib/tickets/qr.ts';
@@ -15,7 +14,6 @@ import type { PageServerLoad } from './$types';
  * address is the proof; there is no sign-in for buyers.
  */
 export const load: PageServerLoad = async ({ params, setHeaders }) => {
-	requireFeature('tickets');
 	const found = await getStore().ticketOrder(params.order.toLowerCase());
 	if (!found) error(404, t.error.notFound);
 	const { order, tickets } = found;

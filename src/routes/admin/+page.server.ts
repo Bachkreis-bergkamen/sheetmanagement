@@ -20,7 +20,7 @@ import {
 } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
-import { authConfig, requireRight } from '#lib/server/auth/index.ts';
+import { authConfig } from '#lib/server/auth/index.ts';
 import { EraseAddressError, eraseMember, previewErase } from '#lib/server/erase.ts';
 import { config } from '#lib/config/index.ts';
 import { splitNames } from '#lib/music/instrument-groups.ts';
@@ -40,7 +40,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (locals.auth === 'off') return { state: 'off' as const };
-	requireRight(locals, 'mitglieder.verwalten');
 
 	const [list, groups] = await Promise.all([getAccessList(), getInstrumentGroups()]);
 	const day = today();
@@ -141,7 +140,6 @@ async function invites(auth: ReturnType<typeof authConfig>, origin: string, forA
 
 /** Runs one change; layout problems in the sheet become a message instead of a crash. */
 async function change(locals: App.Locals, work: () => Promise<string | void>) {
-	requireRight(locals, 'mitglieder.verwalten');
 	try {
 		const problem = await work();
 		if (problem) return fail(400, { message: problem });
@@ -298,8 +296,7 @@ export const actions: Actions = {
 		}),
 
 	/** What "Alle Daten löschen" would delete (#158), shown before anything happens. */
-	erasePreview: async ({ request, locals }) => {
-		requireRight(locals, 'mitglieder.verwalten');
+	erasePreview: async ({ request }) => {
 		const email = normalizeEmail(field(await request.formData(), 'email'));
 		try {
 			return { erase: await previewErase(email) };
@@ -311,8 +308,7 @@ export const actions: Actions = {
 	},
 
 	/** Deletes a member and everything the app keeps about them, after the preview (#158). */
-	erase: async ({ request, locals }) => {
-		requireRight(locals, 'mitglieder.verwalten');
+	erase: async ({ request }) => {
 		const email = normalizeEmail(field(await request.formData(), 'email'));
 		try {
 			const done = await eraseMember(email);
@@ -372,7 +368,6 @@ export const actions: Actions = {
 	 * sessions) or "revoke". The link is only ever shown to the admin, who sends it themselves.
 	 */
 	link: async ({ request, locals, url }) => {
-		requireRight(locals, 'mitglieder.verwalten');
 		const auth = authConfig();
 		if (auth.mode !== 'on' || !auth.sessionSecret) return fail(400, { message: t.admin.linkUnavailable });
 		const data = await request.formData();
@@ -399,7 +394,6 @@ export const actions: Actions = {
 
 	/** A link for someone new, who fills in their own details; shown right away to copy and send. */
 	invite: async ({ request, locals, url }) => {
-		requireRight(locals, 'mitglieder.verwalten');
 		if (authConfig().mode !== 'on') return fail(400, { message: t.admin.linkUnavailable });
 		const data = await request.formData();
 		const groups = [...new Set(data.getAll('group').map((value) => String(value).trim().slice(0, 100)).filter(Boolean))];
@@ -413,8 +407,7 @@ export const actions: Actions = {
 	},
 
 	/** Takes an invitation back before it's used. */
-	inviteRevoke: async ({ request, locals }) => {
-		requireRight(locals, 'mitglieder.verwalten');
+	inviteRevoke: async ({ request }) => {
 		try {
 			await removeInvite(field(await request.formData(), 'id'));
 			return { inviteRevoked: true };
@@ -427,7 +420,6 @@ export const actions: Actions = {
 	/** A role's description and rights; a new name adds the role to "Gruppen". */
 	/** Opens drills of the Übebereich for a member (#327), or closes those opened before; none clears them. */
 	drillUnlocks: async ({ request, locals }) => {
-		requireRight(locals, 'mitglieder.verwalten');
 		const data = await request.formData();
 		const email = normalizeEmail(field(data, 'email'));
 		const list = await getAccessList();

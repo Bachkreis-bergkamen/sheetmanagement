@@ -1,6 +1,5 @@
 import { error, json } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
-import { isOn } from '#lib/server/env.ts';
 import { publicSale, reserve } from '#lib/server/tickets.ts';
 import type { RequestHandler } from './$types';
 
@@ -11,7 +10,6 @@ import type { RequestHandler } from './$types';
  */
 
 export const GET: RequestHandler = async ({ params }) => {
-	if (!isOn('tickets')) error(404, t.error.notFound);
 	const sale = await publicSale(params.concert);
 	if (!sale) error(404, t.tickets.problems.closed);
 	return json(sale, {
@@ -24,7 +22,6 @@ export const GET: RequestHandler = async ({ params }) => {
 };
 
 export const POST: RequestHandler = async ({ params, request, getClientAddress }) => {
-	if (!isOn('tickets')) error(404, t.error.notFound);
 	const body = await request.json().catch(() => null);
 	if (!body || typeof body !== 'object') return json({ ok: false, problem: 'empty', message: t.tickets.problems.empty }, { status: 400 });
 	// From the internet, Cloudflare's own header; through the website's service binding there is

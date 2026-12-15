@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Right } from '#lib/access/access.ts';
 import { ALL_ON } from '#lib/features.ts';
-import { currentItem, inOrganiserArea, isActive, menuGroups, movedPath, navGroups, primaryNav, settingsSections, workspaceOf } from './nav.ts';
+import { navGroups } from '#lib/server/nav-groups.ts';
+import { currentItem, inOrganiserArea, isActive, menuGroups, movedPath, primaryNav, settingsSections, workspaceOf } from './nav.ts';
 
 const hrefs = (auth: 'on' | 'off', rights: Right[]) =>
 	Object.fromEntries(navGroups({ auth, rights }).map((group) => [group.key, group.items.map((item) => item.href)]));

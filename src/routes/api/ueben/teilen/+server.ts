@@ -4,7 +4,6 @@ import * as t from '#lib/i18n/texts.ts';
 import { readSharing } from '#lib/practice/drills/sharing.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { drillsAccessList, sharingState } from '#lib/server/drills.ts';
-import { isOn } from '#lib/server/env.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -13,7 +12,6 @@ import type { RequestHandler } from './$types';
  * leaves the board and the leaders off until a parent agrees.
  */
 export const POST: RequestHandler = async ({ locals, request }) => {
-	if (!isOn('drills')) error(404, t.error.notFound);
 	const user = locals.access.user;
 	if (locals.auth !== 'on' || !user || !locals.access.member || locals.access.parent?.only) error(403, t.messages.signInFirst);
 	const email = normalizeEmail(user.email);

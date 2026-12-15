@@ -2,9 +2,9 @@ import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { resolveAccess, withoutParentArea } from '#lib/access/access.ts';
 import { LANGUAGE } from '#lib/i18n/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { featureOfPath } from '#lib/features.ts';
 import { movedPath } from '#lib/nav.ts';
-import { accessFromCookies, authConfig, isPublicPath } from '#lib/server/auth/index.ts';
+import { isPublicPath, pageOf, refusalOf } from '#lib/pages.ts';
+import { accessFromCookies, authConfig } from '#lib/server/auth/index.ts';
 import { gate } from '#lib/server/auth/gate.ts';
 import { canonicalUrl } from '#lib/server/canonical.ts';
 import { appEnv, isOn, runInBackground } from '#lib/server/env.ts';
@@ -105,11 +105,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 			return new Response(text, { status, headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS } });
 		}
 	}
-	// A part of the app this orchestra turned off (#134): its pages answer 404 from their load,
-	// its form actions and files (calendar feed, music list) here.
-	const feature = featureOfPath(event.url.pathname);
-	if (feature && !isOn(feature) && (write || /\.(ics|csv)$/.test(event.url.pathname))) {
-		return new Response(t.error.notFound, { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS } });
+	// The page registry (#lib/pages.ts, docs/adr/0001): a part of the app this orchestra turned off
+	// (#134) answers 404, a Seite without a right that opens it 401 or 403. For loads, data
+	// requests, form actions and endpoints alike; the routes check only what depends on the record.
+	const refused = refusalOf(event.route.id, event.locals.access, auth.mode, isOn);
+	if (refused) {
+		const text = refused === 404 ? t.error.notFound : t.messages.noRight;
+		// Client-side navigation: SvelteKit shows its error page from a JSON answer.
+		if (event.isDataRequest) return Response.json({ message: text }, { status: refused, headers: { 'cache-control': 'private, no-store', ...SECURITY_HEADERS } });
+		// A Seite opened in the browser: the app's error page in its place, as its own load would
+		// throw it. Rendered by a route of its own, so the refused Seite's load never runs.
+		if (!write && !pageOf(event.route.id)?.endpoint) {
+			const shown = await event.fetch(new URL(`/verweigert/${refused === 404 ? 404 : 403}`, event.url.origin), { headers: { accept: 'text/html' } });
+			return withHeaders(new Response(shown.body, { status: refused, headers: shown.headers }), SECURITY_HEADERS);
+		}
+		return new Response(text, { status: refused, headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS } });
 	}
 	// The page's language for screen readers, hyphenation and translation tools (#124).
 	const render = () => resolve(event, { transformPageChunk: ({ html }) => html.replace('%lang%', LANGUAGE) });

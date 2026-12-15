@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as t from '#lib/i18n/texts.ts';
-	import { navGroups, organiserGroups } from '#lib/nav.ts';
+	import { organiserGroups } from '#lib/nav.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
@@ -8,7 +8,7 @@
 	let { data } = $props();
 
 	// The same groups as the workspace tabs on their pages, so the area and its pages agree.
-	const groups = $derived(organiserGroups(navGroups({ auth: data.auth, rights: data.rights, features: data.features, polls: data.polls, parent: data.parent })));
+	const groups = $derived(organiserGroups(data.groups));
 </script>
 
 <Title title={t.organise.title} />

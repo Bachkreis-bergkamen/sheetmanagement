@@ -1,6 +1,5 @@
 import { error, json } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
-import { requireRight } from '#lib/server/auth/index.ts';
 import { renameFile } from '#lib/server/google/drive.ts';
 import { getCatalog } from '#lib/server/catalog.ts';
 import { checkNamingSection, namingSection } from '#lib/server/naming.ts';
@@ -16,8 +15,7 @@ import type { RequestHandler } from './$types';
  * whole archive again; without names it does crawl it. When nothing is cached there's
  * nothing to patch, and the next visitor reads the archive anyway.
  */
-export const POST: RequestHandler = async ({ request, locals }) => {
-	requireRight(locals, 'stuecke.bearbeiten');
+export const POST: RequestHandler = async ({ request }) => {
 	if (!driveWriteEnabled()) error(409, t.naming.noDriveWrite);
 	const body = (await request.json().catch(() => null)) as { key?: unknown; shortTitle?: unknown; ids?: unknown; refresh?: unknown } | null;
 	if (!body) error(400, t.messages.badRequest);
