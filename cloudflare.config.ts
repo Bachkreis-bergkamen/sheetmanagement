@@ -20,6 +20,13 @@ const keepDashboardSettings = {
 	metadata: { keep_bindings: ['plain_text', 'json', 'secret_text', 'secret_key'] }
 };
 
+// Opt-in features (docs/wiki/Configuration.md) from the build's environment: the deploy workflow
+// passes the GitHub variable FEATURES_ON, so the deployment's choice comes with every upload. A
+// variable set only in the dashboard makes `cf deploy` stop in CI, and --force would drop it.
+// Unset, the Worker keeps whatever the dashboard has. (No Node types here: hence the cast.)
+const buildEnv = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+const featuresOn = buildEnv.FEATURES_ON?.trim();
+
 export default defineConfig(({ mode }) => ({
 	worker: mode === 'demo' ? demo : production
 }));
@@ -53,7 +60,8 @@ const production = {
 		// account once (dashboard → R2; 10 GB free); without the bucket the album says it isn't set
 		// up.
 		PHOTOS: bindings.r2({ jurisdiction: 'eu' }),
-		ASSETS: bindings.assets()
+		ASSETS: bindings.assets(),
+		...(featuresOn ? { FEATURES_ON: bindings.text(featuresOn) } : {})
 	},
 	// Was migration v1 (new_sqlite_classes) in wrangler.toml.
 	exports: {

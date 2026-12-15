@@ -40,7 +40,11 @@ jobs:
         run: pnpm check
       - if: github.event_name == 'workflow_dispatch'
         run: pnpm test
+      # FEATURES_ON goes into the Worker's config (cloudflare.config.ts): set it as a GitHub
+      # variable, not in the Cloudflare dashboard, or the deploy stops at the difference.
       - run: pnpm build
+        env:
+          FEATURES_ON: ${{ vars.FEATURES_ON }}
 
       # adapter-cloudflare 10 builds Cloudflare's Build Output (.cloudflare/output), which the cf
       # CLI (version from package.json) uploads as it is.
