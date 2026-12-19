@@ -15,14 +15,105 @@ export interface SeatedPerson {
 	/** Their part number ("Geige 2"), if they gave one. */
 	number?: number;
 	answer: 'yes' | 'maybe';
+	/** Put down by hand on the plan, not from the sign-ups: its id there. */
+	manual?: string;
 }
 
-/** A chair with someone on it, or one the programme needs and nobody has taken. */
+/**
+ * A chair with someone on it, one the programme needs and nobody has taken, or one kept free
+ * on purpose (an aisle, room for the harp to get through).
+ */
 export interface RosterChair {
 	name?: string;
 	answer?: 'yes' | 'maybe';
 	/** "Geige 2", "Flöte 1": what the chair plays. */
 	part: string;
+	/** Put down by hand: the person's id in the edits. */
+	manual?: string;
+	/** Kept free on purpose: the chair's id in the edits. */
+	free?: string;
+}
+
+/** Someone put on the plan by hand: a guest, a helper, an answer given by phone. */
+export interface ManualPerson {
+	id: string;
+	name: string;
+	instrument: string;
+	number?: number;
+}
+
+/** A chair kept free in a section, before its chair number `at` (0: the first, at the front). */
+export interface FreeChair {
+	id: string;
+	section: string;
+	at: number;
+}
+
+/** What the planners changed on a concert's plan by hand. */
+export interface SeatingEdits {
+	people: ManualPerson[];
+	free: FreeChair[];
+}
+
+export const NO_EDITS: SeatingEdits = { people: [], free: [] };
+const MOST_PEOPLE = 200;
+const MOST_FREE = 100;
+export const NAME_LENGTH = 80;
+
+/** What the store kept, checked: anything that doesn't fit is left out, never trusted. */
+export function readEdits(value: unknown, instruments: ReadonlySet<string>): SeatingEdits {
+	const record = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+	const list = (key: string) => (Array.isArray(record[key]) ? (record[key] as unknown[]) : []);
+	const text = (item: Record<string, unknown>, key: string) => (typeof item[key] === 'string' ? (item[key] as string) : '');
+	const people = list('people').flatMap((item): ManualPerson[] => {
+		if (!item || typeof item !== 'object') return [];
+		const entry = item as Record<string, unknown>;
+		const [id, name, instrument] = [text(entry, 'id'), text(entry, 'name').trim().slice(0, NAME_LENGTH), text(entry, 'instrument')];
+		if (!id || !name || !instruments.has(instrument)) return [];
+		const number = Number.isInteger(entry.number) && (entry.number as number) > 0 && (entry.number as number) < 10 ? (entry.number as number) : undefined;
+		return [{ id, name, instrument, ...(number ? { number } : {}) }];
+	});
+	const free = list('free').flatMap((item): FreeChair[] => {
+		if (!item || typeof item !== 'object') return [];
+		const entry = item as Record<string, unknown>;
+		const [id, section] = [text(entry, 'id'), text(entry, 'section')];
+		const at = Number.isInteger(entry.at) && (entry.at as number) >= 0 ? (entry.at as number) : 0;
+		const instrument = section.split(':')[0];
+		return id && instruments.has(instrument) ? [{ id, section, at }] : [];
+	});
+	return { people: people.slice(0, MOST_PEOPLE), free: free.slice(0, MOST_FREE) };
+}
+
+/** One change to the edits, as the page sends it. */
+export type SeatingChange =
+	| { kind: 'addPerson'; id: string; name: string; instrument: string; number?: number }
+	| { kind: 'removePerson'; id: string }
+	| { kind: 'addFree'; id: string; section: string; at: number }
+	| { kind: 'removeFree'; id: string }
+	| { kind: 'moveFree'; id: string; by: number };
+
+/** The edits with one change made; null when it can't be (too many, or nothing to change). */
+export function applyChange(edits: SeatingEdits, change: SeatingChange): SeatingEdits | null {
+	switch (change.kind) {
+		case 'addPerson': {
+			const name = change.name.trim().slice(0, NAME_LENGTH);
+			if (!name || edits.people.length >= MOST_PEOPLE) return null;
+			const person: ManualPerson = { id: change.id, name, instrument: change.instrument, ...(change.number ? { number: change.number } : {}) };
+			return { ...edits, people: [...edits.people, person] };
+		}
+		case 'removePerson':
+			return edits.people.some((person) => person.id === change.id) ? { ...edits, people: edits.people.filter((person) => person.id !== change.id) } : null;
+		case 'addFree':
+			if (edits.free.length >= MOST_FREE) return null;
+			return { ...edits, free: [...edits.free, { id: change.id, section: change.section, at: Math.max(0, change.at) }] };
+		case 'removeFree':
+			return edits.free.some((chair) => chair.id === change.id) ? { ...edits, free: edits.free.filter((chair) => chair.id !== change.id) } : null;
+		case 'moveFree': {
+			const found = edits.free.find((chair) => chair.id === change.id);
+			if (!found || !change.by) return null;
+			return { ...edits, free: edits.free.map((chair) => (chair.id === change.id ? { ...chair, at: Math.max(0, chair.at + Math.sign(change.by)) } : chair)) };
+		}
+	}
 }
 
 export interface RosterSection {
@@ -35,6 +126,8 @@ export interface RosterSection {
 
 export interface FromSignups {
 	people: SeatedPerson[];
+	/** Changed by hand: people put down, chairs kept free. */
+	edits?: SeatingEdits;
 	/** The programme's Besetzung, all its pieces together: what is needed. */
 	needed: ScoredVoice[];
 	/** "Vielleicht" on a chair of their own, or left out. */
@@ -43,7 +136,7 @@ export interface FromSignups {
 	abbr: (instrument: string) => string;
 	/** "Geige 2", "Flöte". */
 	partName: (instrument: string, number?: number) => string;
-	/** What a chair says on hover: the person, and "vielleicht" for a maybe. */
+	/** What a chair says on hover: the person, "vielleicht" for a maybe, or that it's kept free. */
 	chairTitle: (chair: RosterChair) => string;
 	/** The section's name in its plain title. */
 	sectionTitle: (instrument: string, number?: number) => string;
@@ -96,7 +189,7 @@ const sectionKey = (instrument: string, number?: number) => (instrument === SPLI
  * plays. A section the programme needs counts as covered by anyone in it: one chair for a
  * string section, one per part number for the others.
  */
-export function rosterFromSignups(input: Pick<FromSignups, 'people' | 'needed' | 'withMaybe' | 'familyOf' | 'partName' | 'order'>): RosterSection[] {
+export function rosterFromSignups(input: Pick<FromSignups, 'people' | 'edits' | 'needed' | 'withMaybe' | 'familyOf' | 'partName' | 'order'>): RosterSection[] {
 	const family = (instrument: string): SeatingFamily => input.familyOf(instrument) ?? 'sonstige';
 	const sections = new Map<string, RosterSection & { people: SeatedPerson[] }>();
 	const sectionFor = (instrument: string, number?: number) => {
@@ -118,7 +211,9 @@ export function rosterFromSignups(input: Pick<FromSignups, 'people' | 'needed' |
 		}
 		return section;
 	};
-	for (const person of input.people) {
+	const edits = input.edits ?? NO_EDITS;
+	const manual = edits.people.map((person): SeatedPerson => ({ ...person, answer: 'yes', manual: person.id }));
+	for (const person of [...input.people, ...manual]) {
 		if (person.answer === 'maybe' && !input.withMaybe) continue;
 		sectionFor(person.instrument, person.number).people.push(person);
 	}
@@ -127,7 +222,8 @@ export function rosterFromSignups(input: Pick<FromSignups, 'people' | 'needed' |
 		section.chairs = section.people.map((person) => ({
 			name: person.name,
 			answer: person.answer,
-			part: input.partName(person.instrument, person.number)
+			part: input.partName(person.instrument, person.number),
+			...(person.manual ? { manual: person.manual } : {})
 		}));
 	}
 	// What the programme needs and no one plays.
@@ -167,6 +263,12 @@ export function rosterFromSignups(input: Pick<FromSignups, 'people' | 'needed' |
 			});
 		}
 	}
+	// The chairs kept free, each before the chair it was put in front of (or last, if there are fewer now).
+	for (const chair of [...edits.free].sort((a, b) => a.at - b.at)) {
+		const [instrument, n] = chair.section.split(':');
+		const section = sectionFor(instrument, n ? Number(n) : undefined);
+		section.chairs.splice(Math.min(chair.at, section.chairs.length), 0, { part: section.label, free: chair.id });
+	}
 	const rank = new Map(input.order.map((name, i) => [name, i]));
 	return [...sections.values()]
 		.filter((section) => section.chairs.length)
@@ -178,7 +280,7 @@ export function rosterFromSignups(input: Pick<FromSignups, 'people' | 'needed' |
 export function sectionsFromSignups(input: FromSignups): SeatingSection[] {
 	return rosterFromSignups(input).map((section) => {
 		const number = section.id.startsWith(`${SPLIT}:`) ? Number(section.id.slice(SPLIT.length + 1)) : undefined;
-		const empty = section.chairs.some((chair) => !chair.name);
+		const empty = section.chairs.some((chair) => !chair.name && !chair.free);
 		return {
 			id: section.id,
 			instrument: section.instrument,
@@ -188,7 +290,8 @@ export function sectionsFromSignups(input: FromSignups): SeatingSection[] {
 			title: input.sectionTitle(section.instrument, number),
 			warn: empty,
 			chairs: section.chairs.map((chair) => ({
-				warn: !chair.name,
+				warn: !chair.name && !chair.free,
+				...(chair.free ? { free: true as const } : {}),
 				title: input.chairTitle(chair),
 				...(chair.answer === 'maybe' ? { tentative: true as const } : {}),
 				...(chair.name && input.initials ? { mark: input.initials(chair.name) } : {})

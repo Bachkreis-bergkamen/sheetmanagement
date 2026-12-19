@@ -15,11 +15,26 @@ export const bestuhlung = {
 	roster: 'Nach Stimmen',
 	/** A string section's stands: "Pult 1". */
 	stand: (n: number) => `Pult ${n}`,
-	summary: (yes: number, maybe: number, empty: number) =>
-		[`${yes} ${yes === 1 ? 'Zusage' : 'Zusagen'}`, maybe && `${maybe} vielleicht`, empty && `${empty} ${empty === 1 ? 'Stuhl' : 'Stühle'} leer`].filter(Boolean).join(' · '),
+	summary: (yes: number, maybe: number, empty: number, free: number) =>
+		[`${yes} ${yes === 1 ? 'Zusage' : 'Zusagen'}`, maybe && `${maybe} vielleicht`, empty && `${empty} ${empty === 1 ? 'Stuhl' : 'Stühle'} leer`, free && `${free} frei gehalten`].filter(Boolean).join(' · '),
 	noInstrument: (names: string) => `Ohne Instrument zugesagt: ${names}`,
 	open: (n: number) => `${n} ${n === 1 ? 'Mitglied hat' : 'Mitglieder haben'} noch nicht geantwortet.`,
 	nobody: 'Noch keine Zusagen. Sobald jemand zusagt, steht hier der Plan.',
 	notSetUp: 'Anmeldungen: Fehlt noch in der Tabelle. Bitte einmal „Tabelle einrichten“ ausführen.',
-	print: 'Drucken'
+	print: 'Drucken',
+	/** Changing the plan by hand. */
+	addPerson: 'Name eintragen',
+	addPersonLead: 'Für Aushilfen oder Zusagen, die nicht über die App kamen.',
+	name: 'Name',
+	instrument: 'Instrument',
+	part: 'Stimme',
+	add: 'Eintragen',
+	manual: 'eingetragen',
+	remove: (what: string) => `${what} entfernen`,
+	addFree: 'Freier Platz',
+	free: 'bleibt frei',
+	moveUp: 'Nach vorn',
+	moveDown: 'Nach hinten',
+	invalid: 'Das ließ sich so nicht eintragen. Bitte Name und Instrument angeben.',
+	failed: 'Konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.'
 } as const;

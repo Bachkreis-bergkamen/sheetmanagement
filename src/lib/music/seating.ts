@@ -51,6 +51,8 @@ export interface SeatingSection {
 		tentative?: true;
 		/** Drawn in the chair instead of the instrument: a player's initials. */
 		mark?: string;
+		/** Kept free on purpose: an empty chair, not a missing player. */
+		free?: true;
 	}[];
 }
 
@@ -70,6 +72,8 @@ export interface Seat {
 	tentative?: true;
 	/** A player's initials, drawn in the chair. */
 	mark?: string;
+	/** Kept free on purpose. */
+	free?: true;
 }
 
 export interface SeatLabel {
@@ -358,7 +362,8 @@ export function layoutSeating(sections: SeatingSection[], options: LayoutOptions
 			solo: item.placement.zone === 'front',
 			title: item.section.chairs?.[index]?.title ?? item.section.title,
 			...(item.section.chairs?.[index]?.tentative ? { tentative: true as const } : {}),
-			...(item.section.chairs?.[index]?.mark ? { mark: item.section.chairs[index].mark } : {})
+			...(item.section.chairs?.[index]?.mark ? { mark: item.section.chairs[index].mark } : {}),
+			...(item.section.chairs?.[index]?.free ? { free: true as const } : {})
 		});
 
 	// The strings: stand by stand, each section in its wedge, rows centred in it.

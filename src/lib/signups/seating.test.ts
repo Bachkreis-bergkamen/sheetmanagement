@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { layoutSeating, type SeatingFamily } from '#lib/music/seating.ts';
-import { initialsOf, mergeBesetzung, rosterFromSignups, sectionsFromSignups, type SeatedPerson } from './seating.ts';
+import { applyChange, initialsOf, mergeBesetzung, NO_EDITS, readEdits, rosterFromSignups, sectionsFromSignups, type SeatedPerson } from './seating.ts';
 
 const FAMILIES: Record<string, SeatingFamily> = {
 	Geige: 'streicher',
@@ -152,5 +152,79 @@ describe('initialsOf', () => {
 		expect(initialsOf('Jan-Ole Peters')).toBe('JP');
 		expect(initialsOf('Cher')).toBe('CH');
 		expect(initialsOf('  ')).toBe('');
+	});
+});
+
+describe('edits by hand', () => {
+	const instruments = new Set(['Geige', 'Viola', 'Flöte', 'Oboe']);
+
+	it('puts people down by hand as sure, in their section', () => {
+		const roster = rosterFromSignups({ ...base, needed: [{ instrument: 'Oboe', numbers: [] }], people: [], edits: { people: [{ id: 'a', name: 'Gast', instrument: 'Oboe' }], free: [] } });
+		expect(roster[0].chairs).toEqual([{ name: 'Gast', answer: 'yes', part: 'Oboe', manual: 'a' }]);
+	});
+
+	it('keeps chairs free where they were put, also in a section nobody plays', () => {
+		const roster = rosterFromSignups({
+			...base,
+			needed: [],
+			people: [person('A', 'Viola'), person('B', 'Viola'), person('C', 'Viola')],
+			edits: {
+				people: [],
+				free: [
+					{ id: 'f1', section: 'Viola', at: 2 },
+					{ id: 'f2', section: 'Geige:2', at: 5 }
+				]
+			}
+		});
+		expect(roster.find((section) => section.id === 'Viola')!.chairs.map((chair) => chair.name ?? chair.free)).toEqual(['A', 'B', 'f1', 'C']);
+		expect(roster.find((section) => section.id === 'Geige:2')!.chairs).toEqual([{ part: 'Geige 2', free: 'f2' }]);
+	});
+
+	it('draws a free chair neither ringed nor with a player', () => {
+		const [section] = sectionsFromSignups({
+			...base,
+			abbr: (name) => name,
+			chairTitle: () => '',
+			sectionTitle: base.partName,
+			needed: [],
+			people: [person('A B', 'Viola')],
+			edits: { people: [], free: [{ id: 'f', section: 'Viola', at: 0 }] }
+		});
+		expect(section.warn).toBe(false);
+		expect(section.chairs?.map((chair) => [chair.warn, !!chair.free])).toEqual([
+			[false, true],
+			[false, false]
+		]);
+	});
+
+	it('reads only what fits from the store', () => {
+		expect(readEdits(undefined, instruments)).toEqual(NO_EDITS);
+		expect(
+			readEdits(
+				{
+					people: [{ id: 'a', name: ' Gast ', instrument: 'Oboe', number: 2 }, { id: 'b', name: 'X', instrument: 'Dudelsack' }, { name: 'ohne id', instrument: 'Oboe' }, 'kaputt'],
+					free: [{ id: 'f', section: 'Geige:1', at: 3 }, { id: 'g', section: 'Harfe', at: 1 }, { id: 'h', section: 'Viola', at: -2 }]
+				},
+				instruments
+			)
+		).toEqual({
+			people: [{ id: 'a', name: 'Gast', instrument: 'Oboe', number: 2 }],
+			free: [
+				{ id: 'f', section: 'Geige:1', at: 3 },
+				{ id: 'h', section: 'Viola', at: 0 }
+			]
+		});
+	});
+
+	it('makes one change at a time', () => {
+		let edits = applyChange(NO_EDITS, { kind: 'addPerson', id: 'a', name: 'Gast', instrument: 'Oboe' })!;
+		edits = applyChange(edits, { kind: 'addFree', id: 'f', section: 'Viola', at: 1 })!;
+		edits = applyChange(edits, { kind: 'moveFree', id: 'f', by: -1 })!;
+		expect(edits.free).toEqual([{ id: 'f', section: 'Viola', at: 0 }]);
+		expect(applyChange(edits, { kind: 'moveFree', id: 'f', by: -1 })!.free[0].at).toBe(0);
+		expect(applyChange(edits, { kind: 'removePerson', id: 'nope' })).toBeNull();
+		expect(applyChange(edits, { kind: 'addPerson', id: 'b', name: '  ', instrument: 'Oboe' })).toBeNull();
+		edits = applyChange(applyChange(edits, { kind: 'removePerson', id: 'a' })!, { kind: 'removeFree', id: 'f' })!;
+		expect(edits).toEqual(NO_EDITS);
 	});
 });

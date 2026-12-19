@@ -84,12 +84,12 @@
 				<text y="0.82" font-size={plan.labels[0]?.h ?? 0.36}>{conductor.short}</text>
 			</g>
 			{#each plan.seats as seat (seat.id)}
-				<g class="seat fam-{seat.family}" class:warn={seat.warn} class:solo={seat.solo} class:tentative={seat.tentative}>
+				<g class="seat fam-{seat.family}" class:warn={seat.warn} class:solo={seat.solo} class:tentative={seat.tentative} class:free={seat.free}>
 					<title>{seat.title}</title>
 					<circle cx={seat.x} cy={seat.y} r={MARKER} />
 					{#if seat.mark}
 						<text class="mark" x={seat.x} y={seat.y} font-size={MARKER * 0.95}>{seat.mark}</text>
-					{:else if icons}
+					{:else if icons && !seat.free}
 						<InstrumentGlyph glyph={glyphOf(instrumentOf.get(seat.section) ?? '')} size={ICON} x={seat.x - ICON / 2} y={seat.y - ICON / 2} />
 					{/if}
 				</g>
@@ -218,6 +218,14 @@
 
 	.seat.tentative {
 		color: var(--text);
+	}
+
+	/* Kept free on purpose: only the chair's outline. */
+	.seat.free circle {
+		fill: var(--surface);
+		stroke: var(--text-muted);
+		stroke-width: 1;
+		stroke-dasharray: 1.5 2;
 	}
 
 	/* A player's initials in the chair. */
