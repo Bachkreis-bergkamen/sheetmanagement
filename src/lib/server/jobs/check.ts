@@ -1,18 +1,16 @@
 import * as t from '#lib/i18n/texts.ts';
-import { authConfig } from '../auth/index.ts';
 import { getStore } from '../db/index.ts';
 import { GoogleApiError } from '../google/client.ts';
 import { listEvents } from '../google/calendar.ts';
 import { getSpreadsheetInfo } from '../google/sheets.ts';
-import { getAccessList } from '../repertoire.ts';
-import { peopleWithRight } from '#lib/reminders/reminders.ts';
 import { getGoogle, NotConfiguredError, requireSetting } from '../services.ts';
 import { channels, channelsSetUp, deliver } from './deliver.ts';
 import type { JobResult } from './index.ts';
+import { maintainers } from '../maintainers.ts';
 
 /**
  * The daily connection check (#159): one cheap request each to Drive, Calendar and the sheet,
- * as /status makes them. When the outcome changes, the admins get one notification: what
+ * as /status makes them. When the outcome changes, the maintainers (MAINTAINERS) get one notification: what
  * broke, or that everything works again. A setting that was never made isn't a failure.
  */
 
@@ -69,14 +67,13 @@ export async function checkConnections(): Promise<JobResult> {
 	let told = '';
 	const ways = changed ? await channels() : null;
 	if (ways && channelsSetUp(ways)) {
-		const auth = authConfig();
-		const admins = peopleWithRight(await getAccessList().catch(() => null), auth.mode === 'on' ? auth.bootstrapAdmins : [], 'mitglieder.verwalten');
+		const admins = maintainers();
 		const notice = parts.length
 			? { title: t.reminders.checkFailedTitle, body: t.reminders.checkFailedBody(parts.map((part) => `${label(part)} (${problems[part]})`).join(', ')), url: '/einstellungen/status', tag: 'connection-check' }
 			: { title: t.reminders.checkOkTitle, body: t.reminders.checkOkBody, url: '/einstellungen/status', tag: 'connection-check' };
 		// By push, else by email (#123): a broken sheet doesn't stop the mail, which needs only Google's sign-in.
 		const reached = (await Promise.all(admins.map((admin) => deliver(admin, notice, ways)))).filter(Boolean);
-		told = ` ${t.reminders.adminsTold(reached.length)}`;
+		told = ` ${t.reminders.maintainersTold(reached.length)}`;
 	}
 	await store.setState(STATE_KEY, state);
 	return { ok: !parts.length, summary: (parts.length ? t.reminders.checkFailed(names) : t.reminders.checkOk) + told };

@@ -153,6 +153,8 @@ Until this step, the app is open to anyone with the link and nobody can change a
 
    **BOOTSTRAP_ADMINS** always have every right, whatever the sheet says, so the app can't lock everyone out. Use two accounts, e.g. the orchestra's and your own.
 
+   **MAINTAINERS** (optional, comma-separated) are the developers and maintainers: only they are told about new errors and broken Google connections, by push or mail. Without it the bootstrap admins are told; the rest of Verwaltung never is.
+
 5. Open the app and sign in with a bootstrap admin account. **Verwaltung** (`/admin`) now appears in the menu.
 
 **How access works:**
