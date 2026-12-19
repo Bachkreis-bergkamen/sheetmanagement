@@ -126,6 +126,8 @@ async function signups(event: ShownEvent, orchestra: string | undefined, locals:
 		instruments: playableInstruments(config),
 		totals: totals(sections),
 		seeAll,
+		// The Bestuhlungsplan from these answers, for a concert and whoever may see the names.
+		seatingUrl: seeAll && event.type === 'konzert' ? `/kalender/${encodeURIComponent(event.id)}/bestuhlung` : undefined,
 		sections: shown(grouped),
 		byPart: grouped.length < sections.length ? shown(sections) : null,
 		comments: seeAll

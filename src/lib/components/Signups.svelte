@@ -79,6 +79,9 @@
 			<span class="coverage-title">{t.signups.coverage}</span>
 			<span class="summary">{t.signups.summary(signups.totals.yes, signups.totals.maybe, signups.totals.no, signups.totals.open)}</span>
 		</summary>
+		{#if signups.seatingUrl}
+			<a class="seating-link" href={signups.seatingUrl}>{t.bestuhlung.link}</a>
+		{/if}
 		{#if signups.byPart}
 			<label class="by-part"><input type="checkbox" bind:checked={byPart} onchange={rememberByPart} />{t.signups.byPart}</label>
 		{/if}
@@ -151,6 +154,15 @@
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 		font-weight: 400;
+	}
+
+	.seating-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+		margin-right: var(--space-4);
+		font-size: var(--text-sm);
+		font-weight: 600;
 	}
 
 	.by-part {

@@ -44,7 +44,14 @@ export interface SeatingSection {
 	 * Chair by chair, for a section of numbered parts ("Klarinette 1 & 2"): which chair has no
 	 * part, and what it plays. Without it every chair follows `warn` and `title`.
 	 */
-	chairs?: { warn: boolean; title: string }[];
+	chairs?: {
+		warn: boolean;
+		title: string;
+		/** Not sure yet ("Vielleicht"): drawn dashed. */
+		tentative?: true;
+		/** Drawn in the chair instead of the instrument: a player's initials. */
+		mark?: string;
+	}[];
 }
 
 /** A different spot for a section, by its id or its instrument: a concert's or an orchestra's own way. */
@@ -59,6 +66,10 @@ export interface Seat {
 	warn: boolean;
 	solo: boolean;
 	title: string;
+	/** Not sure yet: drawn dashed. */
+	tentative?: true;
+	/** A player's initials, drawn in the chair. */
+	mark?: string;
 }
 
 export interface SeatLabel {
@@ -345,7 +356,9 @@ export function layoutSeating(sections: SeatingSection[], options: LayoutOptions
 			y: at.y,
 			warn: item.section.chairs ? !!item.section.chairs[index]?.warn : !!item.section.warn,
 			solo: item.placement.zone === 'front',
-			title: item.section.chairs?.[index]?.title ?? item.section.title
+			title: item.section.chairs?.[index]?.title ?? item.section.title,
+			...(item.section.chairs?.[index]?.tentative ? { tentative: true as const } : {}),
+			...(item.section.chairs?.[index]?.mark ? { mark: item.section.chairs[index].mark } : {})
 		});
 
 	// The strings: stand by stand, each section in its wedge, rows centred in it.

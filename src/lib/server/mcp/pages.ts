@@ -28,6 +28,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/kalender/[id]/probenplan': 'The rehearsal plan of a concert: which pieces in which rehearsal.',
 	'/kalender/[id]/drucken': 'Print views of a concert’s programme; the GEMA music list.',
 	'/kalender/[id]/stimmensatz': 'A full set of parts for a concert, from who plays what.',
+	'/kalender/[id]/bestuhlung': 'A concert’s seating plan from its sign-ups: who sits where, by section, and the chairs the programme needs that nobody has taken.',
 	'/kalender/[id]/anwesenheit': 'Attendance of one rehearsal or concert, to record.',
 	'/kalender/[id]/dienste': 'Dienste (jobs) of one date: take or leave a place; organisers set up the jobs and put people down.',
 	'/kalender/[id]/karten': 'A concert’s ticket sale: open it, prices, seats, orders, paid, cancel.',
