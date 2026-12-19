@@ -36,6 +36,7 @@ export { myParts } from './myParts.ts';
 export { instruments } from './instruments.ts';
 export { filters } from './filters.ts';
 export { seating } from './seating.ts';
+export { bestuhlung } from './bestuhlung.ts';
 export { quickSearch } from './quickSearch.ts';
 export { currentProgram } from './currentProgram.ts';
 export { polls } from './polls.ts';

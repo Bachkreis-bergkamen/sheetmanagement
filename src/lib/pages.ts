@@ -75,6 +75,8 @@ export const PAGES = {
 	'/kalender/[id]/drucken': { shownTo: PROGRAMMES },
 	'/kalender/[id]/musikfolge.csv': { feature: 'musicReport', rights: PROGRAMMES, endpoint: true },
 	'/kalender/[id]/stimmensatz': { rights: PIECES },
+	// The Bestuhlungsplan from the sign-ups: names, so for those who see who comes.
+	'/kalender/[id]/bestuhlung': { feature: 'signups', rights: ['anmeldungen.sehen'] },
 	'/kalender/[id]/anwesenheit': { feature: 'attendance', rights: ['anwesenheit.erfassen'] },
 	// Parents help out at a date's Dienste and drive too (#298, #196).
 	'/kalender/[id]/dienste': { feature: 'duties', parents: 'open' },

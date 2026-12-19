@@ -542,6 +542,26 @@ export function demoSheet(now: number): Map<string, string[][]> {
 				comment: answer === 'maybe' ? 'Komme evtl. später' : '',
 				answeredAt: at(-1),
 				eventId: 'demo-probe-3'
+			})),
+			// A concert too, so its Bestuhlungsplan has people on the chairs. Not the Herbstkonzert:
+			// the e2e test signs up there and counts on being the first.
+			...[
+				['jonas@example.org', 'Jonas Geiger', 'yes', ''],
+				['lea@example.org', 'Lea Lang', 'yes', 'Geige II'],
+				['paul@example.org', 'Paul Probe', 'maybe', ''],
+				['nora@example.org', 'Nora Notenwart', 'yes', ''],
+				['bea@example.org', 'Bea Bass', 'yes', ''],
+				['tim@example.org', 'Tim Trompeter', 'yes', ''],
+				['ida@example.org', 'Ida Ibach', 'no', '']
+			].map(([who, name, answer, instrument]) => ({
+				event: `1. Weihnachtskonzert · ${at(60)}`,
+				who,
+				name,
+				answer: t.signups.answerValues[answer as 'yes' | 'maybe' | 'no'],
+				instrument,
+				comment: '',
+				answeredAt: at(-2),
+				eventId: 'demo-weihnacht-1'
 			}))
 		]),
 		// Rented music: one due before the concert, one later, one back already.
