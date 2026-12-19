@@ -74,6 +74,9 @@ REPERTOIRE_SHEET_ID=""
 # FORCE_AUTH="true"
 # Comma-separated emails that always have every right (the first admins).
 # BOOTSTRAP_ADMINS="admin@example.org,second-admin@example.org"
+# Comma-separated emails of the developers and maintainers: only they get the push or mail
+# about new errors and broken Google connections. Without it, the BOOTSTRAP_ADMINS get them.
+# MAINTAINERS="dev@example.org"
 # Sign-in with the school's account or another OpenID Connect provider (#190), next to the
 # others; setting OIDC_ISSUER turns sign-in on. Register the app with the provider with the
 # redirect address https://<your address>/auth/oidc/callback and the scopes openid, email,

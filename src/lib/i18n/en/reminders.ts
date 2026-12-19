@@ -21,7 +21,7 @@ export const reminders: Texts['reminders'] = {
 	checkFailedBody: (what: string) => `Not reachable: ${what}. More on the status page.`,
 	checkOkTitle: 'Connection to Google working again',
 	checkOkBody: 'Archive, calendar and sheet are reachable again.',
-	adminsTold: (n: number) => (n === 1 ? '1 admin notified.' : `${n} admins notified.`),
+	maintainersTold: (n: number) => (n === 1 ? '1 maintainer notified.' : `${n} maintainers notified.`),
 	errorsNone: 'No new errors.',
 	errorsNew: (n: number) => (n === 1 ? '1 new kind of error.' : `${n} new kinds of errors.`),
 	errorsTitle: (n: number) => (n === 1 ? 'A new error in the app' : `${n} new errors in the app`),

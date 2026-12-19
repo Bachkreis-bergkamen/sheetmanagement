@@ -64,6 +64,8 @@ export interface AppEnv {
 	OIDC_TRUST_EMAIL?: string;
 	/** Comma-separated emails that always have every right. */
 	BOOTSTRAP_ADMINS?: string;
+	/** Comma-separated emails of the developers and maintainers: they alone get the notices about errors and broken connections. Default: BOOTSTRAP_ADMINS. */
+	MAINTAINERS?: string;
 	/** Who is responsible for the app, for the privacy notice (defaults to ORCHESTRA_NAME). */
 	LEGAL_NAME?: string;
 	/** Postal address of the responsible person or club, e.g. "Musterstraße 1, 12345 Musterstadt". */
