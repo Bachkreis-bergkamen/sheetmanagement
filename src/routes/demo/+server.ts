@@ -16,8 +16,8 @@ import { resetDemoLending } from '#lib/server/lending.ts';
 import { resetDemoAlbum } from '#lib/server/album.ts';
 import { resetDemoDuties } from '#lib/server/duties.ts';
 import { resetDemoParentNotices } from '#lib/server/parent-notices.ts';
-import { getArchiveIndex } from '#lib/server/services.ts';
 import { refreshAfterWrite } from '#lib/server/sheet-writes.ts';
+import { getArchiveIndex } from '#lib/server/archive-index.ts';
 import type { RequestHandler } from './$types';
 
 /** The demo banner's buttons: switch the demo user, or go back to the sample data. Demo mode only. */

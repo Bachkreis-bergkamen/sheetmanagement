@@ -6,7 +6,7 @@ import { requireRight } from '#lib/server/auth/index.ts';
 import { fileUrl } from '#lib/server/catalog.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { confirmPartHint, dismissPartHint, getPartHints } from '#lib/server/part-checks.ts';
-import { driveWriteEnabled, getArchiveIndex } from '#lib/server/services.ts';
+import { driveWriteEnabled } from '#lib/server/services.ts';
 import { isGap, priorityRank, reportedGaps } from '#lib/repertoire/missing-parts.ts';
 import { missingVoices, readInstrumentation, voiceText } from '#lib/music/instrumentation.ts';
 import { playedParts } from '#lib/music/my-parts.ts';
@@ -16,6 +16,7 @@ import { planScans, scanners } from '#lib/server/scan-tasks.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord, updateRecords } from '#lib/server/sheet-writes.ts';
 import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
 import type { Part } from '#lib/music/types.ts';
+import { getArchiveIndex } from '#lib/server/archive-index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const RIGHT = 'stuecke.bearbeiten';

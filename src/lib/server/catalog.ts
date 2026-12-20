@@ -1,10 +1,11 @@
 import { config, type Instrument } from '#lib/config/index.ts';
 import { buildCatalog, type Catalog } from '#lib/music/catalog.ts';
+import { getArchiveIndex } from './archive-index.ts';
 import { CacheMissError } from './cache.ts';
 import type { DriveIndex } from './drive-index.ts';
 import { version } from '$app/env';
 import { appEnv, isDemo, runInBackground } from './env.ts';
-import { getArchiveIndex, NotConfiguredError } from './services.ts';
+import { NotConfiguredError } from './services.ts';
 
 // Parsing ~2000 file names takes 15-40 ms of CPU, so it happens once per archive
 // snapshot and Worker instance, not on every request.

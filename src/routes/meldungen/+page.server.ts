@@ -22,8 +22,9 @@ import { getLibrary } from '#lib/server/library.ts';
 import { dismissPartHint, getPartHints } from '#lib/server/part-checks.ts';
 import { getFeedback } from '#lib/server/repertoire.ts';
 import { scanners } from '#lib/server/scan-tasks.ts';
-import { driveWriteEnabled, getArchiveIndex } from '#lib/server/services.ts';
+import { driveWriteEnabled } from '#lib/server/services.ts';
 import { SheetLayoutError } from '#lib/server/sheet-writes.ts';
+import { getArchiveIndex } from '#lib/server/archive-index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /**

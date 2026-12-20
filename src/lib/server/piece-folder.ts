@@ -6,6 +6,7 @@ import { placeholderName } from '#lib/music/naming.ts';
 import { partBoard, type Board } from '#lib/music/part-board.ts';
 import { pieceFolderName } from '#lib/music/piece-name.ts';
 import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
+import { getArchiveIndex, putInArchiveIndex } from './archive-index.ts';
 import { requireRight } from './auth/index.ts';
 import { canConnectDrive, driveAccount, driveAccountClient } from './drive-account.ts';
 import type { IndexedFile, IndexedPiece } from './drive-index.ts';
@@ -14,7 +15,7 @@ import { createFolder, createGoogleDoc, isFolderLike, listChildren, liveFile, re
 import { getLibrary, type LibraryPiece } from './library.ts';
 import { checkUploadNames, partOfName, slotName } from './naming.ts';
 import { getMusicConfig } from './repertoire.ts';
-import { driveWriteEnabled, getArchiveIndex, getGoogle, putInArchiveIndex, requireSetting } from './services.ts';
+import { driveWriteEnabled, getGoogle, requireSetting } from './services.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from './sheet-writes.ts';
 
 /**

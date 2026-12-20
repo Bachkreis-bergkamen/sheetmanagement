@@ -2,13 +2,14 @@ import { partHints, type PageCounts, type PartHint } from '#lib/music/part-check
 import type { Catalog } from '#lib/music/catalog.ts';
 import { config } from '#lib/config/index.ts';
 import { withStatusWord } from '#lib/music/status-word.ts';
+import { getArchiveIndex } from './archive-index.ts';
 import { getCatalog } from './catalog.ts';
 import type { DriveIndex } from './drive-index.ts';
 import { getStore } from './db/index.ts';
 import type { PartCheck } from './db/types.ts';
 import { runInBackground } from './env.ts';
 import { getFile, renameFile } from './google/drive.ts';
-import { driveWriteEnabled, getArchiveIndex, getGoogle } from './services.ts';
+import { driveWriteEnabled, getGoogle } from './services.ts';
 
 /**
  * The completeness check for parts (#93): a job reads a few PDFs per run and remembers their
