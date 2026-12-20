@@ -1,0 +1,82 @@
+# Testing
+
+What is tested where, and how a new test should look. Two layers: **unit tests** (Vitest, about
+2,100 cases in 220 files, under a minute) for the logic, and **end-to-end tests** (Playwright,
+about 60 tests in 6 specs) for what a click saves on a real page. There is no third layer in
+between on purpose: the route files (`+page.server.ts`) are kept thin and hand their work to
+`src/lib`, where the unit tests reach it; the end-to-end tests cover the wiring.
+
+```bash
+pnpm test                               # all unit tests
+pnpm exec vitest src/lib/trips          # one area, re-run on save
+pnpm test:e2e                           # the end-to-end tests against the demo
+pnpm test:e2e e2e/flows.spec.ts -g poll # one spec, tests whose name matches
+```
+
+## Which layer
+
+| The change is in … | Test it with … | Where |
+| --- | --- | --- |
+| Parsing, rules, calculations (part names, seating, trip plans, drills) | unit test, table-driven (`it.each`) with real inputs | next to the file: `foo.ts` → `foo.test.ts` |
+| A form's fields → a value or an error | unit test with `formData()` | next to the parser |
+| A store (D1 / memory) | contract test with `describeStore()` | `src/lib/server/*-store.test.ts` |
+| Server code that calls Google, KV, mail | unit test with `vi.mock` on the module boundary (`./env.ts`, `./db/index.ts`, `./services.ts`) | `src/lib/server/` |
+| A Svelte 5 class with runes (`*.svelte.ts`) | unit test named `*.svelte.test.ts` | next to the file |
+| A flow across pages, who may see what, accessibility | end-to-end test on the demo | `e2e/` |
+
+When in doubt, the lower layer: a unit test runs in milliseconds and says exactly what broke. An
+end-to-end test is worth it when the risk is in the wiring (a form posts to the wrong action, a
+page leaks data, a button can't be reached by keyboard).
+
+### End-to-end specs
+
+| Spec | What it holds |
+| --- | --- |
+| `pages.spec.ts` | each page opens, shows its main content and passes axe; also on a phone |
+| `flows.spec.ts` | what members and the orga team do every week, one test per flow |
+| `practice.spec.ts` | the practice viewer: drawing, zoom, tools, concert mode; also by touch |
+| `access.spec.ts` | a parent's account gets no member data, also through `__data.json` |
+| `install.spec.ts` | installing on the home screen, per device and browser |
+| `tour.spec.ts` | the first-run tour |
+
+Every test starts with `resetDemo(page, role)`, so tests never depend on each other. Each
+Playwright worker has a demo server of its own. On a pull request CI runs only the specs the change
+can reach (`.github/scripts/e2e-specs.mjs`); a spec that starts opening a new page needs that page
+in its `ROUTES`.
+
+## How a test should look
+
+- **The name says what the app does**, as a sentence a musician could check: `'lends an available
+  instrument once, and again only after it is back'`, not `'lend() works'`. Names are English;
+  German words from the app (Besetzung, Kummerkasten) stay German.
+- **One behaviour per test.** Several `expect`s are fine when they check the same behaviour.
+- **Real inputs in tables.** For parsers, the cases are file names and texts that really occurred;
+  a new bug becomes a new row with its issue number in a comment.
+- **Comments say why**, not what: the reason a case exists (`// An empty address would match every
+  row (#467).`), not a narration of the code.
+- **No real waiting.** A test never sits out a timeout: pass `now` where the code takes it, or use
+  `vi.useFakeTimers()` (see `pastKvGap` in `cache.test.ts`).
+- **No network, no Google.** Mock the module that talks to the outside, not `fetch` deep inside.
+- **Sample people are fictional**: `mia@example.org`, `Mia Beispiel`.
+
+## Shared helpers
+
+Test helpers live in `src/lib/testing/`, not copied into each file:
+
+- `formData(fields)` — the `FormData` a form sends; an object (`{ groups: ['a', 'b'] }` sends the
+  field twice) or `[name, value]` pairs when order matters.
+- `describeStore(name, { sql, memory }, (make) => …)` — runs the same tests against the SQL store
+  on an in-memory SQLite and against the memory store the demo uses. Both must behave alike.
+
+For end-to-end tests: `resetDemo`, `open` and `expectAccessible` from `e2e/demo.ts`.
+
+A helper goes into `src/lib/testing/` once a second test file needs it.
+
+## Known gaps
+
+- **Coverage isn't measured.** Adding `@vitest/coverage-v8` and a `pnpm test:coverage` script would
+  show untested branches in `src/lib/server`; no threshold is enforced, by choice, so the number
+  doesn't become the goal.
+- **Route actions** (`+page.server.ts`) are reached only through the end-to-end tests. When one
+  grows logic of its own, move that logic into `src/lib` and test it there.
+- **English texts** are checked only by the type checker (every key present), not on a page.
