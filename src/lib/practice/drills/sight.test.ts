@@ -1,14 +1,19 @@
 import { barLength } from './meters.ts';
 import { describe, expect, it } from 'vitest';
-import { PROFILE_IDS, profile } from './instruments.ts';
+import { PROFILE_IDS, profile, type ProfileId } from './instruments.ts';
 import type { PlayedNote } from './scales.ts';
 import { compass, expectedNotes, firstLevel, judgeSight, lookOut, makeMelody, MAX_LEVEL, nextLevel, rulesFor, seeded, type Melody } from './sight.ts';
 import { alterInKey, diatonic, midiOf, tonic } from './theory.ts';
 
 const sounding = (melody: Melody) => melody.notes.filter((note) => note.pitch);
 
-/** Many melodies of every level, for the properties every one must have. */
-function* melodies() {
+/** Many melodies of every level, for the properties every one must have: made once, checked by every test. */
+let made: { level: number; instrument: ProfileId; melody: Melody }[] | undefined;
+function melodies() {
+	return (made ??= [...generate()]);
+}
+
+function* generate() {
 	for (let level = 1; level <= MAX_LEVEL; level++) {
 		for (const instrument of ['violin', 'viola', 'cello', 'flute', 'clarinet', 'trombone', 'doubleBass'] as const) {
 			for (let seed = 1; seed <= 25; seed++) {
