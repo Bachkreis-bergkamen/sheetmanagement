@@ -74,8 +74,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/admin': 'Members, roles, rights, access requests and invitations.',
 	'/einstellungen': 'Orchestra settings: name, look, links, which parts of the app are on, instruments.',
 	'/einstellungen/status': 'Status: caches, connected Google accounts, error log, background jobs.',
-	'/einstellungen/tabelle': 'The Google Sheet behind the app and its tabs.',
-	'/einstellungen/tabelle/datenbank': 'Where the data lives: import to and export from the database.'
+	'/einstellungen/daten': 'The orchestra’s data: which tabs exist, the download and the restore from a backup.'
 };
 
 /** The Seiten this member may open, with the parts of the app that are on; "{id}" for a parameter. */

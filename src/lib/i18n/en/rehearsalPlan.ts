@@ -20,7 +20,7 @@ export const rehearsalPlan: Texts['rehearsalPlan'] = {
 	notInProgram: 'not in the programme',
 	noProgram: 'Enter the programme first, then the rehearsal plan.',
 	noRehearsals: 'No rehearsals in the calendar.',
-	notSetUp: 'The repertoire sheet has no “Rehearsals” tab. Please run “Set up sheet” once.',
+	notSetUp: 'The data has no “Rehearsals” area. Please choose “Set up now” under Settings → Data once.',
 	notAConcert: 'A rehearsal plan is only for concerts from the calendar.',
 	programLink: 'Edit programme',
 	save: 'Save',

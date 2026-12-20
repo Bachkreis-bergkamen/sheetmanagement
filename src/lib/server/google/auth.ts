@@ -11,8 +11,7 @@ export interface ServiceAccountKey {
 
 export const SCOPES = [
 	'https://www.googleapis.com/auth/drive.readonly',
-	'https://www.googleapis.com/auth/calendar.readonly',
-	'https://www.googleapis.com/auth/spreadsheets'
+	'https://www.googleapis.com/auth/calendar.readonly'
 ];
 
 /**

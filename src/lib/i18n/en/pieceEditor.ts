@@ -23,7 +23,7 @@ export const pieceEditor: Texts['pieceEditor'] = {
 	save: 'Save',
 	cancel: 'Cancel',
 	conflict: 'Someone has changed the piece meanwhile. Reload the page and make your change again.',
-	notInSheet: 'Not in the sheet yet. New folders are added within a minute.',
+	notInSheet: 'Not among the pieces yet. New folders are added within a minute.',
 	renamed: (n: number) => (n === 1 ? 'The new title was also applied in 1 programme.' : `The new title was also applied in ${n} programmes.`),
 	problems: {
 		'title-missing': 'Please give a title.',
@@ -44,5 +44,5 @@ export const pieceEditor: Texts['pieceEditor'] = {
 	listHint: 'separate several with commas',
 	publisherHint: 'e.g. Bärenreiter – for the music report',
 	unreadInstrumentation: (text: string) => `Not recognised as an instrument, kept as written: ${text}`,
-	missingColumns: (columns: string) => `${columns}: these columns aren't in the sheet yet. Run “Set up sheet” once, then they can be entered here.`
+	missingColumns: (columns: string) => `${columns}: these columns are missing yet. Choose “Set up now” under Settings → Data once, then they can be entered here.`
 };

@@ -17,7 +17,7 @@ export const signups = {
 	saved: 'Gespeichert.',
 	withdraw: 'Antwort zurückziehen',
 	signInNeeded: 'Für Zu- und Absagen bitte anmelden.',
-	notSetUp: 'Anmeldungen: Fehlt noch in der Tabelle. Bitte einmal „Tabelle einrichten“ ausführen.',
+	notSetUp: 'Anmeldungen: Fehlt noch in den Daten. Bitte einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.',
 	failed: 'Die Antwort konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
 	queued: 'Auf dem Gerät gemerkt. Wird gesendet, sobald du wieder online bist.',
 	gone: 'Diesen Termin gibt es nicht (mehr) oder er ist vorbei.',

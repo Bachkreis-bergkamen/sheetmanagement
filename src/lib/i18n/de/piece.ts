@@ -67,8 +67,8 @@ export const piece = {
 	againPlanned: 'Ist für ein Programm vorgemerkt.',
 	allBy: (composer: string) => `Alle Werke von ${composer}`,
 	playedAtNone: 'Noch in keinem Konzert eingetragen.',
-	playedAtNoSheet: 'Erscheint, sobald die Repertoire-Tabelle eingerichtet ist.',
-	noMusic: 'Keine Noten im Archiv, nur in der Tabelle eingetragen.',
+	playedAtNoSheet: 'Erscheint, sobald die Daten eingerichtet sind.',
+	noMusic: 'Keine Noten im Archiv, nur in der App eingetragen.',
 	info: {
 		duration: 'Dauer',
 		publisher: 'Verlag',

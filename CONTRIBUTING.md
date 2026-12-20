@@ -27,7 +27,7 @@ CI runs all four plus an accessibility check (axe) on desktop and phone sizes, a
 - **Both languages:** every text lives in `src/lib/i18n/de.ts` and `en.ts`; the type checker complains when one is missing.
 - **Phone first:** most members use the app on a phone at rehearsal. Check your change at phone width and in dark mode.
 - **Design:** read [DESIGN.md](DESIGN.md) and use the tokens in `src/app.css` rather than new colours or sizes.
-- **No deployment data in the repo:** ids, keys and member data belong in Cloudflare secrets or the Google Sheet.
+- **No deployment data in the repo:** ids and keys belong in Cloudflare secrets, member data in the app's database.
 - **UI changes:** add before/after screenshots. `node scripts/screenshots.mjs` refreshes the ones in `docs/screenshots/` (see the comment at the top of the script).
 
 ## Reporting bugs and ideas

@@ -34,7 +34,7 @@ export const calendar = {
 		save: 'In den Kalender eintragen',
 		yearOnly: 'Genaues Datum unbekannt, nur das Jahr',
 		saveArchive: 'Ins Archiv eintragen',
-		leadArchive: 'Liegt in der Vergangenheit: kommt ins Archiv (Repertoire-Tabelle), nicht in den Kalender.',
+		leadArchive: 'Liegt in der Vergangenheit: kommt ins Archiv, nicht in den Kalender.',
 		archiveOnly: 'Frühere Konzerte kommen ins Archiv; neue Termine trägt ein, wer Termine plant.',
 		places: 'Vorschläge für den Ort',
 		added: (title: string) => `„${title}“ steht jetzt im Kalender.`,

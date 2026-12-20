@@ -40,7 +40,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		piece: { id: piece.id, title: piece.title, folderName: piece.detail?.folderName, category: piece.category },
 		values,
 		version: pieceVersion(row),
-		// Columns an older sheet lacks; their fields wait until "Tabelle einrichten" adds them.
+		// Columns the data lacks; their fields wait until they are set up.
 		missing: EDITABLE.filter((column) => repertoire.ok && repertoire.repertoire.tables.pieces.missing.includes(column)),
 		genres,
 		composers: listItems([...config.naming.knownComposers, ...used((p) => p.sheet?.composer)]),

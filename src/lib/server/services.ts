@@ -58,9 +58,9 @@ export function getGoogle(): { client: GoogleClient; serviceAccountEmail: string
 }
 
 export function requireSetting(
-	name: 'CALENDAR_ID' | 'DRIVE_ARCHIVE_FOLDER_ID' | 'DRIVE_CURRENT_PROGRAM_FOLDER_ID' | 'REPERTOIRE_SHEET_ID'
+	name: 'CALENDAR_ID' | 'DRIVE_ARCHIVE_FOLDER_ID' | 'DRIVE_CURRENT_PROGRAM_FOLDER_ID'
 ): string {
-	if (isDemo()) return { CALENDAR_ID: DEMO_IDS.calendar, DRIVE_ARCHIVE_FOLDER_ID: DEMO_IDS.archive, DRIVE_CURRENT_PROGRAM_FOLDER_ID: DEMO_IDS.program, REPERTOIRE_SHEET_ID: DEMO_IDS.sheet }[name];
+	if (isDemo()) return { CALENDAR_ID: DEMO_IDS.calendar, DRIVE_ARCHIVE_FOLDER_ID: DEMO_IDS.archive, DRIVE_CURRENT_PROGRAM_FOLDER_ID: DEMO_IDS.program }[name];
 	const value = appEnv()[name]?.trim();
 	if (!value) throw new NotConfiguredError(name);
 	return value;

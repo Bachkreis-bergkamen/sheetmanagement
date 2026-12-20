@@ -145,7 +145,7 @@
 {:else if data.state === 'not-set-up'}
 	<div class="msg info notice">
 		<p>{t.admin.notSetUp}</p>
-		<a class="link" href="/einstellungen/tabelle">{t.admin.runSetup}</a>
+		<a class="link" href="/einstellungen/daten">{t.admin.runSetup}</a>
 	</div>
 {:else}
 	{#if form?.message}
@@ -157,11 +157,6 @@
 	{/if}
 
 	<div class="top">
-		<div class="ui-actions">
-			{#if data.sheetUrl}
-				<a href={data.sheetUrl} target="_blank" rel="noopener noreferrer"><Icon name="external" size={16} />{t.admin.openSheet}</a>
-			{/if}
-		</div>
 		<label class="check"><input type="checkbox" bind:checked={showEmails} />{t.admin.showEmails}</label>
 	</div>
 

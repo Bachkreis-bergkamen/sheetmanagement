@@ -5,7 +5,7 @@ export const kummer: Texts['kummer'] = {
 	lead: 'What bothers you, annoys you or what you want to get off your chest: to the leadership, anonymously. Answers come here, and only you see them.',
 	tabs: { write: 'Write', mine: 'My messages', inbox: 'Inbox' },
 	privacy:
-		'Anonymous means: the leadership doesn’t see your name, and it isn’t in the sheet anywhere. The app only recognises you yourself, so that you get the answers. What you write may still give away who you are.',
+		'Anonymous means: the leadership doesn’t see your name, and it isn’t saved anywhere. The app only recognises you yourself, so that you get the answers. What you write may still give away who you are.',
 	to: 'To',
 	toAll: 'The whole leadership',
 	toSome: 'Only certain people',

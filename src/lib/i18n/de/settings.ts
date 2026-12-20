@@ -4,7 +4,7 @@ export const settings = {
 	title: 'Einstellungen',
 	lead: 'Wie die App für alle aussieht und was sie anbietet.',
 	/** The settings' sections (#185): one page for every setting. */
-	sections: { label: 'Bereiche der Einstellungen', orchestra: 'Orchester', sheet: 'Tabelle & Daten', status: 'Status' },
+	sections: { label: 'Bereiche der Einstellungen', orchestra: 'Orchester', data: 'Daten', status: 'Status' },
 	identity: 'Name',
 	name: 'Name des Orchesters',
 	shortName: 'Kurzname',
@@ -40,7 +40,7 @@ export const settings = {
 	} as Record<string, string>,
 	lookNames: { bold: 'kräftig', plain: 'schlicht' } as Record<string, string>,
 	features: 'Funktionen',
-	featuresLead: 'Was das Orchester nicht nutzt, verschwindet aus Menüs und Seiten. Einträge in der Tabelle bleiben erhalten.',
+	featuresLead: 'Was das Orchester nicht nutzt, verschwindet aus Menüs und Seiten. Gespeicherte Einträge bleiben erhalten.',
 	featuresFromDefault: 'Noch nicht hier gespeichert: gezeigt ist die Vorgabe der Installation (FEATURES_OFF).',
 	describe: {
 		loans: 'Geliehene Noten mit Rückgabedatum.',
@@ -82,9 +82,8 @@ export const settings = {
 	save: 'Speichern',
 	saved: 'Gespeichert. Die Änderungen gelten sofort für alle.',
 	failed: 'Speichern hat nicht geklappt. Gleich noch einmal versuchen.',
-	notConfigured: 'Es ist noch keine Repertoire-Tabelle verbunden; dort werden die Einstellungen gespeichert.',
 	readFailed: 'Die Einstellungen konnten gerade nicht gelesen werden.',
-	stored: 'Gespeichert im Blatt „Einstellungen“ der Repertoire-Tabelle.',
+	stored: 'Gespeichert in der Datenbank der App.',
 	invalid: {
 		name: 'Der Name ist zu lang (höchstens 80 Zeichen).',
 		shortName: 'Der Kurzname ist zu lang (höchstens 24 Zeichen).',

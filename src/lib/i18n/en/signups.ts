@@ -18,7 +18,7 @@ export const signups: Texts['signups'] = {
 	saved: 'Saved.',
 	withdraw: 'Withdraw answer',
 	signInNeeded: 'Please sign in to say yes or no.',
-	notSetUp: 'Sign-ups: not in the sheet yet. Please run “Set up sheet” once.',
+	notSetUp: 'Sign-ups: not in the data yet. Please choose “Set up now” under Settings → Data once.',
 	failed: "Your answer couldn't be saved just now. Please try again.",
 	queued: "Kept on this device. It's sent as soon as you're back online.",
 	gone: "This date doesn't exist (any more) or is over.",

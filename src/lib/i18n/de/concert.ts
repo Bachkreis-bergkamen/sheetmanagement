@@ -26,7 +26,7 @@ export const concert = {
 	pastRehearsals: (n: number) => (n === 1 ? '1 vergangene Probe' : `${n} vergangene Proben`),
 	program: 'Programm',
 	programEmpty: 'Noch kein Programm eingetragen.',
-	programNoSheet: 'Erscheint, sobald die Repertoire-Tabelle eingerichtet ist.',
+	programNoSheet: 'Erscheint, sobald die Daten eingerichtet sind.',
 	programHint: 'Steht im Blatt „Programm“.',
 	notInArchive: 'keine Noten im Archiv',
 	archive: 'Aus der Chronik',

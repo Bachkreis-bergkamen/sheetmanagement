@@ -3,7 +3,7 @@ export const kummer = {
 	lead: 'Was dich bedrückt, ärgert oder was du loswerden willst: an die Leitung, anonym. Antworten bekommst du hier, nur du siehst sie.',
 	tabs: { write: 'Schreiben', mine: 'Meine Nachrichten', inbox: 'Eingang' },
 	privacy:
-		'Anonym heißt: Die Leitung sieht deinen Namen nicht, und er steht nirgends in der Tabelle. Die App erkennt nur dich selbst wieder, damit du Antworten bekommst. Was du schreibst, kann trotzdem verraten, wer du bist.',
+		'Anonym heißt: Die Leitung sieht deinen Namen nicht, und er wird nirgends gespeichert. Die App erkennt nur dich selbst wieder, damit du Antworten bekommst. Was du schreibst, kann trotzdem verraten, wer du bist.',
 	to: 'An',
 	toAll: 'Die ganze Leitung',
 	toSome: 'Nur an bestimmte Personen',

@@ -16,7 +16,7 @@ export const partners: Texts['partners'] = {
 	organizerHint: 'When another ensemble organises the concert, it sells the tickets too: the sale here stays closed, and the website links to the ticket link under “For the website”.',
 	save: 'Save',
 	saved: 'Saved.',
-	needsSetup: 'The “Guest ensembles” and “Organiser” columns are still missing in “Concerts”. Run “Set up sheet” once.',
+	needsSetup: 'The “Guest ensembles” and “Organiser” columns are still missing in “Concerts”. Choose “Set up now” under Settings → Data once.',
 	ticketsElsewhere: (name: string) => `${name} organises this concert and sells the tickets, so the sale through the app is closed.`,
 	guestPiece: 'Add a guest piece',
 	guestPieceLead: 'A piece the guests bring that isn’t in our archive. The music report needs its composer, publisher and duration.',

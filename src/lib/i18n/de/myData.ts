@@ -1,12 +1,12 @@
-/** Everything the sheet keeps about a member, as one file (#158). */
+/** Everything the app keeps about a member, as one file (#158). */
 export const myData = {
 	drills: 'Übebereich',
 	title: 'Meine Daten',
-	lead: 'Alles, was die App über dich speichert: dein Eintrag, Zu- und Absagen, Anwesenheit, Meldungen, Wünsche und Notizen aus der Repertoire-Tabelle, dazu deine Geräte für Benachrichtigungen, die Erinnerungen, die du bekommen hast, und deine Antworten in Terminumfragen.',
+	lead: 'Alles, was die App über dich speichert: dein Eintrag, Zu- und Absagen, Anwesenheit, Meldungen, Wünsche und Notizen, dazu deine Geräte für Benachrichtigungen, die Erinnerungen, die du bekommen hast, und deine Antworten in Terminumfragen.',
 	download: 'Meine Daten herunterladen',
 	hint: 'Eine JSON-Datei, die sich mit jedem Texteditor öffnen lässt. Zum Ändern oder Löschen wende dich an die Verwaltung.',
 	fileName: 'meine-daten',
-	explain: 'Deine Zeilen aus der Repertoire-Tabelle des Orchesters, nach Blatt, mit den Spaltennamen der Tabelle; dazu, was die App selbst in ihrer Datenbank (D1) über dich speichert.',
+	explain: 'Deine Einträge in den Daten des Orchesters, nach Bereich und mit den Spaltennamen; dazu, was die App sonst in ihrer Datenbank (D1) über dich speichert.',
 	/** From D1 (#161): devices with notifications on, and the reminders sent. */
 	devices: 'Geräte für Benachrichtigungen',
 	pushService: 'Zustelldienst',

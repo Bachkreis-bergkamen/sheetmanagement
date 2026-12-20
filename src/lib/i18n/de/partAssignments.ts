@@ -27,7 +27,7 @@ export const partAssignments = {
 	saved: 'Stimme zugeteilt.',
 	deleted: 'Zuteilung gelöscht.',
 	failed: 'Die Zuteilung konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
-	notSetUp: 'Dem Blatt „Stimmenzuteilung“ fehlen Spalten. Auf der Seite „Tabelle einrichten“ werden sie ergänzt.',
+	notSetUp: 'Dem Blatt „Stimmenzuteilung“ fehlen Spalten. Auf der Seite „Daten“ werden sie ergänzt.',
 	gone: 'Die Zuteilung gibt es nicht mehr; vielleicht hat sie jemand schon gelöscht.',
 	problems: {
 		who: 'Bitte ein Instrument oder Mitglied aus der Liste wählen.',

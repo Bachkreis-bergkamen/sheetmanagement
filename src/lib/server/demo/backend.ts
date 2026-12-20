@@ -1,26 +1,18 @@
 import { GoogleClient } from '../google/client.ts';
-import { DEMO_IDS, demoEvents, demoFiles, demoSheet, type DemoEvent, type DemoFile } from './data.ts';
+import { DEMO_IDS, demoEvents, demoFiles, type DemoEvent, type DemoFile } from './data.ts';
 import { demoWav, rangeResponse } from './audio.ts';
 import { samplePdf } from './pdf.ts';
 
 /**
- * The demo's stand-in for Google (#121): answers the few Drive, Calendar and Sheets REST
- * calls the app makes from sample data in memory, so every page and editor runs its real
+ * The demo's stand-in for Google (#121): answers the few Drive and Calendar REST calls the
+ * app makes from sample data in memory, so every page and editor runs its real
  * code without a Google account. Writes change the memory copy only; a restart (or another
  * Worker instance) starts from the sample data again.
  */
 
-interface SheetTab {
-	sheetId: number;
-	values: string[][];
-	protections: string[];
-}
-
 interface State {
 	files: Map<string, DemoFile>;
 	events: DemoEvent[];
-	tabs: Map<string, SheetTab>;
-	nextSheetId: number;
 	nextFileId: number;
 	/** Opened uploads (#193): the page sends the file to /demo/hochladen/<id> instead of to Google. */
 	uploads: Map<string, { name: string; parents: string[]; replaceId?: string }>;
@@ -31,14 +23,9 @@ let state: State | null = null;
 function load(): State {
 	if (state) return state;
 	const now = Date.now();
-	const tabs = new Map<string, SheetTab>();
-	let sheetId = 1;
-	for (const [title, values] of demoSheet(now)) tabs.set(title, { sheetId: sheetId++, values, protections: [] });
 	state = {
 		files: new Map(demoFiles().map((file) => [file.id, file])),
 		events: demoEvents(now),
-		tabs,
-		nextSheetId: sheetId,
 		nextFileId: 1,
 		uploads: new Map()
 	};
@@ -48,106 +35,6 @@ function load(): State {
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const notFound = (message = 'Not found') => json({ error: { message } }, 404);
-
-/** A1 notation as the app writes it: "'Stücke'", "'Stücke'!1:1", "'Stücke'!C5", "'Stücke'!A2:E10". */
-export function parseRange(range: string): { tab: string; row: number; column: number; rows?: number } | null {
-	const match = range.match(/^'((?:[^']|'')*)'(?:!(.+))?$/);
-	if (!match) return null;
-	const tab = match[1].replace(/''/g, "'");
-	const cells = match[2];
-	if (!cells) return { tab, row: 0, column: 0 };
-	const rows = cells.match(/^(\d+):(\d+)$/);
-	if (rows) return { tab, row: +rows[1] - 1, column: 0, rows: +rows[2] - +rows[1] + 1 };
-	const cell = cells.match(/^([A-Z]+)(\d+)/);
-	if (!cell) return null;
-	const column = [...cell[1]].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
-	return { tab, row: +cell[2] - 1, column };
-}
-
-function sheets(url: URL, method: string, body: Record<string, unknown> | undefined): Response {
-	const { tabs } = load();
-	const path = decodeURIComponent(url.pathname.replace(/^\/v4\/spreadsheets\//, ''));
-	const cut = path.search(/[:/]/);
-	const [id, rest] = cut === -1 ? [path, ''] : [path.slice(0, cut), path.slice(cut)];
-	if (id !== DEMO_IDS.sheet) return notFound('Spreadsheet not found');
-
-	if (method === 'GET' && !rest) {
-		return json({
-			properties: { title: 'Repertoire (Demo)' },
-			sheets: [...tabs].map(([title, tab]) => ({
-				properties: { sheetId: tab.sheetId, title },
-				protectedRanges: tab.protections.map((description) => ({ description }))
-			}))
-		});
-	}
-	if (method === 'GET' && rest === '/values:batchGet') {
-		const valueRanges = url.searchParams.getAll('ranges').map((range) => {
-			const parsed = parseRange(range);
-			const values = parsed ? (tabs.get(parsed.tab)?.values ?? []) : [];
-			return { range, values: parsed?.rows ? values.slice(parsed.row, parsed.row + parsed.rows) : values };
-		});
-		return json({ valueRanges });
-	}
-	const append = rest.match(/^\/values\/(.+):append$/);
-	if (method === 'POST' && append) {
-		const tab = tabs.get(parseRange(append[1])?.tab ?? '');
-		if (!tab) return notFound('Tab not found');
-		tab.values.push(...((body?.values as unknown[][]) ?? []).map((row) => row.map(String)));
-		return json({});
-	}
-	if (method === 'POST' && rest === '/values:batchUpdate') {
-		for (const { range, values } of (body?.data ?? []) as { range: string; values: unknown[][] }[]) {
-			const parsed = parseRange(range);
-			const tab = parsed && tabs.get(parsed.tab);
-			if (!parsed || !tab) return notFound('Tab not found');
-			values.forEach((cells, r) => {
-				const row = (tab.values[parsed.row + r] ??= []);
-				cells.forEach((value, c) => {
-					while (row.length < parsed.column + c) row.push('');
-					row[parsed.column + c] = typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : String(value);
-				});
-			});
-			for (let i = 0; i < tab.values.length; i++) tab.values[i] ??= [];
-		}
-		return json({});
-	}
-	if (method === 'POST' && rest === '/values:batchClear') {
-		// The app clears everything below a row ("'Stücke'!A2:ZZ"), so that's all this does.
-		for (const range of (body?.ranges ?? []) as string[]) {
-			const parsed = parseRange(range);
-			const tab = parsed && tabs.get(parsed.tab);
-			if (!parsed || !tab) return notFound('Tab not found');
-			tab.values.length = Math.min(tab.values.length, parsed.row);
-		}
-		return json({});
-	}
-	if (method === 'POST' && rest === ':batchUpdate') {
-		const replies = ((body?.requests as Record<string, any>[]) ?? []).map((request) => {
-			if (request.addSheet) {
-				const title = request.addSheet.properties.title as string;
-				const sheetId = load().nextSheetId++;
-				tabs.set(title, { sheetId, values: [], protections: [] });
-				return { addSheet: { properties: { sheetId, title } } };
-			}
-			const byId = (sheetId: number) => [...tabs].find(([, tab]) => tab.sheetId === sheetId);
-			if (request.deleteDimension) {
-				const { sheetId, startIndex, endIndex } = request.deleteDimension.range;
-				byId(sheetId)?.[1].values.splice(startIndex, endIndex - startIndex);
-			} else if (request.deleteSheet) {
-				const found = byId(request.deleteSheet.sheetId);
-				if (found) tabs.delete(found[0]);
-			} else if (request.addProtectedRange) {
-				byId(request.addProtectedRange.protectedRange.range.sheetId)?.[1].protections.push(
-					request.addProtectedRange.protectedRange.description
-				);
-			}
-			// Formatting, column widths and dropdowns don't matter in memory.
-			return {};
-		});
-		return json({ replies });
-	}
-	return notFound();
-}
 
 function drive(url: URL, method: string, body: Record<string, unknown> | undefined, range: string | null = null): Response {
 	const current = load();
@@ -263,7 +150,6 @@ export const demoFetch: typeof fetch = async (input, init) => {
 	const url = new URL(input instanceof Request ? input.url : String(input));
 	const method = (init?.method ?? 'GET').toUpperCase();
 	const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
-	if (url.hostname === 'sheets.googleapis.com') return sheets(url, method, body);
 	if (url.pathname.startsWith('/drive/v3/files')) return drive(url, method, body, new Headers(init?.headers).get('range'));
 	if (url.pathname.startsWith('/upload/drive/v3/files')) return upload(url, body, new Headers(init?.headers).get('origin') ?? '');
 	if (url.pathname.startsWith('/calendar/v3/')) return calendar(url, method, body);

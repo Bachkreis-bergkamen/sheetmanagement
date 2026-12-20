@@ -23,7 +23,7 @@ export const nav = {
 	gaps: 'Fehlende Stimmen',
 	naming: 'Dateinamen',
 	admin: 'Mitglieder & Rechte',
-	setup: 'Tabelle einrichten',
+	setup: 'Daten einrichten',
 	settings: 'Einstellungen',
 	status: 'Status',
 	polls: 'Terminumfragen',

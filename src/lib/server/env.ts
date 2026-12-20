@@ -36,7 +36,6 @@ export interface AppEnv {
 	DRIVE_CURRENT_PROGRAM_FOLDER_ID?: string;
 	/** A Drive folder only admins can open, for the weekly backup of the database (#186). Optional. */
 	DRIVE_BACKUP_FOLDER_ID?: string;
-	REPERTOIRE_SHEET_ID?: string;
 	/** "true" lets the app mirror problem reports into Drive (comments, status words in file names). Needs the service account as editor. */
 	DRIVE_WRITE?: string;
 	/** "true" lets people with "termine.planen" add concerts and rehearsals to the calendar. Needs the calendar shared with "Make changes to events". */

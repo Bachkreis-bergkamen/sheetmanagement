@@ -1,5 +1,4 @@
 import * as t from '#lib/i18n/texts.ts';
-import { usingD1 } from '../data-source.ts';
 import { allData } from '../data-transfer.ts';
 import { driveAccountClient } from '../drive-account.ts';
 import { appEnv } from '../env.ts';
@@ -25,12 +24,10 @@ export function oldBackups(files: DriveFile[], keep = BACKUPS_KEPT): DriveFile[]
 
 /**
  * Once a week (#186): everything people maintain, as JSON, into a Drive folder only the admins
- * can open. A copy outside Cloudflare that a broken nightly export can't overwrite, and the
- * file a restore starts from. A service account can't own new files in a My Drive, so this
+ * can open. The copy outside Cloudflare, and the file a restore starts from. A service account can't own new files in a My Drive, so this
  * writes as the account connected on /status, or as the service account in a shared drive.
  */
 export async function backupData(): Promise<JobResult> {
-	if (!(await usingD1())) return { ok: true, summary: t.dataMove.backupSheetSource };
 	const folderId = appEnv().DRIVE_BACKUP_FOLDER_ID?.trim();
 	if (!folderId) return { ok: true, summary: t.dataMove.backupOff };
 	const client = (await driveAccountClient()) ?? (driveWriteEnabled() ? getGoogle().client : null);

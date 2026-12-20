@@ -44,12 +44,12 @@ const production = {
 		// Cache for the Drive archive index. The deploy creates the namespace on the first run and
 		// keeps using the one the deployed Worker is bound to.
 		CACHE: bindings.kv(),
-		// The queue for writes to the Repertoire sheet (#156): saves from all Worker instances take
-		// turns, so two at once don't land in each other's rows. Free plan (SQLite-backed class);
+		// The queue for read-modify-writes to the data (#156): saves from all Worker instances take
+		// turns, so nobody's change lands between another's read and write. Free plan (SQLite-backed class);
 		// it stores nothing. The class is exported by scripts/wrap-worker.mjs.
 		SHEET_LOCK: bindings.durableObject({ worker: 'noten', exportName: 'SheetWriteLock' }),
-		// Data the app writes itself and nobody edits by hand (#161): push subscriptions and which
-		// reminders went out. Free plan. To keep it in the EU, create it before the first deploy
+		// The app's database: everything the orchestra maintains (#186) and what the app writes itself
+		// (#161), like push subscriptions and which reminders went out. Free plan. To keep it in the EU, create it before the first deploy
 		//   pnpm cf d1 create --name noten --jurisdiction eu
 		// (without one, the deploy creates it for you, outside the EU).
 		// The schema is in migrations/; the deploy workflow applies it, and so does the app on

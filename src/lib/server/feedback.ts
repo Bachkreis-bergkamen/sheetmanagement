@@ -15,7 +15,7 @@ import { driveWriteEnabled, getArchiveIndex, getGoogle } from './services.ts';
 import { dismissPartHint } from './part-checks.ts';
 import { announceDone, announceReport } from './report-notices.ts';
 import { announceScans } from './scan-tasks.ts';
-import { appendRecords, deleteRows, ensureColumns, readTab, refreshAfterWrite, updateRecord, updateRecords, withSheetLock } from './sheet-writes.ts';
+import { appendRecords, deleteRows, readTab, refreshAfterWrite, updateRecord, updateRecords, withSheetLock } from './sheet-writes.ts';
 import { announceAnswer, announceWish } from './wish-notices.ts';
 
 /**
@@ -108,7 +108,7 @@ export async function sendFoundToScan(report: NewReport, job: ScanJob, by: User)
 }
 
 async function appendReport(report: NewReport, reportedBy: string, job?: ScanJob): Promise<{ id: string; drive: DriveResult }> {
-	const table = job ? await ensureColumns('reports', ['priority', 'assignee', 'task']) : await readTab('reports');
+	const table = await readTab('reports');
 	const id = newId();
 	let { comment, link = '' } = report;
 	// An older tab without "Vorschlag" keeps the suggested link in the comment.
@@ -152,7 +152,7 @@ async function appendReport(report: NewReport, reportedBy: string, job?: ScanJob
  * Whoever gets it hears of it. Undefined when the report is gone.
  */
 export async function sendToScan(id: string, job: ScanJob, by: User): Promise<true | undefined> {
-	const table = await ensureColumns('reports', ['priority', 'assignee', 'task']);
+	const table = await readTab('reports');
 	const row = table.rows.find((r) => r.values.id === id);
 	if (!row) return undefined;
 	await updateRecord('reports', table, row.row, jobCells(job));

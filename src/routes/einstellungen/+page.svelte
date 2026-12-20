@@ -35,9 +35,7 @@
 <Title title={t.settings.title} />
 <PageHeader title={t.settings.title} lead={t.settings.lead} />
 
-{#if data.sheet === 'not-configured'}
-	<p class="msg info">{t.settings.notConfigured}</p>
-{:else if data.sheet === 'failed'}
+{#if data.sheet === 'failed'}
 	<p class="msg error" role="alert">{t.settings.readFailed}</p>
 {:else}
 	<form method="POST" action="?/settings" use:enhance={saving.submit()}>

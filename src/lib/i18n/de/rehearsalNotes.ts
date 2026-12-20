@@ -18,7 +18,7 @@ export const rehearsalNotes = {
 	saved: 'Notiz gespeichert.',
 	tooLong: 'Höchstens 1000 Zeichen pro Feld, bitte.',
 	failed: 'Die Notiz konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
-	notSetUp: 'Dem Blatt „Probennotizen“ fehlen Spalten. Auf der Seite „Tabelle einrichten“ werden sie ergänzt.',
+	notSetUp: 'Dem Blatt „Probennotizen“ fehlen Spalten. Auf der Seite „Daten“ werden sie ergänzt.',
 	gone: 'Notizen gibt es nur für Proben, die schon begonnen haben.',
 	home: (date: string) => `Aus der Probe am ${date}`
 } as const;

@@ -3,7 +3,7 @@ import { daysBefore, isPageRoute } from './page-counts.ts';
 
 describe('isPageRoute', () => {
 	it('takes the app’s route patterns', () => {
-		for (const route of ['/', '/stuecke/[id]', '/kalender/[id]/anwesenheit', '/einstellungen/tabelle/datenbank', '/kalender/[id=ics]']) expect(isPageRoute(route)).toBe(true);
+		for (const route of ['/', '/stuecke/[id]', '/kalender/[id]/anwesenheit', '/einstellungen/daten', '/kalender/[id=ics]']) expect(isPageRoute(route)).toBe(true);
 	});
 
 	it('refuses addresses, search, the API and anything long or odd', () => {

@@ -31,9 +31,9 @@ export const loans: Texts['loans'] = {
 		'from-missing': 'Please say who the music is from.',
 		'bad-date': "The date can't be read. Possible are 2026-12-15 or 15.12.2026."
 	} as Record<string, string>,
-	notSetUp: 'Rentals: not in the sheet yet. Please run “Set up sheet” once.',
-	failed: "The sheet couldn't be changed just now. Please try again.",
-	gone: 'This entry has changed in the sheet. Please reload the page.',
+	notSetUp: 'Rentals: not in the data yet. Please choose “Set up now” under Settings → Data once.',
+	failed: "That couldn't be saved just now. Please try again.",
+	gone: 'This entry has changed in the meantime. Please reload the page.',
 	onPiece: 'Rented music',
 	onPieceHint: 'Please mark only in pencil and return on time.',
 	manage: 'All rentals',

@@ -12,7 +12,7 @@
 		{ label: t.status.account, check: data.checks.account },
 		{ label: t.status.drive, check: data.checks.drive },
 		{ label: t.status.calendar, check: data.checks.calendar },
-		{ label: t.status.sheet, check: data.checks.sheet },
+		{ label: t.status.sheet, check: data.checks.data },
 		{ label: t.status.signIn, check: data.checks.signIn },
 		{ label: t.status.look, check: data.checks.look },
 		{ label: t.status.jobs, check: data.checks.jobs },
@@ -237,10 +237,7 @@
 			</button>
 		</form>
 	{/each}
-	{#if data.checks.account.state === 'ok'}
-		<a class="link" href="/einstellungen/tabelle">{t.status.setupSheet}</a>
-		<a class="link" href="/einstellungen/tabelle/datenbank">{t.status.dataMove}</a>
-	{/if}
+	<a class="link" href="/einstellungen/daten">{t.status.setupData}</a>
 	<a class="link" href="{REPOSITORY}/blob/main/docs/setup-google.md">{t.status.setupGuide}</a>
 </div>
 {#if form?.job}

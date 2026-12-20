@@ -91,7 +91,7 @@ describe('refusalOf', () => {
 	it('opens the setup Seiten while sign-in is off, and nothing else that needs a right', () => {
 		const open = { ...member(['ansehen']), user: null };
 		expect(refusalOf('/einstellungen/status', open, 'off', allOn)).toBeNull();
-		expect(refusalOf('/einstellungen/tabelle/datenbank', open, 'off', allOn)).toBeNull();
+		expect(refusalOf('/einstellungen/daten', open, 'off', allOn)).toBeNull();
 		expect(refusalOf('/admin', open, 'off', allOn)).toBe(403);
 		expect(refusalOf('/einstellungen/status', member(['ansehen']), 'on', allOn)).toBe(403);
 	});

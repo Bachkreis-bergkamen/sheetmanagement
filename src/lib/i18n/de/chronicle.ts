@@ -32,6 +32,6 @@ export const chronicle = {
 		n === 1 ? '1 Stück mit Noten im Archiv stand noch auf keinem Programm.' : `${n} Stücke mit Noten im Archiv standen noch auf keinem Programm.`,
 	andMore: (n: number) => `und ${n} weitere`,
 	empty: 'Noch keine vergangenen Konzerte. Alte Konzerte kommen ins Blatt „Konzerte“, ihre Programme ins Blatt „Programm“; ein Jahr als Datum reicht.',
-	noSheet: 'Die Chronik entsteht aus der Repertoire-Tabelle, die noch nicht verbunden ist.',
+	noSheet: 'Die Chronik entsteht aus den Konzerten, die noch nicht eingerichtet sind.',
 	seasonReport: 'Saisonbericht'
 } as const;

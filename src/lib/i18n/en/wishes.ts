@@ -29,7 +29,7 @@ export const wishes: Texts['wishes'] = {
 	titleMissing: 'Please give a title.',
 	descriptionMissing: 'Please describe what the app should be able to do.',
 	failed: "That couldn't be saved just now. Please try again.",
-	notSetUp: 'Wishes: not in the sheet yet. Please run “Set up sheet” once.',
+	notSetUp: 'Wishes: not in the data yet. Please choose “Set up now” under Settings → Data once.',
 	signInNeeded: 'Wishes need you to sign in so everyone can give “+1” only once.',
 	gone: 'This wish no longer exists.',
 	toPiece: 'In the library',

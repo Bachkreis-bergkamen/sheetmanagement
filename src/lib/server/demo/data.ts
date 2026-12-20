@@ -5,15 +5,14 @@ import { eventDay } from '#lib/repertoire/dates.ts';
 
 /**
  * Invented sample data for the demo mode (#121): an archive in Drive, a calendar around
- * today and a filled-in Repertoire sheet. Piece titles are public works; people, emails and
+ * today and the orchestra's data, filled in. Piece titles are public works; people, emails and
  * places are made up. Ids are fixed, so links stay the same between restarts.
  */
 
 export const DEMO_IDS = {
 	archive: 'demo-archive-folder',
 	program: 'demo-program-folder',
-	calendar: 'demo-calendar@example.org',
-	sheet: 'demo-repertoire-sheet'
+	calendar: 'demo-calendar@example.org'
 };
 
 export const DEMO_ADMIN = { email: 'verwaltung@example.org', name: 'Vera Verwaltung' };
@@ -347,15 +346,15 @@ export function demoEvents(now: number): DemoEvent[] {
 	];
 }
 
-/** A tab with its header row from the app's own layout, and rows given by column key. */
-function tab<K extends TabKey>(key: K, rows: Partial<Record<keyof (typeof LAYOUT)[K]['columns'] & string, string>>[]): [string, string[][]] {
-	const columns = LAYOUT[key].columns as Record<string, string>;
-	const keys = Object.keys(columns);
-	return [LAYOUT[key].tab, [keys.map((k) => columns[k]), ...rows.map((row) => keys.map((k) => (row as Record<string, string>)[k] ?? ''))]];
+/** A tab's rows by column key, empty cells left out, numbered like the rows of a backup. */
+function tab<K extends TabKey>(key: K, rows: Partial<Record<keyof (typeof LAYOUT)[K]['columns'] & string, string>>[]): [K, DemoRow[]] {
+	return [key, rows.map((row, i) => ({ row: i + 2, cells: Object.fromEntries(Object.entries(row).filter((entry): entry is [string, string] => !!entry[1])) }))];
 }
 
-/** The Repertoire sheet, filled in as if the orchestra had used the app for a while. */
-export function demoSheet(now: number): Map<string, string[][]> {
+export type DemoRow = { row: number; cells: Record<string, string> };
+
+/** The orchestra's data, filled in as if it had used the app for a while. */
+export function demoData(now: number): Map<TabKey, DemoRow[]> {
 	const herbst = `Herbstkonzert ${day(25, now).slice(0, 4)}`;
 	const weihnacht = `Weihnachtskonzert ${day(60, now).slice(0, 4)}`;
 	const weihnacht2 = `${weihnacht} (${day(61, now).slice(8, 10)}.${day(61, now).slice(5, 7)}.)`;
@@ -365,7 +364,7 @@ export function demoSheet(now: number): Map<string, string[][]> {
 	const at = (offset: number) => day(offset, now);
 	const program = (concert: string, pieces: string[], orchestra = '') => pieces.map((piece, i) => ({ concert, position: String(i + 1), piece, orchestra }));
 
-	return new Map([
+	return new Map<TabKey, DemoRow[]>([
 		tab('pieces', [
 			...PIECES.map((p) => ({
 				title: p.title,

@@ -20,9 +20,9 @@
 
 ## Why
 
-Most amateur orchestras already keep their sheet music in Google Drive (one folder per piece, one PDF per part), their dates in Google Calendar and their concert history in a spreadsheet. Sheetmanagement reads all three and turns them into one app that members open on their phone: *when is the next rehearsal, am I coming, where's my part?* answered in seconds, even in a hall without reception.
+Most amateur orchestras already keep their sheet music in Google Drive (one folder per piece, one PDF per part), their dates in Google Calendar and their concert history somewhere else. Sheetmanagement reads Drive and Calendar, keeps the rest in its own database, and turns it all into one app that members open on their phone: *when is the next rehearsal, am I coming, where's my part?* answered in seconds, even in a hall without reception.
 
-Drive, Calendar and Sheets stay fully usable on their own. Nothing is locked in.
+Drive and Calendar stay fully usable on their own, and **Alles herunterladen** gives you everything else as one file. Nothing is locked in.
 
 - **Free to run:** Cloudflare's free plan and Google's free APIs. No paid services, no domain needed. Workers Paid ($5 a month) only adds headroom.
 - **For members on the phone:** installable, works offline, big touch targets, light and dark mode.
@@ -89,13 +89,13 @@ APP_LANGUAGE=en pnpm dev:demo
 ## Running it for your orchestra
 
 1. Create a free [Cloudflare account](https://dash.cloudflare.com/sign-up), then `pnpm cf auth login` and `pnpm run deploy`.
-2. Connect Google Drive, Calendar and Sheets: [docs/setup-google.md](docs/setup-google.md) (about 15 minutes, free).
-3. Open `/einstellungen/status` to check every connection, then `/einstellungen/tabelle` to prepare the sheet.
+2. Connect Google Drive and Calendar: [docs/setup-google.md](docs/setup-google.md) (about 15 minutes, free).
+3. Open `/einstellungen/status` to check every connection, then `/einstellungen/daten` to set up the data.
 4. Name, logo, colour and features: an admin changes them on `/einstellungen`, no code needed.
 
 Step by step, with automatic deploys from GitHub, reminders, email and backups: **[Deploying](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/Deploying)** and **[Configuration](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/Configuration)** in the wiki.
 
-**Nothing deployment-specific belongs in the repository.** Ids, keys and member data go into Cloudflare secrets or the Google Sheet.
+**Nothing deployment-specific belongs in the repository.** Ids and keys go into Cloudflare secrets, member data into the app's database.
 
 ## Documentation
 
@@ -104,7 +104,7 @@ Step by step, with automatic deploys from GitHub, reminders, email and backups: 
 | [Wiki](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki) | Features, deploying, configuration, the demo, FAQ |
 | [HTTP API](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/API) · [docs/openapi.yaml](docs/openapi.yaml) | The public feeds for the orchestra's website, tickets, and every other endpoint |
 | [MCP server](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/MCP) | Connecting AI assistants: setup, tools, OAuth, security |
-| [docs/setup-google.md](docs/setup-google.md) | Connecting Google Drive, Calendar, Sheets and Gmail |
+| [docs/setup-google.md](docs/setup-google.md) | Connecting Google Drive, Calendar and Gmail |
 | [PRODUCT.md](PRODUCT.md) | Who it's for and what it's meant to do |
 | [DESIGN.md](DESIGN.md) | The design system |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute |

@@ -13,7 +13,7 @@ export const currentProgram: Texts['currentProgram'] = {
 	stuck: (names: string[]) => `Only whoever made it can take out ${names.map((name) => `“${name}”`).join(', ')}: please delete by hand in Drive.`,
 	open: 'Open folder',
 	failed: 'Syncing didn’t work. Is the service account an editor of the folder?',
-	ambiguous: 'Several programme folders and no orchestra on the concert: please enter the orchestra in the sheet.',
+	ambiguous: 'Several programme folders and no orchestra on the concert: please enter the orchestra on the concert.',
 	none: 'There’s no programme folder for this orchestra, and DRIVE_CURRENT_PROGRAM_FOLDER_ID names no folder to make one in.',
 	autoDone: 'Also synced to the Drive folder “Aktuelles Programm”.',
 	autoFailed: 'The programme couldn’t be synced to the Drive folder “Aktuelles Programm”.'

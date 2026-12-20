@@ -22,7 +22,7 @@ export const pieceNotes: Texts['pieceNotes'] = {
 	saved: 'Note saved.',
 	deleted: 'Note deleted.',
 	failed: 'The note could not be saved just now. Please try again.',
-	notSetUp: 'The "Piece notes" tab is missing columns. The "Set up sheet" page adds them.',
+	notSetUp: 'The "Piece notes" tab is missing columns. The "Data" page adds them.',
 	gone: 'The note no longer exists; perhaps someone deleted it already.',
 	problems: {
 		empty: 'Please enter a note.',

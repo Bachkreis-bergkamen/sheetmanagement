@@ -11,7 +11,7 @@ export const currentProgram = {
 	stuck: (names: string[]) => `${names.map((name) => `»${name}«`).join(', ')} kann nur herausnehmen, wer die Verknüpfung angelegt hat: bitte von Hand im Drive löschen.`,
 	open: 'Ordner öffnen',
 	failed: 'Abgleichen hat nicht geklappt. Hat das Dienstkonto Bearbeitungsrechte für den Ordner?',
-	ambiguous: 'Mehrere Programmordner und kein Orchester am Konzert: bitte in der Tabelle das Orchester eintragen.',
+	ambiguous: 'Mehrere Programmordner und kein Orchester am Konzert: bitte am Konzert das Orchester eintragen.',
 	none: 'Für dieses Orchester gibt es keinen Programmordner, und DRIVE_CURRENT_PROGRAM_FOLDER_ID nennt keinen Ordner, in dem einer entstehen kann.',
 	autoDone: 'Auch im Drive-Ordner »Aktuelles Programm« abgeglichen.',
 	autoFailed: 'Im Drive-Ordner »Aktuelles Programm« konnte das Programm nicht abgeglichen werden.'

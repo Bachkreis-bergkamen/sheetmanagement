@@ -1,9 +1,9 @@
 import { isHttpError } from '@sveltejs/kit';
 import { config, PRESET_INSTRUMENTS, useInstrumentOverrides, type InstrumentOverride, type OrchestraConfig } from '#lib/config/index.ts';
 import { joinList } from '#lib/repertoire/lists.ts';
-import { linkSources, planSync, toSheetRow, type CalendarConcert, type DrivePiece, type Links } from '#lib/repertoire/link.ts';
-import { ACCESS_TABS, buildAccessList, type AccessList, type AccessValues } from '#lib/access/access.ts';
-import { buildFeedback, FEEDBACK_TABS, type Feedback, type FeedbackValues } from '#lib/feedback/feedback.ts';
+import { linkSources, planSync, type CalendarConcert, type DrivePiece, type Links } from '#lib/repertoire/link.ts';
+import { buildAccessList, type AccessList, type AccessValues } from '#lib/access/access.ts';
+import { buildFeedback, type Feedback, type FeedbackValues } from '#lib/feedback/feedback.ts';
 import { readInstrumentGroups, type InstrumentGroups } from '#lib/music/instrument-groups.ts';
 import type { PieceDetail } from '#lib/music/types.ts';
 import { archiveGaps, doneFileIds, planMissingParts, scanTasks, type ScanTask } from '#lib/repertoire/missing-parts.ts';
@@ -16,42 +16,21 @@ import { buildPartAssignments, type PartAssignments } from '#lib/music/part-assi
 import { buildRehearsalNotes, type RehearsalNotes } from '#lib/notes/rehearsal-notes.ts';
 import { buildRepertoire, LAYOUT, readTable, REPERTOIRE_TABS, type Repertoire, type SheetValues, type TabKey } from '#lib/repertoire/sheet.ts';
 import { readInstrumentOverrides, readSettings, type StoredSettings } from '#lib/settings.ts';
-import { cached } from './cache.ts';
 import { getCatalog } from './catalog.ts';
-import { appEnv, runInBackground, useStoredSettings } from './env.ts';
-import type { GoogleClient } from './google/client.ts';
-import { appendRows, getSpreadsheetInfo, getValues, tabRange } from './google/sheets.ts';
+import { runInBackground, useStoredSettings } from './env.ts';
 import { getSchedule } from './schedule.ts';
-import { getGoogle, NotConfiguredError, requireSetting } from './services.ts';
 import { appendRecords, replaceRows } from './sheet-writes.ts';
 import { isCrossRequestError } from './cross-request.ts';
-import { dataState, gridOf, usingD1 } from './data-source.ts';
+import { dataState, gridOf } from './data-source.ts';
 import { getStore } from './db/index.ts';
 import { lazyFields } from './lazy.ts';
 
-/** People edit the sheet by hand, so changes should show up quickly. */
-const SHEET_MAX_AGE_MS = 60 * 1000;
-
-/** The sheet exists but /setup hasn't created the repertoire tabs yet. */
+/** D1 doesn't have the repertoire tabs yet: /einstellungen/daten adds them. */
 export class SheetNotSetUpError extends Error {
 	constructor(readonly missingTabs: string[]) {
 		super(`Missing tabs: ${missingTabs.join(', ')}`);
 		this.name = 'SheetNotSetUpError';
 	}
-}
-
-/** The tabs the app reads besides the repertoire; each only when present, so an older sheet keeps working. */
-export const OPTIONAL_TABS = [...ACCESS_TABS, ...FEEDBACK_TABS, 'missingParts', 'instrumentGroups', 'signups', 'rehearsals', 'loans', 'attendance', 'settings', 'instruments', 'pieceNotes', 'partAssignments', 'rehearsalNotes', 'ensembles'] as const;
-
-/** Every tab the sheet has, as raw values with the header row, in one request. */
-export async function readSheetGrids(client: GoogleClient, spreadsheetId: string): Promise<Partial<Record<TabKey, string[][]>>> {
-	const info = await getSpreadsheetInfo(client, spreadsheetId);
-	const missing = REPERTOIRE_TABS.map((key) => LAYOUT[key].tab).filter((tab) => !info.tabs.includes(tab));
-	if (missing.length) throw new SheetNotSetUpError(missing);
-	const keys = [...REPERTOIRE_TABS, ...OPTIONAL_TABS.filter((key) => info.tabs.includes(LAYOUT[key].tab))];
-	const ranges = keys.map((key) => tabRange(LAYOUT[key].tab));
-	const result = await getValues(client, spreadsheetId, ranges);
-	return Object.fromEntries(keys.map((key, i) => [key, result[ranges[i]]]));
 }
 
 /** The tabs grouped as the builders take them. The repertoire tabs are required, the rest read when present. */
@@ -77,12 +56,7 @@ function rawFromGrids(grids: Partial<Record<TabKey, string[][]>>) {
 	};
 }
 
-/** Reads all tabs in one request. */
-export async function readSheet(client: GoogleClient, spreadsheetId: string) {
-	return rawFromGrids(await readSheetGrids(client, spreadsheetId));
-}
-
-/** All tabs from D1 (#186), as grids like the sheet's. */
+/** All tabs from D1 (#186), as grids for the builders. */
 async function readD1Sheet() {
 	const data = await getStore().readData();
 	return rawFromGrids(Object.fromEntries(Object.entries(data).map(([key, rows]) => [key, gridOf(key as TabKey, rows ?? [])])));
@@ -119,45 +93,31 @@ function linksOf(repertoire: Repertoire, sources: Awaited<ReturnType<typeof load
 }
 
 /**
- * Appends rows for new Drive folders and calendar concerts. Only adds, never changes
- * or removes rows. Returns whether anything was written.
+ * Adds rows for new Drive folders and calendar concerts. Only adds, never changes or removes
+ * rows. Returns whether anything was written.
  */
-async function syncSheet(client: GoogleClient, spreadsheetId: string, repertoire: Repertoire, sources: Sources) {
+async function syncFromSources(repertoire: Repertoire, sources: Sources) {
 	const links = linkSources(repertoire, sources.drivePieces, sources.calendarConcerts, config.timeZone);
 	const plan = planSync(repertoire, links, sources.drivePieces, sources.calendarConcerts, {
 		timeZone: config.timeZone,
-		// A concert in the calendar is played by all orchestras together unless the sheet says otherwise.
+		// A concert in the calendar is played by all orchestras together unless the data says otherwise.
 		orchestra: joinList(config.orchestras) || undefined
 	});
 	const { pieces, concerts } = repertoire.tables;
-	// Without its id column a tab can't be synced: the next run would add everything again.
-	const canWrite = (table: { missing: string[] }, id: string) => !table.missing.includes(id);
-	let wrote = false;
-	if (await usingD1()) {
-		// One at a time: a folder or concert D1 refuses (its title is taken) stays out, the others come in.
-		let added = 0;
-		const add = async (key: 'pieces' | 'concerts', table: typeof pieces | typeof concerts, record: Record<string, string>) => {
-			try {
-				await appendRecords(key, table as never, [record]);
-				added++;
-			} catch (cause) {
-				if (!isHttpError(cause, 409)) throw cause;
-				console.warn(`Not added from Drive or the calendar: ${cause.body.message}`);
-			}
-		};
-		for (const record of plan.pieces) await add('pieces', pieces, record);
-		for (const record of plan.concerts) await add('concerts', concerts, record);
-		return added > 0;
-	}
-	if (plan.pieces.length && canWrite(pieces, 'driveFolderId')) {
-		await appendRows(client, spreadsheetId, tabRange(LAYOUT.pieces.tab), plan.pieces.map((row) => toSheetRow(row, pieces.indexes)));
-		wrote = true;
-	}
-	if (plan.concerts.length && canWrite(concerts, 'eventId')) {
-		await appendRows(client, spreadsheetId, tabRange(LAYOUT.concerts.tab), plan.concerts.map((row) => toSheetRow(row, concerts.indexes)));
-		wrote = true;
-	}
-	return wrote;
+	// One at a time: a folder or concert D1 refuses (its title is taken) stays out, the others come in.
+	let added = 0;
+	const add = async (key: 'pieces' | 'concerts', table: typeof pieces | typeof concerts, record: Record<string, string>) => {
+		try {
+			await appendRecords(key, table as never, [record]);
+			added++;
+		} catch (cause) {
+			if (!isHttpError(cause, 409)) throw cause;
+			console.warn(`Not added from Drive or the calendar: ${cause.body.message}`);
+		}
+	};
+	for (const record of plan.pieces) await add('pieces', pieces, record);
+	for (const record of plan.concerts) await add('concerts', concerts, record);
+	return added > 0;
 }
 
 /**
@@ -174,7 +134,7 @@ async function syncMissingParts(values: string[][], archive: PieceDetail[], link
 
 export type RepertoireResult =
 	| { ok: true; repertoire: Repertoire; links: Links; storedAt: number }
-	| { ok: false; reason: 'not-configured' | 'not-set-up' | 'failed'; missingTabs?: string[] };
+	| { ok: false; reason: 'not-set-up' | 'failed'; missingTabs?: string[] };
 
 type RawSheet = ReturnType<typeof rawFromGrids>;
 
@@ -209,27 +169,8 @@ interface SheetSnapshot {
 }
 
 /**
- * The sheet as read, in memory and KV. KV lets a new Worker instance check who's a
- * member without waiting for Google, which matters most right after signing in. It's
- * only written when the sheet changed, so the free tier's 1,000 writes a day last.
- */
-async function loadRawSheet(force: boolean): Promise<{ value: RawSheet; storedAt: number }> {
-	if (await usingD1()) return loadD1Sheet(force);
-	const spreadsheetId = requireSetting('REPERTOIRE_SHEET_ID');
-	const { client } = getGoogle();
-	return cached<RawSheet>({
-		key: `sheet:v1:${spreadsheetId}`,
-		maxAgeMs: SHEET_MAX_AGE_MS,
-		build: () => readSheet(client, spreadsheetId),
-		kv: appEnv().CACHE,
-		waitUntil: runInBackground,
-		force
-	});
-}
-
-/**
- * From D1 the whole data is read again only when its version changed (#186): one small query
- * per request instead of the sheet's minute-old copy, so a change shows up everywhere at once.
+ * The whole data is read again only when its version changed (#186): one small query per
+ * request, so a change shows up everywhere at once.
  */
 let d1Sheet: { version: number; value: RawSheet; storedAt: number } | undefined;
 /**
@@ -238,7 +179,7 @@ let d1Sheet: { version: number; value: RawSheet; storedAt: number } | undefined;
  */
 let d1Reading: { version: number; promise: Promise<{ version: number; value: RawSheet; storedAt: number }> } | undefined;
 
-async function loadD1Sheet(force: boolean): Promise<{ value: RawSheet; storedAt: number }> {
+async function loadRawSheet(force: boolean): Promise<{ value: RawSheet; storedAt: number }> {
 	const { version } = await dataState({ force });
 	if (!force && d1Sheet?.version === version) return d1Sheet;
 	const reading = d1Reading?.version === version ? d1Reading : startD1Read(version);
@@ -312,19 +253,19 @@ async function loadSheet(force: boolean): Promise<{ value: SheetSnapshot; sheet:
 
 /** Adding new pieces and concerts runs this often at most, per Worker instance. */
 const SYNC_INTERVAL_MS = 5 * 60 * 1000;
-/** After a failed write (probably read-only access to the sheet), wait longer. */
+/** After a failed write, wait longer. */
 const SYNC_BACKOFF_MS = 30 * 60 * 1000;
 let nextSync = 0;
 
 /**
- * Adds new Drive folders and calendar concerts to the sheet and mirrors the archive's
+ * Adds new Drive folders and calendar concerts to D1 and mirrors the archive's
  * gaps into "Fehlende Stimmen". Runs after the response, so no page waits for writes.
  */
 function syncInBackground() {
 	if (Date.now() < nextSync) return;
 	nextSync = Date.now() + SYNC_INTERVAL_MS;
 	const sync = async () => {
-		// Syncing needs both sources, otherwise rows the sheet already has look new.
+		// Syncing needs both sources, otherwise rows D1 already has look new.
 		const sources = await loadSources();
 		if (!sources.complete) return;
 		// A fresh read: in a cached copy, rows added meanwhile would look missing and be added twice.
@@ -332,9 +273,7 @@ function syncInBackground() {
 			value: { repertoire },
 			sheet: { missingParts }
 		} = await loadSheet(true);
-		const { client } = getGoogle();
-		const spreadsheetId = requireSetting('REPERTOIRE_SHEET_ID');
-		let wrote = await syncSheet(client, spreadsheetId, repertoire, sources);
+		let wrote = await syncFromSources(repertoire, sources);
 		// Without the archive every row would look gone, so it waits for Drive.
 		if (missingParts && sources.archive) {
 			const links = linkSources(repertoire, sources.drivePieces, sources.calendarConcerts, config.timeZone);
@@ -345,7 +284,7 @@ function syncInBackground() {
 	runInBackground(
 		sync().catch((error) => {
 			nextSync = Date.now() + SYNC_BACKOFF_MS;
-			console.error('Updating the sheet from Drive and the calendar failed:', error);
+			console.error('Adding pieces and concerts from Drive and the calendar failed:', error);
 		})
 	);
 }
@@ -357,7 +296,6 @@ export async function getRepertoire({ force = false } = {}): Promise<RepertoireR
 		const links = linksOf(value.repertoire, sources);
 		return { ok: true, repertoire: value.repertoire, links, storedAt };
 	} catch (error) {
-		if (error instanceof NotConfiguredError) return { ok: false, reason: 'not-configured' };
 		if (error instanceof SheetNotSetUpError) return { ok: false, reason: 'not-set-up', missingTabs: error.missingTabs };
 		console.error('Loading the Repertoire sheet failed:', error);
 		return { ok: false, reason: 'failed' };
@@ -374,7 +312,7 @@ export async function readAccessList({ force = false } = {}): Promise<{ list: Ac
 	try {
 		return { list: (await loadSheet(force)).value.access, failed: false };
 	} catch (error) {
-		if (error instanceof NotConfiguredError || error instanceof SheetNotSetUpError) return { list: null, failed: false };
+		if (error instanceof SheetNotSetUpError) return { list: null, failed: false };
 		console.error('Loading the member list failed:', error);
 		return { list: null, failed: true };
 	}
@@ -390,7 +328,7 @@ async function fromSheet<T>(pick: (sheet: Snapshot) => T, fallback: () => T, { f
 	try {
 		return pick((await loadSheet(force)).value);
 	} catch (error) {
-		if (logAs && !(error instanceof NotConfiguredError) && !(error instanceof SheetNotSetUpError)) console.error(logAs, error);
+		if (logAs && !(error instanceof SheetNotSetUpError)) console.error(logAs, error);
 		return fallback();
 	}
 }
@@ -450,6 +388,6 @@ export async function refreshStoredSettings(): Promise<void> {
 		useStoredSettings(settings);
 		useInstrumentOverrides(instruments);
 	} catch {
-		// Not configured, not set up or failing: the variables and the preset apply.
+		// Not set up or failing: the variables and the preset apply.
 	}
 }

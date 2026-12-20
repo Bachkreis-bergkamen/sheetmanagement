@@ -8,7 +8,7 @@ export const messages: Texts['messages'] = {
 	badRequest: 'Invalid request.',
 	archiveUnavailable: "The library can't be reached just now.",
 	calendarUnavailable: "The calendar can't be reached just now.",
-	sheetFailed: "The sheet couldn't be changed just now. Please try again.",
+	sheetFailed: "That couldn't be saved just now. Please try again.",
 	noFile: "This file isn't in the library.",
 	driveFailed: (status: string) => `The file couldn't be loaded from Drive (Drive: ${status}).`,
 	noAnswer: 'no answer',

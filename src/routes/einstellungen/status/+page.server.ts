@@ -8,7 +8,6 @@ import { FEATURES } from '#lib/features.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { appEnv, features, isDemo, orchestra, unknownFeatures } from '#lib/server/env.ts';
 import { getStore } from '#lib/server/db/index.ts';
-import { usingD1 } from '#lib/server/data-source.ts';
 import { KEEP_ERRORS_DAYS } from '#lib/server/jobs/errors.ts';
 import { pushReady } from '#lib/server/push/index.ts';
 import { disconnectMail, mailAccount, mailError } from '#lib/server/mail/index.ts';
@@ -19,7 +18,6 @@ import { GoogleApiError } from '#lib/server/google/client.ts';
 import { listEvents } from '#lib/server/google/calendar.ts';
 import { ACCESS_TABS } from '#lib/access/access.ts';
 import { LAYOUT, REPERTOIRE_TABS, type TabKey } from '#lib/repertoire/sheet.ts';
-import { getSpreadsheetInfo } from '#lib/server/google/sheets.ts';
 import { freshness } from '#lib/server/version-check.ts';
 import { APP_COMMIT, versionLabel, versionUrl } from '#lib/version.ts';
 import { getRepertoire } from '#lib/server/repertoire.ts';
@@ -124,7 +122,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 	const googleReady = account.state === 'ok';
 	const skipped: Check = { state: 'missing', details: [], problem: t.status.accountFirst };
 
-	const [drive, calendar, sheet] = await Promise.all([
+	const [drive, calendar, data] = await Promise.all([
 		googleReady
 			? (async (): Promise<Check> => {
 					try {
@@ -181,50 +179,28 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 					}
 				})()
 			: skipped,
-		googleReady
-			? (async (): Promise<Check> => {
-					try {
-						const info = await getSpreadsheetInfo(getGoogle().client, requireSetting('REPERTOIRE_SHEET_ID'));
-						const title = t.common.quote(info.title);
-						const missing = (keys: readonly TabKey[]) =>
-							keys.map((key) => LAYOUT[key].tab).filter((tab) => !info.tabs.includes(tab));
-						const setupHint = t.status.setupHint;
-						const missingRepertoire = missing(REPERTOIRE_TABS);
-						if (missingRepertoire.length) {
-							return {
-								state: 'missing',
-								details: [title],
-								problem: t.status.missingTabs(missingRepertoire.join(', ')),
-								hint: setupHint
-							};
-						}
-						const result = await getRepertoire();
-						if (!result.ok) return { state: 'error', details: [title], problem: t.status.sheetUnreadable };
-						const { pieces, concerts, problems } = result.repertoire;
-						// Without the access tabs the repertoire works; only sign-in needs them.
-						const missingAccess = missing(ACCESS_TABS);
-						return {
-							state: 'ok',
-							details: [
-								title,
-								t.status.sheetCounts(pieces.length, concerts.length),
-								...((await usingD1()) ? [t.dataMove.sourceD1] : []),
-								...(problems.length ? [t.status.sheetProblems(problems.length)] : [])
-							],
-							...(missingAccess.length
-								? { problem: t.status.accessTabsMissing(missingAccess.join(', ')), hint: setupHint }
-								: {})
-						};
-					} catch (error) {
-						const check = describeError(error, t.status.what.sheet, serviceAccountEmail);
-						if (check.state === 'missing') check.hint = t.status.sheetMissingHint;
-						if (check.state === 'error' && serviceAccountEmail) {
-							check.hint = t.status.sheetShare(serviceAccountEmail);
-						}
-						return check;
-					}
-				})()
-			: skipped
+		(async (): Promise<Check> => {
+			try {
+				const tabs = new Set(Object.keys(await getStore().readData()));
+				const missing = (keys: readonly TabKey[]) => keys.filter((key) => !tabs.has(key)).map((key) => LAYOUT[key].tab);
+				const missingRepertoire = missing(REPERTOIRE_TABS);
+				if (missingRepertoire.length) {
+					return { state: 'missing', details: [], problem: t.status.missingTabs(missingRepertoire.join(', ')), hint: t.status.setupHint };
+				}
+				const result = await getRepertoire();
+				if (!result.ok) return { state: 'error', details: [], problem: t.status.sheetUnreadable };
+				const { pieces, concerts, problems } = result.repertoire;
+				// Without the access tabs the repertoire works; only sign-in needs them.
+				const missingAccess = missing(ACCESS_TABS);
+				return {
+					state: 'ok',
+					details: [t.status.sheetCounts(pieces.length, concerts.length), ...(problems.length ? [t.status.sheetProblems(problems.length)] : [])],
+					...(missingAccess.length ? { problem: t.status.accessTabsMissing(missingAccess.join(', ')), hint: t.status.setupHint } : {})
+				};
+			} catch (error) {
+				return { state: 'error', details: [], problem: error instanceof Error ? error.message : String(error) };
+			}
+		})()
 	]);
 
 	const auth = authConfig();
@@ -258,7 +234,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 			account,
 			drive,
 			calendar,
-			sheet,
+			data,
 			signIn,
 			look: lookCheck(),
 			jobs: await jobsCheck(),

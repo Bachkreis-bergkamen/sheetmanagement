@@ -90,14 +90,12 @@ describe('scopesFor', () => {
 	it('asks for read access only, unless writing is switched on', () => {
 		expect(scopesFor()).toEqual([
 			'https://www.googleapis.com/auth/drive.readonly',
-			'https://www.googleapis.com/auth/calendar.readonly',
-			'https://www.googleapis.com/auth/spreadsheets'
+			'https://www.googleapis.com/auth/calendar.readonly'
 		]);
 		expect(scopesFor({ drive: true })).toContain('https://www.googleapis.com/auth/drive');
 		expect(scopesFor({ calendar: true })).toEqual([
 			'https://www.googleapis.com/auth/drive.readonly',
-			'https://www.googleapis.com/auth/calendar.events',
-			'https://www.googleapis.com/auth/spreadsheets'
+			'https://www.googleapis.com/auth/calendar.events'
 		]);
 	});
 });

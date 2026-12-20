@@ -27,7 +27,7 @@ export const wishes = {
 	titleMissing: 'Bitte einen Titel angeben.',
 	descriptionMissing: 'Bitte beschreiben, was die App können soll.',
 	failed: 'Das konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
-	notSetUp: 'Wünsche: Fehlt noch in der Tabelle. Bitte einmal „Tabelle einrichten“ ausführen.',
+	notSetUp: 'Wünsche: Fehlt noch in den Daten. Bitte einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.',
 	signInNeeded: 'Wünsche brauchen eine Anmeldung, damit jede Person nur einmal „+1“ geben kann.',
 	gone: 'Diesen Wunsch gibt es nicht mehr.',
 	toPiece: 'Im Archiv',

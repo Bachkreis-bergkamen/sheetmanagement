@@ -4,7 +4,7 @@ export const bestuhlung = {
 	pageTitle: (concert: string) => `Bestuhlung: ${concert}`,
 	/** On the concert's page, beside the sign-ups. */
 	link: 'Bestuhlungsplan',
-	lead: 'Aus den Zusagen, in der App und direkt in der Tabelle. Leere, umrandete Stühle braucht das Programm, aber niemand hat dafür zugesagt.',
+	lead: 'Aus den Zusagen. Leere, umrandete Stühle braucht das Programm, aber niemand hat dafür zugesagt.',
 	withMaybe: '„Vielleicht“ mit einplanen',
 	conductor: 'Dirigent',
 	conductorShort: 'Dir.',
@@ -20,7 +20,7 @@ export const bestuhlung = {
 	noInstrument: (names: string) => `Ohne Instrument zugesagt: ${names}`,
 	open: (n: number) => `${n} ${n === 1 ? 'Mitglied hat' : 'Mitglieder haben'} noch nicht geantwortet.`,
 	nobody: 'Noch keine Zusagen. Sobald jemand zusagt, steht hier der Plan.',
-	notSetUp: 'Anmeldungen: Fehlt noch in der Tabelle. Bitte einmal „Tabelle einrichten“ ausführen.',
+	notSetUp: 'Anmeldungen: Fehlt noch in den Daten. Bitte einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.',
 	print: 'Drucken',
 	/** Changing the plan by hand. */
 	addPerson: 'Name eintragen',

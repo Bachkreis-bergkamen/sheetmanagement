@@ -29,7 +29,7 @@ export const reports: Texts['reports'] = {
 	/** The short button on a part in "My parts" (#306). */
 	flag: 'Report',
 	failed: "The report couldn't be saved just now. Please try again.",
-	notSetUp: 'Reports: not in the sheet yet. Please run “Set up sheet” once.',
+	notSetUp: 'Reports: not in the data yet. Please choose “Set up now” under Settings → Data once.',
 	signInNeeded: 'Please sign in to report.',
 	title: 'Reports',
 	short: 'Problems with the music: check them and hand them to the scanning team.',

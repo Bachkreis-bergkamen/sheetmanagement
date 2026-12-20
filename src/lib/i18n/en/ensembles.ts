@@ -41,6 +41,6 @@ export const ensembles: Texts['ensembles'] = {
 		logo: 'Please give the logo as an https link to an image.',
 		'too-long': 'That’s too long (at most 300 characters per field).',
 		'in-use': 'Concerts name the ensemble by its short name; it stays while they do.',
-		gone: 'The row changed in the sheet. Please reload the page.'
+		gone: 'The entry changed in the meantime. Please reload the page.'
 	}
 };

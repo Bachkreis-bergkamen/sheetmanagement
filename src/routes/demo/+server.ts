@@ -2,6 +2,8 @@ import { error, redirect } from '@sveltejs/kit';
 import { DEMO_ROLE_COOKIE } from '#lib/server/auth/index.ts';
 import { safeReturnPath } from '#lib/server/auth/redirect.ts';
 import { resetDemo } from '#lib/server/demo/backend.ts';
+import { seedDemoData } from '#lib/server/demo/seed.ts';
+import { forgetDataState } from '#lib/server/data-source.ts';
 import { seedDemoPractice } from '#lib/server/demo/practice.ts';
 import { today } from '#lib/server/members.ts';
 import { DEMO_ADMIN, DEMO_MEMBER } from '#lib/server/demo/data.ts';
@@ -40,6 +42,8 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
 		// Both demo users are new again: the tour is offered once more, and their practice time and
 		// notes are the sample ones.
 		const store = getStore();
+		await seedDemoData(store);
+		forgetDataState();
 		await Promise.all(
 			[DEMO_ADMIN, DEMO_MEMBER].map((user) =>
 				Promise.all([store.setTour(user.email, null), store.setPracticeOn(user.email, false), store.deletePractice(user.email), store.deleteMarks(user.email)])

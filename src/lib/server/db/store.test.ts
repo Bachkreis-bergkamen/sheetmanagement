@@ -356,10 +356,10 @@ describe.each([
 
 	it('keeps the orchestra’s data by tab, in order, and counts every change (#186)', async () => {
 		const store = make();
-		expect(await store.dataState()).toEqual({ source: 'sheet', version: 0 });
+		expect(await store.dataState()).toEqual({ version: 0 });
 		await store.importData(sample(), ['pieces', 'concerts', 'program']);
 		const imported = await store.dataState();
-		expect(imported.source).toBe('d1');
+		expect(imported.version).toBeGreaterThan(0);
 		const data = await store.readData();
 		expect(Object.keys(data).sort()).toEqual(['concerts', 'pieces', 'program']);
 		expect(data.pieces!.map((row) => row.cells.title)).toEqual(['Moldau', 'Boléro']);
@@ -376,9 +376,6 @@ describe.each([
 		expect(later.loans).toEqual([]);
 		expect(later.missingParts!.map((row) => row.cells)).toEqual([{ fileId: 'x1' }]);
 		expect((await store.dataState()).version).toBeGreaterThan(imported.version + 1);
-
-		await store.setDataSource('sheet');
-		expect((await store.dataState()).source).toBe('sheet');
 	});
 
 	it('follows a renamed piece or concert everywhere it is linked', async () => {

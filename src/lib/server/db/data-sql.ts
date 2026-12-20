@@ -10,7 +10,7 @@ import type { DataRow, Store } from './types.ts';
  * changed since, so a save never overwrites someone else's newer one.
  */
 
-type DataMethods = Pick<Store, 'dataState' | 'setDataSource' | 'readData' | 'addDataTab' | 'appendData' | 'updateData' | 'deleteData' | 'replaceData' | 'importData'>;
+type DataMethods = Pick<Store, 'dataState' | 'readData' | 'addDataTab' | 'appendData' | 'updateData' | 'deleteData' | 'replaceData' | 'importData'>;
 
 const quote = (name: string) => `"${name}"`;
 const tableOf = (tab: TabKey) => quote(SCHEMA[tab].table);
@@ -28,8 +28,6 @@ const STATEMENT_BYTES = 90_000;
 export function sqlData(db: D1, schema: () => Promise<unknown>): DataMethods {
 	const all = async <T>(sql: string, ...values: unknown[]) => (await schema(), (await db.prepare(sql).bind(...values).all<T>()).results);
 
-	const setState = (key: string, value: string) =>
-		db.prepare(`INSERT INTO job_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`).bind(key, value);
 	/** Every change to the data counts its version up, in the same batch, so caches know. */
 	const bump = () =>
 		db.prepare(`INSERT INTO job_state (key, value) VALUES ('data-version', '1') ON CONFLICT (key) DO UPDATE SET value = CAST(value AS INTEGER) + 1, updated_at = datetime('now')`);
@@ -70,13 +68,8 @@ export function sqlData(db: D1, schema: () => Promise<unknown>): DataMethods {
 
 	return {
 		async dataState() {
-			const rows = await all<{ key: string; value: string }>(`SELECT key, value FROM job_state WHERE key IN ('data-source', 'data-version')`);
-			const value = (key: string) => rows.find((row) => row.key === key)?.value;
-			return { source: value('data-source') === 'd1' ? 'd1' : 'sheet', version: Number(value('data-version') ?? 0) };
-		},
-		async setDataSource(source) {
-			await schema();
-			await db.batch([setState('data-source', source), bump()]);
+			const [row] = await all<{ value: string }>(`SELECT value FROM job_state WHERE key = 'data-version'`);
+			return { version: Number(row?.value ?? 0) };
 		},
 		async readData(tabs) {
 			const present = (await all<{ tab: TabKey }>('SELECT tab FROM data_tabs')).map((row) => row.tab).filter((tab) => tab in SCHEMA && (!tabs || tabs.includes(tab)));
@@ -158,7 +151,7 @@ export function sqlData(db: D1, schema: () => Promise<unknown>): DataMethods {
 				}
 				flush();
 			}
-			statements.push(setState('data-source', 'd1'), bump());
+			statements.push(bump());
 			// One batch is one transaction: nobody ever sees half an import.
 			await write('pieces', statements);
 		}
