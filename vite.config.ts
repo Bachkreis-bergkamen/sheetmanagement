@@ -83,7 +83,7 @@ const config = (mode: string) => ({
 		// `pnpm test:coverage`: which lines the unit tests run, for finding untested logic (docs/testing.md).
 		// Svelte components and routes are left to the end-to-end tests; texts and test helpers aren't logic.
 		coverage: {
-			provider: 'v8',
+			provider: 'v8' as const,
 			include: ['src/lib/**/*.ts', 'src/worker/**/*.ts'],
 			exclude: ['**/*.test.ts', '**/*.d.ts', 'src/lib/testing/**', 'src/lib/i18n/**'],
 			reporter: ['text-summary', 'html', 'json-summary'],
