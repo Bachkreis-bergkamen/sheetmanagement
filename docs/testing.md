@@ -66,6 +66,8 @@ Test helpers live in `src/lib/testing/`, not copied into each file:
 
 - `formData(fields)` — the `FormData` a form sends; an object (`{ groups: ['a', 'b'] }` sends the
   field twice) or `[name, value]` pairs when order matters.
+- `fakeSheet()` — the Google Sheet in memory, in place of `server/sheet-writes.ts`
+  (`vi.mock('./sheet-writes.ts', () => sheet.module)`); tabs are lists of rows to set and check.
 - `describeStore(name, { sql, memory }, (make) => …)` — runs the same tests against the SQL store
   on an in-memory SQLite and against the memory store the demo uses. Both must behave alike.
 
@@ -80,15 +82,12 @@ A helper goes into `src/lib/testing/` once a second test file needs it.
 `coverage/index.html` and sort by uncovered lines. No threshold is enforced, by choice: the number
 is for finding untested logic, not a goal of its own.
 
-As of December 2026: 79 % of lines, 72 % of branches. The logic is well covered (music 95 %,
-repertoire 98 %, trips 97 %, practice 90 %); the gaps are in `src/lib/server` (66 %), in the files
-that tie Google, D1 and mail together. Those reached only through the end-to-end tests and worth
-unit tests first, since a mistake there costs most:
-
-- `server/auth/index.ts` (32 %): sessions from cookies, `requireRight`, who may do what
-- `server/erase.ts` (20 %): deleting a member with all their data
-- `server/part-assignments.ts` (0 %): adding and removing part assignments, with rights
-- `server/feedback.ts` (2 %): reports, wishes and their status
+As of December 2026: 80 % of lines, 73 % of branches. The logic is well covered (music 95 %,
+repertoire 98 %, trips 97 %, practice 90 %); the gaps are in `src/lib/server` (69 %), in the files
+that tie Google, D1 and mail together. Where a mistake costs most, those now have tests of their own:
+sign-in and rights (`auth/access.test.ts`, 91 %), deleting a member (`erase-member.test.ts`,
+100 %), part assignments (65 %) and reports and wishes (63 %). Next in line by uncovered lines:
+`server/album.ts`, `server/trips.ts`, `server/archive.ts`, `server/duties.ts`, `server/todo.ts`.
 
 Drawings (`components/instrument-art.ts`, `server/film-art.ts`) count as uncovered lines but
 need no unit test.
