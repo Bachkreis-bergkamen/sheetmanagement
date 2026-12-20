@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { formData } from '#lib/testing/form.ts';
 import { instrumentFromForm, instrumentName, instrumentState, loanFromForm, loanUrgency, openLoanOf, returnFromForm, sortInstrumentLoans, sortInstruments, urgentInstrumentLoans } from './lending.ts';
-
-const form = (values: Record<string, string>) => {
-	const data = new FormData();
-	for (const [key, value] of Object.entries(values)) data.set(key, value);
-	return data;
-};
 
 const people = [
 	{ email: 'mia@example.org', name: 'Mia Beispiel' },
@@ -14,37 +9,37 @@ const people = [
 
 describe('the instrument form', () => {
 	it('keeps what was filled in, trimmed, and leaves out what was left empty', () => {
-		expect(instrumentFromForm(form({ kind: ' Violine ', size: '3/4', maker: '', serial: 'BK-V-07', status: 'available' }))).toEqual({
+		expect(instrumentFromForm(formData({ kind: ' Violine ', size: '3/4', maker: '', serial: 'BK-V-07', status: 'available' }))).toEqual({
 			values: { kind: 'Violine', size: '3/4', serial: 'BK-V-07', status: 'available' }
 		});
 	});
 
 	it('needs to know what it is, and a known state', () => {
-		expect(instrumentFromForm(form({ kind: '  ' }))).toEqual({ problem: 'kind-missing' });
-		expect(instrumentFromForm(form({ kind: 'Viola', status: 'on-loan' }))).toEqual({ problem: 'bad-status' });
-		expect(instrumentFromForm(form({ kind: 'Viola' }))).toEqual({ values: { kind: 'Viola', status: 'available' } });
+		expect(instrumentFromForm(formData({ kind: '  ' }))).toEqual({ problem: 'kind-missing' });
+		expect(instrumentFromForm(formData({ kind: 'Viola', status: 'on-loan' }))).toEqual({ problem: 'bad-status' });
+		expect(instrumentFromForm(formData({ kind: 'Viola' }))).toEqual({ values: { kind: 'Viola', status: 'available' } });
 	});
 });
 
 describe('lending one out', () => {
 	it('goes to a member by address, from today unless another day is given', () => {
-		expect(loanFromForm(form({ email: 'MIA@example.org', due: '15.07.2027', handover: 'Neue Saiten' }), people, '2026-11-21')).toEqual({
+		expect(loanFromForm(formData({ email: 'MIA@example.org', due: '15.07.2027', handover: 'Neue Saiten' }), people, '2026-11-21')).toEqual({
 			values: { email: 'mia@example.org', name: 'Mia Beispiel', from: '2026-11-21', due: '2027-07-15', handover: 'Neue Saiten' }
 		});
-		expect(loanFromForm(form({ email: 'paul@example.org', from: '2026-09-01' }), people, '2026-11-21')).toEqual({
+		expect(loanFromForm(formData({ email: 'paul@example.org', from: '2026-09-01' }), people, '2026-11-21')).toEqual({
 			values: { email: 'paul@example.org', name: 'Paul Probe', from: '2026-09-01' }
 		});
 	});
 
 	it('refuses someone who is not a member, unreadable dates and a return before the handover', () => {
-		expect(loanFromForm(form({ email: 'fremd@example.org' }), people, '2026-11-21')).toEqual({ problem: 'who-missing' });
-		expect(loanFromForm(form({ email: 'mia@example.org', due: 'bald' }), people, '2026-11-21')).toEqual({ problem: 'bad-date' });
-		expect(loanFromForm(form({ email: 'mia@example.org', from: '2026-11-21', due: '2026-11-01' }), people, '2026-11-21')).toEqual({ problem: 'due-before-from' });
+		expect(loanFromForm(formData({ email: 'fremd@example.org' }), people, '2026-11-21')).toEqual({ problem: 'who-missing' });
+		expect(loanFromForm(formData({ email: 'mia@example.org', due: 'bald' }), people, '2026-11-21')).toEqual({ problem: 'bad-date' });
+		expect(loanFromForm(formData({ email: 'mia@example.org', from: '2026-11-21', due: '2026-11-01' }), people, '2026-11-21')).toEqual({ problem: 'due-before-from' });
 	});
 
 	it('comes back today unless another day is given, never before it went out', () => {
-		expect(returnFromForm(form({ returnNote: ' Riss im Koffer ' }), { from: '2026-09-01' }, '2026-11-21')).toEqual({ values: { returned: '2026-11-21', returnNote: 'Riss im Koffer' } });
-		expect(returnFromForm(form({ returned: '2026-08-01' }), { from: '2026-09-01' }, '2026-11-21')).toEqual({ problem: 'before-from' });
+		expect(returnFromForm(formData({ returnNote: ' Riss im Koffer ' }), { from: '2026-09-01' }, '2026-11-21')).toEqual({ values: { returned: '2026-11-21', returnNote: 'Riss im Koffer' } });
+		expect(returnFromForm(formData({ returned: '2026-08-01' }), { from: '2026-09-01' }, '2026-11-21')).toEqual({ problem: 'before-from' });
 	});
 });
 

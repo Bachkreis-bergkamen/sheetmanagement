@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { describeStore } from '#lib/testing/stores.ts';
 import type { TabKey } from '#lib/repertoire/sheet.ts';
 import { memoryStore } from './memory.ts';
 import { DataConflictError, prepareImport, schemaSql } from './schema.ts';
@@ -8,10 +9,7 @@ import { MIGRATIONS, sqlStore, statements } from './sql.ts';
 
 const device = (endpoint: string, email: string) => ({ endpoint, email, p256dh: 'key', auth: 'secret' });
 
-describe.each([
-	['d1', () => sqlStore(localD1())],
-	['memory', () => memoryStore()]
-])('%s store', (_, make) => {
+describeStore('store', { sql: sqlStore, memory: memoryStore }, (make) => {
 	it('keeps one row per device and finds a member’s devices', async () => {
 		const store = make();
 		await store.savePush(device('https://push/1', 'a@x.org'));

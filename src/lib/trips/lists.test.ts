@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formData } from '#lib/testing/form.ts';
 import {
 	canReadList,
 	instrumentFromForm,
@@ -17,12 +18,6 @@ import {
 	type Question
 } from './lists.ts';
 import type { Participant } from './trips.ts';
-
-const form = (entries: [string, string][]) => {
-	const data = new FormData();
-	for (const [key, value] of entries) data.append(key, value);
-	return data;
-};
 
 const person = (email: string, name: string, extra: Partial<Participant> = {}): Participant => ({ tripId: 't1', email, name, roles: ['musiker'], status: 'angemeldet', signedUpAt: '1', ...extra });
 const entry = <K extends ListEntry['kind']>(email: string, kind: K, data: ListEntry<K>['data'], savedBy = email): ListEntry => ({ tripId: 't1', email, kind, data, savedAt: '2027-01-01T10:00:00Z', savedBy });
@@ -58,24 +53,24 @@ describe('the forms of the lists', () => {
 			['severity', 'leicht'],
 			['medication', 'EpiPen im Rucksack']
 		];
-		expect(listFromForm('ernaehrung', form(filled))).toEqual({ problem: 'consent' });
-		expect(listFromForm('ernaehrung', form([...filled, ['consent', 'on']]))).toEqual({
+		expect(listFromForm('ernaehrung', formData(filled))).toEqual({ problem: 'consent' });
+		expect(listFromForm('ernaehrung', formData([...filled, ['consent', 'on']]))).toEqual({
 			data: { diet: 'vegan', allergies: [{ what: 'Erdnüsse', severity: 'schwer' }], medication: 'EpiPen im Rucksack' }
 		});
-		expect(listFromForm('ernaehrung', form([['diet', 'paleo'], ['consent', 'on']]))).toEqual({ problem: 'diet' });
+		expect(listFromForm('ernaehrung', formData([['diet', 'paleo'], ['consent', 'on']]))).toEqual({ problem: 'diet' });
 	});
 
 	it('wants a name and a phone number for the emergency contact', () => {
-		expect(listFromForm('notfall', form([['name', 'Maria'], ['phone', '']]))).toEqual({ problem: 'emergency' });
-		expect(listFromForm('notfall', form([['name', 'Maria'], ['phone', 'ruf an']]))).toEqual({ problem: 'phone' });
-		expect(listFromForm('notfall', form([['name', 'Maria'], ['phone', '+49 170 123456'], ['insurance', '']]))).toEqual({ data: { name: 'Maria', phone: '+49 170 123456' } });
+		expect(listFromForm('notfall', formData([['name', 'Maria'], ['phone', '']]))).toEqual({ problem: 'emergency' });
+		expect(listFromForm('notfall', formData([['name', 'Maria'], ['phone', 'ruf an']]))).toEqual({ problem: 'phone' });
+		expect(listFromForm('notfall', formData([['name', 'Maria'], ['phone', '+49 170 123456'], ['insurance', '']]))).toEqual({ data: { name: 'Maria', phone: '+49 170 123456' } });
 	});
 
 	it('asks young players about free time, and takes only their own instruments along', () => {
-		expect(listFromForm('einverstaendnis', form([['photos', 'ja'], ['travelAlone', 'nein'], ['freeTime', 'ja']]))).toEqual({ data: { photos: true, travelAlone: false } });
-		expect(listFromForm('einverstaendnis', form([['photos', 'nein'], ['travelAlone', 'ja'], ['freeTime', 'ja']]), { minor: true })).toEqual({ data: { photos: false, travelAlone: true, freeTime: true } });
-		expect(listFromForm('instrumente', form([['taken', 'a'], ['taken', 'b'], ['taken', 'a']]), { instruments: [{ id: 'a' }] })).toEqual({ data: { taken: ['a'] } });
-		expect(listFromForm('dokumente', form([['validId', 'ja']]))).toEqual({ data: { validId: true } });
+		expect(listFromForm('einverstaendnis', formData([['photos', 'ja'], ['travelAlone', 'nein'], ['freeTime', 'ja']]))).toEqual({ data: { photos: true, travelAlone: false } });
+		expect(listFromForm('einverstaendnis', formData([['photos', 'nein'], ['travelAlone', 'ja'], ['freeTime', 'ja']]), { minor: true })).toEqual({ data: { photos: false, travelAlone: true, freeTime: true } });
+		expect(listFromForm('instrumente', formData([['taken', 'a'], ['taken', 'b'], ['taken', 'a']]), { instruments: [{ id: 'a' }] })).toEqual({ data: { taken: ['a'] } });
+		expect(listFromForm('dokumente', formData([['validId', 'ja']]))).toEqual({ data: { validId: true } });
 	});
 
 	it('checks the answers to the trip’s own questions', () => {
@@ -84,25 +79,25 @@ describe('the forms of the lists', () => {
 			{ id: 'stand', text: 'Notenständer?', type: 'janein', options: [] },
 			{ id: 'free', text: 'Sonst?', type: 'text', options: [] }
 		];
-		expect(listFromForm('fragen', form([['q-size', 'M'], ['q-stand', 'ja'], ['q-free', '']]), { questions })).toEqual({ data: { size: 'M', stand: 'ja' } });
-		expect(listFromForm('fragen', form([['q-size', 'XXL']]), { questions })).toEqual({ problem: 'choice' });
-		expect(listFromForm('fragen', form([['q-stand', 'vielleicht']]), { questions })).toEqual({ problem: 'answer' });
+		expect(listFromForm('fragen', formData([['q-size', 'M'], ['q-stand', 'ja'], ['q-free', '']]), { questions })).toEqual({ data: { size: 'M', stand: 'ja' } });
+		expect(listFromForm('fragen', formData([['q-size', 'XXL']]), { questions })).toEqual({ problem: 'choice' });
+		expect(listFromForm('fragen', formData([['q-stand', 'vielleicht']]), { questions })).toEqual({ problem: 'answer' });
 	});
 
 	it('reads an instrument, its value in whole euros as people write it', () => {
-		expect(instrumentFromForm(form([['name', 'Violoncello'], ['owner', 'orchester'], ['insurance', 'gruppe'], ['value', '6.800 €'], ['bulky', 'on']]))).toEqual({
+		expect(instrumentFromForm(formData([['name', 'Violoncello'], ['owner', 'orchester'], ['insurance', 'gruppe'], ['value', '6.800 €'], ['bulky', 'on']]))).toEqual({
 			instrument: { name: 'Violoncello', owner: 'orchester', insurance: 'gruppe', value: 6800, bulky: true }
 		});
-		expect(instrumentFromForm(form([['name', 'Geige'], ['value', '1200,50']]))).toMatchObject({ instrument: { value: 1200, owner: 'eigen', insurance: 'keine', bulky: false } });
-		expect(instrumentFromForm(form([['name', 'Geige'], ['value', 'viel']]))).toEqual({ problem: 'value' });
-		expect(instrumentFromForm(form([['name', '']]))).toEqual({ problem: 'instrument' });
+		expect(instrumentFromForm(formData([['name', 'Geige'], ['value', '1200,50']]))).toMatchObject({ instrument: { value: 1200, owner: 'eigen', insurance: 'keine', bulky: false } });
+		expect(instrumentFromForm(formData([['name', 'Geige'], ['value', 'viel']]))).toEqual({ problem: 'value' });
+		expect(instrumentFromForm(formData([['name', '']]))).toEqual({ problem: 'instrument' });
 		expect([looksBulky('Kontrabass'), looksBulky('Violoncello'), looksBulky('Pauken'), looksBulky('Geige'), looksBulky('Bassklarinette')]).toEqual([true, true, true, false, false]);
 	});
 
 	it('keeps a question’s id when it’s edited, and makes a choice without choices a text question', () => {
 		let n = 0;
 		const questions = questionsFromForm(
-			form([
+			formData([
 				['questionId', 'q1'],
 				['questionText', 'T-Shirt-Größe'],
 				['questionType', 'auswahl'],

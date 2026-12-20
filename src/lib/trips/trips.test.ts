@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formData } from '#lib/testing/form.ts';
 import {
 	canSeeInside,
 	canSeeTrip,
@@ -22,12 +23,6 @@ import {
 	type Trip,
 	type TripViewer
 } from './trips.ts';
-
-const form = (entries: [string, string][]) => {
-	const data = new FormData();
-	for (const [key, value] of entries) data.append(key, value);
-	return data;
-};
 
 const trip: Trip = {
 	id: 't1',
@@ -65,7 +60,7 @@ const viewer = (extra: Partial<TripViewer> = {}): TripViewer => ({ email: 'mia@x
 describe('tripFromForm', () => {
 	it('reads a trip with its stops, sorted, and every orchestra ticked as none', () => {
 		const result = tripFromForm(
-			form([
+			formData([
 				['title', '  Italienreise   2027 '],
 				['kind', 'konzertfahrt'],
 				['firstDay', '2027-05-01'],
@@ -124,7 +119,7 @@ describe('tripFromForm', () => {
 			['lastDay', '2027-03-07']
 		];
 		const problem = (extra: [string, string][], drop?: string) =>
-			(tripFromForm(form([...base.filter(([key]) => key !== drop), ...extra]), { orchestras: [] }) as { problem?: string }).problem;
+			(tripFromForm(formData([...base.filter(([key]) => key !== drop), ...extra]), { orchestras: [] }) as { problem?: string }).problem;
 		expect(problem([], 'title')).toBe('title');
 		expect(problem([['kind', 'urlaub']], 'kind')).toBe('kind');
 		expect(problem([['lastDay', '2027-03-01']], 'lastDay')).toBe('order');
@@ -223,25 +218,25 @@ describe('places and the waiting list', () => {
 
 describe('signupFromForm', () => {
 	it('keeps only arrival and departure that differ from the trip, within it', () => {
-		expect(signupFromForm(form([['role', 'dirigent'], ['role', 'betreuer'], ['role', 'musiker'], ['arrival', '2027-05-01'], ['departure', '2027-05-03'], ['note', ' vegetarisch ']]), trip)).toEqual({
+		expect(signupFromForm(formData([['role', 'dirigent'], ['role', 'betreuer'], ['role', 'musiker'], ['arrival', '2027-05-01'], ['departure', '2027-05-03'], ['note', ' vegetarisch ']]), trip)).toEqual({
 			roles: ['musiker', 'betreuer', 'dirigent'],
 			departure: '2027-05-03',
 			note: 'vegetarisch'
 		});
-		expect(signupFromForm(form([['role', 'koch']]), trip)).toEqual({ problem: 'role' });
-		expect(signupFromForm(form([['role', 'musiker'], ['role', 'koch']]), trip)).toEqual({ problem: 'role' });
-		expect(signupFromForm(form([]), trip)).toEqual({ problem: 'role' });
+		expect(signupFromForm(formData([['role', 'koch']]), trip)).toEqual({ problem: 'role' });
+		expect(signupFromForm(formData([['role', 'musiker'], ['role', 'koch']]), trip)).toEqual({ problem: 'role' });
+		expect(signupFromForm(formData([]), trip)).toEqual({ problem: 'role' });
 	});
 
 	it('lets young members come along as Musiker·in only (#299)', () => {
-		expect(signupFromForm(form([['role', 'musiker'], ['role', 'betreuer']]), trip, { minor: true })).toEqual({ problem: 'young' });
-		expect(signupFromForm(form([['role', 'dirigent']]), trip, { minor: true })).toEqual({ problem: 'young' });
-		expect(signupFromForm(form([['role', 'musiker']]), trip, { minor: true })).toEqual({ roles: ['musiker'] });
+		expect(signupFromForm(formData([['role', 'musiker'], ['role', 'betreuer']]), trip, { minor: true })).toEqual({ problem: 'young' });
+		expect(signupFromForm(formData([['role', 'dirigent']]), trip, { minor: true })).toEqual({ problem: 'young' });
+		expect(signupFromForm(formData([['role', 'musiker']]), trip, { minor: true })).toEqual({ roles: ['musiker'] });
 		expect(selfRoles(true)).toEqual(['musiker']);
-		expect(signupFromForm(form([['role', 'musiker'], ['arrival', '2027-05-02']]), trip, { minor: true })).toEqual({ problem: 'young-days' });
-		expect(signupFromForm(form([['role', 'musiker'], ['departure', '2027-05-03']]), trip, { minor: true })).toEqual({ problem: 'young-days' });
+		expect(signupFromForm(formData([['role', 'musiker'], ['arrival', '2027-05-02']]), trip, { minor: true })).toEqual({ problem: 'young-days' });
+		expect(signupFromForm(formData([['role', 'musiker'], ['departure', '2027-05-03']]), trip, { minor: true })).toEqual({ problem: 'young-days' });
 		// The trip's own days say nothing more.
-		expect(signupFromForm(form([['role', 'musiker'], ['arrival', '2027-05-01'], ['departure', '2027-05-04']]), trip, { minor: true })).toEqual({ roles: ['musiker'] });
+		expect(signupFromForm(formData([['role', 'musiker'], ['arrival', '2027-05-01'], ['departure', '2027-05-04']]), trip, { minor: true })).toEqual({ roles: ['musiker'] });
 	});
 
 	it('counts someone’s child as young, and a member of none of the adult orchestras', () => {
@@ -254,8 +249,8 @@ describe('signupFromForm', () => {
 		// Without adult orchestras, only children count.
 		expect(isYoung({ email: 'a@x.org', orchestras: ['A'] }, children)).toBe(false);
 		expect(selfRoles(false)).toContain('betreuer');
-		expect(signupFromForm(form([['role', 'gast'], ['arrival', '2027-05-09']]), trip)).toEqual({ problem: 'days' });
-		expect(signupFromForm(form([['role', 'gast'], ['arrival', '2027-05-03'], ['departure', '2027-05-02']]), trip)).toEqual({ problem: 'days' });
+		expect(signupFromForm(formData([['role', 'gast'], ['arrival', '2027-05-09']]), trip)).toEqual({ problem: 'days' });
+		expect(signupFromForm(formData([['role', 'gast'], ['arrival', '2027-05-03'], ['departure', '2027-05-02']]), trip)).toEqual({ problem: 'days' });
 	});
 });
 
@@ -268,12 +263,12 @@ describe('the plan', () => {
 			['kind', 'register'],
 			['day', '2027-05-02']
 		];
-		expect(planItemFromForm(form([...base, ['start', '09:30'], ['end', '12:00'], ['audience', 'Streicher']]), trip)).toEqual({
+		expect(planItemFromForm(formData([...base, ['start', '09:30'], ['end', '12:00'], ['audience', 'Streicher']]), trip)).toEqual({
 			item: { day: '2027-05-02', title: 'Registerprobe', kind: 'register', start: '09:30', end: '12:00', audience: 'Streicher' }
 		});
-		expect(planItemFromForm(form([...base, ['end', '12:00']]), trip)).toEqual({ problem: 'time' });
-		expect(planItemFromForm(form([...base, ['start', '12:00'], ['end', '09:00']]), trip)).toEqual({ problem: 'end' });
-		expect(planItemFromForm(form([['title', 'x'], ['day', '2027-06-01']]), trip)).toEqual({ problem: 'day' });
+		expect(planItemFromForm(formData([...base, ['end', '12:00']]), trip)).toEqual({ problem: 'time' });
+		expect(planItemFromForm(formData([...base, ['start', '12:00'], ['end', '09:00']]), trip)).toEqual({ problem: 'end' });
+		expect(planItemFromForm(formData([['title', 'x'], ['day', '2027-06-01']]), trip)).toEqual({ problem: 'day' });
 	});
 
 	it('groups items and attached dates by day, by time, with the day’s places', () => {

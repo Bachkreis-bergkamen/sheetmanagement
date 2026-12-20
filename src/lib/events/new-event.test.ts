@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formData } from '#lib/testing/form.ts';
 import { eventFormValues, newEventFromForm, newEventTitle, orchestraTitle, type NewEventContext } from './new-event.ts';
 
 const keywords = {
@@ -9,12 +10,6 @@ const keywords = {
 const herbst = { id: 'h', title: 'Herbstkonzert', start: '2026-11-15T17:00:00+01:00', end: '2026-11-15T19:00:00+01:00', allDay: false };
 const weihnacht = { id: 'w', title: 'Weihnachtskonzert (?)', start: '2026-12-20T17:00:00+01:00', end: '2026-12-20T19:00:00+01:00', allDay: false };
 const context: NewEventContext = { keywords, timeZone: 'Europe/Berlin', concerts: [herbst, weihnacht] };
-
-const form = (fields: Record<string, string | string[]>) => {
-	const data = new FormData();
-	for (const [name, value] of Object.entries(fields)) for (const one of [value].flat()) data.append(name, one);
-	return data;
-};
 
 describe('newEventTitle', () => {
 	it('adds the word that gives the type when the title lacks it', () => {
@@ -43,16 +38,16 @@ describe('a rehearsal of some of the orchestras', () => {
 
 	it('names none when all play together', () => {
 		expect(newEventTitle('probe', '', '2026-11-01', shared, herbst, 'EO, A, B')).toBe('Probe Herbstkonzert');
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-01', concert: 'h', orchestra: '' }), shared)).toMatchObject({ event: { summary: 'Probe Herbstkonzert' } });
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-01', concert: 'h', orchestra: '' }), shared)).toMatchObject({ event: { summary: 'Probe Herbstkonzert' } });
 	});
 
 	it('takes the choice from the form, and refuses an unknown orchestra', () => {
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-01', concert: 'h', orchestra: 'a', tentative: 'on' }), shared)).toMatchObject({
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-01', concert: 'h', orchestra: 'a', tentative: 'on' }), shared)).toMatchObject({
 			event: { summary: 'Probe Herbstkonzert (A) (?)' }
 		});
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-01', orchestra: 'C' }), shared)).toEqual({ error: 'orchestra' });
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-01', orchestra: 'C' }), shared)).toEqual({ error: 'orchestra' });
 		// A concert's orchestras go into the sheet, not its title.
-		expect(newEventFromForm(form({ type: 'konzert', title: 'Frühlingskonzert', date: '2027-04-18', orchestra: 'A' }), shared)).toMatchObject({
+		expect(newEventFromForm(formData({ type: 'konzert', title: 'Frühlingskonzert', date: '2027-04-18', orchestra: 'A' }), shared)).toMatchObject({
 			event: { summary: 'Frühlingskonzert' }
 		});
 	});
@@ -60,7 +55,7 @@ describe('a rehearsal of some of the orchestras', () => {
 
 describe('newEventFromForm', () => {
 	it('makes a timed concert in the orchestra’s time zone', () => {
-		expect(newEventFromForm(form({ type: 'konzert', title: 'Frühlingskonzert', date: '2027-04-18', start: '17:00', end: '19:00', location: 'Aula' }), context)).toEqual({
+		expect(newEventFromForm(formData({ type: 'konzert', title: 'Frühlingskonzert', date: '2027-04-18', start: '17:00', end: '19:00', location: 'Aula' }), context)).toEqual({
 			event: {
 				summary: 'Frühlingskonzert',
 				location: 'Aula',
@@ -71,27 +66,27 @@ describe('newEventFromForm', () => {
 	});
 
 	it('makes a whole day without times, and guesses the end from the type', () => {
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-07' }), context)).toEqual({
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-07' }), context)).toEqual({
 			event: { summary: 'Probe', start: { date: '2026-11-07' }, end: { date: '2026-11-08' } }
 		});
-		const rehearsal = newEventFromForm(form({ type: 'probe', date: '2026-11-07', start: '10:00', concert: 'h', tentative: 'on' }), context);
+		const rehearsal = newEventFromForm(formData({ type: 'probe', date: '2026-11-07', start: '10:00', concert: 'h', tentative: 'on' }), context);
 		expect(rehearsal).toMatchObject({ event: { summary: 'Probe Herbstkonzert (?)', end: { dateTime: '2026-11-07T13:00:00' } } });
 	});
 
 	it('says what is wrong', () => {
-		expect(newEventFromForm(form({ type: 'party', date: '2026-11-07' }), context)).toEqual({ error: 'type' });
-		expect(newEventFromForm(form({ type: 'konzert', date: '2026-11-07' }), context)).toEqual({ error: 'title' });
-		expect(newEventFromForm(form({ type: 'probe', date: '7.11.2026' }), context)).toEqual({ error: 'date' });
+		expect(newEventFromForm(formData({ type: 'party', date: '2026-11-07' }), context)).toEqual({ error: 'type' });
+		expect(newEventFromForm(formData({ type: 'konzert', date: '2026-11-07' }), context)).toEqual({ error: 'title' });
+		expect(newEventFromForm(formData({ type: 'probe', date: '7.11.2026' }), context)).toEqual({ error: 'date' });
 		const range = { first: '2023-10-23', last: '2028-04-15' };
-		expect(newEventFromForm(form({ type: 'konzert', title: 'X', date: '2222-02-22' }), { ...context, range })).toEqual({ error: 'too-late' });
-		expect(newEventFromForm(form({ type: 'probe', date: '2019-06-15' }), { ...context, range })).toEqual({ error: 'too-early' });
-		expect(newEventFromForm(form({ type: 'probe', date: '2028-04-15' }), { ...context, range })).toHaveProperty('event');
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-07', start: '25:00' }), context)).toEqual({ error: 'time' });
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-07', end: '12:00' }), context)).toEqual({ error: 'time' });
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-07', start: '12:00', end: '10:00' }), context)).toEqual({ error: 'end' });
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-07', concert: 'gone' }), context)).toEqual({ error: 'concert' });
-		expect(newEventFromForm(form({ type: 'konzert', title: 'X', date: '2026-11-07', concert: 'h' }), context)).toEqual({ error: 'concert' });
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-07', title: 'x'.repeat(121) }), context)).toEqual({ error: 'too-long' });
+		expect(newEventFromForm(formData({ type: 'konzert', title: 'X', date: '2222-02-22' }), { ...context, range })).toEqual({ error: 'too-late' });
+		expect(newEventFromForm(formData({ type: 'probe', date: '2019-06-15' }), { ...context, range })).toEqual({ error: 'too-early' });
+		expect(newEventFromForm(formData({ type: 'probe', date: '2028-04-15' }), { ...context, range })).toHaveProperty('event');
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-07', start: '25:00' }), context)).toEqual({ error: 'time' });
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-07', end: '12:00' }), context)).toEqual({ error: 'time' });
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-07', start: '12:00', end: '10:00' }), context)).toEqual({ error: 'end' });
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-07', concert: 'gone' }), context)).toEqual({ error: 'concert' });
+		expect(newEventFromForm(formData({ type: 'konzert', title: 'X', date: '2026-11-07', concert: 'h' }), context)).toEqual({ error: 'concert' });
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-07', title: 'x'.repeat(121) }), context)).toEqual({ error: 'too-long' });
 	});
 });
 
@@ -99,10 +94,10 @@ describe('orchestras ticked one by one', () => {
 	const shared: NewEventContext = { ...context, orchestras: ['EO', 'A', 'B'] };
 
 	it('keeps them on the event too, unless all of them play', () => {
-		expect(newEventFromForm(form({ type: 'probe', date: '2026-11-01', concert: 'h', orchestra: ['A', 'EO'] }), shared)).toMatchObject({
+		expect(newEventFromForm(formData({ type: 'probe', date: '2026-11-01', concert: 'h', orchestra: ['A', 'EO'] }), shared)).toMatchObject({
 			event: { summary: 'Probe Herbstkonzert (EO, A)', extendedProperties: { shared: { orchester: 'EO, A' } } }
 		});
-		const all = newEventFromForm(form({ type: 'probe', date: '2026-11-01', concert: 'h', orchestra: ['EO', 'A', 'B'] }), shared);
+		const all = newEventFromForm(formData({ type: 'probe', date: '2026-11-01', concert: 'h', orchestra: ['EO', 'A', 'B'] }), shared);
 		expect(all).toMatchObject({ event: { summary: 'Probe Herbstkonzert' } });
 		expect('event' in all && all.event.extendedProperties).toBeFalsy();
 	});
@@ -147,13 +142,13 @@ describe('changing a date on its page', () => {
 
 	it('saved unchanged, keeps the title, even when the concert is linked only by date', () => {
 		const editing = { ...shared, editing: { concertId: 'w' } };
-		const result = newEventFromForm(form({ type: 'probe', title: 'Probentag', date: '2026-12-01', orchestra: 'A', concert: 'w', tentative: 'on' }), editing);
+		const result = newEventFromForm(formData({ type: 'probe', title: 'Probentag', date: '2026-12-01', orchestra: 'A', concert: 'w', tentative: 'on' }), editing);
 		expect(result).toMatchObject({ event: { summary: 'Probentag (A) (?)', extendedProperties: { shared: { orchester: 'A' } } } });
 	});
 
 	it('names a newly chosen concert, and may lie before the shown range', () => {
 		const editing = { ...shared, range: { first: '2026-10-01', last: '2027-12-31' }, editing: { concertId: 'h' } };
-		expect(newEventFromForm(form({ type: 'probe', title: 'Probentag', date: '2026-09-01', concert: 'w' }), editing)).toMatchObject({
+		expect(newEventFromForm(formData({ type: 'probe', title: 'Probentag', date: '2026-09-01', concert: 'w' }), editing)).toMatchObject({
 			event: { summary: 'Probentag Weihnachtskonzert' }
 		});
 	});

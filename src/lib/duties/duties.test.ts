@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { formData } from '#lib/testing/form.ts';
 import { dutyCounts, eventPlaces, jobFromForm, jobsOf, jobTime, openDuties, parseTime, placesOf, remindNow, rideFromForm, sortSlots, urgentDuties, type DutySlot, type DutyTake } from './duties.ts';
-
-const form = (values: Record<string, string>) => {
-	const data = new FormData();
-	for (const [key, value] of Object.entries(values)) data.set(key, value);
-	return data;
-};
 
 const slot = (id: string, eventId: string, eventDay: string, needed: number, extra: Partial<DutySlot> = {}): DutySlot => ({
 	id,
@@ -27,18 +22,18 @@ describe('the job form', () => {
 	});
 
 	it('keeps what was filled in and needs one person unless told otherwise', () => {
-		expect(jobFromForm(form({ task: ' Aufbau ', from: '17', to: '18.15', needed: '3', note: 'Stühle aus dem Keller' }))).toEqual({
+		expect(jobFromForm(formData({ task: ' Aufbau ', from: '17', to: '18.15', needed: '3', note: 'Stühle aus dem Keller' }))).toEqual({
 			values: { task: 'Aufbau', from: '17:00', to: '18:15', needed: 3, note: 'Stühle aus dem Keller' }
 		});
-		expect(jobFromForm(form({ task: 'Kuchen' }))).toEqual({ values: { task: 'Kuchen', needed: 1 } });
+		expect(jobFromForm(formData({ task: 'Kuchen' }))).toEqual({ values: { task: 'Kuchen', needed: 1 } });
 	});
 
 	it('refuses a job without a task, unreadable or backwards times, and odd numbers of people', () => {
-		expect(jobFromForm(form({ task: ' ' }))).toEqual({ problem: 'task-missing' });
-		expect(jobFromForm(form({ task: 'Abbau', from: 'später' }))).toEqual({ problem: 'bad-time' });
-		expect(jobFromForm(form({ task: 'Abbau', to: '20:00' }))).toEqual({ problem: 'bad-time' });
-		expect(jobFromForm(form({ task: 'Abbau', from: '20:00', to: '19:00' }))).toEqual({ problem: 'to-before-from' });
-		for (const needed of ['0', '2.5', '51', 'viele']) expect(jobFromForm(form({ task: 'Abbau', needed }))).toEqual({ problem: 'bad-needed' });
+		expect(jobFromForm(formData({ task: ' ' }))).toEqual({ problem: 'task-missing' });
+		expect(jobFromForm(formData({ task: 'Abbau', from: 'später' }))).toEqual({ problem: 'bad-time' });
+		expect(jobFromForm(formData({ task: 'Abbau', to: '20:00' }))).toEqual({ problem: 'bad-time' });
+		expect(jobFromForm(formData({ task: 'Abbau', from: '20:00', to: '19:00' }))).toEqual({ problem: 'to-before-from' });
+		for (const needed of ['0', '2.5', '51', 'viele']) expect(jobFromForm(formData({ task: 'Abbau', needed }))).toEqual({ problem: 'bad-needed' });
 	});
 
 	it('shows the time as a span or a start', () => {
@@ -105,13 +100,13 @@ describe('for the organisers', () => {
 
 describe('lifts to a date', () => {
 	it('offers seats or asks for one, from somewhere', () => {
-		expect(rideFromForm(form({ kind: 'offer', from: ' Bergkamen ', seats: '3', note: 'zurück auch' }))).toEqual({ values: { kind: 'offer', from: 'Bergkamen', seats: 3, note: 'zurück auch' } });
-		expect(rideFromForm(form({ kind: 'request', from: 'Unna', seats: '5' }))).toEqual({ values: { kind: 'request', from: 'Unna', seats: 1 } });
+		expect(rideFromForm(formData({ kind: 'offer', from: ' Bergkamen ', seats: '3', note: 'zurück auch' }))).toEqual({ values: { kind: 'offer', from: 'Bergkamen', seats: 3, note: 'zurück auch' } });
+		expect(rideFromForm(formData({ kind: 'request', from: 'Unna', seats: '5' }))).toEqual({ values: { kind: 'request', from: 'Unna', seats: 1 } });
 	});
 
 	it('needs to know which, from where, and a sensible number of seats', () => {
-		expect(rideFromForm(form({ from: 'Unna' }))).toEqual({ problem: 'bad-kind' });
-		expect(rideFromForm(form({ kind: 'offer', from: ' ' }))).toEqual({ problem: 'from-missing' });
-		for (const seats of ['0', '9', 'viele']) expect(rideFromForm(form({ kind: 'offer', from: 'Unna', seats }))).toEqual({ problem: 'bad-seats' });
+		expect(rideFromForm(formData({ from: 'Unna' }))).toEqual({ problem: 'bad-kind' });
+		expect(rideFromForm(formData({ kind: 'offer', from: ' ' }))).toEqual({ problem: 'from-missing' });
+		for (const seats of ['0', '9', 'viele']) expect(rideFromForm(formData({ kind: 'offer', from: 'Unna', seats }))).toEqual({ problem: 'bad-seats' });
 	});
 });
