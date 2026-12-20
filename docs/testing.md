@@ -9,6 +9,7 @@ between on purpose: the route files (`+page.server.ts`) are kept thin and hand t
 ```bash
 pnpm test                               # all unit tests
 pnpm exec vitest src/lib/trips          # one area, re-run on save
+pnpm test:coverage                      # the unit tests, with coverage in coverage/index.html
 pnpm test:e2e                           # the end-to-end tests against the demo
 pnpm test:e2e e2e/flows.spec.ts -g poll # one spec, tests whose name matches
 ```
@@ -72,11 +73,27 @@ For end-to-end tests: `resetDemo`, `open` and `expectAccessible` from `e2e/demo.
 
 A helper goes into `src/lib/testing/` once a second test file needs it.
 
-## Known gaps
+## Coverage
 
-- **Coverage isn't measured.** Adding `@vitest/coverage-v8` and a `pnpm test:coverage` script would
-  show untested branches in `src/lib/server`; no threshold is enforced, by choice, so the number
-  doesn't become the goal.
+`pnpm test:coverage` measures which lines of `src/lib` and `src/worker` the unit tests run
+(Svelte components, routes and texts are left out; see `vite.config.ts`). Open
+`coverage/index.html` and sort by uncovered lines. No threshold is enforced, by choice: the number
+is for finding untested logic, not a goal of its own.
+
+As of December 2026: 79 % of lines, 72 % of branches. The logic is well covered (music 95 %,
+repertoire 98 %, trips 97 %, practice 90 %); the gaps are in `src/lib/server` (66 %), in the files
+that tie Google, D1 and mail together. Those reached only through the end-to-end tests and worth
+unit tests first, since a mistake there costs most:
+
+- `server/auth/index.ts` (32 %): sessions from cookies, `requireRight`, who may do what
+- `server/erase.ts` (20 %): deleting a member with all their data
+- `server/part-assignments.ts` (0 %): adding and removing part assignments, with rights
+- `server/feedback.ts` (2 %): reports, wishes and their status
+
+Drawings (`components/instrument-art.ts`, `server/film-art.ts`) count as uncovered lines but
+need no unit test.
+
+## Known gaps
 - **Route actions** (`+page.server.ts`) are reached only through the end-to-end tests. When one
   grows logic of its own, move that logic into `src/lib` and test it there.
 - **English texts** are checked only by the type checker (every key present), not on a page.
