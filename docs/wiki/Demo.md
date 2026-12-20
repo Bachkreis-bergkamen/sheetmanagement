@@ -12,7 +12,7 @@ APP_LANGUAGE=en pnpm dev:demo    # English
 
 Then open http://localhost:5173.
 
-The demo needs no Google account and no settings. It uses invented sample data: the "Musterorchester" with a small library of generated PDFs, rehearsals and concerts around today, and a filled-in Repertoire sheet with members, a rehearsal plan, sign-ups, attendance, rented music, piece durations, reports and wishes. You're signed in automatically. The banner at the top switches between the **admin's** and a **member's** view, and **Reset** brings the sample data back.
+The demo needs no Google account and no settings. It uses invented sample data: the "Musterorchester" with a small library of generated PDFs, rehearsals and concerts around today, and filled-in data with members, a rehearsal plan, sign-ups, attendance, rented music, piece durations, reports and wishes. You're signed in automatically. The banner at the top switches between the **admin's** and a **member's** view, and **Reset** brings the sample data back.
 
 Everything works, including the editors, but changes stay in memory: they're gone after a restart. Nothing is sent to Google.
 

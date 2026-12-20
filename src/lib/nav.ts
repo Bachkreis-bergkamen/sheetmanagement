@@ -113,13 +113,13 @@ export function menuGroups(groups: NavGroup[]): NavGroup[] {
 
 /**
  * The sections of the one settings page (#185): how the app looks and what it offers (only
- * with sign-in on, it changes everyone's app), the sheet and the data, and the status. The
+ * with sign-in on, it changes everyone's app), the data, and the status. The
  * last two are open while sign-in is off; that's how a deployment is set up.
  */
 export function settingsSections({ auth, rights }: Pick<NavContext, 'auth' | 'rights'>): NavItem[] {
 	return [
 		...(auth === 'on' && has(rights, 'mitglieder.verwalten') ? [{ href: '/einstellungen', label: t.settings.sections.orchestra, icon: 'palette' as const }] : []),
-		{ href: '/einstellungen/tabelle', label: t.settings.sections.sheet, icon: 'list' as const },
+		{ href: '/einstellungen/daten', label: t.settings.sections.data, icon: 'list' as const },
 		{ href: '/einstellungen/status', label: t.settings.sections.status, icon: 'activity' as const }
 	];
 }
@@ -128,7 +128,11 @@ export function settingsSections({ auth, rights }: Pick<NavContext, 'auth' | 'ri
 const MOVED: [from: string, to: string][] = [
 	['/konzerte', '/kalender'],
 	// Merged into the settings (#185).
-	['/setup', '/einstellungen/tabelle'],
+	// The sheet is gone (#186): its set-up and the data move are one page about the data.
+	['/setup/datenbank', '/einstellungen/daten'],
+	['/einstellungen/tabelle/datenbank', '/einstellungen/daten'],
+	['/setup', '/einstellungen/daten'],
+	['/einstellungen/tabelle', '/einstellungen/daten'],
 	['/status', '/einstellungen/status']
 ];
 

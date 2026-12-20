@@ -15,7 +15,7 @@ export const partners = {
 	organizerHint: 'Veranstaltet ein anderes Ensemble, verkauft es auch die Karten: Der Verkauf hier bleibt dann zu, und die Website verlinkt den Kartenlink unter „Für die Website“.',
 	save: 'Speichern',
 	saved: 'Gespeichert.',
-	needsSetup: 'In „Konzerte“ fehlen noch die Spalten „Mitwirkende“ und „Veranstalter“. Einmal „Tabelle einrichten“ ausführen.',
+	needsSetup: 'In „Konzerte“ fehlen noch die Spalten „Mitwirkende“ und „Veranstalter“. Einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.',
 	ticketsElsewhere: (name: string) => `${name} veranstaltet dieses Konzert und verkauft die Karten. Der Verkauf über die App ist deshalb zu.`,
 	guestPiece: 'Gaststück eintragen',
 	guestPieceLead: 'Ein Stück, das die Gäste mitbringen und das nicht in unserem Archiv ist. Für die Musikfolge braucht es Komponist, Verlag und Dauer.',

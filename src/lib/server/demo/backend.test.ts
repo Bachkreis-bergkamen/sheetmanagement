@@ -1,74 +1,36 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildRepertoire, LAYOUT } from '#lib/repertoire/sheet.ts';
+import { buildRepertoire } from '#lib/repertoire/sheet.ts';
 import { buildRehearsalPlan } from '#lib/rehearsals/plan.ts';
+import { gridOf } from '../data-source.ts';
+import { memoryStore } from '../db/memory.ts';
+import { prepareImport } from '../db/schema.ts';
 import { insertEvent, listEvents } from '../google/calendar.ts';
 import { downloadFile, getFile, listChildren } from '../google/drive.ts';
-import { appendRows, batchUpdate, getTabs, getValues, tabRange, updateValues } from '../google/sheets.ts';
-import { demoClient, parseRange, resetDemo } from './backend.ts';
-import { DEMO_IDS, demoSheet } from './data.ts';
+import { demoClient, resetDemo } from './backend.ts';
+import { DEMO_IDS, demoData } from './data.ts';
+import { seedDemoData } from './seed.ts';
 
 const client = demoClient();
-const sheet = DEMO_IDS.sheet;
-const read = async (tab: string) => (await getValues(client, sheet, [tabRange(tab)]))[tabRange(tab)];
 
 beforeEach(() => resetDemo());
 
-describe('parseRange', () => {
-	it.each([
-		["'Stücke'", { tab: 'Stücke', row: 0, column: 0 }],
-		["'Stücke'!1:1", { tab: 'Stücke', row: 0, column: 0, rows: 1 }],
-		["'O''Brien'!C5", { tab: "O'Brien", row: 4, column: 2 }],
-		["'Proben'!AA2:AC9", { tab: 'Proben', row: 1, column: 26 }]
-	])('reads %s', (range, expected) => {
-		expect(parseRange(range)).toEqual(expected);
+describe('the sample data', () => {
+	it('passes the database’s checks, every row of it', () => {
+		expect(prepareImport(Object.fromEntries(demoData(Date.now()))).skipped).toEqual([]);
 	});
-});
 
-describe('the sample sheet', () => {
-	it('reads without problems', () => {
-		const values = demoSheet(Date.now());
-		const repertoire = buildRepertoire({
-			pieces: values.get(LAYOUT.pieces.tab)!,
-			concerts: values.get(LAYOUT.concerts.tab)!,
-			program: values.get(LAYOUT.program.tab)!,
-			ensembles: values.get(LAYOUT.ensembles.tab)
-		});
+	it('reads from the store without problems', async () => {
+		const store = memoryStore();
+		await seedDemoData(store);
+		const data = await store.readData();
+		const grid = (key: keyof typeof data) => gridOf(key, data[key] ?? []);
+		const repertoire = buildRepertoire({ pieces: grid('pieces'), concerts: grid('concerts'), program: grid('program'), ensembles: grid('ensembles') });
 		expect(repertoire.problems).toEqual([]);
 		// The 2nd Christmas concert plays the 1st one's programme.
 		expect(repertoire.concertsByEvent.get('demo-weihnacht-2')?.program.length).toBe(5);
 		// … with its guest choir, whose pieces aren't in "Stücke" and aren't problems.
 		expect(repertoire.concertsByEvent.get('demo-weihnacht-2')?.partners.map((partner) => partner.name)).toEqual(['Kammerchor Musterstadt']);
-		expect(buildRehearsalPlan(values.get(LAYOUT.rehearsals.tab)!).byEvent.get('demo-probe-3')?.length).toBe(2);
-	});
-});
-
-describe('the fake Sheets API', () => {
-	it('appends, updates and deletes rows like Google', async () => {
-		const tab = LAYOUT.rehearsals.tab;
-		const before = await read(tab);
-		await appendRows(client, sheet, tabRange(tab), [['Probe', 'Bolero', '', 'demo-probe-4']]);
-		expect((await read(tab)).at(-1)).toEqual(['Probe', 'Bolero', '', 'demo-probe-4']);
-
-		await updateValues(client, sheet, [{ range: tabRange(tab, 'C2'), values: [['Notiz']] }]);
-		expect((await read(tab))[1][2]).toBe('Notiz');
-
-		const { sheetId } = (await getTabs(client, sheet)).find((t) => t.title === tab)!;
-		await batchUpdate(client, sheet, [{ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: 1, endIndex: 2 } } }]);
-		expect(await read(tab)).toHaveLength(before.length);
-	});
-
-	it('adds tabs and reads just the header row', async () => {
-		await batchUpdate(client, sheet, [{ addSheet: { properties: { title: 'Neu' } } }]);
-		expect((await getTabs(client, sheet)).some((t) => t.title === 'Neu')).toBe(true);
-		const header = tabRange(LAYOUT.pieces.tab, '1:1');
-		expect((await getValues(client, sheet, [header]))[header]).toHaveLength(1);
-	});
-
-	it('starts over after a reset', async () => {
-		await appendRows(client, sheet, tabRange(LAYOUT.wishes.tab), [['x']]);
-		const changed = (await read(LAYOUT.wishes.tab)).length;
-		resetDemo();
-		expect(await read(LAYOUT.wishes.tab)).toHaveLength(changed - 1);
+		expect(buildRehearsalPlan(grid('rehearsals')).byEvent.get('demo-probe-3')?.length).toBe(2);
 	});
 });
 

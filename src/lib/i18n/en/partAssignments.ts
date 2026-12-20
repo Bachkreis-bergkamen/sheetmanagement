@@ -28,7 +28,7 @@ export const partAssignments: Texts['partAssignments'] = {
 	saved: 'Part assigned.',
 	deleted: 'Assignment deleted.',
 	failed: 'The assignment couldn’t be saved just now. Please try again.',
-	notSetUp: 'The “Part assignments” tab is missing columns. “Set up sheet” adds them.',
+	notSetUp: 'The “Part assignments” tab is missing columns. The “Data” page adds them.',
 	gone: 'This assignment no longer exists; maybe someone deleted it already.',
 	problems: {
 		who: 'Please pick an instrument or member from the list.',

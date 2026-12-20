@@ -4,7 +4,8 @@ Sheetmanagement is a free web app for orchestras and ensembles: the **sheet musi
 
 - **Google Drive**: one folder per piece, one PDF per part
 - **Google Calendar**: rehearsals and concerts
-- **Google Sheets**: which pieces were played when and where, plus members and rights
+
+Which pieces were played when and where, members and rights live in the app's own database (Cloudflare D1).
 
 Drive and Calendar stay fully usable on their own. The app reads them and adds one combined view, made for members on their phones.
 

@@ -1,4 +1,4 @@
-# Connecting Google Drive, Calendar and Sheets
+# Connecting Google Drive and Calendar
 
 The app reads your sheet music from Google Drive and your dates from Google Calendar through a **service account**: a separate Google identity that only sees what you share with it. Everything here is free. You don't need a billing account or a credit card.
 
@@ -11,13 +11,12 @@ It takes about 15 minutes. Afterwards, open `/einstellungen/status` in the app t
 
 If Google asks you to set up billing, you can skip it: the APIs used here are free.
 
-## 2. Turn on the three APIs
+## 2. Turn on the two APIs
 
 In **APIs & Services → Library**, search for each of these and click **Enable**:
 
 - Google Drive API
 - Google Calendar API
-- Google Sheets API
 
 ## 3. Create the service account and its key
 
@@ -38,18 +37,16 @@ Share with the service account's email, like you would with a person:
 | The sheet-music archive folder | Drive → right-click the folder → **Share** | Viewer (Editor for `DRIVE_WRITE`, see step 9) |
 | The current-programme folders ("Programm A-Orchester" …) | same | Viewer |
 | The rehearsal/concert calendar | Calendar → ⋮ next to the calendar → **Settings and sharing → Share with specific people** | See all event details (Make changes to events for `CALENDAR_WRITE`) |
-| The Repertoire sheet (create it first, see below) | Sheets → **Share** | Editor |
 
 Drive may warn that the address is outside your organisation. That's expected.
 
-**The Repertoire sheet** holds what neither Drive nor Calendar knows: concert programmes, the orchestra's past concerts and extra details per piece. Create an empty Google Sheet for it, e.g. `91 | Repertoire` in the sheet-music folder, and share it as above. Leave it empty: the app fills it in step 8.
+What neither Drive nor Calendar knows (concert programmes, the orchestra's past concerts, extra details per piece, members and rights) lives in the app's own database (D1, see "Database (D1)" in step 10). It needs no sharing; step 8 sets it up.
 
 ## 5. Collect the ids
 
 - **Folder id:** open the folder in Drive. The id is the last part of the URL: `drive.google.com/drive/folders/<this part>`.
 - **Current programmes** (optional): the ids of the folders with what each orchestra is playing now, e.g. "Programm A-Orchester", "Programm Ehemaligenorchester". Put them into `DRIVE_CURRENT_PROGRAM_FOLDER_ID`, separated by commas. Their pieces show up in the app with a tag per programme, taken from the folder name ("Programm A-Orchester" → "A-Orchester"). A "Programm …" folder (or a shortcut to one) inside another programme folder counts for both: if the Ehemaligenorchester's folder links to the A-Orchester's, those pieces get both tags.
 - **Calendar id:** Calendar → **Settings and sharing → Integrate calendar → Calendar ID**. For a Gmail account's main calendar, it's the email address.
-- **Sheet id:** open the sheet. The id is the long part of the URL: `docs.google.com/spreadsheets/d/<this part>/edit`.
 
 The **Kalender abonnieren** link on the concerts page opens this calendar in the member's own Google Calendar. That only works if they can see the calendar: either make it public (**Settings and sharing → Access permissions → Make available to public**) or share it with each member. The app itself only needs the service-account share from step 4.
 
@@ -76,7 +73,6 @@ GOOGLE_SERVICE_ACCOUNT_JSON="<the base64 line>"
 DRIVE_ARCHIVE_FOLDER_ID="<folder id>"
 # DRIVE_CURRENT_PROGRAM_FOLDER_ID="<folder id>"   (optional)
 CALENDAR_ID="<calendar id>"
-REPERTOIRE_SHEET_ID="<sheet id>"
 ```
 
 **For the deployed app**, store each value as a Cloudflare secret. `pnpm secret` asks for the value, so it never ends up in your shell history (or pipe it in: `pnpm secret GOOGLE_SERVICE_ACCOUNT_JSON < key.json`):
@@ -85,7 +81,6 @@ REPERTOIRE_SHEET_ID="<sheet id>"
 pnpm secret GOOGLE_SERVICE_ACCOUNT_JSON
 pnpm secret DRIVE_ARCHIVE_FOLDER_ID
 pnpm secret CALENDAR_ID
-pnpm secret REPERTOIRE_SHEET_ID
 ```
 
 
@@ -98,27 +93,25 @@ Open `/einstellungen/status` in the app. Each line should say **Verbunden**:
 - **Google-Dienstkonto:** the key works.
 - **Notenarchiv:** shows how many pieces and files were found.
 - **Probenkalender:** shows the upcoming dates.
-- **Repertoire-Tabelle:** says "Nicht eingerichtet" until step 8.
+- **Daten (Datenbank):** says the areas are missing until step 8.
 
 The archive is re-read automatically every 5 minutes. **Archiv neu einlesen** on the status page forces it right away.
 
-## 8. Set up the Repertoire sheet
+## 8. Set up the data
 
-Open `/einstellungen/tabelle` in the app (the **Tabelle & Daten** section of the settings) and click **Jetzt einrichten**. The app adds three tabs:
+Open `/einstellungen/daten` in the app (the **Daten** section of the settings) and click **Jetzt einrichten**. The app adds every area its features need to the database, among them:
 
-- **Stücke:** one row per piece. Every folder in the archive is added automatically, with title and composer read from the folder name. Fix a wrongly read name here, not in Drive. Pieces without sheet music (e.g. from old programmes) are rows without a Drive-Ordner-ID.
-- **Konzerte:** one row per concert. Confirmed concerts from the calendar are added automatically. Add past concerts by hand; **Datum** may be just a year (`1957`) or a month (`1957-12`).
-- **Programm:** one row per piece in a concert. Pick **Konzert** and **Stück** from the dropdowns; **Nr.** is the order and may stay empty.
+- **Stücke:** one entry per piece. Every folder in the archive is added automatically, with title and composer read from the folder name. Fix a wrongly read name on the piece's edit page, not in Drive. Pieces without sheet music (e.g. from old programmes) are entries without a Drive folder.
+- **Konzerte:** one entry per concert. Confirmed concerts from the calendar are added automatically. Add past concerts in the app; the date may be just a year (`1957`) or a month (`1957-12`).
+- **Programm:** the pieces of each concert, edited in the programme editor.
 
-The grey id columns are what the app uses to recognise rows. Don't edit them. Columns can be reordered, and you can add your own. Changes show up in the app within a minute. Running setup again is safe: it only adds what's missing.
-
-If the setup page lists **Hinweise zur Tabelle** (e.g. a piece name in "Programm" that isn't in "Stücke"), fix those rows in the sheet.
+Running setup again is safe: it only adds what's missing. A feature switched on later gets its area the same way. If the page lists **Hinweise zu den Daten** (e.g. a programme entry whose piece is missing), fix those entries in the app.
 
 ## 9. Turn on sign-in
 
 Until this step, the app is open to anyone with the link and nobody can change anything in it. With sign-in on, only members see the app, and admins hand out rights. Members sign in with their own Google account. This is free too.
 
-**Run `/einstellungen/tabelle` once more first** if your sheet is from before sign-in existed. It adds the tabs **Mitglieder**, **Gruppen**, **Rechte** and **Zugangsanfragen**.
+Step 8 already added the areas sign-in needs: **Mitglieder**, **Gruppen**, **Rechte** and **Zugangsanfragen**.
 
 1. In the Cloud console (same project as in step 1): **APIs & Services → OAuth consent screen**.
    - User type **External**. App name e.g. "Notenarchiv", your email as support and developer contact.
@@ -151,7 +144,7 @@ Until this step, the app is open to anyone with the link and nobody can change a
    BOOTSTRAP_ADMINS="you@example.org,second-admin@example.org"
    ```
 
-   **BOOTSTRAP_ADMINS** always have every right, whatever the sheet says, so the app can't lock everyone out. Use two accounts, e.g. the orchestra's and your own.
+   **BOOTSTRAP_ADMINS** always have every right, whatever the data says, so the app can't lock everyone out. Use two accounts, e.g. the orchestra's and your own.
 
    **MAINTAINERS** (optional, comma-separated) are the developers and maintainers: only they are told about new errors and broken Google connections, by push or mail. Without it the bootstrap admins are told; the rest of Verwaltung never is.
 
@@ -172,10 +165,10 @@ Until this step, the app is open to anyone with the link and nobody can change a
 - Renaming a piece in the app also renames it in every programme row of **Programm**, since programmes find pieces by title.
 
 - The **Instrument** column in Mitglieder drives **Meine Noten**: write it like a part name (`Geige 2`, `2. Violine`, `Klarinette`, `Cello`). Members without one pick it once on the page, which saves it there. Which shared parts (`B-Stimmen`, `Holz` …) an instrument reads from is set in the config preset (`sharedParts`).
-- Every member can report a problem with a part (flag button on the piece page) and add wishes and +1s on **Wünsche**. Both are stored in their own tabs, **Meldungen** and **Wünsche**; an older sheet gets them when you run **Tabelle einrichten** again.
-- The tab **Fehlende Stimmen** mirrors `/fehlende-stimmen`: one row per part whose file name says `FEHLT`, `LEER` or `UNVOLLSTÄNDIG`. The app rewrites it when it syncs the sheet (at most once a minute), so only tick **erledigt** there; other edits are overwritten. A row disappears once its file is renamed, and a tick stays while the gap is still listed. Like Meldungen and Wünsche, an older sheet gets the tab from **Tabelle einrichten**.
+- Every member can report a problem with a part (flag button on the piece page) and add wishes and +1s on **Wünsche**. Both are stored in their own areas, **Meldungen** and **Wünsche**; **Daten → Jetzt einrichten** adds them if they're missing.
+- **Fehlende Stimmen** mirrors `/fehlende-stimmen`: one entry per part whose file name says `FEHLT`, `LEER` or `UNVOLLSTÄNDIG`. The app rewrites it when it syncs with Drive (at most every few minutes); an entry disappears once its file is renamed, and **erledigt** stays ticked while the gap is still listed.
 
-- Everything can also be edited directly in the sheet. Changes apply within a minute; removing someone from Mitglieder locks them out at once.
+- Removing someone on `/admin` locks them out at once.
 - App access and Drive access are separate: to open the PDFs, members still need access to the sheet-music folder in Drive.
 - **Problem reports in Drive (optional):** with `DRIVE_WRITE=true` and the service account as **Editor** of the sheet-music folder, reports also show up in Drive:
   - Each report on a part becomes a comment on that file ("Über die Noten-App gemeldet: Seiten fehlen – Seite 3"), without the reporter's name. Closing the report on **Meldungen** resolves the comment, and reopening it reopens it.
@@ -196,15 +189,15 @@ Until this step, the app is open to anyone with the link and nobody can change a
   - `https://<app>/api/konzerte` answers JSON without sign-in: `upcoming` (soonest first) and `past` (newest first), each concert with `title`, `date` (`2026-11-24`, or `1957-12` when only the month is known), `dateText`, `start`/`end` when the calendar has them, `location`, `orchestras` and `program` (`title`, `composer`, `orchestra`). Nothing about members. Any website may read it (CORS), and it is cached for 15 minutes.
   - `https://<app>/api/konzerte.ics` is the published upcoming concerts as a calendar to subscribe to, with the programme in the description.
   - On the website, for example: `const { upcoming, past } = await (await fetch('https://noten.example.org/api/konzerte')).json();`
-- **Date polls (optional, #95):** the orga team agrees on dates on **Terminumfragen** (`/termine`) before they go into the calendar. Polls and answers are kept in a small Cloudflare D1 database, not in the sheet:
+- **Date polls (optional, #95):** the orga team agrees on dates on **Terminumfragen** (`/termine`) before they go into the calendar. Polls and answers are kept in the app's D1 database:
   1. The binding `DB` in `cloudflare.config.ts` names it `noten`, and the deploy creates it. To keep it in the EU, create it once before the first deploy: `pnpm cf d1 create --name noten --jurisdiction eu`.
   2. Deploy. The app makes its tables on first use; there's nothing to migrate. Until then the page says it isn't set up.
   - Who may start and close polls: the right `termine.planen` in **Rechte** (the preset gives it to Orga and Vorstand). A poll is for the groups chosen when it's started: only their members see and answer it, and the menu shows **Terminumfragen** to them.
   - Closing a poll with a date gives a link that opens Google Calendar with the event filled in; the app itself doesn't write to the calendar.
   - Backups: D1 keeps 30 days of history (Time Travel), see `pnpm wrangler d1 time-travel info noten` (Wrangler's own command, after `pnpm wrangler login`).
-  - **Weekly backup to Drive (optional, #186):** once D1 is the source, set `DRIVE_BACKUP_FOLDER_ID` to a Drive folder that **only the admins** can open (it holds members' names and email addresses). Every week the app puts `daten-<date>.json` there, the same file as **Alles herunterladen**, keeps the last 8 and moves older ones to the bin. It writes as the account connected on **Status → "Drive-Konto für Uploads verbinden"**; without one, as the service account with `DRIVE_WRITE=true`, which only works in a shared drive (Content manager). **Status → Hintergrundaufgaben → Sicherung in Drive** runs it at once.
-  - **Restoring a backup:** on **Setup → Datenbank**, **Aus einer Sicherung wiederherstellen** takes a file from **Alles herunterladen** and replaces everything in D1 with it (D1 becomes the source). Rows that no longer fit, e.g. a programme entry whose concert is missing, are left out and counted.
-- **Turning sign-in off again:** set `FORCE_AUTH` to `false` (`pnpm secret FORCE_AUTH`). The other values stay, and deleting `FORCE_AUTH` turns sign-in back on. While it's off, the app works as before step 9: anyone with the link can view everything, including `/einstellungen/tabelle` and `/einstellungen/status`, and nobody can change anything, report problems or add wishes. Use it for an instance that should be public, or to get in while Google sign-in is broken.
+  - **Weekly backup to Drive (optional, #186):** set `DRIVE_BACKUP_FOLDER_ID` to a Drive folder that **only the admins** can open (it holds members' names and email addresses). Every week the app puts `daten-<date>.json` there, the same file as **Alles herunterladen**, keeps the last 8 and moves older ones to the bin. It writes as the account connected on **Status → "Drive-Konto für Uploads verbinden"**; without one, as the service account with `DRIVE_WRITE=true`, which only works in a shared drive (Content manager). **Status → Hintergrundaufgaben → Sicherung in Drive** runs it at once.
+  - **Restoring a backup:** on **Einstellungen → Daten**, **Aus einer Sicherung wiederherstellen** takes a file from **Alles herunterladen** and replaces everything in D1 with it. Rows that no longer fit, e.g. a programme entry whose concert is missing, are left out and counted.
+- **Turning sign-in off again:** set `FORCE_AUTH` to `false` (`pnpm secret FORCE_AUTH`). The other values stay, and deleting `FORCE_AUTH` turns sign-in back on. While it's off, the app works as before step 9: anyone with the link can view everything, including `/einstellungen/daten` and `/einstellungen/status`, and nobody can change anything, report problems or add wishes. Use it for an instance that should be public, or to get in while Google sign-in is broken.
 
 ## 10. Optional extras
 
@@ -243,7 +236,7 @@ The privacy contact (`LEGAL_EMAIL`) is passed to the push services as the app's 
 
 ### Database (D1)
 
-The binding `DB` in `cloudflare.config.ts`: where notifications, the reminder log, date polls and members' own practice time are kept. The deploy creates it on its own; to keep it in the EU, create it first with `pnpm cf d1 create --name noten --jurisdiction eu` (see "Date polls" in step 9). The deploy workflow applies the tables from `migrations/`; `/einstellungen/status` shows the version.
+The binding `DB` in `cloudflare.config.ts`: where all the orchestra's data is kept (pieces, concerts, programmes, members, rights, sign-ups and the rest), together with notifications, the reminder log, date polls and members' own practice time. The app needs it. The deploy creates it on its own; to keep it in the EU, create it first with `pnpm cf d1 create --name noten --jurisdiction eu` (see "Date polls" in step 9). The deploy workflow applies the tables from `migrations/`; `/einstellungen/status` shows the version.
 
 ### Privacy contact
 
@@ -272,6 +265,5 @@ The app keeps the permission (a refresh token) in the database, encrypted with `
 | `Invalid JWT Signature` | The key was deleted or replaced in the console. Create a new key. |
 | `Kein Zugriff auf … (404)` or `(403)` | Wrong id, or not shared with the service account's email (step 4). |
 | API "has not been used in project … or it is disabled" | Step 2 is missing for that API. Enabling can take a minute to apply. |
-| `The caller does not have permission (403)` on `/einstellungen/tabelle` | The sheet is shared as Viewer. The service account needs Editor. |
 | Google says `redirect_uri_mismatch` when signing in | The address under **Authorized redirect URIs** (step 9) doesn't match exactly. Copy it from the status page. |
 | Signed in, but always back on "Zugang beantragen" | The email isn't in **Mitglieder**, or is spelled differently there. |

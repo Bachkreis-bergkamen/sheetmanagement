@@ -86,9 +86,8 @@ export interface DataRow {
 	cells: Record<string, string>;
 }
 
-/** Where the data people maintain lives, and a number that changes with every change to it. */
+/** A number that changes with every change to the data people maintain. */
 export interface DataState {
-	source: 'sheet' | 'd1';
 	version: number;
 }
 
@@ -244,10 +243,8 @@ export interface Store {
 	/** Forgets requests older than this many hours. */
 	pruneRequests(hours: number): Promise<void>;
 
-	/** Where the orchestra's data lives (#186); the sheet until an import. */
+	/** The version of the orchestra's data (#186), for the caches. */
 	dataState(): Promise<DataState>;
-	/** Switches where the data is read from and written to, without changing it. */
-	setDataSource(source: DataState['source']): Promise<void>;
 	/** The tabs that exist with their rows in order; only `tabs` if given. */
 	readData(tabs?: TabKey[]): Promise<Partial<Record<TabKey, DataRow[]>>>;
 	/** Adds an empty tab; nothing if it exists. */
@@ -260,7 +257,7 @@ export interface Store {
 	deleteData(tab: TabKey, rows: Pick<DataRow, 'id' | 'rev'>[]): Promise<void>;
 	/** Replaces all rows of a tab, e.g. a generated one. */
 	replaceData(tab: TabKey, rows: Record<string, string>[]): Promise<void>;
-	/** Replaces all tabs and rows at once and makes D1 the source; for the import from the sheet. */
+	/** Replaces all tabs and rows at once; for the restore from a backup. */
 	importData(prepared: PreparedImport, tabs: TabKey[]): Promise<void>;
 
 	/** The ticket sale of a concert (docs/tickets-plan.md); null if it never had one. */

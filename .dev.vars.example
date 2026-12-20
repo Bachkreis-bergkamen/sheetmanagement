@@ -18,7 +18,7 @@ ORCHESTRA_NAME="Mein Orchester"
 # /einstellungen can set them too, and wins.
 # ORCHESTRA_LINKS="Website https://example.org; Instagram https://www.instagram.com/mein_orchester/"
 # Parts of the app this orchestra doesn't use, comma-separated. Their pages, menu entries and
-# sheet tabs go away. Any of: leihmaterial, gema, anwesenheit, anmeldungen, wuensche, kalender, offline
+# data tabs go away. Any of: leihmaterial, gema, anwesenheit, anmeldungen, wuensche, kalender, offline
 # FEATURES_OFF="leihmaterial, gema"
 # Parts that are off unless turned on here. "karten": concert tickets, reserved on the website
 # and checked at the door (docs/tickets-plan.md). "mcp": members may connect AI assistants such
@@ -42,8 +42,6 @@ DRIVE_ARCHIVE_FOLDER_ID=""
 # DRIVE_BACKUP_FOLDER_ID=""
 # Calendar id of the rehearsal/concert calendar (Calendar settings → "Integrate calendar").
 CALENDAR_ID=""
-# Id of the Repertoire sheet (the part after /spreadsheets/d/ in its URL); shared as editor.
-REPERTOIRE_SHEET_ID=""
 # Mirror problem reports into Drive: comments on the files, status words in file names.
 # Needs the service account as Editor of the archive folder. Default: read-only.
 # DRIVE_WRITE="true"

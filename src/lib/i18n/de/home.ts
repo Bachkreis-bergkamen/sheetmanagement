@@ -52,7 +52,7 @@ export const home = {
 		'/meldungen': 'Gemeldete Probleme bearbeiten.',
 		'/leihmaterial': 'Geliehene Noten und wann sie zurückmüssen.',
 		'/admin': 'Mitglieder, Rollen und Anfragen.',
-		'/einstellungen': 'Orchester, Tabelle und Daten, Status.',
+		'/einstellungen': 'Orchester, Daten, Status.',
 		'/termine': 'Termine mit dem Orga-Team abstimmen.',
 		'/ensembles': 'Chöre und Orchester, mit denen wir auftreten.'
 	} as Record<string, string>

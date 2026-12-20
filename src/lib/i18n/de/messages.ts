@@ -6,7 +6,7 @@ export const messages = {
 	badRequest: 'Ungültige Anfrage.',
 	archiveUnavailable: 'Das Notenarchiv ist gerade nicht erreichbar.',
 	calendarUnavailable: 'Der Kalender ist gerade nicht erreichbar.',
-	sheetFailed: 'Die Tabelle konnte gerade nicht geändert werden. Bitte versuch es noch einmal.',
+	sheetFailed: 'Das konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
 	noFile: 'Diese Datei gibt es nicht im Notenarchiv.',
 	driveFailed: (status: string) => `Die Datei konnte nicht aus Drive geladen werden (Drive: ${status}).`,
 	noAnswer: 'keine Antwort',

@@ -39,6 +39,6 @@ export const ensembles = {
 		logo: 'Das Logo bitte als https-Link zu einem Bild angeben.',
 		'too-long': 'Das ist zu lang (höchstens 300 Zeichen je Feld).',
 		'in-use': 'Konzerte nennen das Ensemble mit seinem Kurznamen; der bleibt, solange es dort steht.',
-		gone: 'Die Zeile hat sich in der Tabelle geändert. Bitte die Seite neu laden.'
+		gone: 'Der Eintrag hat sich inzwischen geändert. Bitte die Seite neu laden.'
 	}
 } as const;

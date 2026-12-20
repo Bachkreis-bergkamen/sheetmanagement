@@ -20,7 +20,7 @@ export const rehearsalNotes: Texts['rehearsalNotes'] = {
 	saved: 'Note saved.',
 	tooLong: 'At most 1000 characters per field, please.',
 	failed: 'The note could not be saved just now. Please try again.',
-	notSetUp: 'The "Rehearsal notes" tab is missing columns. The "Set up sheet" page adds them.',
+	notSetUp: 'The "Rehearsal notes" tab is missing columns. The "Data" page adds them.',
 	gone: 'Notes are only for rehearsals that have begun.',
 	home: (date: string) => `From the rehearsal on ${date}`
 };

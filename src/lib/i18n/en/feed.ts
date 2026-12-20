@@ -13,7 +13,7 @@ export const feed: Texts['feed'] = {
 	confirmRenew: 'Create a new link? Calendars subscribed to the old one will stop getting dates.',
 	confirmRevoke: 'Block the link? Calendars subscribed to it will stop getting dates.',
 	hint: 'Personal, please don’t pass it on. Google Calendar: Other calendars → From URL.',
-	notSetUp: 'Not set up yet. An admin needs to run “Set up sheet” once.',
+	notSetUp: 'Not set up yet. An admin needs to choose “Set up now” under Settings → Data once.',
 	failed: "The link couldn't be saved just now. Please try again.",
 	program: 'Programme:',
 	rehearsed: 'Rehearsed:',

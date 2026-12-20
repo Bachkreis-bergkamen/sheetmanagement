@@ -13,7 +13,7 @@ import { playedParts } from '#lib/music/my-parts.ts';
 import { mayBeOnImslp } from '#lib/music/imslp.ts';
 import { getFeedback, getMissingPartsDone, getMusicConfig, getScanTasks } from '#lib/server/repertoire.ts';
 import { planScans, scanners } from '#lib/server/scan-tasks.ts';
-import { ensureColumns, readTab, refreshAfterWrite, SheetLayoutError, updateRecord, updateRecords } from '#lib/server/sheet-writes.ts';
+import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord, updateRecords } from '#lib/server/sheet-writes.ts';
 import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
 import type { Part } from '#lib/music/types.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -176,7 +176,7 @@ export const actions: Actions = {
 		}
 		const library = await getLibrary();
 		try {
-			const table = await ensureColumns('pieces', ['instrumentation']);
+			const table = await readTab('pieces');
 			const updates = entries.flatMap(({ id, text }) => {
 				const sheet = library.piecesById.get(id)?.sheet;
 				const row = sheet && findPieceRow(table, sheet);

@@ -34,6 +34,6 @@ export const chronicle: Texts['chronicle'] = {
 		n === 1 ? '1 piece with music in the library has never been on a programme.' : `${n} pieces with music in the library have never been on a programme.`,
 	andMore: (n: number) => `and ${n} more`,
 	empty: 'No past concerts yet. Old concerts go into the "Concerts" tab, their programmes into the "Programme" tab; a year is enough as the date.',
-	noSheet: 'The history is built from the repertoire sheet, which is not connected yet.',
+	noSheet: 'The history is built from the concerts, which are not set up yet.',
 	seasonReport: 'Season report'
 };

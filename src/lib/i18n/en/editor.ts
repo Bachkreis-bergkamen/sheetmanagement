@@ -44,7 +44,7 @@ export const editor: Texts['editor'] = {
 	cancel: 'Cancel',
 	saved: 'Programme saved.',
 	conflict: 'Someone has changed the programme meanwhile. Reload the page and make your change again.',
-	notInSheet: 'Not in the sheet yet. Confirmed concerts are added automatically, unconfirmed ones (“(?)”) later.',
+	notInSheet: 'Not among the concerts yet. Confirmed concerts are added automatically, unconfirmed ones (“(?)”) later.',
 	noResults: 'No piece found.',
 	sharedFrom: (concert: string) => `This concert plays the programme of “${concert}”. Changes there apply here too.`,
 	editSource: 'Edit there',
@@ -57,5 +57,5 @@ export const editor: Texts['editor'] = {
 	shareButton: 'Take over',
 	shareCount: (n: number) => (n === 1 ? '1 piece' : `${n} pieces`),
 	shareUnknown: 'This concert has no programme that can be taken over.',
-	shareNeedsSetup: '“Same programme as”: not in the sheet yet. Please run “Set up sheet” once.'
+	shareNeedsSetup: '“Same programme as”: not in the data yet. Please choose “Set up now” under Settings → Data once.'
 };

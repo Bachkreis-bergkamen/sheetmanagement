@@ -9,7 +9,7 @@ export const archive = {
 	composer: 'Komponist',
 	catalogue: 'Werkverzeichnis',
 	add: 'Eintragen',
-	failed: 'Die Tabelle konnte gerade nicht geändert werden. Bitte versuch es noch einmal.',
+	failed: 'Das konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
 	problems: {
 		'title-missing': 'Bitte einen Namen angeben.',
 		'title-taken': 'Diesen Titel gibt es schon. Programme finden Stücke über den Titel, er muss eindeutig sein.',

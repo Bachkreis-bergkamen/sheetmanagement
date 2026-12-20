@@ -20,7 +20,7 @@ export const pieceNotes = {
 	saved: 'Hinweis gespeichert.',
 	deleted: 'Hinweis gelöscht.',
 	failed: 'Der Hinweis konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
-	notSetUp: 'Dem Blatt „Hinweise“ fehlen Spalten. Auf der Seite „Tabelle einrichten“ werden sie ergänzt.',
+	notSetUp: 'Dem Blatt „Hinweise“ fehlen Spalten. Auf der Seite „Daten“ werden sie ergänzt.',
 	gone: 'Den Hinweis gibt es nicht mehr; vielleicht hat ihn jemand schon gelöscht.',
 	problems: {
 		empty: 'Bitte einen Hinweis eintragen.',

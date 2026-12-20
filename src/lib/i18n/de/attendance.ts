@@ -15,7 +15,7 @@ export const attendance = {
 	answered: { yes: 'Zusage', maybe: 'vielleicht', no: 'Absage' } as Record<string, string>,
 	notYet: 'Die Anwesenheit lässt sich erfassen, sobald die Probe begonnen hat.',
 	notARehearsal: 'Anwesenheit gibt es nur für Proben.',
-	notSetUp: 'Anwesenheit: Fehlt noch in der Tabelle. Bitte einmal „Tabelle einrichten“ ausführen.',
+	notSetUp: 'Anwesenheit: Fehlt noch in den Daten. Bitte einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.',
 	nobody: 'Für diese Probe gibt es keine Mitglieder und keine Zusagen.',
 	conflict: 'Jemand hat die Anwesenheit inzwischen geändert. Lade die Seite neu und mach deine Änderung noch einmal.',
 	failed: 'Die Anwesenheit konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',

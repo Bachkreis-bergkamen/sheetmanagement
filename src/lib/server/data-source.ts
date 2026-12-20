@@ -2,11 +2,9 @@ import { LAYOUT, type TabKey } from '#lib/repertoire/sheet.ts';
 import { getStore, type DataRow, type DataState } from './db/index.ts';
 
 /**
- * Where the data people maintain lives (#186): the Google Sheet until the import on
- * /einstellungen/tabelle/datenbank, D1 after it. The functions in repertoire.ts and sheet-writes.ts ask here
- * and read or write one or the other, so pages and editors don't change. In D1 the rows are
- * kept by column key; here they become grids with the header row the builders expect, as if
- * read from the sheet.
+ * The data people maintain lives in D1 (#186), one table per tab, the rows kept by column key.
+ * The builders in #lib read tabs as grids with a header row, so gridOf turns stored rows into
+ * one and cellsOf turns values back into stored cells.
  */
 
 /** Other instances' changes show up within this long; this instance's own at once. */
@@ -20,13 +18,11 @@ export async function dataState({ force = false } = {}): Promise<DataState> {
 		memo = { at: Date.now(), state };
 		return state;
 	} catch (cause) {
-		// D1 hiccups: what this instance knew still holds. Guessing "sheet" would send saves to a stale copy.
+		// D1 hiccups: what this instance knew still holds.
 		if (memo) return memo.state;
 		throw cause;
 	}
 }
-
-export const usingD1 = async () => (await dataState()).source === 'd1';
 
 /** After a change: the next read asks D1 again instead of the memo. */
 export function forgetDataState() {
@@ -35,13 +31,13 @@ export function forgetDataState() {
 
 const columnsOf = (key: TabKey) => Object.entries(LAYOUT[key].columns as Record<string, string>);
 
-/** A tab's rows as the sheet would show them: the header in this language, then the rows in order. */
+/** A tab's rows as a grid: the header in this language, then the rows in order. */
 export function gridOf(key: TabKey, rows: DataRow[]): string[][] {
 	const columns = columnsOf(key);
 	return [columns.map(([, name]) => name), ...rows.map((row) => columns.map(([column]) => row.cells[column] ?? ''))];
 }
 
-/** A cell as text, like the sheet shows it: a ticked box is "TRUE". */
+/** A cell as text: a ticked box is "TRUE". */
 const text = (value: string | boolean | number | null | undefined) => (value === true ? 'TRUE' : value === false ? 'FALSE' : String(value ?? '').trim());
 
 /** Values by column key as they're stored: text, only known columns, empty ones left out. */

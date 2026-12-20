@@ -17,7 +17,7 @@ export const rehearsalPlan = {
 	notInProgram: 'nicht im Programm',
 	noProgram: 'Erst das Programm eintragen, dann den Probenplan.',
 	noRehearsals: 'Keine Proben im Kalender.',
-	notSetUp: 'In der Repertoire-Tabelle fehlt das Blatt „Proben“. Bitte einmal „Tabelle einrichten“ ausführen.',
+	notSetUp: 'In den Daten fehlt der Bereich „Proben“. Bitte einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.',
 	notAConcert: 'Einen Probenplan gibt es nur für Konzerte aus dem Kalender.',
 	programLink: 'Programm bearbeiten',
 	save: 'Speichern',

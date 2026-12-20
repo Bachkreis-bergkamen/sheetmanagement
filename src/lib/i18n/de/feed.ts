@@ -11,7 +11,7 @@ export const feed = {
 	confirmRenew: 'Neuen Link erzeugen? Kalender, die den alten abonniert haben, bekommen dann keine Termine mehr.',
 	confirmRevoke: 'Link sperren? Kalender, die ihn abonniert haben, bekommen dann keine Termine mehr.',
 	hint: 'Persönlich, nicht weitergeben. Google Kalender: Weitere Kalender → Per URL.',
-	notSetUp: 'Noch nicht eingerichtet. Die Verwaltung muss einmal „Tabelle einrichten“ ausführen.',
+	notSetUp: 'Noch nicht eingerichtet. Die Verwaltung muss einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.',
 	failed: 'Der Link konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
 	program: 'Programm:',
 	rehearsed: 'Geprobt:',

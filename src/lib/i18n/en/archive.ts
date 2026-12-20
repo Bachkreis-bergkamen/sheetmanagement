@@ -11,7 +11,7 @@ export const archive: Texts['archive'] = {
 	composer: 'Composer',
 	catalogue: 'Catalogue no.',
 	add: 'Enter',
-	failed: "The sheet couldn't be changed just now. Please try again.",
+	failed: "That couldn't be saved just now. Please try again.",
 	problems: {
 		'title-missing': 'Please give a name.',
 		'title-taken': 'This title exists already. Programmes find pieces by title, so it must be unique.',

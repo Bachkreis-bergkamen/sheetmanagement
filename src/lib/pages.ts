@@ -179,8 +179,7 @@ export const PAGES = {
 	// Every setting in one place (#185); while sign-in is off, the status is where setting up starts.
 	'/einstellungen': { ...SETUP, nav: [{ group: 'verwaltung', label: t.nav.settings, icon: 'sliders', when: 'signedIn' }] },
 	'/einstellungen/status': { ...SETUP, nav: [{ group: 'verwaltung', label: t.nav.settings, icon: 'sliders', when: 'signInOff' }] },
-	'/einstellungen/tabelle': SETUP,
-	'/einstellungen/tabelle/datenbank': SETUP,
+	'/einstellungen/daten': SETUP,
 	'/api/daten': { ...SETUP, endpoint: true },
 
 	// ------------------------------------------------------------ concert tickets (docs/tickets-plan.md)

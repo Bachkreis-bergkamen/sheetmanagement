@@ -15,7 +15,7 @@ async function buildArchiveIndex(): Promise<void> {
 }
 
 /**
- * Fills the caches the pages need: Drive index (in KV), calendar (in KV) and the sheet,
+ * Fills the caches the pages need: Drive index (in KV), calendar (in KV) and the data in D1,
  * including adding new pieces and concerts to it. Every step is cached and deduplicated,
  * so running it often is cheap: a stale value is refreshed, a fresh one left alone.
  */

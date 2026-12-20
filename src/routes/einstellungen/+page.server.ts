@@ -3,8 +3,7 @@ import { FEATURES, type Feature } from '#lib/features.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { defaultSettings, features, offeredFeature } from '#lib/server/env.ts';
 import { refreshStoredSettings } from '#lib/server/repertoire.ts';
-import { appendRecords, ensureColumns, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '#lib/server/sheet-writes.ts';
-import { NotConfiguredError } from '#lib/server/services.ts';
+import { appendRecords, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '#lib/server/sheet-writes.ts';
 import { PRESET_INSTRUMENTS, type InstrumentOverride } from '#lib/config/index.ts';
 import { linksText } from '#lib/links.ts';
 import { instrumentLabel } from '#lib/music/instrument-label.ts';
@@ -36,16 +35,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 	requireAdmin(locals);
 	let stored: ReturnType<typeof readSettings> = {};
 	let ownInstruments: Record<string, InstrumentOverride> = {};
-	let sheet: 'ready' | 'not-configured' | 'failed' = 'ready';
+	let sheet: 'ready' | 'failed' = 'ready';
 	try {
 		stored = readSettings((await readTab('settings').catch(missingTab)).rows);
 		ownInstruments = readInstrumentOverrides((await readTab('instruments').catch(missingTab)).rows, instrumentNames());
 	} catch (cause) {
-		if (cause instanceof NotConfiguredError) sheet = 'not-configured';
-		else {
-			console.error('Reading the settings failed:', cause);
-			sheet = 'failed';
-		}
+		console.error('Reading the settings failed:', cause);
+		sheet = 'failed';
 	}
 	const defaults = defaultSettings();
 	const on = features();
@@ -144,7 +140,7 @@ export const actions: Actions = {
 		try {
 			await ensureTab('instruments');
 			// A tab from before "Pro Exemplar" (#251) gets the column.
-			const table = await ensureColumns('instruments', ['perCopy']);
+			const table = await readTab('instruments');
 			const plan = planInstrumentSave(table, rows);
 			await updateRecords('instruments', table, plan.updates);
 			await appendRecords('instruments', table, plan.append);

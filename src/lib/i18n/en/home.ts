@@ -50,7 +50,7 @@ export const home: Texts['home'] = {
 		'/meldungen': 'Deal with reported problems.',
 		'/leihmaterial': 'Rented music and when it goes back.',
 		'/admin': 'Members, roles and requests.',
-		'/einstellungen': 'The orchestra, the sheet and data, the status.',
+		'/einstellungen': 'The orchestra, the data, the status.',
 		'/termine': 'Agree on dates with the orga team.',
 		'/ensembles': 'Choirs and orchestras we perform with.'
 	} as Record<string, string>

@@ -18,7 +18,7 @@ Follow [docs/setup-google.md](https://github.com/Bachkreis-bergkamen/sheetmanage
 
 ## 3. Check and prepare
 
-Open `/einstellungen/status` on your deployment to check every connection, then `/einstellungen/tabelle` to prepare the Repertoire sheet.
+Open `/einstellungen/status` on your deployment to check every connection, then `/einstellungen/daten` to set up the data.
 
 ## Your own domain (optional)
 
@@ -38,7 +38,7 @@ Members sign in once more, and anyone who installed the app or turned on notific
 | Binding | What | Notes |
 |---|---|---|
 | `CACHE` (KV) | Cache of the archive index | Created on the first deploy; later deploys keep the one the Worker is bound to |
-| `SHEET_LOCK` (Durable Object) | Lets saves to the sheet take turns | Stores nothing; added to the worker by `scripts/wrap-worker.mjs` |
+| `SHEET_LOCK` (Durable Object) | Lets read-modify-writes to the data take turns | Stores nothing; added to the worker by `scripts/wrap-worker.mjs` |
 | `DB` (D1) | Push subscriptions, which reminders went out | See below |
 
 To keep the database in the EU, create it before the first deploy with `pnpm cf d1 create --name noten --jurisdiction eu`; the deploy then uses it by its name. Its tables are in `migrations/`. D1 keeps 30 days of history ([Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)): `pnpm wrangler d1 time-travel restore noten --timestamp=…` (after `pnpm wrangler login`) goes back to any minute in that time. With `DRIVE_BACKUP_FOLDER_ID` set, a weekly JSON copy of all data also goes to a Drive folder, outside Cloudflare (see the setup guide, step 9).

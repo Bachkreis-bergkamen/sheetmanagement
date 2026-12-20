@@ -29,9 +29,9 @@ export const loans = {
 		'from-missing': 'Bitte angeben, von wem die Noten sind.',
 		'bad-date': 'Das Datum ist nicht lesbar. Möglich sind 2026-12-15 oder 15.12.2026.'
 	} as Record<string, string>,
-	notSetUp: 'Leihmaterial: Fehlt noch in der Tabelle. Bitte einmal „Tabelle einrichten“ ausführen.',
-	failed: 'Die Tabelle konnte gerade nicht geändert werden. Bitte versuch es noch einmal.',
-	gone: 'Dieser Eintrag hat sich in der Tabelle geändert. Bitte die Seite neu laden.',
+	notSetUp: 'Leihmaterial: Fehlt noch in den Daten. Bitte einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.',
+	failed: 'Das konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
+	gone: 'Dieser Eintrag hat sich inzwischen geändert. Bitte die Seite neu laden.',
 	onPiece: 'Leihmaterial',
 	onPieceHint: 'Bitte nur mit Bleistift eintragen und pünktlich zurückgeben.',
 	manage: 'Alles Leihmaterial',

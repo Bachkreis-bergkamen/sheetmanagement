@@ -69,8 +69,8 @@ export const piece: Texts['piece'] = {
 	againPlanned: 'Earmarked for a programme.',
 	allBy: (composer: string) => `All works by ${composer}`,
 	playedAtNone: 'Not entered for any concert yet.',
-	playedAtNoSheet: 'Shows once the repertoire sheet is set up.',
-	noMusic: 'No music in the library, only entered in the sheet.',
+	playedAtNoSheet: 'Shows once the data is set up.',
+	noMusic: 'No music in the library, only entered in the app.',
 	info: {
 		duration: 'Duration',
 		publisher: 'Publisher',

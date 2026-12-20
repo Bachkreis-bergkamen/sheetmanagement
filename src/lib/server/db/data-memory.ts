@@ -7,13 +7,13 @@ import type { DataRow, DataState, Store } from './types.ts';
  * data-sql.ts, kept in memory. A change that breaks a check changes nothing.
  */
 
-type DataMethods = Pick<Store, 'dataState' | 'setDataSource' | 'readData' | 'addDataTab' | 'appendData' | 'updateData' | 'deleteData' | 'replaceData' | 'importData'>;
+type DataMethods = Pick<Store, 'dataState' | 'readData' | 'addDataTab' | 'appendData' | 'updateData' | 'deleteData' | 'replaceData' | 'importData'>;
 type Stored = { id: number; rev: number; row: SqlRow };
 
 export function memoryData(): DataMethods {
 	let tables = new Map<TabKey, Stored[]>();
 	let present = new Set<TabKey>();
-	const meta: DataState = { source: 'sheet', version: 0 };
+	const meta: DataState = { version: 0 };
 	let nextId = 1;
 	const rowsOf = (tab: TabKey) => tables.get(tab) ?? [];
 
@@ -56,10 +56,6 @@ export function memoryData(): DataMethods {
 
 	return {
 		dataState: async () => ({ ...meta }),
-		async setDataSource(source) {
-			meta.source = source;
-			meta.version++;
-		},
 		async readData(tabs) {
 			const byId = new Map([...tables].map(([tab, rows]) => [tab, new Map(rows.map((stored) => [stored.id, stored.row]))]));
 			const target = (tab: TabKey, id: number) => byId.get(tab)?.get(id);
@@ -113,7 +109,6 @@ export function memoryData(): DataMethods {
 			tables = new Map(Object.entries(prepared.rows).map(([tab, rows]) => [tab as TabKey, rows!.map(({ id, row }) => ({ id, rev: 0, row }))]));
 			nextId = Math.max(0, ...[...tables.values()].flat().map((stored) => stored.id)) + 1;
 			present = new Set(tabs);
-			meta.source = 'd1';
 			meta.version++;
 		}
 	};

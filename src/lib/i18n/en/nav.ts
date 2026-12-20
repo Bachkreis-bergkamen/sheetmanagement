@@ -24,7 +24,7 @@ export const nav: Texts['nav'] = {
 	gaps: 'Missing parts',
 	naming: 'File names',
 	admin: 'Members & rights',
-	setup: 'Set up sheet',
+	setup: 'Set up data',
 	settings: 'Settings',
 	status: 'Status',
 	polls: 'Date polls',

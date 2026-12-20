@@ -2,7 +2,7 @@
 
 ## On the settings page (no code)
 
-Name, logo, accent colour, the look (*bold*: condensed headings and the logo behind the greeting; or *plain*) and the features in use can be changed by an admin on **/einstellungen**. They're saved in the sheet's "Einstellungen" tab and win over the variables below, which win over the preset; an empty field falls back.
+Name, logo, accent colour, the look (*bold*: condensed headings and the logo behind the greeting; or *plain*) and the features in use can be changed by an admin on **/einstellungen**. They're saved in the app's database and win over the variables below, which win over the preset; an empty field falls back.
 
 ## Variables
 
@@ -19,7 +19,7 @@ Set with `pnpm secret <NAME>`, or in `.dev.vars` locally. The full list is in [`
 
 ## Features that can be turned off
 
-Rented music, the GEMA list, attendance, sign-ups, wishes, the calendar feed, saving parts offline, the seasonal drawings and trips (`fahrten`): with `features` in the preset or `FEATURES_OFF`. Their pages, menu entries and sheet tabs go away.
+Rented music, the GEMA list, attendance, sign-ups, wishes, the calendar feed, saving parts offline, the seasonal drawings and trips (`fahrten`): with `features` in the preset or `FEATURES_OFF`. Their pages and menu entries go away.
 
 Two features are **off until a deployment turns them on**, with `FEATURES_ON` or the preset, because they reach beyond the orchestra: concert tickets (`karten`, see `docs/tickets-plan.md`) and AI assistants over MCP (`mcp`, see [[MCP]]). /einstellungen can turn them off again, but not on.
 
@@ -37,8 +37,8 @@ Copy `presets/bachkreis.ts`, adjust it, and select your preset in `config/index.
 
 ## Language
 
-German by default; English with `APP_LANGUAGE=en` when building. One language per deployment: the texts are in `src/lib/i18n/de.ts` and `en.ts`, and the type checker makes sure both have every text. A new English deployment also gets English tab and column names in its sheet; an existing sheet keeps its names, so **don't switch the language of a deployment that already has one**. Instrument names come from the preset and can be renamed on /einstellungen.
+German by default; English with `APP_LANGUAGE=en` when building. One language per deployment: the texts are in `src/lib/i18n/de.ts` and `en.ts`, and the type checker makes sure both have every text. Tab and column names (in the download and in messages) follow the language too, so **don't switch the language of a deployment that already has data**. Instrument names come from the preset and can be renamed on /einstellungen.
 
-## Optional sheet tabs
+## Optional data areas
 
-"Hinweise" (notes on pieces) and "Probennotizen" (notes after a rehearsal) are created by the first note, or by /einstellungen/tabelle with dropdowns. "Stimmenzuteilung" (who plays which part instead of their own: Wer is a member's e-mail or an instrument, Spielt the part, Stück and Konzert empty for every piece and always) is created by the first assignment on a piece's page. "Komponist (voll)" in "Stücke" holds the full composer name for the GEMA list; "Online nachschlagen" on a piece's edit page fills it from Wikidata.
+"Hinweise" (notes on pieces) and "Probennotizen" (notes after a rehearsal) are created by the first note, or by /einstellungen/daten. "Stimmenzuteilung" (who plays which part instead of their own: Wer is a member's e-mail or an instrument, Spielt the part, Stück and Konzert empty for every piece and always) is created by the first assignment on a piece's page. "Komponist (voll)" in "Stücke" holds the full composer name for the GEMA list; "Online nachschlagen" on a piece's edit page fills it from Wikidata.

@@ -42,7 +42,7 @@ export const editor = {
 	cancel: 'Abbrechen',
 	saved: 'Programm gespeichert.',
 	conflict: 'Jemand hat das Programm inzwischen geändert. Lade die Seite neu und mach deine Änderung noch einmal.',
-	notInSheet: 'Noch nicht in der Tabelle. Bestätigte Konzerte kommen automatisch dazu, unsichere („(?)“) erst später.',
+	notInSheet: 'Noch nicht in den Konzerten. Bestätigte Konzerte kommen automatisch dazu, unsichere („(?)“) erst später.',
 	noResults: 'Kein Stück gefunden.',
 	sharedFrom: (concert: string) => `Dieses Konzert spielt das Programm von „${concert}“. Änderungen dort gelten auch hier.`,
 	editSource: 'Dort bearbeiten',
@@ -55,5 +55,5 @@ export const editor = {
 	shareButton: 'Übernehmen',
 	shareCount: (n: number) => (n === 1 ? '1 Stück' : `${n} Stücke`),
 	shareUnknown: 'Dieses Konzert hat kein Programm, das übernommen werden kann.',
-	shareNeedsSetup: '„Programm wie“: Fehlt noch in der Tabelle. Bitte einmal „Tabelle einrichten“ ausführen.'
+	shareNeedsSetup: '„Programm wie“: Fehlt noch in den Daten. Bitte einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.'
 } as const;

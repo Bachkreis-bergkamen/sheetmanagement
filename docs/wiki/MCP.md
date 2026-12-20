@@ -2,7 +2,7 @@
 
 Members can connect an AI assistant such as Claude to their account. The assistant can then do **everything the member can do in the app**: look up pieces, concerts and dates, sign up for a trip, take a Dienst, answer a date poll and, for organisers, lend an instrument, plan a trip's rooms or record attendance. It uses the [Model Context Protocol](https://modelcontextprotocol.io) (MCP). The app is the MCP server, and the member signs in with OAuth 2.1 as they would anywhere else. Programs that don't speak MCP use the same tools and token through the [REST API](API#rest-api-for-apps).
 
-An assistant acts **as the member who connected it and never with more rights**. Their rights are read from "Mitglieder" on every request, the same way as for a browser session. Removing someone from the sheet cuts off their assistant at once.
+An assistant acts **as the member who connected it and never with more rights**. Their rights are read from "Mitglieder" on every request, the same way as for a browser session. Removing someone from the members cuts off their assistant at once.
 
 - [Turning it on](#turning-it-on)
 - [Connecting an assistant](#connecting-an-assistant)
@@ -128,7 +128,7 @@ Redirect addresses can be `https`, `http` on `localhost`, `127.0.0.1` or `[::1]`
 
 ## Security and privacy
 
-- **No more than the member.** The access token carries only the email. Rights, orchestras and the parent-account check come from the sheet on each request, and the pages run their own checks as for the browser.
+- **No more than the member.** The access token carries only the email. Rights, orchestras and the parent-account check come from the members on each request, and the pages run their own checks as for the browser.
 - **No way in of its own.** An app can't create passwords, access links or other connections, so ending a connection ends everything it could do.
 - **Visible and revocable.** Every connection is listed on /profil. *Trennen*, `/oauth/revoke`, a new `SESSION_SECRET`, turning the feature off, or deleting the member all end it at once.
 - **Data export and deletion.** *Meine Daten herunterladen* includes the connected apps (name, address, rights, dates; the key only as "stored as a checksum"). *Mitglied löschen* deletes them.

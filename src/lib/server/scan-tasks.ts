@@ -7,7 +7,7 @@ import { authConfig, requireRight } from './auth/index.ts';
 import { runInBackground } from './env.ts';
 import { notify, pushReady } from './push/index.ts';
 import { getAccessList } from './repertoire.ts';
-import { ensureColumns, refreshAfterWrite, SheetLayoutError, updateRecords } from './sheet-writes.ts';
+import { readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from './sheet-writes.ts';
 
 /**
  * Scan jobs: the Notenwart gives gaps in "Fehlende Stimmen" a priority and someone to
@@ -41,7 +41,7 @@ export async function planScans(locals: App.Locals, request: Request) {
 	const assignee = normalizeEmail(String(form.get('assignee') ?? '').slice(0, 200));
 	if (assignee && !(await scanners()).some((person) => person.email === assignee)) return fail(400, { message: t.gaps.notScanner });
 
-	const table = await ensureColumns('missingParts', ['priority', 'assignee']).catch((cause) =>
+	const table = await readTab('missingParts').catch((cause) =>
 		cause instanceof SheetLayoutError ? null : Promise.reject(cause)
 	);
 	const rows = table?.rows.filter((row) => ids.has(row.values.fileId)) ?? [];

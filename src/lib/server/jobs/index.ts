@@ -2,7 +2,6 @@ import { appEnv } from '../env.ts';
 import { checkConnections } from './check.ts';
 import { backupData } from './backup.ts';
 import { announceErrors } from './errors.ts';
-import { exportData } from './export.ts';
 import { checkParts } from './parts.ts';
 import { rollCurrentProgram } from './program.ts';
 import { applyRetention } from './retention.ts';
@@ -37,7 +36,6 @@ export const JOBS = {
 	parts: { everyMinutes: 10, run: () => checkParts() },
 	retention: { everyMinutes: 24 * 60, run: applyRetention },
 	errors: { everyMinutes: 60, run: announceErrors },
-	export: { everyMinutes: 24 * 60, run: exportData },
 	backup: { everyMinutes: 7 * 24 * 60, run: backupData },
 	tickets: { everyMinutes: 24 * 60, run: () => pruneTicketOrders() },
 	trips: { everyMinutes: 24 * 60, run: () => pruneTripLists() },

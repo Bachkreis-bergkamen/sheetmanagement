@@ -106,7 +106,7 @@ describe('inOrganiserArea', () => {
 	const groups = navGroups({ auth: 'on', rights: ['ansehen', 'stuecke.bearbeiten', 'mitglieder.verwalten'] });
 
 	it("holds for the hub and the organisers' pages, not for the members' ones", () => {
-		for (const path of ['/verwaltung', '/meldungen', '/stuecke/angaben', '/admin', '/einstellungen/tabelle']) expect(inOrganiserArea(groups, path)).toBe(true);
+		for (const path of ['/verwaltung', '/meldungen', '/stuecke/angaben', '/admin', '/einstellungen/daten']) expect(inOrganiserArea(groups, path)).toBe(true);
 		for (const path of ['/', '/stuecke', '/stuecke/abc', '/kalender', '/profil']) expect(inOrganiserArea(groups, path)).toBe(false);
 	});
 });
@@ -129,8 +129,11 @@ describe('movedPath', () => {
 	});
 
 	it('sends setup and status to their sections of the settings (#185)', () => {
-		expect(movedPath('/setup')).toBe('/einstellungen/tabelle');
-		expect(movedPath('/setup/datenbank')).toBe('/einstellungen/tabelle/datenbank');
+		expect(movedPath('/setup')).toBe('/einstellungen/daten');
+		expect(movedPath('/setup/datenbank')).toBe('/einstellungen/daten');
+		// The sheet's pages are one page about the data now (#186).
+		expect(movedPath('/einstellungen/tabelle')).toBe('/einstellungen/daten');
+		expect(movedPath('/einstellungen/tabelle/datenbank')).toBe('/einstellungen/daten');
 		expect(movedPath('/status')).toBe('/einstellungen/status');
 		expect(movedPath('/statusbericht')).toBeNull();
 	});
@@ -143,11 +146,11 @@ describe('movedPath', () => {
 describe('settingsSections', () => {
 	it('gives admins the orchestra, the sheet and the status in one place (#185)', () => {
 		const hrefs = settingsSections({ auth: 'on', rights: ['mitglieder.verwalten'] }).map((section) => section.href);
-		expect(hrefs).toEqual(['/einstellungen', '/einstellungen/tabelle', '/einstellungen/status']);
+		expect(hrefs).toEqual(['/einstellungen', '/einstellungen/daten', '/einstellungen/status']);
 	});
 
 	it('leaves out the orchestra while sign-in is off', () => {
-		expect(settingsSections({ auth: 'off', rights: [] }).map((section) => section.href)).toEqual(['/einstellungen/tabelle', '/einstellungen/status']);
+		expect(settingsSections({ auth: 'off', rights: [] }).map((section) => section.href)).toEqual(['/einstellungen/daten', '/einstellungen/status']);
 	});
 });
 

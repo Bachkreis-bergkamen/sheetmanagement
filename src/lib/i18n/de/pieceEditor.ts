@@ -24,7 +24,7 @@ export const pieceEditor = {
 	save: 'Speichern',
 	cancel: 'Abbrechen',
 	conflict: 'Jemand hat das Stück inzwischen geändert. Lade die Seite neu und mach deine Änderung noch einmal.',
-	notInSheet: 'Noch nicht in der Tabelle. Neue Ordner kommen innerhalb einer Minute dazu.',
+	notInSheet: 'Noch nicht in den Stücken. Neue Ordner kommen innerhalb einer Minute dazu.',
 	renamed: (n: number) => (n === 1 ? 'Der neue Titel wurde auch in 1 Programm übernommen.' : `Der neue Titel wurde auch in ${n} Programmen übernommen.`),
 	problems: {
 		'title-missing': 'Bitte einen Titel angeben.',
@@ -45,5 +45,5 @@ export const pieceEditor = {
 	listHint: 'mehrere mit Komma trennen',
 	publisherHint: 'z. B. Bärenreiter – für die GEMA-Meldung',
 	unreadInstrumentation: (text: string) => `Nicht als Instrument erkannt, bleibt so stehen: ${text}`,
-	missingColumns: (columns: string) => `${columns}: Die Spalten fehlen noch in der Tabelle. Einmal „Tabelle einrichten“ ausführen, dann lassen sie sich hier eintragen.`
+	missingColumns: (columns: string) => `${columns}: Die Spalten fehlen noch. Einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen, dann lassen sie sich hier eintragen.`
 } as const;

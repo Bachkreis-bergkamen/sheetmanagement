@@ -36,7 +36,7 @@ export const calendar: Texts['calendar'] = {
 		save: 'Add to the calendar',
 		yearOnly: 'Exact date unknown, only the year',
 		saveArchive: 'Add to the archive',
-		leadArchive: "It's in the past: goes into the archive (Repertoire sheet), not the calendar.",
+		leadArchive: "It's in the past: goes into the archive, not the calendar.",
 		archiveOnly: 'Past concerts go into the archive; new dates are added by those who plan them.',
 		places: 'Suggestions for the location',
 		added: (title: string) => `“${title}” is in the calendar now.`,

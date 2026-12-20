@@ -29,8 +29,7 @@ import { readMemberForm, today, writable } from '#lib/server/members.ts';
 import { linkToken, nextLinkVersion, revokedLinkVersion } from '#lib/server/auth/links.ts';
 import { createInvite, INVITE_DAYS, inviteUrl, openInvites, removeInvite } from '#lib/server/auth/invites.ts';
 import { getAccessList, getInstrumentGroups } from '#lib/server/repertoire.ts';
-import { appendRecords, deleteRows, ensureColumns, readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib/server/sheet-writes.ts';
-import { requireSetting } from '#lib/server/services.ts';
+import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib/server/sheet-writes.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { STAGES } from '#lib/practice/drills/progression.ts';
 import { isOn } from '#lib/server/env.ts';
@@ -44,12 +43,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const [list, groups] = await Promise.all([getAccessList(), getInstrumentGroups()]);
 	const day = today();
 	const auth = authConfig();
-	let sheetUrl: string | undefined;
-	try {
-		sheetUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(requireSetting('REPERTOIRE_SHEET_ID'))}/edit`;
-	} catch {
-		// Not configured: no link.
-	}
 	const ready = !!(list?.tables.members && list.tables.rights && list.tables.requests);
 	return {
 		// Drills opened for members by hand (#327), when the Übebereich is on.
@@ -57,7 +50,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		invites: await invites(auth, url.origin, !!locals.app),
 		inviteDays: INVITE_DAYS,
 		state: ready ? ('ready' as const) : ('not-set-up' as const),
-		sheetUrl,
 		bootstrapAdmins: auth.mode === 'on' ? auth.bootstrapAdmins : [],
 		requests: list?.requests.map(({ email, name, requestedAt }) => ({ email, name, requestedAt })) ?? [],
 		members:
@@ -147,7 +139,7 @@ async function change(locals: App.Locals, work: () => Promise<string | void>) {
 		return { saved: true };
 	} catch (error) {
 		if (error instanceof SheetLayoutError) {
-			return fail(409, { message: `${error.message} ${t.messages.runSetup(t.status.setupSheet)}` });
+			return fail(409, { message: `${error.message} ${t.messages.runSetup(t.status.setupData)}` });
 		}
 		console.error('Changing members or rights failed:', error);
 		return fail(503, { message: t.messages.sheetFailed });
@@ -270,14 +262,12 @@ export const actions: Actions = {
 			// keep or drop them, never add one, or it would have a way in of its own.
 			const known = new Set(parseEmailList(row.values.aliases));
 			if (locals.app && aliases.some((alias) => !known.has(alias))) return t.admin.aliasNotForApps;
-			const needed = [...(childEmails.length ? ['children' as const] : []), ...(aliases.length ? ['aliases' as const] : [])].filter((key) => members.missing.includes(key));
-			const table = needed.length ? await ensureColumns('members', needed) : members;
 			// Roles as ticked; the form lists every group the member has, so none is lost.
 			await updateRecord(
 				'members',
-				table,
+				members,
 				row.row,
-				writable(table, { ...form.values, groups, children: childEmails.join(', '), aliases: aliases.join(', ') })
+				writable(members, { ...form.values, groups, children: childEmails.join(', '), aliases: aliases.join(', ') })
 			);
 		}),
 

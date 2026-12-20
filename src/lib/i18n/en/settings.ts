@@ -5,7 +5,7 @@ export const settings: Texts['settings'] = {
 	title: 'Settings',
 	lead: 'How the app looks for everyone and what it offers.',
 	/** The settings' sections (#185): one page for every setting. */
-	sections: { label: 'Settings sections', orchestra: 'Orchestra', sheet: 'Sheet & data', status: 'Status' },
+	sections: { label: 'Settings sections', orchestra: 'Orchestra', data: 'Data', status: 'Status' },
 	identity: 'Name',
 	name: 'Name of the orchestra',
 	shortName: 'Short name',
@@ -41,7 +41,7 @@ export const settings: Texts['settings'] = {
 	} as Record<string, string>,
 	lookNames: { bold: 'bold', plain: 'plain' } as Record<string, string>,
 	features: 'Features',
-	featuresLead: "What the orchestra doesn't use disappears from menus and pages. Entries in the sheet are kept.",
+	featuresLead: "What the orchestra doesn't use disappears from menus and pages. Saved entries are kept.",
 	featuresFromDefault: 'Not saved here yet: this shows the installation’s default (FEATURES_OFF).',
 	describe: {
 		loans: 'Rented music with return dates.',
@@ -82,9 +82,8 @@ export const settings: Texts['settings'] = {
 	save: 'Save',
 	saved: 'Saved. The changes apply to everyone at once.',
 	failed: "Saving didn't work. Please try again in a moment.",
-	notConfigured: 'No repertoire sheet is connected yet; the settings are saved there.',
 	readFailed: "The settings couldn't be read just now.",
-	stored: 'Saved in the “Settings” tab of the repertoire sheet.',
+	stored: 'Saved in the app’s database.',
 	invalid: {
 		name: 'The name is too long (at most 80 characters).',
 		shortName: 'The short name is too long (at most 24 characters).',

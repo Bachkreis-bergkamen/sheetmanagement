@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatFuzzyDate, fuzzyDateKey, parseFuzzyDate } from './dates.ts';
-import { linkSources, planSync, toSheetRow, type CalendarConcert, type DrivePiece } from './link.ts';
+import { linkSources, planSync, type CalendarConcert, type DrivePiece } from './link.ts';
 import { buildRepertoire, readTable, type SheetValues } from './sheet.ts';
 
 describe('parseFuzzyDate', () => {
@@ -254,9 +254,5 @@ describe('linkSources and planSync', () => {
 			['s-weihnachtskonzert-1958-12-21', 'Weihnachtskonzert (21.12.1958)', 1]
 		]);
 		expect(result.problems.map((p) => p.kind)).toEqual(expect.arrayContaining(['duplicate-concert', 'ambiguous-concert']));
-	});
-
-	it('writes rows in the sheet\'s column order', () => {
-		expect(toSheetRow({ title: 'A', eventId: 'e' }, { eventId: 3, title: 1, date: 0 })).toEqual(['', 'A', '', 'e']);
 	});
 });

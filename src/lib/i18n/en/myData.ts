@@ -1,14 +1,14 @@
 import type { Texts } from '../types.ts';
 
-/** Everything the sheet keeps about a member, as one file (#158). */
+/** Everything the app keeps about a member, as one file (#158). */
 export const myData: Texts['myData'] = {
 	drills: 'Practice area',
 	title: 'My data',
-	lead: 'Everything the app keeps about you: your entry, sign-ups, attendance, reports, wishes and notes from the repertoire sheet, plus your devices for notifications, the reminders you got and your answers in date polls.',
+	lead: 'Everything the app keeps about you: your entry, sign-ups, attendance, reports, wishes and notes, plus your devices for notifications, the reminders you got and your answers in date polls.',
 	download: 'Download my data',
 	hint: 'A JSON file that opens in any text editor. To change or delete something, please ask the admins.',
 	fileName: 'my-data',
-	explain: "Your rows from the orchestra's repertoire sheet, by tab, with the sheet's column names; plus what the app itself keeps about you in its database (D1).",
+	explain: "Your entries in the orchestra's data, by area and with the column names; plus what else the app keeps about you in its database (D1).",
 	/** From D1 (#161): devices with notifications on, and the reminders sent. */
 	devices: 'Devices for notifications',
 	pushService: 'Delivered by',

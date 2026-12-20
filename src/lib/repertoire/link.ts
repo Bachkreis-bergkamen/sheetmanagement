@@ -147,17 +147,3 @@ export function planSync(
 
 	return { pieces, concerts };
 }
-
-/** Puts values into the sheet's own column order; unknown columns stay empty. */
-export function toSheetRow<K extends string, V extends string | boolean = string>(
-	values: Partial<Record<K, V>>,
-	indexes: Partial<Record<K, number>>
-): (V | '')[] {
-	const width = Math.max(-1, ...Object.values<number | undefined>(indexes).map((i) => i ?? -1)) + 1;
-	const row = Array<V | ''>(width).fill('');
-	for (const [key, value] of Object.entries(values) as [K, V | undefined][]) {
-		const index = indexes[key];
-		if (index !== undefined && value) row[index] = value;
-	}
-	return row;
-}

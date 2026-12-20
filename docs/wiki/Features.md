@@ -16,7 +16,7 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 **Personal calendar feed.** A private `.ics` link on the profile page with the orchestra's dates, the member's own answer and what's rehearsed; it can be renewed or revoked.
 
-**My data.** Every member can download what the sheet keeps about them as JSON (GDPR Art. 15).
+**My data.** Every member can download what the app keeps about them as JSON (GDPR Art. 15).
 
 ## For organisers
 
@@ -36,7 +36,7 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 ![History](https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/history.png)
 
-**Settings.** One page with three sections: the orchestra (name, logo, colour, features), the sheet and data, and the status. The status (`/einstellungen/status`) checks every connection (Drive, Calendar, Sheets, Gmail, push), shows when each background job last ran and can start one by hand.
+**Settings.** One page with three sections: the orchestra (name, logo, colour, features), the data, and the status. The status (`/einstellungen/status`) checks every connection (Drive, Calendar, the database, Gmail, push), shows when each background job last ran and can start one by hand.
 
 ![Status](https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/status.png)
 

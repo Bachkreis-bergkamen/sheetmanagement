@@ -28,7 +28,7 @@ export const concert: Texts['concert'] = {
 	pastRehearsals: (n: number) => (n === 1 ? '1 past rehearsal' : `${n} past rehearsals`),
 	program: 'Programme',
 	programEmpty: 'No programme entered yet.',
-	programNoSheet: 'Shows once the repertoire sheet is set up.',
+	programNoSheet: 'Shows once the data is set up.',
 	programHint: 'From the “Programme” tab.',
 	notInArchive: 'no music in the library',
 	archive: 'From the history',

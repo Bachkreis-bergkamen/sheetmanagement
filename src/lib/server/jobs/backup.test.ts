@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../data-source.ts', () => ({ usingD1: vi.fn() }));
 vi.mock('../data-transfer.ts', () => ({ allData: vi.fn() }));
 vi.mock('../drive-account.ts', () => ({ driveAccountClient: vi.fn() }));
 vi.mock('../env.ts', () => ({ appEnv: () => ({}) }));

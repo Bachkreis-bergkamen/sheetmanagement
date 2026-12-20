@@ -17,7 +17,7 @@ export const attendance: Texts['attendance'] = {
 	answered: { yes: 'yes', maybe: 'maybe', no: 'no' } as Record<string, string>,
 	notYet: 'Attendance can be taken once the rehearsal has started.',
 	notARehearsal: 'Attendance is only for rehearsals.',
-	notSetUp: 'Attendance: not in the sheet yet. Please run “Set up sheet” once.',
+	notSetUp: 'Attendance: not in the data yet. Please choose “Set up now” under Settings → Data once.',
 	nobody: 'There are no members and no answers for this rehearsal.',
 	conflict: 'Someone has changed the attendance meanwhile. Reload the page and make your change again.',
 	failed: "The attendance couldn't be saved just now. Please try again.",

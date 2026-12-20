@@ -29,7 +29,7 @@ export const reports = {
 	/** The short button on a part in "Meine Noten" (#306). */
 	flag: 'Melden',
 	failed: 'Die Meldung konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
-	notSetUp: 'Meldungen: Fehlt noch in der Tabelle. Bitte einmal „Tabelle einrichten“ ausführen.',
+	notSetUp: 'Meldungen: Fehlt noch in den Daten. Bitte einmal unter Einstellungen → Daten „Jetzt einrichten“ wählen.',
 	signInNeeded: 'Zum Melden bitte anmelden.',
 	title: 'Meldungen',
 	short: 'Probleme mit Noten: prüfen und ans Scan-Team geben.',

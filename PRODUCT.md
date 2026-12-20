@@ -23,7 +23,7 @@ The sheet music archive, rehearsals, concerts and programmes of an orchestra in 
 
 ## Operating Context
 
-- The orchestra's real tools stay the source of truth. Google Drive holds one folder per piece and one PDF per part, under a fixed naming convention. Google Calendar holds rehearsals and concerts. A Google Sheet ("Repertoire") holds what Drive and Calendar can't: programmes, members, rights, sign-ups and notes.
+- The orchestra's real tools stay the source of truth. Google Drive holds one folder per piece and one PDF per part, under a fixed naming convention. Google Calendar holds rehearsals and concerts. The app's own database (Cloudflare D1) holds what Drive and Calendar can't: programmes, members, rights, sign-ups and notes, downloadable as one file at any time.
 - Drive and Calendar must keep working on their own. Many members never open the app, and nothing the app needs may make those tools worse.
 - Members sign in with Google or by email link. The rights come from groups (roles) that admins manage.
 - The app is used in rehearsal rooms (often with poor reception), at home while practising, and on organisers' laptops for planning and printing (concert programmes, season reports, attendance lists).
@@ -47,7 +47,7 @@ The sheet music archive, rehearsals, concerts and programmes of an orchestra in 
 ## Product Principles
 
 1. **The member on the phone comes first.** The next date, the answer and their own part come before anything for organisers.
-2. **Add to the orchestra's tools, never replace them.** Drive, Calendar and the Sheet stay readable and usable without the app.
+2. **Add to the orchestra's tools, never replace them.** Drive and Calendar stay readable and usable without the app, and the app's own data can be downloaded whole.
 3. **Nothing costs money.** No feature may need a paid service, a paid tier or a custom domain. A deployment may pay for headroom (Bachkreis runs on Workers Paid), but the free plan stays the target.
 4. **Rehearsal halls have no reception.** Anything a member needs at rehearsal must work offline.
 5. **One app for many orchestras.** Anything specific to one orchestra goes into configuration, not code.

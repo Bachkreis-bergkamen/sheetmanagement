@@ -1,52 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LAYOUT, readTable } from '#lib/repertoire/sheet.ts';
+import { ALL_ON } from '#lib/features.ts';
+import { LAYOUT } from '#lib/repertoire/sheet.ts';
 import { memoryStore } from './db/memory.ts';
-import { demoClient, resetDemo } from './demo/backend.ts';
-import { DEMO_IDS } from './demo/data.ts';
-import { getValues, tabRange } from './google/sheets.ts';
+import { seedDemoData } from './demo/seed.ts';
 
-/** The whole move (#186) against the demo's stand-in for Google and the memory store. */
+/** Saving into D1 (#186), setting up its tabs and the backup, against the memory store with the demo's data. */
 
 let store = memoryStore();
 vi.mock('./db/index.ts', () => ({ getStore: () => store }));
-vi.mock('./services.ts', () => ({ getGoogle: () => ({ client: demoClient() }), requireSetting: () => DEMO_IDS.sheet, NotConfiguredError: class extends Error {} }));
 vi.mock('./repertoire.ts', async (original) => ({ ...(await original<typeof import('./repertoire.ts')>()), getRepertoire: vi.fn(async () => ({ ok: false })) }));
 
 const { forgetDataState } = await import('./data-source.ts');
 const { appendRecords, deleteRows, readTab, replaceRows, updateRecord } = await import('./sheet-writes.ts');
-const { allData, backToSheet, backupTabs, BackupFormatError, changedSinceExport, exportToSheet, importFromSheet, planImport, restoreFromBackup } = await import('./data-transfer.ts');
+const { allData, backupTabs, BackupFormatError, restoreFromBackup } = await import('./data-transfer.ts');
+const { dataTabs, setUpData } = await import('./data-setup.ts');
 
-const sheetPieces = async () => {
-	const range = tabRange(LAYOUT.pieces.tab);
-	return readTable((await getValues(demoClient(), DEMO_IDS.sheet, [range]))[range], LAYOUT.pieces.columns).rows.map((row) => row.values);
-};
-
-beforeEach(() => {
-	resetDemo();
+beforeEach(async () => {
 	store = memoryStore();
+	await seedDemoData(store);
 	forgetDataState();
 });
 
-describe('moving the data into D1', () => {
-	it('shows what it would take over without changing anything', async () => {
-		const plan = await planImport();
-		const pieces = plan.tabs.find((tab) => tab.key === 'pieces')!;
-		expect(pieces.rows).toBe((await sheetPieces()).length);
-		expect(plan.rows).toBeGreaterThan(pieces.rows);
-		expect((await store.dataState()).source).toBe('sheet');
-	});
-
-	it('takes the sheet over, so reads come from D1 with the same rows', async () => {
-		const before = await sheetPieces();
-		await importFromSheet();
-		expect((await store.dataState()).source).toBe('d1');
-		expect((await readTab('pieces')).rows.map((row) => row.values)).toEqual(before);
-	});
-
-	it('saves into D1 with the same functions, finding rows by content', async () => {
-		await importFromSheet();
+describe('saving into D1', () => {
+	it('saves with the same functions, finding rows by content', async () => {
 		let pieces = await readTab('pieces');
-		const [first, second] = pieces.rows;
+		const second = pieces.rows[1];
 		await updateRecord('pieces', pieces, second.row, { notes: 'Neu eingerichtet' });
 		await appendRecords('pieces', pieces, [{ title: 'Finlandia', composer: 'Sibelius' }]);
 		pieces = await readTab('pieces');
@@ -57,13 +35,9 @@ describe('moving the data into D1', () => {
 		await expect(deleteRows('pieces', pieces, [pieces.rows[0].row])).rejects.toMatchObject({ status: 409 });
 		await deleteRows('pieces', pieces, [pieces.rows.at(-1)!.row]);
 		expect((await readTab('pieces')).rows.map((row) => row.values.title)).not.toContain('Finlandia');
-		// The sheet isn't touched until the export.
-		expect((await sheetPieces())[0].title).toBe(first.values.title);
-		expect((await sheetPieces()).find((row) => row.title === second.values.title)?.notes).not.toBe('Neu eingerichtet');
 	});
 
 	it('follows a renamed piece into its programmes', async () => {
-		await importFromSheet();
 		const program = await readTab('program');
 		const title = program.rows[0].values.piece;
 		const pieces = await readTab('pieces');
@@ -75,47 +49,38 @@ describe('moving the data into D1', () => {
 	});
 
 	it('refuses a save to a row someone else changed meanwhile', async () => {
-		await importFromSheet();
 		const pieces = await readTab('pieces');
 		await updateRecord('pieces', pieces, pieces.rows[0].row, { notes: 'eins' });
 		await expect(updateRecord('pieces', pieces, pieces.rows[0].row, { notes: 'zwei' })).rejects.toMatchObject({ status: 409 });
 	});
 
 	it('replaces a generated tab without its padding', async () => {
-		await importFromSheet();
 		const columns = Object.keys(LAYOUT.missingParts.columns);
 		const row = columns.map((column) => (column === 'fileId' ? 'f1' : column === 'done' ? true : ''));
 		await replaceRows('missingParts', [row, columns.map(() => '')]);
 		expect((await store.readData(['missingParts'])).missingParts!.map((r) => r.cells)).toEqual([{ fileId: 'f1', done: 'TRUE' }]);
 	});
+});
 
-	it('knows whether anything changed since the last export', async () => {
-		await importFromSheet();
-		expect(await changedSinceExport()).toBe(true);
-		await exportToSheet();
-		expect(await changedSinceExport()).toBe(false);
-		const pieces = await readTab('pieces');
-		await updateRecord('pieces', pieces, pieces.rows[0].row, { notes: 'geändert' });
-		expect(await changedSinceExport()).toBe(true);
-	});
-
-	it('writes D1 back into the sheet, and can make the sheet the source again', async () => {
-		await importFromSheet();
-		const pieces = await readTab('pieces');
-		await updateRecord('pieces', pieces, pieces.rows[0].row, { notes: 'Aus D1' });
-		const exported = await exportToSheet();
-		expect(exported.rows).toBeGreaterThan(0);
-		expect((await sheetPieces()).map((row) => row.notes)).toEqual((await readTab('pieces')).rows.map((row) => row.values.notes));
-
-		await backToSheet();
-		expect((await store.dataState()).source).toBe('sheet');
-		expect((await readTab('pieces')).rows[0].values.notes).toBe('Aus D1');
+describe('setting up the tabs', () => {
+	it('adds what a new installation lacks, with the preset\'s instrument groups, and leaves features that are off alone', async () => {
+		store = memoryStore();
+		const off = { ...ALL_ON, loans: false };
+		const { createdTabs } = await setUpData({ features: off, sharedParts: { Flöte: ['Flöte 1', 'Flöte 2'] } });
+		expect(createdTabs).toContain(LAYOUT.pieces.tab);
+		expect(createdTabs).not.toContain(LAYOUT.loans.tab);
+		const tabs = await dataTabs(off);
+		expect(tabs.filter((tab) => !tab.present && !tab.off)).toEqual([]);
+		expect(tabs.find((tab) => tab.key === 'loans')).toMatchObject({ present: false, off: true });
+		expect((await readTab('instrumentGroups')).rows.map((row) => row.values.part)).toEqual(['Flöte']);
+		// Again: nothing more to add, nothing changed.
+		expect((await setUpData({ features: off })).createdTabs).toEqual([]);
 	});
 });
 
 describe('backupTabs', () => {
 	it('reads the tabs of a downloaded backup, numbered like sheet rows', () => {
-		const tabs = backupTabs({ exportedAt: '2026-10-30T00:00:00Z', source: 'd1', tabs: { pieces: [{ title: 'Elegie', duration: '' }, { title: 'Air' }] } });
+		const tabs = backupTabs({ exportedAt: '2026-10-30T00:00:00Z', tabs: { pieces: [{ title: 'Elegie', duration: '' }, { title: 'Air' }] } });
 		expect(tabs.pieces).toEqual([
 			{ row: 2, cells: { title: 'Elegie' } },
 			{ row: 3, cells: { title: 'Air' } }
@@ -139,7 +104,6 @@ describe('backupTabs', () => {
 
 describe('restoreFromBackup', () => {
 	it('brings back what "Alles herunterladen" saved, into a fresh database', async () => {
-		await importFromSheet();
 		const backup = JSON.parse(JSON.stringify(await allData()));
 		const before = (await readTab('pieces')).rows.map((row) => row.values);
 
@@ -147,7 +111,6 @@ describe('restoreFromBackup', () => {
 		forgetDataState();
 		const plan = await restoreFromBackup(backup);
 		expect(plan.skipped).toEqual([]);
-		expect((await store.dataState()).source).toBe('d1');
 		expect((await readTab('pieces')).rows.map((row) => row.values)).toEqual(before);
 	});
 });
