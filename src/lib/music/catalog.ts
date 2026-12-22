@@ -56,6 +56,8 @@ function buildPiece(piece: IndexedPiece, config: OrchestraConfig, matcher: Instr
 					instruments: parsed.instruments,
 					voices: parsed.voices,
 					notes: parsed.notes.filter((note) => note !== redundant),
+					...(parsed.replaces ? { replaces: parsed.replaces } : {}),
+					...(parsed.optional ? { optional: true } : {}),
 					status: parsed.status,
 					mimeType: file.mimeType,
 					...(file.subfolder ? { subfolder: file.subfolder } : {}),

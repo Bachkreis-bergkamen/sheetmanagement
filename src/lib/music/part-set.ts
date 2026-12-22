@@ -5,7 +5,7 @@
  */
 
 import type { OrchestraConfig } from '#lib/config/index.ts';
-import { matchParts, type InstrumentChoice } from './my-parts.ts';
+import { matchParts, playsOwnVoice, type InstrumentChoice } from './my-parts.ts';
 import type { Part, PartStatus } from './types.ts';
 
 export interface SetPart {
@@ -36,14 +36,18 @@ function perCopy(part: Part, config: OrchestraConfig): number {
  * instrument ("Geige II", "Klarinette"). Someone without a number whose instrument has several
  * parts (a "Geige" for Geige I and II) is counted for one of them, taking turns, so the
  * players spread over the parts instead of counting twice. Without an own part, the shared
- * part they read from ("C-Stimmen") counts them.
+ * part they read from ("C-Stimmen") counts them. An optional part ("ad lib.") is printed only
+ * when the librarian asks for copies.
  */
 export function partSet(parts: Part[], players: InstrumentChoice[], config: OrchestraConfig): SetPart[] {
 	const counts = new Map<string, number>();
 	const turns = new Map<string, number>();
 	for (const choice of players) {
 		const match = matchParts(parts, choice, config);
-		const reads = match.own.length ? match.own : match.shared;
+		// A stand-in ("Violine 3 für Bratsche") isn't one more violin part to share out (#457).
+		const regular = match.own.filter((part) => playsOwnVoice(part, choice));
+		const own = regular.length ? regular : match.own;
+		const reads = own.length ? own : match.shared;
 		if (!reads.length) continue;
 		const key = reads.map((part) => part.id).join(',');
 		const turn = turns.get(key) ?? 0;
@@ -61,7 +65,7 @@ export function partSet(parts: Part[], players: InstrumentChoice[], config: Orch
 				status: part.status,
 				pdf: part.mimeType === 'application/pdf',
 				players: count,
-				copies: part.status !== 'ok' ? 0 : part.kind === 'partitur' ? 1 : Math.ceil(count / perCopy(part, config))
+				copies: part.status !== 'ok' || part.optional ? 0 : part.kind === 'partitur' ? 1 : Math.ceil(count / perCopy(part, config))
 			};
 		});
 }

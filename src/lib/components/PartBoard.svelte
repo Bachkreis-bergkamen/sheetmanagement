@@ -526,7 +526,7 @@
 			<li
 				class="row"
 				class:over={over === slot.text}
-				class:empty={empty && !slot.shared.length}
+				class:empty={empty && !slot.shared.length && !slot.standIns.length}
 				ondragover={(event) => {
 					event.stopPropagation();
 					allowDrop(event, slot.text);
@@ -541,9 +541,10 @@
 					<strong>{slot.text}</strong>
 					{#if empty && slot.shared.length}
 						<span class="tag">{b.sharedFrom(slot.shared.map((file) => file.label).join(', '))}</span>
-					{:else if empty}
+					{:else if empty && !slot.standIns.length}
 						<span class="tag missing">{b.noFile}</span>
 					{/if}
+					{#each slot.standIns as file (file.id)}<span class="tag">{file.label}</span>{/each}
 				</div>
 				{#if slot.files.length}
 					<ul class="files">

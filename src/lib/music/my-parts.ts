@@ -218,6 +218,22 @@ export function sharedPartsFor(instrument: string, config: OrchestraConfig): str
 		.map(([name]) => name);
 }
 
+/**
+ * Whether a part counts as the instrument's own: one that stands in for another ("Violine 3 für
+ * Bratsche", #457) only for whoever is listed with exactly its number, not as one more violin part.
+ */
+export function playsOwnVoice(part: Pick<Part, 'replaces' | 'voices'>, { instrument, numbers }: Pick<InstrumentChoice, 'instrument' | 'numbers'>): boolean {
+	return !part.replaces?.length || part.voices.some((voice) => voice.instrument === instrument && voice.numbers.some((n) => numbers.includes(n)));
+}
+
+/** The part stands in for the instrument's (and number's) whole voice, not only for some bars (#457). */
+export function standsInFor(part: Pick<Part, 'replaces' | 'status'>, instrument: string, number?: number): boolean {
+	return (
+		part.status !== 'missing' &&
+		!!part.replaces?.some((voice) => voice.instrument === instrument && !voice.bars && (!number || !voice.numbers.length || voice.numbers.includes(number)))
+	);
+}
+
 /** Parts that aren't music for a player: recordings and unrecognised files. */
 const isPlayable = (part: Part) => part.kind !== 'audio' && part.kind !== 'sonstiges';
 
@@ -365,6 +381,8 @@ export function coverage(parts: Part[], instrument: string, config: OrchestraCon
 		const { own, shared } = matchSection(section, { instrument, numbers: [] }, config);
 		if (own.some((part) => part.status === 'ok')) return 'own';
 		if (shared.some((part) => part.status === 'ok')) return 'shared';
+		// "Violine 3 für Bratsche" plays the viola line, though not on a viola (#457).
+		if (section.some((part) => part.status === 'ok' && standsInFor(part, instrument))) return 'shared';
 		return own.length || shared.length ? 'problem' : 'none';
 	});
 	return worstFirst.find((level) => each.includes(level)) ?? 'none';

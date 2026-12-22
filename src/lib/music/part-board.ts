@@ -1,6 +1,6 @@
 import type { OrchestraConfig } from '#lib/config/index.ts';
 import { instrumentationFromParts, readInstrumentation, voiceText, type ScoredVoice } from './instrumentation.ts';
-import { matchParts } from './my-parts.ts';
+import { matchParts, playsOwnVoice } from './my-parts.ts';
 import type { Part } from './types.ts';
 
 /**
@@ -26,6 +26,8 @@ export interface BoardSlot {
 	files: BoardFile[];
 	/** Shared parts it may be played from ("C-Stimmen"), when it has none of its own. */
 	shared: BoardFile[];
+	/** Parts that stand in for it, also beside its own: "Violine 3 für Bratsche" (#457). */
+	standIns: BoardFile[];
 }
 
 export interface Board {
@@ -57,14 +59,14 @@ export function partBoard(parts: Part[], instrumentation: string | undefined, co
 
 	const score = top.filter((part) => part.kind === 'partitur');
 	for (const part of score) used.add(part.id);
-	const slots: BoardSlot[] = [{ text: PARTITUR, kind: 'partitur', files: score.map(fileOf), shared: [] }];
+	const slots: BoardSlot[] = [{ text: PARTITUR, kind: 'partitur', files: score.map(fileOf), shared: [], standIns: [] }];
 
 	for (const voice of voices) {
 		const text = voiceText(voice);
 		if (voice.solo) {
 			const own = top.filter((part) => part.kind === 'solo' && part.instruments.includes(voice.instrument));
 			for (const part of own) used.add(part.id);
-			slots.push({ text, kind: 'solo', files: own.map(fileOf), shared: [] });
+			slots.push({ text, kind: 'solo', files: own.map(fileOf), shared: [], standIns: [] });
 			continue;
 		}
 		const match = matchParts(
@@ -73,9 +75,14 @@ export function partBoard(parts: Part[], instrumentation: string | undefined, co
 			config
 		);
 		// A soloist's part answers the soloist's row, not the section's.
-		const own = match.own.filter((part) => part.kind !== 'solo');
-		for (const part of own) used.add(part.id);
-		slots.push({ text, kind: 'voice', files: own.map(fileOf), shared: own.length ? [] : match.shared.map(fileOf) });
+		const own = match.own.filter((part) => part.kind !== 'solo' && playsOwnVoice(part, voice));
+		const standIns = top.filter(
+			(part) =>
+				!own.includes(part) &&
+				part.replaces?.some((other) => other.instrument === voice.instrument && (!other.numbers.length || !voice.numbers.length || other.numbers.some((n) => voice.numbers.includes(n))))
+		);
+		for (const part of [...own, ...standIns]) used.add(part.id);
+		slots.push({ text, kind: 'voice', files: own.map(fileOf), shared: own.length ? [] : match.shared.map(fileOf), standIns: standIns.map((part) => ({ ...fileOf(part), label: [part.label, ...part.notes].join(', ') })) });
 	}
 
 	// Shared parts ("C-Stimmen") played from instead of an own part aren't loose either.
