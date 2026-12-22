@@ -93,8 +93,11 @@ jobs:
 
       - if: steps.specs.outputs.specs != ''
         run: pnpm install --frozen-lockfile
+      # Without --with-deps: the runner image has every library Chromium needs. The flag only added
+      # fonts for other scripts, and a slow Ubuntu mirror once made that take seven minutes.
       - if: steps.specs.outputs.specs != ''
-        run: pnpm exec playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: pnpm exec playwright install chromium
       # Starts the demo itself (playwright.config.ts): sample data, no Google account.
       - if: steps.specs.outputs.specs != ''
         env:
