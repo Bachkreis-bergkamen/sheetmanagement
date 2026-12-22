@@ -75,9 +75,9 @@ const config = (mode: string) => ({
 		__APP_COMMIT__: JSON.stringify(commit()),
 		__LANGUAGE__: JSON.stringify(language(mode))
 	},
-	// Loaded only on demand (#249), so the dev server would find it on first use and reload the
-	// page under the person (or test) using it.
-	optimizeDeps: { include: ['tesseract.js'] },
+	// Loaded only on demand (#249), so the dev server would find them on first use and reload the
+	// page under the person (or test) using them.
+	optimizeDeps: { include: ['@cantoo/pdf-lib', 'tesseract.js'] },
 	test: {
 		include: ['src/**/*.test.ts'],
 		// `pnpm test:coverage`: which lines the unit tests run, for finding untested logic (docs/testing.md).
