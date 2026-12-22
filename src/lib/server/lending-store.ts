@@ -21,6 +21,8 @@ export interface LendingStore {
 	loansOf(email: string): Promise<InstrumentLoan[]>;
 	/** Lends it out, unless it's already out or not available; null then. */
 	lend(loan: NewInstrumentLoan, now?: string): Promise<InstrumentLoan | null>;
+	/** Another return date for an open loan, or none; false when it's back already. */
+	setDue(loanId: string, due: string | undefined): Promise<boolean>;
 	/** Marks an open loan returned; false when it was returned already. */
 	giveBack(loanId: string, returned: string, returnNote?: string): Promise<boolean>;
 
@@ -183,6 +185,12 @@ export class SqlLendingStore implements LendingStore {
 		return row ? toLoan(row) : null;
 	}
 
+	async setDue(loanId: string, due: string | undefined): Promise<boolean> {
+		await this.ready();
+		const row = await this.db.prepare('UPDATE lending_loans SET due_day = ? WHERE id = ? AND returned_day IS NULL RETURNING id').bind(due ?? null, loanId).first<{ id: string }>();
+		return !!row;
+	}
+
 	async giveBack(loanId: string, returned: string, returnNote?: string): Promise<boolean> {
 		await this.ready();
 		const row = await this.db.prepare('SELECT * FROM lending_loans WHERE id = ? AND returned_day IS NULL').bind(loanId).first<LoanRow>();
@@ -253,6 +261,14 @@ export class MemoryLendingStore implements LendingStore {
 		const added: InstrumentLoan = { ...rest, ...(due ? { due } : {}), ...(handover ? { handover } : {}), id: newId(), createdAt: now };
 		this.lent.push(added);
 		return structuredClone(added);
+	}
+
+	async setDue(loanId: string, due: string | undefined) {
+		const loan = this.lent.find((one) => one.id === loanId && !one.returned);
+		if (!loan) return false;
+		if (due) loan.due = due;
+		else delete loan.due;
+		return true;
 	}
 
 	async giveBack(loanId: string, returned: string, returnNote?: string) {

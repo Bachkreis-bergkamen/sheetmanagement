@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formData } from '#lib/testing/form.ts';
-import { instrumentFromForm, instrumentName, instrumentState, loanFromForm, loanUrgency, openLoanOf, returnFromForm, sortInstrumentLoans, sortInstruments, urgentInstrumentLoans } from './lending.ts';
+import { dueFromForm, instrumentFromForm, instrumentName, instrumentState, loanFromForm, loanUrgency, openLoanOf, returnFromForm, sortInstrumentLoans, sortInstruments, urgentInstrumentLoans } from './lending.ts';
 
 const people = [
 	{ email: 'mia@example.org', name: 'Mia Beispiel' },
@@ -35,6 +35,14 @@ describe('lending one out', () => {
 		expect(loanFromForm(formData({ email: 'fremd@example.org' }), people, '2026-11-21')).toEqual({ problem: 'who-missing' });
 		expect(loanFromForm(formData({ email: 'mia@example.org', due: 'bald' }), people, '2026-11-21')).toEqual({ problem: 'bad-date' });
 		expect(loanFromForm(formData({ email: 'mia@example.org', from: '2026-11-21', due: '2026-11-01' }), people, '2026-11-21')).toEqual({ problem: 'due-before-from' });
+	});
+
+	it('gets another return date, or none, never before it went out', () => {
+		const loan = { from: '2026-09-01' };
+		expect(dueFromForm(formData({ due: '15.07.2027' }), loan)).toEqual({ due: '2027-07-15' });
+		expect(dueFromForm(formData({ due: '' }), loan)).toEqual({ due: undefined });
+		expect(dueFromForm(formData({ due: 'bald' }), loan)).toEqual({ problem: 'bad-date' });
+		expect(dueFromForm(formData({ due: '2026-08-01' }), loan)).toEqual({ problem: 'due-before-from' });
 	});
 
 	it('comes back today unless another day is given, never before it went out', () => {

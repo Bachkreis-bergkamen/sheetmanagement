@@ -54,6 +54,21 @@
 			{/if}
 		</p>
 		{#if data.open.handover}<p class="note"><span class="muted">{t.lending.handedOver}:</span> {data.open.handover}</p>{/if}
+		<!-- Kept longer than agreed: a new date also starts the reminders afresh. -->
+		<details class="due">
+			<summary><Icon name="edit" size={16} />{t.lending.changeDue}</summary>
+			<form method="POST" action="?/due" class="grid" use:enhance={saving.submit()}>
+				<input type="hidden" name="loan" value={data.open.id} />
+				<label class="field">
+					{t.lending.dueLabel}
+					<input name="due" type="date" min={data.open.fromDay} value={data.open.dueDay ?? ''} aria-describedby="new-due-hint" />
+					<span id="new-due-hint" class="hint">{t.lending.dueHint}</span>
+				</label>
+				<div class="wide">
+					<button class="btn ghost" disabled={saving.busy}><Icon name="check" size={16} />{t.lending.save}</button>
+				</div>
+			</form>
+		</details>
 		<form method="POST" action="?/giveBack" class="grid" use:enhance={saving.submit({ reset: true })}>
 			<input type="hidden" name="loan" value={data.open.id} />
 			<label class="field">
@@ -303,6 +318,11 @@
 		grid-column: 1 / -1;
 	}
 
+	.due {
+		margin-bottom: var(--space-3);
+	}
+
+	.due summary,
 	.edit summary {
 		display: flex;
 		align-items: center;
@@ -314,6 +334,7 @@
 		list-style: none;
 	}
 
+	.due summary::-webkit-details-marker,
 	.edit summary::-webkit-details-marker {
 		display: none;
 	}

@@ -4,6 +4,7 @@ import { config } from '#lib/config/index.ts';
 import { formatDay } from '#lib/events/format.ts';
 import * as t from '#lib/i18n/texts.ts';
 import {
+	dueFromForm,
 	instrumentFromForm,
 	instrumentName,
 	instrumentState,
@@ -41,6 +42,7 @@ export const load: PageServerLoad = async ({ params }) => {
 			from: date(open.from),
 			fromDay: open.from,
 			due: open.due ? date(open.due) : undefined,
+			dueDay: open.due,
 			handover: open.handover,
 			urgency: loanUrgency(open, day),
 			days: loanDays(open, day)
@@ -97,6 +99,22 @@ export const actions: Actions = {
 			return failed('Lending an instrument', cause);
 		}
 		return { saved: t.lending.lent(checked.values.name) };
+	},
+
+	due: async ({ request, params }) => {
+		const found = await opened(params.id);
+		if ('message' in found) return fail(found.status, { message: found.message });
+		const data = await request.formData();
+		try {
+			const loan = openLoanOf(await found.store.loans(), params.id);
+			if (!loan || loan.id !== String(data.get('loan') ?? '')) return fail(409, { message: t.lending.loanGone });
+			const checked = dueFromForm(data, loan);
+			if ('problem' in checked) return fail(400, { message: t.lending.problems[checked.problem] });
+			if (!(await found.store.setDue(loan.id, checked.due))) return fail(409, { message: t.lending.loanGone });
+		} catch (cause) {
+			return failed('Changing the return date of an instrument', cause);
+		}
+		return { saved: t.lending.dueSaved };
 	},
 
 	giveBack: async ({ request, params }) => {
