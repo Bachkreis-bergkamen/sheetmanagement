@@ -609,7 +609,7 @@ export const actions: Actions = {
 		const own = data.has('ours') ? { orchestra: joinList(config.orchestras.filter((name) => ticked.has(name))) } : {};
 		try {
 			const concerts = await readTab('concerts');
-			const row = concerts.rows.find((r) => normalize(r.values.title) === normalize(concert.sheet!.title));
+			const row = findConcertRow(concerts, concert.sheet);
 			if (!row) return fail(409, { partnersError: t.editor.notInSheet });
 			await updateRecord('concerts', concerts, row.row, { ...own, partners, organizer });
 			await refreshAfterWrite();
