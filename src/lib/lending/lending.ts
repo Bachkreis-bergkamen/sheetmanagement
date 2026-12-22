@@ -96,6 +96,15 @@ export function loanFromForm(
 	return { values: { email: person.email, name: person.name, from, ...(due ? { due } : {}), ...(text(data, 'handover') ? { handover: text(data, 'handover') } : {}) } };
 }
 
+/** The form for another return date; empty leaves the loan open-ended. */
+export function dueFromForm(data: FormData, loan: Pick<InstrumentLoan, 'from'>): { due: string | undefined } | { problem: LoanProblem } {
+	const dueText = String(data.get('due') ?? '').trim();
+	const due = dueText ? parseDay(dueText) : undefined;
+	if (dueText && !due) return { problem: 'bad-date' };
+	if (due && due < loan.from) return { problem: 'due-before-from' };
+	return { due };
+}
+
 export type ReturnProblem = 'bad-date' | 'before-from';
 
 /** The return form: when it came back (today unless given) and in what state. */

@@ -36,6 +36,19 @@ describeStore('lending', { sql: (db) => new SqlLendingStore(db), memory: () => n
 		expect((await store.loansOf('mia@example.org')).map((one) => one.id)).toEqual([loan!.id]);
 	});
 
+	it('changes the return date while it is out', async () => {
+		const store = make();
+		const horn = await store.addInstrument({ kind: 'Horn', status: 'available' });
+		const loan = (await store.lend({ instrumentId: horn.id, email: 'mia@example.org', name: 'Mia', from: '2026-09-01', due: '2026-12-01', by }))!;
+		expect(await store.setDue(loan.id, '2027-07-15')).toBe(true);
+		expect((await store.loans())[0].due).toBe('2027-07-15');
+		expect(await store.setDue(loan.id, undefined)).toBe(true);
+		expect((await store.loans())[0]).not.toHaveProperty('due');
+		await store.giveBack(loan.id, '2027-01-10');
+		expect(await store.setDue(loan.id, '2027-07-15')).toBe(false);
+		expect(await store.setDue('nope', '2027-07-15')).toBe(false);
+	});
+
 	it('lends nothing in repair, retired or unknown', async () => {
 		const store = make();
 		const clarinet = await store.addInstrument({ kind: 'Klarinette', status: 'repair' });
