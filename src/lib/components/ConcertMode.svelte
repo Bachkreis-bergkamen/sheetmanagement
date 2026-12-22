@@ -12,12 +12,15 @@
 	let {
 		files,
 		marks,
+		lastNote = null,
 		onclose
 	}: {
 		/** In programme order. */
 		files: { id: string; label: string; piece: string; pieceNotes?: { text: string; section?: string }[] }[];
 		/** The member's own marks, by file and page; shown, not edited here. */
 		marks: Record<string, Record<number, Stroke[]>>;
+		/** What the last rehearsal for the concert left to practise and to expect (#145, #251). */
+		lastNote?: { date: string; practise: string; next: string } | null;
 		onclose: () => void;
 	} = $props();
 
@@ -69,16 +72,28 @@
 {/snippet}
 
 {#snippet notes()}
-	<!-- Agreed in rehearsal (#125): cuts and repeats, folded at the corner of the page. -->
-	{#if current?.pieceNotes?.length}
-		<details class="piece-notes">
-			<summary><Icon name="note" size={15} />{t.pieceNotes.inMyParts} ({current.pieceNotes.length})</summary>
-			<ul>
-				{#each current.pieceNotes as note, n (n)}
-					<li>{note.text}{#if note.section}<span class="muted">{` · ${note.section}`}</span>{/if}</li>
-				{/each}
-			</ul>
-		</details>
+	<!-- Agreed in rehearsal (#125) and left by the last one (#145): folded at the corner of the page. -->
+	{#if current?.pieceNotes?.length || lastNote}
+		<div class="corner">
+			{#if current?.pieceNotes?.length}
+				<details>
+					<summary><Icon name="note" size={15} />{t.pieceNotes.inMyParts} ({current.pieceNotes.length})</summary>
+					<ul>
+						{#each current.pieceNotes as note, n (n)}
+							<li>{note.text}{#if note.section}<span class="muted">{` · ${note.section}`}</span>{/if}</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+			{#if lastNote}
+				<details>
+					<summary><Icon name="calendar" size={15} />{t.rehearsalNotes.title}</summary>
+					<p class="muted">{t.rehearsalNotes.home(lastNote.date)}</p>
+					{#if lastNote.practise}<p><strong>{t.rehearsalNotes.practise}:</strong> {lastNote.practise}</p>{/if}
+					{#if lastNote.next}<p><strong>{t.rehearsalNotes.next}:</strong> {lastNote.next}</p>{/if}
+				</details>
+			{/if}
+		</div>
 	{/if}
 {/snippet}
 
@@ -136,11 +151,21 @@
 		font-weight: 600;
 	}
 
-	.piece-notes {
+	/* The corner itself lets taps through to the page, which turn it. */
+	.corner {
 		position: absolute;
 		left: calc(env(safe-area-inset-left) + var(--space-2));
 		bottom: calc(env(safe-area-inset-bottom) + var(--space-2));
 		z-index: 6;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--space-2);
+		max-width: min(80vw, 40rem);
+		pointer-events: none;
+	}
+
+	.corner details {
 		max-width: min(80vw, 24rem);
 		max-height: 40vh;
 		overflow: auto;
@@ -150,9 +175,10 @@
 		background: var(--surface);
 		color: var(--text);
 		font-size: var(--text-sm);
+		pointer-events: auto;
 	}
 
-	.piece-notes summary {
+	.corner summary {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
@@ -161,12 +187,17 @@
 		font-weight: 600;
 	}
 
-	.piece-notes ul {
+	.corner ul {
 		margin: var(--space-1) 0 0;
 		padding-left: var(--space-3);
 	}
 
-	.piece-notes .muted {
+	.corner p {
+		margin: var(--space-1) 0 0;
+		white-space: pre-line;
+	}
+
+	.corner .muted {
 		color: var(--text-muted);
 	}
 

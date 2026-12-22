@@ -211,7 +211,7 @@
 	}
 </script>
 
-{#if performing}<ConcertMode {files} marks={performing} onclose={() => (performing = null)} />{/if}
+{#if performing}<ConcertMode {files} lastNote={concert.lastNote} marks={performing} onclose={() => (performing = null)} />{/if}
 
 <section class="concert" id="konzert-{concert.id}">
 	<div class="concert-head">

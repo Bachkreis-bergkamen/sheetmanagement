@@ -10,9 +10,9 @@ vi.mock('./env.ts', async (importOriginal) => ({
 const { resetDemo } = await import('./demo/backend.ts');
 const { DEMO_MEMBER } = await import('./demo/data.ts');
 const { getLibrary } = await import('./library.ts');
-const { getAccessList, getMusicConfig, getPartAssignments } = await import('./repertoire.ts');
+const { getAccessList, getMusicConfig, getPartAssignments, getRehearsalNotes } = await import('./repertoire.ts');
 const { getArchiveIndex } = await import('./archive-index.ts');
-const { pickConcerts, programFor, saidAt, upcomingParts } = await import('./my-concerts.ts');
+const { lastNoteFor, pickConcerts, programFor, saidAt, upcomingParts } = await import('./my-concerts.ts');
 const { buildSignups } = await import('#lib/signups/signups.ts');
 const { LAYOUT } = await import('#lib/repertoire/sheet.ts');
 
@@ -91,5 +91,20 @@ describe('the part given with the answer to a date', () => {
 		expect(both).toContain('Geige II');
 		expect(second).toContain('Geige II');
 		expect(second).not.toContain('Geige I');
+	});
+});
+
+describe('the last rehearsal’s note in the concert mode (#251)', () => {
+	it('comes with the concert it was rehearsed for, and no other', async () => {
+		const [library, access, { byEvent }] = await Promise.all([getLibrary(), getAccessList(), getRehearsalNotes()]);
+		if (!library.schedule.ok) throw new Error('no calendar');
+		const member = access!.membersByEmail.get(DEMO_MEMBER.email)!;
+		const rehearsal = library.schedule.byId.get('demo-probe-2')!;
+		const note = byEvent.get('demo-probe-2')!;
+		expect(lastNoteFor(library, rehearsal.concertId, byEvent, member)).toEqual({ date: rehearsal.date.long, practise: note.practise, next: note.next });
+		expect(lastNoteFor(library, 'another-concert', byEvent, member)).toBeNull();
+		expect(lastNoteFor(library, undefined, byEvent, member)).toBeNull();
+		// What was rehearsed alone doesn't help anyone on stage.
+		expect(lastNoteFor(library, rehearsal.concertId, new Map([[note.eventId, { ...note, practise: '', next: '' }]]), member)).toBeNull();
 	});
 });

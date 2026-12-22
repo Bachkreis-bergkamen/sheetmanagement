@@ -23,8 +23,8 @@ import { audioParts, audioUrl } from '#lib/music/listen.ts';
 import { partUrl } from '#lib/server/catalog.ts';
 import { plannedInProgramOrder, programPositions } from '#lib/rehearsals/plan.ts';
 import { getLibrary, isPastConcert, namedItem, orchestraOf, type Library, type LibraryConcert, type ProgramItem } from '#lib/server/library.ts';
-import { pickConcerts, programFor, saidAt } from '#lib/server/my-concerts.ts';
-import { getAccessList, getMusicConfig, getPartAssignments, getPieceNotes, getRehearsalPlan } from '#lib/server/repertoire.ts';
+import { lastNoteFor, pickConcerts, programFor, saidAt } from '#lib/server/my-concerts.ts';
+import { getAccessList, getMusicConfig, getPartAssignments, getPieceNotes, getRehearsalNotes, getRehearsalPlan } from '#lib/server/repertoire.ts';
 import { pickedAt } from '#lib/music/part-assignments.ts';
 import { saveOwnPick } from '#lib/server/part-assignments.ts';
 import { appliesTo, forConcert, notesOf } from '#lib/notes/piece-notes.ts';
@@ -101,13 +101,14 @@ function soonRehearsal(library: Library, member: Member | undefined): string | n
 }
 
 export const load: PageServerLoad = async ({ url, cookies, locals }) => {
-	const [library, access, music, pieceNotes, assignments, signups] = await Promise.all([
+	const [library, access, music, pieceNotes, assignments, signups, rehearsalNotes] = await Promise.all([
 		getLibrary(),
 		getAccessList(),
 		getMusicConfig(),
 		getPieceNotes(),
 		getPartAssignments(),
-		signupsIfOn()
+		signupsIfOn(),
+		getRehearsalNotes()
 	]);
 	const member = locals.access.user ? access?.membersByEmail.get(normalizeEmail(locals.access.user.email)) : undefined;
 	const rehearsal = await rehearsalOf(library, url.searchParams.get('probe') ?? (url.searchParams.has('konzert') ? null : soonRehearsal(library, member)), member);
@@ -232,6 +233,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 							month: rehearsal.month,
 							days: rehearsal.days as number | undefined,
 							note: rehearsal.note,
+							lastNote: lastNoteFor(library, rehearsal.concertId, rehearsalNotes.byEvent, member),
 							pieces: piecesOf(rehearsal.items, rehearsal.concert, playing(rehearsal.id, rehearsal.concertId), rehearsal.position),
 							part: null
 						}
@@ -248,6 +250,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 				month: concert.label?.month ?? '',
 				days: concert.event?.daysUntil,
 				note: undefined as string | undefined,
+				lastNote: isPastConcert(concert, library.today) ? null : lastNoteFor(library, concert.id, rehearsalNotes.byEvent, member),
 				pieces: piecesOf(programFor(concert, member), concert, playing(concert.id)),
 				part: pickPart(concert)
 			}))
