@@ -52,3 +52,15 @@ test('the start page asks on phones, and “Später” is remembered', async ({ 
 	await page.getByRole('link', { name: /Muster auf deinem Handy/ }).click();
 	await expect(page).toHaveURL(/\/install$/);
 });
+
+test.describe('installing from Samsung Internet', () => {
+	test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36' });
+
+	test('points to Chrome, whose install Android does not warn about', async ({ page }, testInfo) => {
+		test.skip(testInfo.project.name === 'phone', 'The user agent is set here; once is enough.');
+		await open(page, '/install');
+		await expect(page.getByRole('radio', { name: 'Android' })).toBeChecked();
+		await expect(page.getByText('Am besten öffnest du die Seite in Chrome')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Jetzt installieren' })).toHaveCount(0);
+	});
+});

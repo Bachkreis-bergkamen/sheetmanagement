@@ -30,3 +30,4 @@ dist
 # impeccable design-review scratch (mocks and screenshots)
 .impeccable/mocks/
 .impeccable/review/
+/coverage

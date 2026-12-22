@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formData } from '#lib/testing/form.ts';
 import type { ListEntry } from './lists.ts';
 import {
 	centsFrom,
@@ -22,23 +23,17 @@ import {
 } from './organising.ts';
 import type { Participant } from './trips.ts';
 
-const form = (fields: Record<string, string | string[]>) => {
-	const data = new FormData();
-	for (const [name, value] of Object.entries(fields)) for (const one of [value].flat()) data.append(name, one);
-	return data;
-};
-
 const person = (email: string, name: string, extra: Partial<Participant> = {}): Participant => ({ tripId: 't', email, name, roles: ['musiker'], status: 'angemeldet', signedUpAt: '1', ...extra });
 const wish = (email: string, data: object): ListEntry => ({ tripId: 't', email, kind: 'wuensche', data: data as never, savedAt: '1', savedBy: email });
 
 describe('rooms and vehicles from their forms', () => {
 	it('reads a room or a host family with its beds', () => {
-		expect(roomFromForm(form({ name: ' Zimmer  12 ', beds: '4' }))).toEqual({ room: { kind: 'zimmer', name: 'Zimmer 12', beds: 4 } });
-		expect(roomFromForm(form({ kind: 'gastfamilie', name: 'Familie Rossi', beds: '2', note: 'Via Roma 3' }))).toEqual({ room: { kind: 'gastfamilie', name: 'Familie Rossi', beds: 2, note: 'Via Roma 3' } });
-		expect(roomFromForm(form({ kind: 'zelt', name: 'Z', beds: '2' }))).toEqual({ problem: 'kind' });
-		expect(roomFromForm(form({ name: '', beds: '4' }))).toEqual({ problem: 'name' });
-		expect(roomFromForm(form({ name: 'Z', beds: '0' }))).toEqual({ problem: 'beds' });
-		expect(roomFromForm(form({ name: 'Z', beds: 'vier' }))).toEqual({ problem: 'beds' });
+		expect(roomFromForm(formData({ name: ' Zimmer  12 ', beds: '4' }))).toEqual({ room: { kind: 'zimmer', name: 'Zimmer 12', beds: 4 } });
+		expect(roomFromForm(formData({ kind: 'gastfamilie', name: 'Familie Rossi', beds: '2', note: 'Via Roma 3' }))).toEqual({ room: { kind: 'gastfamilie', name: 'Familie Rossi', beds: 2, note: 'Via Roma 3' } });
+		expect(roomFromForm(formData({ kind: 'zelt', name: 'Z', beds: '2' }))).toEqual({ problem: 'kind' });
+		expect(roomFromForm(formData({ name: '', beds: '4' }))).toEqual({ problem: 'name' });
+		expect(roomFromForm(formData({ name: 'Z', beds: '0' }))).toEqual({ problem: 'beds' });
+		expect(roomFromForm(formData({ name: 'Z', beds: 'vier' }))).toEqual({ problem: 'beds' });
 	});
 
 	it('reads pick-ups a line each, with or without a time', () => {
@@ -53,13 +48,13 @@ describe('rooms and vehicles from their forms', () => {
 	});
 
 	it('reads a vehicle, which goes at least one way', () => {
-		expect(vehicleFromForm(form({ name: 'Reisebus', kind: 'bus', seats: '50', leg: ['rueck', 'hin'], driver: 'Herr Müller', pickups: '07:30 Schulhof' }))).toEqual({
+		expect(vehicleFromForm(formData({ name: 'Reisebus', kind: 'bus', seats: '50', leg: ['rueck', 'hin'], driver: 'Herr Müller', pickups: '07:30 Schulhof' }))).toEqual({
 			vehicle: { name: 'Reisebus', kind: 'bus', seats: 50, legs: ['hin', 'rueck'], driver: 'Herr Müller', pickups: [{ time: '07:30', place: 'Schulhof' }] }
 		});
-		expect(vehicleFromForm(form({ name: 'Zug', kind: 'bahn', leg: 'hin' }))).toEqual({ vehicle: { name: 'Zug', kind: 'bahn', legs: ['hin'], pickups: [] } });
-		expect(vehicleFromForm(form({ name: 'Bus', kind: 'bus' }))).toEqual({ problem: 'legs' });
-		expect(vehicleFromForm(form({ name: 'Bus', kind: 'ufo', leg: 'hin' }))).toEqual({ problem: 'kind' });
-		expect(vehicleFromForm(form({ name: 'Bus', kind: 'bus', leg: 'hin', seats: '-1' }))).toEqual({ problem: 'seats' });
+		expect(vehicleFromForm(formData({ name: 'Zug', kind: 'bahn', leg: 'hin' }))).toEqual({ vehicle: { name: 'Zug', kind: 'bahn', legs: ['hin'], pickups: [] } });
+		expect(vehicleFromForm(formData({ name: 'Bus', kind: 'bus' }))).toEqual({ problem: 'legs' });
+		expect(vehicleFromForm(formData({ name: 'Bus', kind: 'ufo', leg: 'hin' }))).toEqual({ problem: 'kind' });
+		expect(vehicleFromForm(formData({ name: 'Bus', kind: 'bus', leg: 'hin', seats: '-1' }))).toEqual({ problem: 'seats' });
 	});
 });
 
@@ -104,15 +99,15 @@ describe('fees', () => {
 	});
 
 	it('reads the trip’s fees and a person’s payment', () => {
-		expect(feesFromForm(form({ fee: '120', feeReduced: '' }))).toEqual({ fee: 12000 });
-		expect(feesFromForm(form({ fee: 'x' }))).toEqual({ problem: 'fee' });
+		expect(feesFromForm(formData({ fee: '120', feeReduced: '' }))).toEqual({ fee: 12000 });
+		expect(feesFromForm(formData({ fee: 'x' }))).toEqual({ problem: 'fee' });
 		const trip = { fee: 12000, feeReduced: 8000 };
-		expect(paymentFromForm(form({ choice: 'normal' }), trip, '2027-01-01')).toEqual({});
-		expect(paymentFromForm(form({ choice: 'ermaessigt', paid: 'on' }), trip, '2027-01-01')).toEqual({ fee: 8000, paidOn: '2027-01-01' });
-		expect(paymentFromForm(form({ choice: 'eigen', amount: '50', paid: 'on', paidOn: '2026-12-24' }), trip, '2027-01-01')).toEqual({ fee: 5000, paidOn: '2026-12-24' });
-		expect(paymentFromForm(form({ choice: 'frei' }), trip, '2027-01-01')).toEqual({ fee: 0 });
-		expect(paymentFromForm(form({ choice: 'ermaessigt' }), { fee: 12000 }, '2027-01-01')).toEqual({ problem: 'fee' });
-		expect(paymentFromForm(form({ choice: 'eigen', amount: '' }), trip, '2027-01-01')).toEqual({ problem: 'fee' });
+		expect(paymentFromForm(formData({ choice: 'normal' }), trip, '2027-01-01')).toEqual({});
+		expect(paymentFromForm(formData({ choice: 'ermaessigt', paid: 'on' }), trip, '2027-01-01')).toEqual({ fee: 8000, paidOn: '2027-01-01' });
+		expect(paymentFromForm(formData({ choice: 'eigen', amount: '50', paid: 'on', paidOn: '2026-12-24' }), trip, '2027-01-01')).toEqual({ fee: 5000, paidOn: '2026-12-24' });
+		expect(paymentFromForm(formData({ choice: 'frei' }), trip, '2027-01-01')).toEqual({ fee: 0 });
+		expect(paymentFromForm(formData({ choice: 'ermaessigt' }), { fee: 12000 }, '2027-01-01')).toEqual({ problem: 'fee' });
+		expect(paymentFromForm(formData({ choice: 'eigen', amount: '' }), trip, '2027-01-01')).toEqual({ problem: 'fee' });
 		expect(feeChoice(trip, { fee: 8000 })).toBe('ermaessigt');
 		expect(feeChoice(trip, { fee: 12000 })).toBe('normal');
 		expect(feeChoice(trip, { fee: 3000 })).toBe('eigen');

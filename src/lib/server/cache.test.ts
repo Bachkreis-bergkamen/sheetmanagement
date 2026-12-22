@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cached, CacheMissError, CacheTimeoutError, clearMemoryCache, KvReadError, patchCached, type KvStore } from './cache.ts';
 
 function memoryKv(): KvStore & { data: Map<string, string> } {
@@ -14,6 +14,17 @@ function memoryKv(): KvStore & { data: Map<string, string> } {
 		}
 	};
 }
+
+/**
+ * KV is written at most once a second per key, so a second write waits. Tests that write twice
+ * run on a fake clock (vi.useFakeTimers()) and let it jump past that wait instead of sitting it out.
+ */
+async function pastKvGap<T>(promise: Promise<T>): Promise<T> {
+	await vi.runAllTimersAsync();
+	return promise;
+}
+
+afterEach(() => vi.useRealTimers());
 
 describe('cached', () => {
 	beforeEach(() => clearMemoryCache());
@@ -95,9 +106,10 @@ describe('cached', () => {
 	});
 
 	it('rebuilds immediately when forced', async () => {
+		vi.useFakeTimers();
 		const kv = memoryKv();
 		await cached({ key: 'k', maxAgeMs: 1000, build: async () => 'old', kv, now: () => 0 });
-		const result = await cached({ key: 'k', maxAgeMs: 1000, build: async () => 'new', kv, now: () => 1, force: true });
+		const result = await pastKvGap(cached({ key: 'k', maxAgeMs: 1000, build: async () => 'new', kv, now: () => 1, force: true }));
 		expect(result).toMatchObject({ value: 'new', source: 'fresh' });
 		expect(JSON.parse(kv.data.get('k')!).value).toBe('new');
 	});
@@ -122,14 +134,15 @@ describe('cached', () => {
 	});
 
 	it('writes to KV only when the value changed', async () => {
+		vi.useFakeTimers();
 		const kv = memoryKv();
 		const put = vi.spyOn(kv, 'put');
 		let time = 0;
 		const options = { key: 'k', maxAgeMs: 10, build: async () => 'same', kv, now: () => time };
 		await cached(options);
 		time = 100;
-		await cached({ ...options, force: true });
-		await cached({ ...options, build: async () => 'changed', force: true });
+		await pastKvGap(cached({ ...options, force: true }));
+		await pastKvGap(cached({ ...options, build: async () => 'changed', force: true }));
 		expect(put).toHaveBeenCalledTimes(2);
 	});
 
@@ -150,6 +163,7 @@ describe('cached', () => {
 	});
 
 	it('writes KV at most once a second per key, the newest value last', async () => {
+		vi.useFakeTimers();
 		const kv = memoryKv();
 		const put = vi.spyOn(kv, 'put');
 		const background: Promise<unknown>[] = [];
@@ -157,19 +171,20 @@ describe('cached', () => {
 		await cached({ ...options, build: async () => 'one' });
 		await cached({ ...options, build: async () => 'two' });
 		await cached({ ...options, build: async () => 'three' });
-		await Promise.all(background);
+		await pastKvGap(Promise.all(background));
 		expect(put).toHaveBeenCalledTimes(2);
 		expect(JSON.parse(kv.data.get('k')!).value).toBe('three');
 	});
 
 	it('does not fail when KV refuses the write', async () => {
+		vi.useFakeTimers();
 		const kv = memoryKv();
 		kv.put = async () => {
 			throw new Error('KV PUT failed: 429 Too Many Requests');
 		};
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 		expect(await cached({ key: 'k', maxAgeMs: 1000, build: async () => 'v', kv })).toMatchObject({ value: 'v' });
-		expect(await patchCached<string>({ key: 'k', kv, update: (value) => `${value}!` })).toBe(true);
+		expect(await pastKvGap(patchCached<string>({ key: 'k', kv, update: (value) => `${value}!` }))).toBe(true);
 		error.mockRestore();
 	});
 });
@@ -266,12 +281,13 @@ describe('patchCached', () => {
 	beforeEach(() => clearMemoryCache());
 
 	it('changes the cached value in memory and KV, keeping its age', async () => {
+		vi.useFakeTimers();
 		const kv = memoryKv();
 		const build = vi.fn(async () => ['a', 'b']);
 		const options = { key: 'k', maxAgeMs: 1000, build, kv, now: () => 5 };
 		await cached(options);
 
-		expect(await patchCached<string[]>({ key: 'k', kv, update: (value) => value.map((v) => v.toUpperCase()) })).toBe(true);
+		expect(await pastKvGap(patchCached<string[]>({ key: 'k', kv, update: (value) => value.map((v) => v.toUpperCase()) }))).toBe(true);
 		expect(await cached(options)).toMatchObject({ value: ['A', 'B'], storedAt: 5, source: 'memory' });
 		expect(JSON.parse(kv.data.get('k')!)).toEqual({ storedAt: 5, value: ['A', 'B'] });
 		expect(build).toHaveBeenCalledTimes(1);

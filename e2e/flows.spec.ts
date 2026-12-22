@@ -370,14 +370,3 @@ test('a member downloads their own data (#158)', async ({ page }) => {
 	// Who else gave a wish a +1 stays out.
 	expect(JSON.stringify(body)).not.toContain('lea@example.org');
 });
-
-test.describe('installing from Samsung Internet', () => {
-	test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36' });
-
-	test('points to Chrome, whose install Android does not warn about', async ({ page }) => {
-		await open(page, '/install');
-		await expect(page.getByRole('radio', { name: 'Android' })).toBeChecked();
-		await expect(page.getByText('Am besten öffnest du die Seite in Chrome')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Jetzt installieren' })).toHaveCount(0);
-	});
-});

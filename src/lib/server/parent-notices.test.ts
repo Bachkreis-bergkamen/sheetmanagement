@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { describeStore } from '#lib/testing/stores.ts';
 import { localD1 } from './db/local-d1.ts';
 import { MemoryParentNoticeStore, SqlParentNoticeStore } from './parent-notices.ts';
 
 const notice = { title: 'Treffpunkt', body: '17 Uhr', orchestras: [], event: { id: 'konzert', label: 'Konzert · Sa 6. Dez' }, byEmail: 'v@example.org', byName: 'Vera' };
 
-describe.each([
-	['d1', () => new SqlParentNoticeStore(localD1())],
-	['memory', () => new MemoryParentNoticeStore()]
-])('%s parent notices', (_, make) => {
+describeStore('parent notices', { sql: (db) => new SqlParentNoticeStore(db), memory: () => new MemoryParentNoticeStore() }, (make) => {
 	it('keep the date a notice is about', async () => {
 		const store = make();
 		await store.create(notice, '2026-11-23T10:00:00.000Z');

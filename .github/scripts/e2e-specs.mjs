@@ -25,6 +25,7 @@ const PAGES = 'e2e/pages.spec.ts';
 const FLOWS = 'e2e/flows.spec.ts';
 const TOUR = 'e2e/tour.spec.ts';
 const INSTALL = 'e2e/install.spec.ts';
+const ACCESS = 'e2e/access.spec.ts';
 
 /** Files no spec looks at: docs, unit tests, housekeeping, and what only production runs. */
 const IGNORED = [
@@ -78,13 +79,13 @@ const SHARED = [
  * a route not listed here runs PAGES and FLOWS, which between them open most pages.
  */
 const ROUTES = {
-	'': [PAGES, FLOWS, TOUR, INSTALL], // the start page: greeting, the tour's first card, the install hint
+	'': [PAGES, FLOWS, TOUR, INSTALL, ACCESS], // the start page: greeting, the tour's first card, the install hint, a parent's data
 	ueben: [PRACTICE],
 	'meine-noten': [PRACTICE, PAGES, FLOWS, TOUR],
 	install: [INSTALL, PAGES],
 	profil: [PAGES, FLOWS, TOUR, INSTALL],
-	kalender: [PAGES, FLOWS, TOUR],
-	stuecke: [PAGES, FLOWS, TOUR],
+	kalender: [PAGES, FLOWS, TOUR, ACCESS],
+	stuecke: [PAGES, FLOWS, TOUR, ACCESS],
 	'manifest.webmanifest': [INSTALL],
 	'pdfjs-wasm': [PRACTICE, PAGES, FLOWS] // the score viewer's PDF engine
 };
