@@ -16,11 +16,12 @@ import { getAccessList, getLoans, getSignups } from '../repertoire.ts';
 import { channels, channelsSetUp, deliver, reachable } from './deliver.ts';
 import { dutyReminders } from './duty-reminders.ts';
 import type { JobResult } from './index.ts';
+import { lendingReminders } from './lending-reminders.ts';
 
 /**
  * Reminders on members' devices or by email (#157, #144, #123): a rehearsal or concert in the
- * next days that someone hasn't answered, rented music that is due or overdue, and Dienste
- * (#298): the day before a job, and the organisers' call for help. Each
+ * next days that someone hasn't answered, rented music and lent instruments (#296) that are due
+ * or overdue, and Dienste (#298): the day before a job, and the organisers' call for help. Each
  * reminder goes out once (logged in the store), whichever way reaches the person (see
  * deliver.ts); a few per run, the rest on the next one, so a run stays small. Nobody is woken
  * up: nothing is sent at night.
@@ -92,6 +93,14 @@ export async function sendReminders(now = Date.now()): Promise<JobResult> {
 					tag: `loan-${reminder.subject}`
 				}
 			});
+		}
+	}
+
+	if (on.lending) {
+		try {
+			pending.push(...(await lendingReminders(today, access, auth.mode === 'on' ? auth.bootstrapAdmins : [], (day) => allDayDate.format(new Date(`${day}T00:00:00Z`)))));
+		} catch (cause) {
+			console.error('Reading the lent instruments for reminders failed:', cause);
 		}
 	}
 
