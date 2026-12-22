@@ -5,7 +5,8 @@ import { partGlyph } from '#lib/music/instrument-glyph.ts';
 import { matchParts, parseInstruments, playedParts, playingAt, type InstrumentChoice } from '#lib/music/my-parts.ts';
 import { pickedAt, type PartAssignment } from '#lib/music/part-assignments.ts';
 import type { Signups } from '#lib/signups/signups.ts';
-import { isPastConcert, type Library, type LibraryConcert, type ProgramItem } from '#lib/server/library.ts';
+import { currentRehearsalNote, type RehearsalNote } from '#lib/notes/rehearsal-notes.ts';
+import { isPastConcert, orchestraOf, type Library, type LibraryConcert, type ProgramItem } from '#lib/server/library.ts';
 
 const PDF = 'application/pdf';
 
@@ -43,6 +44,20 @@ export function saidAt(signups: Signups | null | undefined, email: string | unde
 		if (said.length) return said;
 	}
 	return [];
+}
+
+/**
+ * What the last rehearsal for a concert left to practise and to expect (#145), for the concert
+ * mode (#251). Only rehearsals of the member's orchestras; none once a newer one had no note.
+ */
+export function lastNoteFor(library: Library, concertId: string | undefined, notes: Map<string, RehearsalNote>, member: Member | undefined) {
+	if (!concertId || !library.schedule.ok) return null;
+	const rehearsals = library.schedule.events.filter(
+		(event) => (event.type === 'probe' || event.type === 'generalprobe') && event.concertId === concertId && (!member || playsIn(member, orchestraOf(library, event)))
+	);
+	const last = currentRehearsalNote(rehearsals, notes);
+	if (!last || !(last.note.practise || last.note.next)) return null;
+	return { date: last.event.date.long, practise: last.note.practise, next: last.note.next };
 }
 
 /** A part kept on the device ahead of time, with what "Meine Noten" shows of it offline. */

@@ -47,7 +47,7 @@ To keep the database in the EU, create it before the first deploy with `pnpm cf 
 
 Web Push needs a key pair: `node scripts/vapid-keys.mjs`, then `pnpm secret VAPID_PUBLIC_KEY` and `pnpm secret VAPID_PRIVATE_KEY`. Members turn notifications on per device under **Profile**.
 
-A Cron Trigger (every 10 minutes) runs whatever is due: filling caches, reminders about unanswered rehearsals and rented music that's due, a daily check of the Google connection that notifies admins when it breaks, the check for missing or short parts, and, if a retention period is set, removing names from old sign-ups and attendance. `/einstellungen/status` shows when each last ran.
+A Cron Trigger (every 10 minutes) runs whatever is due: filling caches, reminders about unanswered rehearsals, and rented music and lent instruments that are due, a daily check of the Google connection that notifies admins when it breaks, the check for missing or short parts, and, if a retention period is set, removing names from old sign-ups and attendance. `/einstellungen/status` shows when each last ran.
 
 ## Email (optional)
 
