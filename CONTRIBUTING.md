@@ -26,6 +26,7 @@ What goes in which kind of test, and the helpers for it: [docs/testing.md](docs/
 CI runs all four plus an accessibility check (axe) on desktop and phone sizes, and checks each page's JavaScript against its budget in `.github/js-budget.json` (`pnpm build && pnpm budget`); a pull request can only be merged when they pass. If a page is meant to grow, run `pnpm budget --update` after the build and commit the new budgets with the change.
 
 - **One topic per pull request**, with a short description of what changes for the people using the app.
+- **Thin routes:** a `+page.server.ts` reads the request and calls one function; the logic goes into `src/lib` with a test next to it (example: `src/routes/kalender/[id]` and `src/lib/server/event-page/`).
 - **Both languages:** every text lives in `src/lib/i18n/de.ts` and `en.ts`; the type checker complains when one is missing.
 - **Phone first:** most members use the app on a phone at rehearsal. Check your change at phone width and in dark mode.
 - **Design:** read [DESIGN.md](DESIGN.md) and use the tokens in `src/app.css` rather than new colours or sizes.

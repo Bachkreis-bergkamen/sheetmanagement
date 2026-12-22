@@ -1,0 +1,121 @@
+import { error, fail } from '@sveltejs/kit';
+import { mayFor } from '#lib/access/access.ts';
+import { config } from '#lib/config/index.ts';
+import { getLibrary } from '#lib/server/library.ts';
+import { sameOrchestra } from '#lib/repertoire/orchestras.ts';
+import { splitList } from '#lib/repertoire/lists.ts';
+import { eventFormValues, newEventFromForm, orchestraTitle, ORCHESTRA_PROPERTY } from '#lib/events/new-event.ts';
+import { calendarWriteEnabled } from '#lib/server/services.ts';
+import { calendarRange, changeCalendarEvent, setEventOrchestras } from '#lib/server/schedule.ts';
+import { eventDay } from '#lib/repertoire/dates.ts';
+import { requireRight } from '#lib/server/auth/index.ts';
+import type { ShownEvent } from '#lib/events/schedule.ts';
+import * as t from '#lib/i18n/texts.ts';
+import { plainText } from '#lib/events/plain-text.ts';
+
+/** The last day the site shows from the calendar: a date beyond would never show. */
+function shownLast() {
+	return eventDay({ start: calendarRange(Date.now()).to.toISOString(), allDay: false }, config.timeZone);
+}
+
+/** Concerts a rehearsal may be moved to: the upcoming ones, and the one it belongs to now. */
+function editConcerts(events: ShownEvent[], event: ShownEvent) {
+	if (event.type === 'konzert') return [];
+	return events.filter((other) => other.type === 'konzert' && (!other.past || other.id === event.concertId));
+}
+
+/** Whose rehearsal it is, changed here by those who plan dates (several orchestras only). */
+export function orchestraChoice(event: ShownEvent, orchestra: string | undefined, locals: App.Locals) {
+	return event.type !== 'konzert' && config.orchestras.length > 1
+		? {
+				current: orchestra ? config.orchestras.filter((name) => splitList(orchestra).some((other) => sameOrchestra(name, other))) : config.orchestras,
+				all: config.orchestras,
+				canChange: locals.access.rights.has('termine.planen') && calendarWriteEnabled()
+			}
+		: null;
+}
+
+/** Those who plan dates change it here: title, time, place, note; it's changed in the Google Calendar. */
+export function dateForm(event: ShownEvent, events: ShownEvent[], orchestra: string | undefined, locals: App.Locals) {
+	return locals.access.rights.has('termine.planen') && event.type !== 'sonstiges'
+		? {
+				writable: calendarWriteEnabled(),
+				last: shownLast(),
+				orchestras: config.orchestras,
+				concerts: editConcerts(events, event).map((concert) => ({
+					id: concert.id,
+					title: concert.displayTitle,
+					date: concert.date.long
+				})),
+				values: {
+					...eventFormValues({ ...event, description: plainText(event.description) }, { timeZone: config.timeZone, orchestras: config.orchestras }),
+					orchestra: orchestra ?? ''
+				}
+			}
+		: null;
+}
+
+/**
+ * Changes a concert or rehearsal in the Google Calendar ("termine.planen", CALENDAR_WRITE): the
+ * same form as adding one on /kalender, filled in. Also for dates already past.
+ */
+export async function saveDate(id: string, request: Request, locals: App.Locals) {
+	requireRight(locals, 'termine.planen');
+	const form = await request.formData();
+	const values = Object.fromEntries([...form].map(([name, value]) => [name, String(value)]));
+	values.orchestra = form.getAll('orchestra').map(String).join(', ');
+	// Also not moved to another orchestra by a role limited to some (#305).
+	const own = locals.access.scopes?.get('termine.planen');
+	if (own && !mayFor(locals.access, 'termine.planen', values.orchestra)) {
+		return fail(403, { eventError: t.calendar.add.otherOrchestra(own.join(', ')), eventValues: values });
+	}
+	if (!calendarWriteEnabled()) return fail(503, { eventError: t.calendar.add.readOnly, eventValues: values });
+	const library = await getLibrary();
+	const schedule = library.schedule;
+	const event = schedule.ok ? schedule.byId.get(id) : undefined;
+	if (!schedule.ok || !event || event.type === 'sonstiges') error(404, t.messages.noEvent);
+	// A concert stays a concert, a rehearsal a rehearsal: what hangs on it (programme, plan, sign-ups) stays right.
+	const type = String(form.get('type') ?? '');
+	if ((event.type === 'konzert') !== (type === 'konzert')) return fail(400, { eventError: t.calendar.add.problems.type, eventValues: values });
+	const concerts = editConcerts(schedule.events, event);
+	const parsed = newEventFromForm(form, {
+		keywords: config.events,
+		timeZone: config.timeZone,
+		concerts,
+		orchestras: config.orchestras,
+		range: { first: '', last: shownLast() },
+		editing: { concertId: event.concertId }
+	});
+	if ('error' in parsed) return fail(400, { eventError: t.calendar.add.problems[parsed.error], eventValues: values });
+	const { extendedProperties, location, description, ...rest } = parsed.event;
+	// The note as the calendar keeps it (it may be HTML) stays unless it was changed here.
+	const note = description ?? '';
+	const result = await changeCalendarEvent(event.id, {
+		...rest,
+		location: location ?? '',
+		...(note !== (plainText(event.description) ?? '') ? { description: note } : {}),
+		// All of the orchestras, or a concert: nothing kept on the event.
+		extendedProperties: { shared: { [ORCHESTRA_PROPERTY]: extendedProperties?.shared[ORCHESTRA_PROPERTY] ?? null } }
+	});
+	if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { eventError: t.calendar.add.errors[result.reason], eventValues: values });
+	return { eventSaved: true };
+}
+
+/** Which orchestras a rehearsal is for, ticked one by one; also for rehearsals already past. */
+export async function saveOrchestras(id: string, request: Request, locals: App.Locals) {
+	requireRight(locals, 'termine.planen');
+	const library = await getLibrary();
+	const event = library.schedule.ok ? library.schedule.byId.get(id) : undefined;
+	if (!event || event.type === 'konzert') error(404, t.messages.noEvent);
+	const ticked = new Set((await request.formData()).getAll('orchestra').map(String));
+	const chosen = config.orchestras.filter((name) => ticked.has(name));
+	if (!chosen.length) return fail(400, { orchestraError: t.concert.orchestras.none });
+	const own = locals.access.scopes?.get('termine.planen');
+	if (own && !mayFor(locals.access, 'termine.planen', chosen.join(', '))) return fail(403, { orchestraError: t.calendar.add.otherOrchestra(own.join(', ')) });
+	const result = await setEventOrchestras(event.id, {
+		summary: orchestraTitle(event.title, chosen, config.orchestras),
+		orchestras: chosen.join(', ')
+	});
+	if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { orchestraError: t.calendar.add.errors[result.reason] });
+	return { orchestrasSaved: true };
+}
