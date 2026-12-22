@@ -1,9 +1,10 @@
 import * as t from '#lib/i18n/texts.ts';
 import { countPdfPages } from '#lib/music/pdf-pages.ts';
+import { getArchiveIndex } from '../archive-index.ts';
 import { getStore } from '../db/index.ts';
 import { downloadFile } from '../google/drive.ts';
 import { MAX_FILE_BYTES, uncheckedPdfs } from '../part-checks.ts';
-import { getArchiveIndex, getGoogle } from '../services.ts';
+import { getGoogle } from '../services.ts';
 import type { JobResult } from './index.ts';
 
 /**

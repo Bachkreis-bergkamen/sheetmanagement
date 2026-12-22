@@ -1,12 +1,13 @@
 import { config } from '#lib/config/index.ts';
 import { planShortcuts, programFor, wantedFolders, type FolderEntry, type WantedPiece } from '#lib/repertoire/current-program.ts';
+import { getArchiveIndex, programInArchiveIndex } from './archive-index.ts';
 import { folderUrl } from './catalog.ts';
 import { driveAccountClient } from './drive-account.ts';
 import { GoogleApiError } from './google/client.ts';
 import { createFolder, createShortcut, getFile, listChildren, trashFile, FOLDER_MIME, SHORTCUT_MIME } from './google/drive.ts';
 import { sameOrchestra } from '#lib/repertoire/orchestras.ts';
 import { isPastConcert, programOf, type Library, type LibraryConcert } from './library.ts';
-import { driveWriteEnabled, getArchiveIndex, getGoogle, programFolderIds, programInArchiveIndex } from './services.ts';
+import { driveWriteEnabled, getGoogle, programFolderIds } from './services.ts';
 
 /**
  * "01 | Aktuelles Programm" kept in step with a concert's programme (#60): one shortcut per

@@ -11,7 +11,7 @@ const { config } = await import('#lib/config/index.ts');
 const { demoClient, resetDemo } = await import('../demo/backend.ts');
 const { listChildren } = await import('../google/drive.ts');
 const { getLibrary, programOf } = await import('../library.ts');
-const { getArchiveIndex } = await import('../services.ts');
+const { getArchiveIndex } = await import('../archive-index.ts');
 const { currentProgramInStep, currentProgramStatus, nextConcert, syncCurrentProgram } = await import('../current-program.ts');
 const { rollCurrentProgram } = await import('./program.ts');
 

@@ -10,7 +10,8 @@ vi.mock('./env.ts', async (importOriginal) => ({
 const { demoClient, resetDemo } = await import('./demo/backend.ts');
 const { listChildren } = await import('./google/drive.ts');
 const { getLibrary, programOf } = await import('./library.ts');
-const { getArchiveIndex, programFolderIds } = await import('./services.ts');
+const { getArchiveIndex } = await import('./archive-index.ts');
+const { programFolderIds } = await import('./services.ts');
 const { currentProgramInStep, currentProgramStatus, syncCurrentProgram } = await import('./current-program.ts');
 
 beforeEach(async () => {

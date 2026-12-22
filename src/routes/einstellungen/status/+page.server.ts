@@ -1,5 +1,6 @@
 import { vitalRows } from '#lib/vitals/vitals.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
+import { getArchiveIndex } from '#lib/server/archive-index.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { isJobName, JOB_NAMES, JOBS, lastRuns, runJob, type JobName } from '#lib/server/jobs/index.ts';
 import { config } from '#lib/config/index.ts';
@@ -21,7 +22,7 @@ import { LAYOUT, REPERTOIRE_TABS, type TabKey } from '#lib/repertoire/sheet.ts';
 import { freshness } from '#lib/server/version-check.ts';
 import { APP_COMMIT, versionLabel, versionUrl } from '#lib/version.ts';
 import { getRepertoire } from '#lib/server/repertoire.ts';
-import { driveWriteEnabled, getArchiveIndex, getGoogle, NotConfiguredError, requireSetting } from '#lib/server/services.ts';
+import { driveWriteEnabled, getGoogle, NotConfiguredError, requireSetting } from '#lib/server/services.ts';
 import { today } from '#lib/server/members.ts';
 import { CacheMissError } from '#lib/server/cache.ts';
 import { daysBefore, SHOWN_DAYS } from '#lib/page-counts.ts';

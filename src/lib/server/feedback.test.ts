@@ -18,7 +18,8 @@ vi.mock('./google/drive.ts', () => ({
 	renameFile: (...args: unknown[]) => drive.renameFile(...args),
 	createGoogleDoc: (...args: unknown[]) => drive.createGoogleDoc(...args)
 }));
-vi.mock('./services.ts', () => ({ driveWriteEnabled: () => drive.write, getGoogle: () => ({ client: {} }), getArchiveIndex: async () => ({}) }));
+vi.mock('./archive-index.ts', () => ({ getArchiveIndex: async () => ({}) }));
+vi.mock('./services.ts', () => ({ driveWriteEnabled: () => drive.write, getGoogle: () => ({ client: {} }) }));
 vi.mock('./env.ts', () => ({ runInBackground: () => {} }));
 vi.mock('./part-checks.ts', () => ({ dismissPartHint: async () => {} }));
 const notices = { announceReport: vi.fn(), announceDone: vi.fn(), announceScans: vi.fn(), announceWish: vi.fn(), announceAnswer: vi.fn() };

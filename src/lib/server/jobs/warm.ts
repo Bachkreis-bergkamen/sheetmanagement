@@ -1,8 +1,9 @@
 import * as t from '#lib/i18n/texts.ts';
+import { getArchiveIndex } from '../archive-index.ts';
 import { getCatalog } from '../catalog.ts';
 import { getRepertoire } from '../repertoire.ts';
 import { getSchedule } from '../schedule.ts';
-import { getArchiveIndex, NotConfiguredError } from '../services.ts';
+import { NotConfiguredError } from '../services.ts';
 import type { JobResult } from './index.ts';
 
 /** Builds or refreshes the archive index when it's due; a failure shows as the archive failing. */

@@ -4,7 +4,8 @@ import { renameFile } from '#lib/server/google/drive.ts';
 import { getCatalog } from '#lib/server/catalog.ts';
 import { checkNamingSection, namingSection } from '#lib/server/naming.ts';
 import { RENAME_BATCH } from '#lib/music/naming.ts';
-import { driveWriteEnabled, getArchiveIndex, getGoogle, renameInArchiveIndex } from '#lib/server/services.ts';
+import { driveWriteEnabled, getGoogle } from '#lib/server/services.ts';
+import { getArchiveIndex, renameInArchiveIndex } from '#lib/server/archive-index.ts';
 import type { RequestHandler } from './$types';
 
 /**
