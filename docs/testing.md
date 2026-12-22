@@ -86,13 +86,15 @@ As of December 2026: 80 % of lines, 73 % of branches. The logic is well covered 
 repertoire 98 %, trips 97 %, practice 90 %); the gaps are in `src/lib/server` (69 %), in the files
 that tie Google, D1 and mail together. Where a mistake costs most, those now have tests of their own:
 sign-in and rights (`auth/access.test.ts`, 91 %), deleting a member (`erase-member.test.ts`,
-100 %), part assignments (65 %) and reports and wishes (63 %). Next in line by uncovered lines:
-`server/album.ts`, `server/trips.ts`, `server/archive.ts`, `server/duties.ts`, `server/todo.ts`.
+100 %), part assignments (65 %) and reports and wishes (63 %). So do the modules every page's data
+comes through: `repertoire.ts`, `sheet-writes.ts`, `env.ts` and `todo.ts`. Next in line by uncovered
+lines: `server/album.ts`, `server/trips.ts`, `server/archive.ts`, `server/duties.ts`.
 
 Drawings (`components/instrument-art.ts`, `server/film-art.ts`) count as uncovered lines but
 need no unit test.
 
 ## Known gaps
 - **Route actions** (`+page.server.ts`) are reached only through the end-to-end tests. When one
-  grows logic of its own, move that logic into `src/lib` and test it there.
+  grows logic of its own, move that logic into `src/lib` and test it there, as `/kalender/[id]` does
+  with `src/lib/server/event-page/`.
 - **English texts** are checked only by the type checker (every key present), not on a page.
