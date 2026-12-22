@@ -66,7 +66,7 @@ Test helpers live in `src/lib/testing/`, not copied into each file:
 
 - `formData(fields)` — the `FormData` a form sends; an object (`{ groups: ['a', 'b'] }` sends the
   field twice) or `[name, value]` pairs when order matters.
-- `fakeSheet()` — the Google Sheet in memory, in place of `server/sheet-writes.ts`
+- `fakeSheet()` — the orchestra's tables in memory, in place of `server/sheet-writes.ts`
   (`vi.mock('./sheet-writes.ts', () => sheet.module)`); tabs are lists of rows to set and check.
 - `describeStore(name, { sql, memory }, (make) => …)` — runs the same tests against the SQL store
   on an in-memory SQLite and against the memory store the demo uses. Both must behave alike.
