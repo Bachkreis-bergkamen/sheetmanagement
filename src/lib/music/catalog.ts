@@ -1,5 +1,6 @@
 import type { OrchestraConfig } from '#lib/config/index.ts';
 import type { DriveIndex, IndexedFile, IndexedPiece } from '#lib/server/drive-index.ts';
+import { instrumentLabel } from './instrument-label.ts';
 import { createInstrumentMatcher, parsePartName, type InstrumentMatcher } from './part-name.ts';
 import { parsePieceName } from './piece-name.ts';
 import { byLabel, compareSections, sectionName, sharedMovement, type SectionName } from './sections.ts';
@@ -55,7 +56,10 @@ function buildPiece(piece: IndexedPiece, config: OrchestraConfig, matcher: Instr
 					family: parsed.family,
 					instruments: parsed.instruments,
 					voices: parsed.voices,
-					notes: parsed.notes.filter((note) => note !== redundant),
+					// File names keep the config's words; the screen says "für Bratsche" as everywhere else (#457).
+					notes: parsed.notes
+						.filter((note) => note !== redundant)
+						.map((note) => (parsed.replaces && note.startsWith('für ') ? parsed.replaces.reduce((text, { instrument }) => text.replace(instrument, instrumentLabel(instrument)), note) : note)),
 					...(parsed.replaces ? { replaces: parsed.replaces } : {}),
 					...(parsed.optional ? { optional: true } : {}),
 					status: parsed.status,

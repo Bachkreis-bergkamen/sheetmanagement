@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '#lib/config/index.ts';
 import { instrumentationFromParts, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, voiceText, writeInstrumentation } from './instrumentation.ts';
+import { buildCatalog } from './catalog.ts';
 import { coverage } from './my-parts.ts';
 import { partBoard } from './part-board.ts';
 import { createInstrumentMatcher, parsePartName } from './part-name.ts';
@@ -154,4 +155,12 @@ describe('a printed set', () => {
 	it('suggests no copies of an optional part', () => {
 		expect(partSet(parts('Flöte ad lib'), [{ instrument: 'Flöte', numbers: [] }], config)[0]).toMatchObject({ players: 1, copies: 0 });
 	});
+});
+
+it('is named on screen as the instruments are everywhere else', () => {
+	const files = [{ id: 'v', name: 'Geige III für Viola.pdf', mimeType: 'application/pdf' }];
+	const index = { version: 3 as const, archiveFolderId: 'a', builtAt: '', requestCount: 0, programs: [], categoryFiles: [], pieces: [{ folderId: 'p', name: 'Stück', programs: [], files }] };
+	expect(buildCatalog(index, config).pieces[0].parts[0].notes).toEqual(['für Bratsche']);
+	// The file keeps the config's words.
+	expect(read('Geige III für Viola.pdf').notes).toEqual(['für Viola']);
 });
