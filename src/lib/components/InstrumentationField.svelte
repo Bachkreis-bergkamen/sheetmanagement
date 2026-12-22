@@ -6,7 +6,7 @@
 	import { glyphOf } from '#lib/music/instrument-glyph.ts';
 	import { instrumentLabel } from '#lib/music/instrument-label.ts';
 	import { foldFamily, searchInstruments } from '#lib/music/instrument-list.ts';
-	import { pickedVoices, readInstrumentation, scoredVoices, unreadEntries, voiceText, writeInstrumentation, type PickedVoice } from '#lib/music/instrumentation.ts';
+	import { marksText, pickedVoices, readInstrumentation, scoredVoices, unreadEntries, voiceText, writeInstrumentation, type PickedVoice } from '#lib/music/instrumentation.ts';
 	import { commonInstruments, PART_NUMBERS } from '#lib/music/my-parts.ts';
 	import Icon from './Icon.svelte';
 	import InstrumentGlyph from './InstrumentGlyph.svelte';
@@ -105,7 +105,30 @@
 			else if (had && !voice.numbers.length && voice.keyOf[part] !== undefined) voice.keyOf = { 0: voice.keyOf[part] };
 			else if (!voice.numbers.includes(part)) delete voice.keyOf[part];
 		}
+		// Who else plays it and "ad lib." the same way (#457).
+		if (voice.marks) {
+			if (!had && voice.marks[0]) voice.marks = { ...voice.marks, 0: {}, [part]: voice.marks[0] };
+			else if (had && !voice.numbers.length && voice.marks[part]) voice.marks = { ...voice.marks, [part]: {}, 0: voice.marks[part] };
+			else if (!voice.numbers.includes(part)) delete voice.marks[part];
+		}
 		if (voice.solo) voice.tutti = voice.numbers.length > 0;
+	}
+
+	/** Whether all of the instrument's parts are optional ("ad lib."), and the switch for it. */
+	const isOptional = (voice: PickedVoice) => partsOf(voice).every((part) => voice.marks?.[part]?.optional);
+	function toggleOptional(voice: PickedVoice) {
+		const optional = isOptional(voice) ? undefined : true;
+		voice.marks = { ...voice.marks, ...Object.fromEntries(partsOf(voice).map((part) => [part, { ...voice.marks?.[part], optional }])) };
+	}
+	/** Who else plays the instrument's parts, each named once. */
+	const subsOf = (voice: PickedVoice) => [...new Map(partsOf(voice).flatMap((part) => (voice.marks?.[part]?.subs ?? []).map((sub) => [marksText({ subs: [sub] }).trim(), sub] as const))).keys()];
+	function dropSub(voice: PickedVoice, text: string) {
+		for (const part of partsOf(voice)) {
+			const marks = voice.marks?.[part];
+			if (!marks?.subs) continue;
+			const left = marks.subs.filter((sub) => marksText({ subs: [sub] }).trim() !== text);
+			voice.marks = { ...voice.marks, [part]: { ...marks, subs: left.length ? left : undefined } };
+		}
 	}
 
 	/** The keys an instrument's parts may be in, the usual one first; and the one the piece's are in. */
@@ -322,6 +345,7 @@
 									<button type="button" class="number" aria-pressed={voice.numbers.includes(part)} onclick={() => number(n, part)}>{ROMAN[part]}</button>
 								{/each}
 								<button type="button" class="number solo" aria-pressed={!!voice.solo} title={t.instruments.soloHint} onclick={() => solo(n)}>{t.instruments.solo}</button>
+								<button type="button" class="number solo" aria-pressed={isOptional(voice)} title={t.instruments.optionalHint} onclick={() => toggleOptional(voice)}>{t.instruments.optional}</button>
 								{#if keysOf(n).length > 1 || voice.key}
 									{@const keys = [...new Set([...keysOf(n), ...(voice.key ? [voice.key] : [])])]}
 									<select
@@ -340,6 +364,19 @@
 									<button type="button" class="number view" class:on={sheet?.id === found.id} aria-label={t.instruments.viewPart(found.label)} title={t.instruments.viewPart(found.label)} onclick={() => view(found.id)}><Icon name="eye" size={14} /></button>
 								{/if}
 							</span>
+							<!-- Who else can play it, from the parts' names: "(auch Geige 3)". -->
+							{#if subsOf(voice).length}
+								<div class="holds">
+									<div class="held">
+										{#each subsOf(voice) as text (text)}
+											<span class="chip small">
+												{text.slice(1, -1)}
+												<button type="button" class="drop" aria-label={t.instruments.dropSubstitute(text.slice(1, -1))} onclick={() => dropSub(voice, text)}><Icon name="x" size={12} /></button>
+											</span>
+										{/each}
+									</div>
+								</div>
+							{/if}
 							<!-- A generic part: what each of its parts holds, "Percussion I: Triangel & Becken". -->
 							{#if holdable(n).length}
 								<div class="holds">

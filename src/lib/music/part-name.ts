@@ -66,9 +66,26 @@ export interface ParsedPart {
 	featured: boolean;
 	/** Words the parser couldn't place; a name with some isn't safe to rename automatically. */
 	unrecognized: string[];
+	/** The voices it stands in for: "Violine 3 für Bratsche", "Trompete für Horn, T. 111–144" (#457). */
+	replaces?: ReplacedVoice[];
+	/** Not needed to play the piece: "Schlagzeug ad lib." (#457). */
+	optional?: boolean;
 	/** Sort position: instrument order, then part number. */
 	order: number;
 }
+
+/** A voice another part stands in for; with `bars` only in those, else for the whole piece. */
+export interface ReplacedVoice {
+	instrument: string;
+	numbers: number[];
+	bars?: BarRange[];
+}
+
+/** First and last bar, both played. */
+export type BarRange = [number, number];
+
+/** "T. 111–144, 160–170"; a single bar as "T. 12". */
+export const formatBars = (bars: BarRange[]) => `T. ${bars.map(([from, to]) => (from === to ? from : `${from}–${to}`)).join(', ')}`;
 
 export interface Voice {
 	instrument: string;
@@ -84,8 +101,35 @@ export interface Voice {
 const JOINERS = new Set(['+', '&', '/', ',', 'und', 'and', '–', ':', 'or', 'oder']);
 /** Joiners for alternative instruments: "Oboe or Clarinet" is one part for either. */
 const ALTERNATIVES = new Set(['/', 'or', 'oder']);
-/** "für Klarinette": the part arranged for another instrument. */
-const FOR = new Set(['für', 'fuer', 'for']);
+/** "für Bratsche", "statt Bratsche", "ersetzt Harfe": the part stands in for another instrument's. */
+const FOR = new Set(['für', 'fuer', 'for', 'statt', 'anstatt', 'ersetzt', 'replaces']);
+/** Before bar numbers: "T. 111–144", "Takt 12", "mm. 4–8". */
+const BARS = new Set(['t', 'takt', 'takte', 'm', 'mm', 'bar', 'bars']);
+/** The note of a part that needn't be played; both languages of the app write it this way. */
+export const AD_LIB = 'ad lib.';
+
+/** Words for a part that needn't be played, at `at`: how many tokens they take, 0 when there are none. */
+function adLibAt(tokens: string[], at: number): number {
+	if (tokens[at] === 'optional') return 1;
+	return tokens[at] === 'ad' && ['lib', 'libitum'].includes(tokens[at + 1]) ? 2 : 0;
+}
+
+/** Bars from `at`: "t 111 – 144 , 160 – 170"; null when none are named there. */
+export function readBars(tokens: string[], at: number): { bars: BarRange[]; after: number } | null {
+	if (!BARS.has(tokens[at])) return null;
+	const isBar = (token: string | undefined) => !!token && /^\d{1,4}$/.test(token);
+	const bars: BarRange[] = [];
+	let i = at + 1;
+	while (isBar(tokens[i])) {
+		const from = Number(tokens[i]);
+		const to = tokens[i + 1] === '–' && isBar(tokens[i + 2]) ? Number(tokens[i + 2]) : from;
+		i += tokens[i + 1] === '–' && isBar(tokens[i + 2]) ? 3 : 1;
+		bars.push(from <= to ? [from, to] : [to, from]);
+		if (!['&', '+', ',', 'und', 'and'].includes(tokens[i]) || !isBar(tokens[i + 1])) break;
+		i++;
+	}
+	return bars.length ? { bars, after: i } : null;
+}
 
 interface NamingWords {
 	statusWords: Record<string, PartStatus>;
@@ -149,6 +193,8 @@ export function parsePartName(
 	if (prefix && name.startsWith(prefix)) name = name.slice(prefix.length);
 
 	const notes: string[] = [];
+	const replaces: ReplacedVoice[] = [];
+	let optional = false;
 	// Movement numbers glued to the front: "Dvorak_9-4_Viola" → after the prefix "4_Viola".
 	const movement = /^(\d{1,2})[_-](?=\D)/.exec(name);
 	if (movement) {
@@ -238,12 +284,37 @@ export function parsePartName(
 			i += 2;
 			continue;
 		}
-		// A part written out for another instrument: "Horn & Posaune für Klarinette", "Trompete fuer Horn".
-		const target = FOR.has(token) && items.length > 0 ? matchAt(tokens, i + 1, matcher) : undefined;
+		// A part that stands in for another: "Horn & Posaune für Klarinette", "Trompete fuer Horn 2, T. 4-8".
+		let target = FOR.has(token) && items.length > 0 ? matchAt(tokens, i + 1, matcher) : undefined;
 		if (target) {
-			const forNote = `für ${target.instrument.name}`;
+			const targets: ReplacedVoice[] = [];
+			i++;
+			while (target) {
+				const voice: ReplacedVoice = { instrument: target.instrument.name, numbers: [] };
+				i += target.tokens.length;
+				while (parseNumeral(tokens[i]) !== undefined) {
+					voice.numbers.push(parseNumeral(tokens[i])!);
+					i++;
+					if (['+', '&', ',', 'und', 'and'].includes(tokens[i]) && parseNumeral(tokens[i + 1]) !== undefined) i++;
+				}
+				targets.push(voice);
+				// "für Harfe & Celesta": one part for both.
+				target = ['+', '&', ',', 'und', 'and'].includes(tokens[i]) ? matchAt(tokens, i + 1, matcher) : undefined;
+				if (target) i++;
+			}
+			const read = readBars(tokens, tokens[i] === ',' ? i + 1 : i);
+			if (read) i = read.after;
+			replaces.push(...targets.map((voice) => (read ? { ...voice, bars: read.bars } : voice)));
+			const named = targets.map((voice) => [voice.instrument, formatNumbers(voice.numbers)].filter(Boolean).join(' ')).join(' & ');
+			const forNote = `für ${named}${read ? `, ${formatBars(read.bars)}` : ''}`;
 			if (!notes.includes(forNote)) notes.push(forNote);
-			i += 1 + target.tokens.length;
+			continue;
+		}
+		const adLib = adLibAt(tokens, i);
+		if (adLib && items.length > 0) {
+			optional = true;
+			if (!notes.includes(AD_LIB)) notes.push(AD_LIB);
+			i += adLib;
 			continue;
 		}
 		const note = noteAt(i);
@@ -478,6 +549,8 @@ export function parsePartName(
 		status,
 		featured,
 		unrecognized,
+		...(replaces.length ? { replaces } : {}),
+		...(optional ? { optional } : {}),
 		order
 	};
 }

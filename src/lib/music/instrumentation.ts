@@ -1,7 +1,9 @@
 import type { OrchestraConfig } from '#lib/config/index.ts';
+import * as t from '#lib/i18n/texts.ts';
 import { instrumentLabel } from './instrument-label.ts';
-import { matchParts, playedParts, type InstrumentChoice } from './my-parts.ts';
-import { createInstrumentMatcher, parsePartName, type InstrumentMatcher } from './part-name.ts';
+import { matchParts, playedParts, playsOwnVoice, standsInFor, type InstrumentChoice } from './my-parts.ts';
+import { AD_LIB, createInstrumentMatcher, formatBars, parsePartName, readBars, type BarRange, type InstrumentMatcher } from './part-name.ts';
+import { tokenize } from './text.ts';
 import type { Part, PieceDetail } from './types.ts';
 
 /**
@@ -47,7 +49,23 @@ const JOINER = /\s+(?:e|et|and|und)\s+/gi;
 /** "a 2" (two players from one staff) as the part numbers it means. */
 const PLAYERS = /\ba\s*([2-4])\b/gi;
 
-export interface ScoredVoice {
+/** An instrument that can play a voice instead: "Bratsche (auch Geige 3)", "Horn (auch Trompete, T. 111–144)" (#457). */
+export interface Substitute {
+	instrument: string;
+	numbers: number[];
+	/** Only in these bars; without them, the whole voice. */
+	bars?: BarRange[];
+}
+
+/** What the Besetzung says about a voice in brackets. */
+export interface VoiceMarks {
+	/** Who else can play it. */
+	subs?: Substitute[];
+	/** Not needed to play the piece: "Schlagwerk (ad lib.)". */
+	optional?: boolean;
+}
+
+export interface ScoredVoice extends VoiceMarks {
 	instrument: string;
 	/** Part numbers; empty when the instrument has one part. */
 	numbers: number[];
@@ -86,17 +104,86 @@ export function unusualKey(instrument: string, key: string | undefined, config: 
 	return key && keys?.length && key !== keys[0] ? key : undefined;
 }
 
+const parse = (label: string, config: OrchestraConfig) => parsePartName(plain(label, config), 'application/pdf', config.naming, matcherFor(config));
+
+/** "auch Geige 3", "oder Klavier", "T. 111–144 auch Trompete": bars before the word go for all it names. */
+const ALSO = /^(.*?)(?<!\p{L})(?:auch|oder|also|or)\s+(.+)$/iu;
+const BARS_AFTER = /,?\s*(?<!\p{L})((?:T|Takte?|mm?|bars?)\b\.?\s*\d.*)$/iu;
+
+function substitutesIn(text: string, config: OrchestraConfig): Substitute[] {
+	const match = ALSO.exec(text.trim());
+	if (!match) return [];
+	const lead = readBars(tokenize(match[1]), 0)?.bars;
+	// Words before it that aren't bars: "Mundstück oder …" says something else.
+	if (match[1].trim() && !lead) return [];
+	return match[2].split(/\s+(?:oder|or)\s+/i).flatMap((one) => {
+		const own = BARS_AFTER.exec(one);
+		const bars = own ? readBars(tokenize(own[1]), 0)?.bars : lead;
+		return parse(own ? one.slice(0, own.index) : one, config).voices.map(({ instrument, numbers }) => ({ instrument, numbers, ...(bars ? { bars } : {}) }));
+	});
+}
+
+/** A name without the brackets that say who else plays it or that it is optional, and what they say. */
+function readMarks(label: string, config: OrchestraConfig): { name: string; marks: VoiceMarks } {
+	const marks: VoiceMarks = {};
+	const name = label.replace(/\(([^()]*)\)/g, (bracket, inner: string) => {
+		const subs = substitutesIn(inner, config);
+		if (!subs.length) return bracket;
+		marks.subs = [...(marks.subs ?? []), ...subs];
+		return ' ';
+	});
+	return { name, marks };
+}
+
 /** The voices one name stands for: "Flauto I, II" → Flöte 1 and 2. Scores and reductions aren't voices. */
 function voicesOf(label: string, config: OrchestraConfig): ScoredVoice[] {
-	const parsed = parsePartName(plain(label, config), 'application/pdf', config.naming, matcherFor(config));
+	const { name, marks } = readMarks(label, config);
+	const parsed = parse(name, config);
 	if (parsed.kind === 'partitur') return [];
+	if (parsed.optional) marks.optional = true;
+	if (parsed.replaces) return replacedVoices(parsed);
 	// "Percussion 1: Triangel & Becken" is one voice of the Besetzung, not three.
 	const holder = parsed.voices.find((voice) => voice.holds?.length);
 	const voices = (holder ? [holder] : parsed.voices).map(({ transposition, ...voice }) => {
 		const key = unusualKey(voice.instrument, transposition, config);
-		return key ? { ...voice, key } : voice;
+		return { ...voice, ...(key ? { key } : {}), ...marks };
 	});
 	return parsed.kind === 'solo' ? voices.map((voice) => ({ ...voice, solo: true })) : voices;
+}
+
+/** "Violine 3 für Bratsche" as the Besetzung has it: the viola's voice, which a third violin can play too. */
+function replacedVoices({ replaces, voices, optional }: Pick<Part, 'replaces' | 'voices' | 'optional'>): ScoredVoice[] {
+	return (replaces ?? []).map(({ instrument, numbers, bars }) => ({
+		instrument,
+		numbers: [...numbers],
+		subs: voices.map((voice) => ({ instrument: voice.instrument, numbers: [...voice.numbers], ...(bars ? { bars } : {}) })),
+		...(optional ? { optional } : {})
+	}));
+}
+
+const sameSub = (a: Substitute, b: Substitute) => a.instrument === b.instrument && String(a.numbers) === String(b.numbers) && String(a.bars) === String(b.bars);
+const joinSubs = (a: Substitute[] = [], b: Substitute[] = []) => [...a, ...b.filter((sub) => !a.some((known) => sameSub(known, sub)))];
+
+/**
+ * A voice with a stand-in and the same voice without one are one: "Bratsche; Bratsche (auch Geige 3)"
+ * is the second, and "Horn 1 & 2; Horn 2 (auch Trompete)" is "Horn 1; Horn 2 (auch Trompete)".
+ */
+function joinReplaced(voices: ScoredVoice[]): ScoredVoice[] {
+	const left = voices.map((voice) => ({ ...voice }));
+	const gone = new Set<ScoredVoice>();
+	for (const voice of left) {
+		if (!voice.subs || voice.solo || voice.holds) continue;
+		const plain = left.find((other) => !other.subs && !other.solo && !other.holds && !gone.has(other) && other.instrument === voice.instrument && other.key === voice.key && other.optional === voice.optional);
+		if (!plain) continue;
+		if (!voice.numbers.length) {
+			plain.subs = voice.subs;
+			gone.add(voice);
+		} else if (plain.numbers.length) {
+			plain.numbers = plain.numbers.filter((n) => !voice.numbers.includes(n));
+			if (!plain.numbers.length) gone.add(plain);
+		}
+	}
+	return left.filter((voice) => !gone.has(voice));
 }
 
 /**
@@ -106,21 +193,24 @@ function voicesOf(label: string, config: OrchestraConfig): ScoredVoice[] {
  */
 function merge(voices: ScoredVoice[]): ScoredVoice[] {
 	const merged = new Map<string, ScoredVoice>();
-	for (const { instrument, numbers, holds, solo, key: written } of voices) {
-		// The soloist stays apart from the section of the same instrument, a part in another key too.
-		const key = (solo ? 'solo|' : '') + (holds?.length ? `${instrument}|${[...numbers].sort().join(',')}` : instrument) + (written ? `|${written}` : '');
+	for (const { instrument, numbers, holds, solo, key: written, subs, optional } of voices) {
+		// The soloist stays apart from the section of the same instrument, a part in another key too,
+		// and one that is optional or that others can play.
+		const key = (solo ? 'solo|' : '') + (holds?.length ? `${instrument}|${[...numbers].sort().join(',')}` : instrument) + (written ? `|${written}` : '') + (optional ? '|ad lib.' : '') + (subs ? `|also ${[...numbers].sort().join(',')}` : '');
 		const known = merged.get(key) ?? {
 			instrument,
 			numbers: [],
 			...(holds?.length ? { holds: [] } : {}),
 			...(solo ? { solo } : {}),
-			...(written ? { key: written } : {})
+			...(written ? { key: written } : {}),
+			...(optional ? { optional } : {})
 		};
+		if (subs) known.subs = joinSubs(known.subs, subs);
 		for (const number of numbers) if (!known.numbers.includes(number)) known.numbers.push(number);
 		for (const held of holds ?? []) if (!known.holds!.includes(held)) known.holds!.push(held);
 		merged.set(key, known);
 	}
-	return [...merged.values()].map((voice) => ({ ...voice, numbers: voice.numbers.sort((a, b) => a - b) }));
+	return joinReplaced([...merged.values()].map((voice) => ({ ...voice, numbers: voice.numbers.sort((a, b) => a - b) })));
 }
 
 /** The Besetzung as written in the piece's row; names that aren't instruments are left out. */
@@ -152,11 +242,19 @@ export function tidyRecognised(line: string): string {
 		.replace(/(?<=\p{L}*(?:i|(?<![\p{L}])[A-H]))a\s+([2-4])(?!\d)/gu, ' a $1');
 }
 
-/** "Flöte 1 & 2", "Horn 1 & 2 in Es", with the deployment's label for the instrument. */
-export function voiceText({ instrument, numbers, holds, solo, key }: ScoredVoice): string {
+const numbered = (instrument: string, numbers: number[]) => [instrumentLabel(instrument), numbers.join(' & ')].filter(Boolean).join(' ');
+
+/** " (auch Geige 3) (ad lib.)": what a voice's brackets say, read again by readInstrumentation. */
+export function marksText({ subs, optional }: VoiceMarks): string {
+	const also = subs?.map((sub) => numbered(sub.instrument, sub.numbers) + (sub.bars ? `, ${formatBars(sub.bars)}` : '')).join(` ${t.instruments.or} `);
+	return (also ? ` (${t.instruments.also} ${also})` : '') + (optional ? ` (${AD_LIB})` : '');
+}
+
+/** "Flöte 1 & 2", "Horn 1 & 2 in Es", "Bratsche (auch Geige 3)", with the deployment's label for the instrument. */
+export function voiceText({ instrument, numbers, holds, solo, key, subs, optional }: ScoredVoice): string {
 	const name = solo ? `${SOLO} ${instrumentLabel(instrument)}` : instrumentLabel(instrument);
 	const text = (numbers.length ? `${name} ${numbers.join(' & ')}` : name) + (key ? ` in ${key}` : '');
-	return holds?.length ? `${text}: ${holds.map(instrumentLabel).join(' & ')}` : text;
+	return (holds?.length ? `${text}: ${holds.map(instrumentLabel).join(' & ')}` : text) + marksText({ subs, optional });
 }
 
 /**
@@ -180,14 +278,22 @@ export interface PickedVoice {
 	keyOf?: Record<number, string>;
 	/** The soloist's key when it isn't `key`, "" for the usual one. */
 	soloKey?: string;
+	/** Per number (0: the part without one; SOLOIST: the soloist): who else plays it, and whether it is optional (#457). */
+	marks?: Record<number, VoiceMarks>;
 }
+
+/** The soloist's place in PickedVoice.marks, which no part number takes. */
+const SOLOIST = -1;
+const marksOf = ({ subs, optional }: VoiceMarks): VoiceMarks | undefined => (subs || optional ? { ...(subs ? { subs } : {}), ...(optional ? { optional } : {}) } : undefined);
 
 /** The Besetzung's voices as the picker shows them, one per instrument. */
 export function pickedVoices(voices: ScoredVoice[]): PickedVoice[] {
 	const picked = new Map<string, PickedVoice>();
-	for (const { instrument, numbers, holds, solo, key } of voices) {
+	for (const { instrument, numbers, holds, solo, key, ...rest } of voices) {
 		const known = picked.get(instrument);
 		const voice: PickedVoice = known ?? { instrument, numbers: [], held: {}, ...(key ? { key } : {}) };
+		const marks = marksOf(rest);
+		if (marks) for (const number of solo ? [SOLOIST] : numbers.length ? numbers : [0]) voice.marks = { ...voice.marks, [number]: marks };
 		// The first voice gives the row its key; one in another key keeps its own, number by number.
 		const other = (key ?? '') !== (voice.key ?? '');
 		if (solo) {
@@ -212,16 +318,22 @@ export function pickedVoices(voices: ScoredVoice[]): PickedVoice[] {
 
 /** The picker's voices back as the Besetzung's: a generic part once per number that names instruments. */
 export function scoredVoices(picked: PickedVoice[]): ScoredVoice[] {
-	return picked.flatMap(({ instrument, numbers, held, solo, tutti, key, keyOf, soloKey }): ScoredVoice[] => {
+	return picked.flatMap(({ instrument, numbers, held, solo, tutti, key, keyOf, soloKey, marks }): ScoredVoice[] => {
 		const keyed = (written: string | undefined) => (written ? { key: written } : {});
 		const keyFor = (number: number) => (keyOf?.[number] !== undefined ? keyOf[number] : key);
-		/** Numbers in one key together, in the order of their first number: "Horn 1 & 2; Horn 3 & 4 in Es". */
+		/** Numbers in one key and with the same marks together, in the order of their first number: "Horn 1 & 2; Horn 3 & 4 in Es". */
 		const byKey = (list: number[]): ScoredVoice[] => {
-			const groups = new Map<string, number[]>();
-			for (const number of list.length ? list : [0]) groups.set(keyFor(number) ?? '', [...(groups.get(keyFor(number) ?? '') ?? []), ...(number ? [number] : [])]);
-			return [...groups].map(([written, group]) => ({ instrument, numbers: group, ...keyed(written) }));
+			const groups = new Map<string, ScoredVoice>();
+			for (const number of list.length ? list : [0]) {
+				const said = marksOf(marks?.[number] ?? {});
+				const same = JSON.stringify([keyFor(number) ?? '', said ?? null]);
+				const group = groups.get(same) ?? { instrument, numbers: [], ...keyed(keyFor(number)), ...said };
+				if (number) group.numbers.push(number);
+				groups.set(same, group);
+			}
+			return [...groups.values()];
 		};
-		const soloist: ScoredVoice[] = solo ? [{ instrument, numbers: [], solo: true, ...keyed(soloKey !== undefined ? soloKey : key) }] : [];
+		const soloist: ScoredVoice[] = solo ? [{ instrument, numbers: [], solo: true, ...keyed(soloKey !== undefined ? soloKey : key), ...marks?.[SOLOIST] }] : [];
 		// A soloist alone ("Solo Klavier") unless the section has parts or is said to play.
 		if (solo && !tutti && !numbers.length && !held[0]?.length) return soloist;
 		const keys = numbers.length ? numbers : [0];
@@ -230,7 +342,7 @@ export function scoredVoices(picked: PickedVoice[]): ScoredVoice[] {
 		const plain = keys.filter((number) => !naming.includes(number) && number > 0);
 		return ([
 			...soloist,
-			...naming.map((number) => ({ instrument, numbers: number ? [number] : [], holds: [...held[number]], ...keyed(keyFor(number)) })),
+			...naming.map((number) => ({ instrument, numbers: number ? [number] : [], holds: [...held[number]], ...keyed(keyFor(number)), ...marksOf(marks?.[number] ?? {}) })),
 			...(plain.length ? byKey(plain) : [])
 		] as ScoredVoice[]).sort((a, b) => Number(!a.solo) - Number(!b.solo) || (a.numbers[0] ?? 0) - (b.numbers[0] ?? 0));
 	});
@@ -250,17 +362,19 @@ export function instrumentationFromScore(labels: string[], config: OrchestraConf
  * The Besetzung from the parts there are, for a piece without a score to read it from: each
  * part's instruments with their numbers, merged ("Flöte 1", "Flöte 2" → Flöte 1 & 2). A generic
  * part keeps what it names ("Percussion 1: Triangel & Becken"); scores, recordings and files
- * without an instrument drop out. Empty when no part names an instrument.
+ * without an instrument drop out. A part that stands in for another goes with that one's voice:
+ * "Viola", "Violine 3 für Bratsche" → Bratsche (auch Geige 3). Empty when no part names an instrument.
  */
-export function instrumentationFromParts(parts: Pick<Part, 'kind' | 'voices'>[], config: OrchestraConfig): string {
+export function instrumentationFromParts(parts: Pick<Part, 'kind' | 'voices' | 'replaces' | 'optional'>[], config: OrchestraConfig): string {
 	const voices = parts.flatMap((part): ScoredVoice[] => {
 		if (part.kind === 'partitur' || part.kind === 'audio' || part.kind === 'sonstiges') return [];
+		if (part.replaces?.length) return replacedVoices(part);
 		// "Percussion 1: Triangel & Becken" is one voice of the Besetzung, not three.
 		const holder = part.voices.find((voice) => voice.holds?.length);
 		const own = (holder ? [holder] : part.voices).map(({ instrument, numbers, holds, transposition }) => {
 			// "Horn 1 in Es": the key goes along, as from a score, unless it is the usual one.
 			const key = unusualKey(instrument, transposition, config);
-			return { instrument, numbers: [...numbers], ...(holds?.length ? { holds: [...holds] } : {}), ...(key ? { key } : {}) };
+			return { instrument, numbers: [...numbers], ...(holds?.length ? { holds: [...holds] } : {}), ...(key ? { key } : {}), ...(part.optional ? { optional: true } : {}) };
 		});
 		return part.kind === 'solo' ? own.map((voice) => ({ ...voice, solo: true })) : own;
 	});
@@ -269,23 +383,44 @@ export function instrumentationFromParts(parts: Pick<Part, 'kind' | 'voices'>[],
 
 /**
  * The voices of the Besetzung without a part to play from. A part for several instruments
- * ("Violoncello & Kontrabass") or a shared one ("C-Stimmen") counts for each it covers.
+ * ("Violoncello & Kontrabass") or a shared one ("C-Stimmen") counts for each it covers. An
+ * optional voice is never missing, and one that a stand-in plays whole isn't either (#457); a
+ * stand-in for some bars is named with the voice that's still missing: "Horn (auch Trompete, T. 111–144)".
  */
 export function missingVoices(voices: ScoredVoice[], parts: Part[], config: OrchestraConfig): ScoredVoice[] {
 	const covered = (choice: InstrumentChoice) => {
 		const match = matchParts(parts, choice, config);
-		return match.own.length > 0 || match.shared.length > 0;
+		return match.own.some((part) => playsOwnVoice(part, choice)) || match.shared.length > 0;
 	};
-	return voices.flatMap(({ instrument, numbers, holds, solo }): ScoredVoice[] => {
+	/** By a part named for it ("Violine 3 für Bratsche"), or by one the Besetzung names ("Bratsche (auch Geige 3)"). */
+	const replaced = (instrument: string, number: number, subs: Substitute[] = []) =>
+		parts.some((part) => standsInFor(part, instrument, number)) ||
+		subs.some(
+			(sub) =>
+				!sub.bars &&
+				// A piano of its own beside "Harfe (auch Klavier)" has its own voice to play.
+				!voices.some((voice) => voice.instrument === sub.instrument && (!sub.numbers.length || !voice.numbers.length || sub.numbers.some((n) => voice.numbers.includes(n)))) &&
+				covered({ instrument: sub.instrument, numbers: sub.numbers })
+		);
+	/** Who plays some bars of it. */
+	const inParts = (instrument: string, numbers: number[]) =>
+		parts.flatMap((part) =>
+			(part.replaces ?? [])
+				.filter((voice) => voice.bars && voice.instrument === instrument && (!voice.numbers.length || !numbers.length || voice.numbers.some((n) => numbers.includes(n))))
+				.flatMap(({ bars }) => part.voices.map((voice): Substitute => ({ instrument: voice.instrument, numbers: voice.numbers, bars })))
+		);
+	return voices.flatMap(({ instrument, numbers, holds, solo, subs, optional }): ScoredVoice[] => {
+		if (optional) return [];
 		if (solo) {
 			// The soloist's own part, or the instrument's only one when the section doesn't play.
 			const own = parts.some((part) => part.kind === 'solo' && part.instruments.includes(instrument));
 			const alone = !voices.some((voice) => voice.instrument === instrument && !voice.solo) && covered({ instrument, numbers: [] });
 			return own || alone ? [] : [{ instrument, numbers: [], solo }];
 		}
-		const missing = numbers.length ? numbers.filter((number) => !covered({ instrument, numbers: [number] })) : covered({ instrument, numbers: [] }) ? [] : [0];
+		const missing = (numbers.length ? numbers : [0]).filter((number) => !covered({ instrument, numbers: number ? [number] : [] }) && !replaced(instrument, number, subs));
 		if (!missing.length) return [];
-		return [{ instrument, numbers: missing.filter((number) => number > 0), ...(holds ? { holds } : {}) }];
+		const partly = joinSubs([], inParts(instrument, missing.filter((number) => number > 0)));
+		return [{ instrument, numbers: missing.filter((number) => number > 0), ...(holds ? { holds } : {}), ...(partly.length ? { subs: partly } : {}) }];
 	});
 }
 
@@ -310,5 +445,5 @@ export function unscoredVoices(
 export function scoredFor(instrumentation: string | undefined, instrument: string, config: OrchestraConfig): boolean | undefined {
 	const voices = readInstrumentation(instrumentation, config);
 	if (!voices.length) return undefined;
-	return voices.some((voice) => voice.instrument === instrument || !!voice.holds?.includes(instrument));
+	return voices.some((voice) => voice.instrument === instrument || !!voice.holds?.includes(instrument) || !!voice.subs?.some((sub) => sub.instrument === instrument));
 }

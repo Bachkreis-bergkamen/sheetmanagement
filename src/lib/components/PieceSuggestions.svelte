@@ -529,11 +529,22 @@
 
 	.list li {
 		display: grid;
-		grid-template-columns: 7.5em 1fr auto auto;
+		grid-template-columns: 7.5em 1fr auto;
 		align-items: center;
-		gap: var(--space-1) var(--space-3);
+		gap: 2px var(--space-3);
 		padding: var(--space-2) 0;
 		font-size: var(--text-sm);
+	}
+
+	/* The source goes under the value: beside it, a long line-up had room for one word a line. */
+	.list .from {
+		grid-column: 2;
+		justify-self: start;
+	}
+
+	.list .takes,
+	.list .done {
+		grid-area: 1 / 3 / span 2;
 	}
 
 	.list li + li {
@@ -602,8 +613,13 @@
 			grid-column: 1 / -1;
 		}
 
-		.from {
+		.list .from {
 			display: none;
+		}
+
+		.list .takes,
+		.list .done {
+			grid-area: 2 / 2;
 		}
 
 		.picks label {

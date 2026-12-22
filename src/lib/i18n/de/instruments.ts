@@ -23,6 +23,12 @@ export const instruments = {
 	suggestHeld: 'Schon gewählt:',
 	moveInto: (instrument: string, part: string) => `${instrument} in ${part} übernehmen`,
 	dragHint: 'In eine Sammelstimme ziehen',
+	/** Between a voice and who else can play it: "Bratsche (auch Geige 3 oder Klavier)". Read back by the app. */
+	also: 'auch',
+	or: 'oder',
+	optional: 'ad lib.',
+	optionalHint: 'Nicht unbedingt nötig: Fehlt die Stimme, meldet die App sie nicht.',
+	dropSubstitute: (name: string) => `Ersatz entfernen: ${name}`,
 	solo: 'Solo',
 	soloHint: 'Solist:in vorne beim Dirigat. Ohne Stimmennummern spielt nur die Solist:in.',
 	key: 'Stimmung',

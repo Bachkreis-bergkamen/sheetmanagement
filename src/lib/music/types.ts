@@ -1,6 +1,6 @@
 import type { SectionKind } from './sections.ts';
 import type { InstrumentFamily } from '#lib/config/index.ts';
-import type { Voice } from './part-name.ts';
+import type { ReplacedVoice, Voice } from './part-name.ts';
 
 export type PartStatus = 'ok' | 'missing' | 'empty' | 'incomplete';
 
@@ -30,6 +30,10 @@ export interface Part {
 	/** The instruments with their part numbers, for finding a member's part. */
 	voices: Voice[];
 	notes: string[];
+	/** The voices it stands in for, for some bars or the whole piece (#457). */
+	replaces?: ReplacedVoice[];
+	/** Not needed to play the piece: "ad lib." (#457). */
+	optional?: boolean;
 	status: PartStatus;
 	mimeType: string;
 	subfolder?: string;
