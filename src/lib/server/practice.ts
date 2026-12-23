@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import type { Stroke } from '#lib/practice/marks.ts';
+import { standInParts } from '#lib/music/instrumentation.ts';
 import { matchParts, parseInstruments, playedParts } from '#lib/music/my-parts.ts';
 import type { Part, PieceDetail } from '#lib/music/types.ts';
 import type { Catalog } from '#lib/music/catalog.ts';
@@ -24,8 +25,9 @@ export function archivePart(catalog: Catalog, fileId: string): { piece: PieceDet
 }
 
 /**
- * A PDF of the member's own instrument, as "Meine Noten" lists it (their own parts and the
- * shared ones they may play from), with its piece; null for any other file. Only these count as
+ * A PDF of the member's own instrument, as "Meine Noten" lists it (their own parts, the shared
+ * ones they may play from, and without any the ones named to stand in, #548), with its piece;
+ * null for any other file. Only these count as
  * practice time.
  */
 export function ownPart(catalog: Catalog, instrument: string, music: OrchestraConfig, fileId: string): { piece: PieceDetail; part: Part } | null {
@@ -37,7 +39,7 @@ export function ownPart(catalog: Catalog, instrument: string, music: OrchestraCo
 		if (!part) continue;
 		const mine = choices.some((choice) => {
 			const match = matchParts(parts, choice, music);
-			return match.own.includes(part) || match.shared.includes(part);
+			return match.own.includes(part) || match.shared.includes(part) || standInParts(parts, choice, music).includes(part);
 		});
 		return mine ? { piece, part } : null;
 	}

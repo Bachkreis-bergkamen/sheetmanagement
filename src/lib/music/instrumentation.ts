@@ -1,7 +1,7 @@
 import type { OrchestraConfig } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { instrumentLabel } from './instrument-label.ts';
-import { matchParts, playedParts, playsOwnVoice, standsInFor, type InstrumentChoice } from './my-parts.ts';
+import { bySection, matchParts, playedParts, playsOwnVoice, standsInFor, type InstrumentChoice } from './my-parts.ts';
 import { AD_LIB, createInstrumentMatcher, formatBars, parsePartName, readBars, type BarRange, type InstrumentMatcher } from './part-name.ts';
 import { tokenize } from './text.ts';
 import type { Part, PieceDetail } from './types.ts';
@@ -381,6 +381,36 @@ export function instrumentationFromParts(parts: Pick<Part, 'kind' | 'voices' | '
 	return merge(voices).map(voiceText).join('; ');
 }
 
+const overlap = (a: number[], b: number[]) => !a.length || !b.length || a.some((n) => b.includes(n));
+
+/**
+ * Who can play a whole voice instead, by the Besetzung: not for some bars only, and not a piano
+ * of its own beside "Harfe (auch Klavier)", which has its own voice to play.
+ */
+const wholeSubs = (subs: Substitute[] = [], voices: ScoredVoice[]) =>
+	subs.filter((sub) => !sub.bars && !voices.some((voice) => voice.instrument === sub.instrument && overlap(sub.numbers, voice.numbers)));
+
+/**
+ * The parts a player can take when there is none of their own (#548): those named for it
+ * ("Geige III für Bratsche"), else those of an instrument the Besetzung names ("Bratsche (auch
+ * Geige 3)"). Each movement on its own; none where the player has a part, own or shared, and none
+ * that covers only some bars. Offered, never chosen for them: the clef may be another.
+ */
+export function standInParts(parts: Part[], choice: InstrumentChoice, config: OrchestraConfig, instrumentation?: string): Part[] {
+	const ready = (part: Part) => part.status === 'ok';
+	return bySection(parts).flatMap((section) => {
+		const match = matchParts(section, choice, config);
+		if ([...match.own, ...match.shared].some(ready)) return [];
+		const wanted = choice.numbers.length ? choice.numbers : [undefined];
+		const named = section.filter((part) => ready(part) && wanted.some((number) => standsInFor(part, choice.instrument, number)));
+		if (named.length) return named;
+		const voices = readInstrumentation(instrumentation, config);
+		const subs = voices.flatMap((voice) => (voice.instrument === choice.instrument && overlap(voice.numbers, choice.numbers) ? wholeSubs(voice.subs, voices) : []));
+		const found = subs.flatMap((sub) => matchParts(section, sub, config).own.filter((part) => ready(part) && playsOwnVoice(part, sub)));
+		return [...new Set(found)];
+	});
+}
+
 /**
  * The voices of the Besetzung without a part to play from. A part for several instruments
  * ("Violoncello & Kontrabass") or a shared one ("C-Stimmen") counts for each it covers. An
@@ -395,13 +425,7 @@ export function missingVoices(voices: ScoredVoice[], parts: Part[], config: Orch
 	/** By a part named for it ("Violine 3 für Bratsche"), or by one the Besetzung names ("Bratsche (auch Geige 3)"). */
 	const replaced = (instrument: string, number: number, subs: Substitute[] = []) =>
 		parts.some((part) => standsInFor(part, instrument, number)) ||
-		subs.some(
-			(sub) =>
-				!sub.bars &&
-				// A piano of its own beside "Harfe (auch Klavier)" has its own voice to play.
-				!voices.some((voice) => voice.instrument === sub.instrument && (!sub.numbers.length || !voice.numbers.length || sub.numbers.some((n) => voice.numbers.includes(n)))) &&
-				covered({ instrument: sub.instrument, numbers: sub.numbers })
-		);
+		wholeSubs(subs, voices).some((sub) => covered({ instrument: sub.instrument, numbers: sub.numbers }));
 	/** Who plays some bars of it. */
 	const inParts = (instrument: string, numbers: number[]) =>
 		parts.flatMap((part) =>

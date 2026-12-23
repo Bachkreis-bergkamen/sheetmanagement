@@ -6,7 +6,7 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 **Overview.** The next rehearsal with what's rehearsed and the notes from the last one, the next concert with its programme, and whatever is waiting for an answer.
 
-**My parts.** Each member's own parts, in programme order, for the next concert or any rehearsal. *Concert mode* shows them one after another full screen, *As one PDF* puts them in one file, *Save offline* keeps them for halls without reception. Notes for the member's section or instrument show next to the part.
+**My parts.** Each member's own parts, in programme order, for the next concert or any rehearsal. *Concert mode* shows them one after another full screen, *As one PDF* puts them in one file, *Save offline* keeps them for halls without reception. Notes for the member's section or instrument show next to the part. Where their own part is missing, a part that can stand in for it is offered ("Violin III for viola"); it goes into the PDF and the concert mode only if they choose so.
 
 <img src="https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/phone-my-parts.png" width="300" alt="My parts on a phone">
 

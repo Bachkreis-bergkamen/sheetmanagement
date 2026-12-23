@@ -2,6 +2,7 @@ import { normalizeEmail, playsIn, type Member } from '#lib/access/access.ts';
 import { config, type OrchestraConfig } from '#lib/config/index.ts';
 import type { Glyph } from '#lib/music/instrument-glyph.ts';
 import { partGlyph } from '#lib/music/instrument-glyph.ts';
+import { standInParts } from '#lib/music/instrumentation.ts';
 import { matchParts, parseInstruments, playedParts, playingAt, type InstrumentChoice } from '#lib/music/my-parts.ts';
 import { pickedAt, type PartAssignment } from '#lib/music/part-assignments.ts';
 import type { Signups } from '#lib/signups/signups.ts';
@@ -71,7 +72,8 @@ export interface UpcomingPart {
 
 /**
  * The member's PDF parts for their next `count` concerts with a programme, as "Meine Noten" lists
- * them: their own parts and the shared ones they may play from, or the part assigned to them (#262).
+ * them: their own parts and the shared ones they may play from, or the part assigned to them (#262),
+ * and where they have none, the ones that can stand in (#548).
  * The service worker keeps these on the device, so the next rehearsals work without a connection.
  */
 export function upcomingParts(
@@ -103,7 +105,7 @@ export function upcomingParts(
 			);
 			for (const choice of played) {
 				const match = matchParts(parts, choice, music);
-				for (const part of [...match.own, ...match.shared]) {
+				for (const part of [...match.own, ...match.shared, ...standInParts(parts, choice, music, piece.sheet?.instrumentation)]) {
 					if (part.mimeType !== PDF || part.status === 'missing' || found.has(part.id)) continue;
 					found.set(part.id, { id: part.id, label: part.label, piece: item.title, pieceId: piece.id, glyph: partGlyph(part) });
 				}

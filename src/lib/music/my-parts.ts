@@ -314,7 +314,7 @@ export function playedParts(detail: Pick<PieceDetail, 'parts' | 'sections'>, mov
 }
 
 /** The parts of each section on their own, in their order; one group when they don't say. */
-function bySection(parts: Part[]): Part[][] {
+export function bySection(parts: Part[]): Part[][] {
 	const groups = new Map<string | undefined, Part[]>();
 	for (const part of parts) groups.set(part.section, [...(groups.get(part.section) ?? []), part]);
 	return [...groups.values()];

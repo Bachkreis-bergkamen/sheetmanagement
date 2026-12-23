@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '#lib/config/index.ts';
-import { instrumentationFromParts, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, voiceText, writeInstrumentation } from './instrumentation.ts';
+import { instrumentationFromParts, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, standInParts, voiceText, writeInstrumentation } from './instrumentation.ts';
 import { buildCatalog } from './catalog.ts';
-import { coverage } from './my-parts.ts';
+import { coverage, parseInstruments } from './my-parts.ts';
 import { partBoard } from './part-board.ts';
 import { createInstrumentMatcher, parsePartName } from './part-name.ts';
 import { partSet } from './part-set.ts';
@@ -119,6 +119,41 @@ describe('missing parts', () => {
 	it('count as covered from another part in the programme check', () => {
 		expect(coverage(parts('Violine 3 für Bratsche'), 'Viola', config)).toBe('shared');
 		expect(coverage(parts('Trompete für Horn T. 4-8'), 'Horn', config)).toBe('none');
+	});
+});
+
+describe('a player without a part of their own (#548)', () => {
+	const offered = (plays: string, files: Part[], instrumentation?: string) =>
+		standInParts(files, parseInstruments(plays, config)[0], config, instrumentation).map((each) => each.fileName.replace('.pdf', ''));
+
+	it('is offered the one named to stand in', () => {
+		expect(offered('Bratsche', parts('Violine 1', 'Violine 3 für Bratsche'))).toEqual(['Violine 3 für Bratsche']);
+		expect(offered('Flöte', parts('Violine 1', 'Violine 3 für Bratsche'))).toEqual([]);
+	});
+
+	it('is offered the one the Besetzung names, unless that has its own voice to play', () => {
+		expect(offered('Bratsche', parts('Violine 1', 'Violine 3'), 'Geige 1; Bratsche (auch Geige 3)')).toEqual(['Violine 3']);
+		expect(offered('Harfe', parts('Klavier'), 'Klavier; Harfe (auch Klavier)')).toEqual([]);
+		expect(offered('Harfe', parts('Klavier'), 'Harfe (auch Klavier, T. 4–8)')).toEqual([]);
+	});
+
+	it('gets none beside a part of their own or a shared one, but does beside a placeholder', () => {
+		expect(offered('Bratsche', parts('Viola', 'Violine 3 für Bratsche'))).toEqual([]);
+		expect(offered('Klarinette', parts('B-Stimmen', 'Oboe für Klarinette'))).toEqual([]);
+		expect(offered('Bratsche', parts('Viola FEHLT', 'Violine 3 für Bratsche'))).toEqual(['Violine 3 für Bratsche']);
+	});
+
+	it('gets none for some bars only, for another number, or not in the archive itself', () => {
+		expect(offered('Horn', parts('Trompete für Horn T. 111-144'))).toEqual([]);
+		expect(offered('Horn 1', parts('Trompete für Horn 2'))).toEqual([]);
+		expect(offered('Horn 2', parts('Trompete für Horn 2'))).toEqual(['Trompete für Horn 2']);
+		expect(offered('Bratsche', parts('Violine 3 für Bratsche FEHLT'))).toEqual([]);
+	});
+
+	it('is offered one only for the movement that lacks theirs', () => {
+		const inMovement = (section: string, ...names: string[]) => parts(...names).map((each) => ({ ...each, section }));
+		const files = [...inMovement('1', 'Viola', 'Violine 3 für Bratsche'), ...inMovement('2', 'Violine 4 für Bratsche')];
+		expect(offered('Bratsche', files)).toEqual(['Violine 4 für Bratsche']);
 	});
 });
 

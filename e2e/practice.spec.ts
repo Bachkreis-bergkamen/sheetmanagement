@@ -386,6 +386,34 @@ test('the concert mode turns on into the next piece, its head clear of the contr
 	await expect.poll(clear, { timeout: 8000 }).toBe(true);
 });
 
+test('a stand-in is offered where the own part is missing, and comes along once chosen (#548)', async ({ page }) => {
+	await open(page, '/meine-noten?instrument=Oboe');
+	const concert = page.locator('section.concert').first();
+	const standIn = concert.getByRole('link', { name: /Klarinette II öffnen.*Ersatz für Oboe/ });
+	await expect(standIn).toHaveCount(1);
+	const inConcertMode = async () => {
+		await concert.getByRole('button', { name: 'Auftrittsmodus' }).click();
+		const pieces = page.locator('.concert-mode .jump select');
+		await expect(pieces).toBeVisible();
+		// Loaded on demand (#547), and still in full screen.
+		await expect(page.locator('.concert-mode .score.full')).toBeVisible();
+		const names = await pieces.locator('option').allTextContents();
+		await page.keyboard.press('Escape');
+		await expect(page.locator('.concert-mode')).toHaveCount(0);
+		return names.filter((name) => name.includes('Klarinette II')).length;
+	};
+	// Left to the player: the clef or key may be another.
+	expect(await inConcertMode()).toBe(0);
+	await concert.getByRole('checkbox', { name: 'Ersatzstimmen mitnehmen' }).check();
+	expect(await inConcertMode()).toBe(1);
+	// Remembered on the device; with a part of one's own nothing is offered.
+	await open(page, '/meine-noten?instrument=Oboe');
+	await expect(concert.getByRole('checkbox', { name: 'Ersatzstimmen mitnehmen' })).toBeChecked();
+	await open(page, '/meine-noten?instrument=Klarinette');
+	await expect(concert).toBeVisible();
+	await expect(concert.getByRole('checkbox', { name: 'Ersatzstimmen mitnehmen' })).toHaveCount(0);
+});
+
 test('the metronome’s weight sets the tempo when dragged', async ({ page }) => {
 	await open(page, PART);
 	await tool(page, 'Metronom');

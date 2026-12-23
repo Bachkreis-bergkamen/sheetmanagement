@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { page as app } from '$app/state';
 	import * as t from '#lib/i18n/texts.ts';
+	import { readLocal, writeLocal } from '#lib/local-storage.ts';
+	import { instrumentLabel } from '#lib/music/instrument-label.ts';
 	import { mergedFileName } from '#lib/music/my-parts.ts';
 	import { offlineParts } from '#lib/offline/parts.svelte.ts';
 	import { concertMode } from '#lib/practice/concert-mode.svelte.ts';
@@ -31,6 +33,9 @@
 		showDate?: boolean;
 	} = $props();
 
+	/** Remembers in this browser whether stand-ins come along. */
+	const STAND_INS = 'stand-ins';
+
 	type Piece = (typeof concert.pieces)[number];
 	type Match = Piece['matches'][number];
 	type Shown = Match['own'][number];
@@ -40,14 +45,31 @@
 		return ok(match.own).length ? ok(match.own) : ok(match.shared);
 	};
 	const hasPart = (match: Match) => match.own.length > 0 || match.shared.length > 0;
-	/** Per piece, the parts of every instrument; a part two instruments share only once. */
-	const files = $derived(
+	/**
+	 * Per piece, the parts of every instrument; a part two instruments share only once. With the
+	 * stand-ins, also those offered where the member's own part is missing (#548).
+	 */
+	const filesOf = (withStandIns: boolean) =>
 		concert.pieces.flatMap((piece) => {
-			const parts = piece.matches.flatMap(playable).filter((part, i, all) => all.findIndex((p) => p.id === part.id) === i);
+			const parts = piece.matches
+				.flatMap((match) => [...playable(match), ...(withStandIns ? match.standIns.filter((part) => part.pdf) : [])])
+				.filter((part, i, all) => all.findIndex((p) => p.id === part.id) === i);
 			// The notes on the piece come along into the concert mode, apart from the part's own notes.
 			return parts.map((part) => ({ ...part, piece: piece.title, pieceId: piece.pieceId ?? undefined, pieceNotes: piece.notes }));
-		})
-	);
+		});
+	const offered = $derived(concert.pieces.some((piece) => piece.matches.some((match) => match.standIns.some((part) => part.pdf))));
+	/**
+	 * Whether stand-ins go into the PDF and the concert mode. The member's choice, as they may be in a
+	 * clef or key they don't read; it holds for every concert on this device.
+	 */
+	let takeStandIns = $state(false);
+	onMount(() => {
+		takeStandIns = readLocal(STAND_INS) === 'yes';
+	});
+	/** What the PDF and the concert mode hold. */
+	const files = $derived(filesOf(takeStandIns));
+	/** What is kept offline: stand-ins too, so they open in the hall whatever was chosen. */
+	const keepable = $derived(filesOf(true));
 	/** The pieces that count: not those the member's instruments sit out, by their Besetzung (#506). */
 	const counted = $derived(concert.pieces.filter((piece) => !piece.matches.length || !piece.matches.every((match) => !hasPart(match) && match.scored === false)));
 	const found = $derived(counted.filter((piece) => piece.matches.some(hasPart)).length);
@@ -141,13 +163,13 @@
 	const online = $derived(offlineParts.online);
 	let saving = $state<string | null>(null);
 	let saveFailed = $state(0);
-	const savedHere = $derived(files.filter((file) => offlineParts.has(file.id)).length);
+	const savedHere = $derived(keepable.filter((file) => offlineParts.has(file.id)).length);
 
 	$effect(() => offlineParts.start(app.data.features.offline));
 
 	async function saveOffline() {
 		saveFailed = await offlineParts.save(
-			files.map((file) => ({ id: file.id, label: file.label, piece: file.piece, pieceId: file.pieceId, glyph: file.glyph })),
+			keepable.map((file) => ({ id: file.id, label: file.label, piece: file.piece, pieceId: file.pieceId, glyph: file.glyph })),
 			(done, total) => (saving = t.pwa.saving(done, total))
 		);
 		saving = null;
@@ -155,7 +177,7 @@
 
 	/** Asked first: in a hall without reception the parts would be gone (#511). */
 	const removeOffline = () => {
-		if (confirm(t.pwa.confirmRemove(savedHere))) offlineParts.remove(files.filter((file) => offlineParts.has(file.id)).map((file) => file.id));
+		if (confirm(t.pwa.confirmRemove(savedHere))) offlineParts.remove(keepable.filter((file) => offlineParts.has(file.id)).map((file) => file.id));
 	};
 
 	/** Online the usual place (the viewer); offline the kept copy, in the viewer when its page is kept too. */
@@ -225,6 +247,40 @@
 
 {#if performing && concertMode.view}<concertMode.view {files} lastNote={concert.lastNote} marks={performing} onclose={() => (performing = null)} />{/if}
 
+{#snippet partItem(part: Shown, piece: Piece, headingId: string, tag?: string, standIn = false)}
+	<li>
+		<!-- A missing part is only a placeholder: nothing to open. -->
+		<svelte:element
+			this={part.status === 'missing' ? 'span' : 'a'}
+			class="part"
+			class:problem={part.status !== 'ok'}
+			class:missing={part.status === 'missing'}
+			class:stand-in={standIn}
+			href={part.status === 'missing' ? undefined : partHref(part)}
+			target={part.status === 'missing' || inApp(partHref(part)) ? undefined : '_blank'}
+			rel={part.status === 'missing' || inApp(partHref(part)) ? undefined : 'noopener noreferrer'}
+			aria-describedby={headingId}
+		>
+			<InstrumentGlyph glyph={part.glyph} size={18} />
+			<span>{part.status === 'missing' ? part.label : t.myParts.open(part.label)}</span>
+			{#if tag}<span class="tag">{tag}</span>{/if}
+			{#if part.status !== 'ok'}<span class="tag warn">{t.piece.partStatus[part.status]}</span>{/if}
+			{#each part.notes as note (note)}<span class="tag">{note}</span>{/each}
+			{#if offlineParts.has(part.id)}<span class="tag ok">{t.pwa.offlineBadge}</span>{/if}
+		</svelte:element>
+		{#if canReport && piece.pieceId}
+			<button
+				type="button"
+				class="flag"
+				title={t.reports.reportPartIn(part.label, piece.title)}
+				aria-label={t.reports.reportPartIn(part.label, piece.title)}
+				onclick={() => (reporting = { pieceId: piece.pieceId!, fileId: part.id, part: part.label, piece: piece.title })}
+				><Icon name="flag" size={14} /></button
+			>
+		{/if}
+	</li>
+{/snippet}
+
 <section class="concert" id="konzert-{concert.id}">
 	<div class="concert-head">
 		<!-- The concert's page (programme, rehearsals, sign-up) is one tap away. -->
@@ -280,7 +336,7 @@
 		<ol class="pieces">
 			{#each concert.pieces as piece, i (i)}
 				{@const headingId = `stueck-${concert.id}-${i}-titel`}
-				<li class="piece" id="stueck-{concert.id}-{i}" class:none={label && !piece.matches.some(hasPart)}>
+				<li class="piece" id="stueck-{concert.id}-{i}" class:none={label && !piece.matches.some((match) => hasPart(match) || match.standIns.length)}>
 					<span class="position">{piece.position ?? i + 1}</span>
 					<div class="body">
 						<div class="about">
@@ -348,36 +404,7 @@
 										{#if hasPart(match)}
 											<ul class="parts">
 												{#each [...match.own.map((p) => ({ ...p, shared: false })), ...match.shared.map((p) => ({ ...p, shared: true }))] as part (part.id)}
-													<li>
-														<!-- A missing part is only a placeholder: nothing to open. -->
-														<svelte:element
-															this={part.status === 'missing' ? 'span' : 'a'}
-															class="part"
-															class:problem={part.status !== 'ok'}
-															class:missing={part.status === 'missing'}
-															href={part.status === 'missing' ? undefined : partHref(part)}
-															target={part.status === 'missing' || inApp(partHref(part)) ? undefined : '_blank'}
-															rel={part.status === 'missing' || inApp(partHref(part)) ? undefined : 'noopener noreferrer'}
-															aria-describedby={headingId}
-														>
-															<InstrumentGlyph glyph={part.glyph} size={18} />
-															<span>{part.status === 'missing' ? part.label : t.myParts.open(part.label)}</span>
-															{#if part.shared}<span class="tag">{t.myParts.shared}</span>{/if}
-															{#if part.status !== 'ok'}<span class="tag warn">{t.piece.partStatus[part.status]}</span>{/if}
-															{#each part.notes as note (note)}<span class="tag">{note}</span>{/each}
-															{#if offlineParts.has(part.id)}<span class="tag ok">{t.pwa.offlineBadge}</span>{/if}
-														</svelte:element>
-														{#if canReport && piece.pieceId}
-															<button
-																type="button"
-																class="flag"
-																title={t.reports.reportPartIn(part.label, piece.title)}
-																aria-label={t.reports.reportPartIn(part.label, piece.title)}
-																onclick={() => (reporting = { pieceId: piece.pieceId!, fileId: part.id, part: part.label, piece: piece.title })}
-																><Icon name="flag" size={14} /></button
-															>
-														{/if}
-													</li>
+													{@render partItem(part, piece, headingId, part.shared ? t.myParts.shared : undefined)}
 												{/each}
 											</ul>
 										{:else if match.scored === false}
@@ -402,6 +429,14 @@
 												{/if}
 											</span>
 										{/if}
+										{#if match.standIns.length}
+											<!-- Another instrument's part that plays this one's voice (#548): offered, not chosen. -->
+											<ul class="parts">
+												{#each match.standIns as part (part.id)}
+													{@render partItem(part, piece, headingId, t.myParts.standIn(instrumentLabel(match.instrument)), true)}
+												{/each}
+											</ul>
+										{/if}
 									</div>
 								{/each}
 							{/if}
@@ -425,6 +460,12 @@
 		<!-- For the whole concert: under the programme on a phone, so the parts come first (#504);
 		     beside the title on a wide screen. -->
 		<div class="actions">
+			{#if canMerge && offered}
+				<label class="take">
+					<input type="checkbox" bind:checked={takeStandIns} onchange={() => writeLocal(STAND_INS, takeStandIns ? 'yes' : null)} />
+					<span>{t.myParts.takeStandIns}<span class="muted">{t.myParts.takeStandInsHint}</span></span>
+				</label>
+			{/if}
 			<div class="merge">
 				{#if canPerform}
 					<button class="btn secondary" onclick={perform} title={t.myParts.concertMode.hint}><Icon name="eye" size={18} /><span>{t.myParts.concertMode.open}</span></button>
@@ -436,15 +477,15 @@
 				{:else}
 					<span class="muted small">{t.myParts.mergeOff}</span>
 				{/if}
-				{#if canMerge && supported && files.length}
+				{#if canMerge && supported && keepable.length}
 					<button class="btn ghost" onclick={saveOffline} disabled={!!saving || !online} title={t.pwa.hint}>
-						<Icon name="download" size={18} /><span>{saving ?? (!savedHere ? t.pwa.save : savedHere < files.length ? t.pwa.saveMissing : t.pwa.update)}</span>
+						<Icon name="download" size={18} /><span>{saving ?? (!savedHere ? t.pwa.save : savedHere < keepable.length ? t.pwa.saveMissing : t.pwa.update)}</span>
 					</button>
 				{/if}
 			</div>
 			{#if savedHere}
 				<p class="offline-note">
-					<Icon name="check" size={14} />{savedHere < files.length ? t.pwa.coverage(savedHere, files.length) : t.pwa.saved(savedHere)}
+					<Icon name="check" size={14} />{savedHere < keepable.length ? t.pwa.coverage(savedHere, keepable.length) : t.pwa.saved(savedHere)}
 					{#if online}<button class="link" onclick={removeOffline}>{t.pwa.remove}</button>{/if}
 				</p>
 			{/if}
@@ -998,6 +1039,32 @@
 		border: 1px dashed var(--border);
 		background: none;
 		color: var(--text-muted);
+	}
+
+	/* Offered where the own part is missing (#548): outlined, so it doesn't pass for the member's own. */
+	a.part.stand-in {
+		border-color: var(--accent);
+		background: none;
+		color: var(--accent);
+	}
+
+	a.part.stand-in .tag:not(.ok) {
+		background: var(--accent-soft);
+	}
+
+	/* Whether stand-ins come along, above the buttons it is for. */
+	.take {
+		display: flex;
+		align-items: start;
+		gap: var(--space-2);
+		max-width: 360px;
+		font-size: var(--text-sm);
+		cursor: pointer;
+	}
+
+	.take .muted {
+		display: block;
+		font-size: var(--text-xs);
 	}
 
 	.tag {

@@ -20,6 +20,10 @@ export const myParts = {
 	noConcert: 'Gerade steht kein Konzert mit Programm an.',
 	noProgram: 'Für dieses Konzert ist noch kein Programm eingetragen.',
 	shared: 'Gemeinsame Stimme',
+	/** A part of another instrument that plays the missing one's voice (#548). */
+	standIn: (instrument: string) => `Ersatz für ${instrument}`,
+	takeStandIns: 'Ersatzstimmen mitnehmen',
+	takeStandInsHint: 'In die PDF und den Auftrittsmodus. Schlüssel oder Stimmung können anders sein.',
 	/** The button that opens a part: what the tap does, not just the instrument (#223). */
 	open: (part: string) => `${part} öffnen`,
 	noPart: (instrument: string) => `Keine Stimme für ${instrument}`,

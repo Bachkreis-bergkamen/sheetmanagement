@@ -171,7 +171,8 @@ const PIECES: SamplePiece[] = [
 		composer: 'John Barry',
 		arranger: 'Mia Musterfrau',
 		publisher: 'Hal Leonard',
-		parts: ['Partitur', 'Flöte', 'Klarinette in B', 'Alt-Saxophon', 'Trompete in B', 'Posaune', 'Schlagwerk', ...STRINGS]
+		// No oboe part, but one that can stand in for it (#548).
+		parts: ['Partitur', 'Flöte', 'Klarinette in B', 'Klarinette II für Oboe', 'Alt-Saxophon', 'Trompete in B', 'Posaune', 'Schlagwerk', ...STRINGS]
 	},
 	{
 		id: 'demo-sleigh',
