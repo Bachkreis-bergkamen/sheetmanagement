@@ -57,7 +57,8 @@ export const myParts = {
 		hint: 'Deine Stimmen in Programmfolge im Vollbild. Blättern mit Tippen oder Pedal geht gleich ins nächste Stück, der Bildschirm bleibt an.',
 		title: 'Auftrittsmodus',
 		piece: 'Stück',
-		night: 'Nacht'
+		night: 'Nacht',
+		failed: 'Der Auftrittsmodus ließ sich nicht laden. Bitte lade die Seite neu.'
 	},
 	merging: (done: number, total: number) => `Lade Stimme ${done} von ${total} …`,
 	mergeFailed: 'Die PDF konnte nicht erstellt werden. Die einzelnen Stimmen lassen sich weiter öffnen.',

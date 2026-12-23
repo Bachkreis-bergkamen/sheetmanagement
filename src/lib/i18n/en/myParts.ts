@@ -50,7 +50,8 @@ export const myParts: Texts['myParts'] = {
 		hint: 'Your parts in programme order, full screen. Turning by tap or pedal goes straight on into the next piece, and the screen stays on.',
 		title: 'Concert mode',
 		piece: 'Piece',
-		night: 'Night'
+		night: 'Night',
+		failed: 'The concert mode couldn’t be loaded. Please reload the page.'
 	},
 	merging: (done: number, total: number) => `Loading part ${done} of ${total} …`,
 	mergeFailed: "The PDF couldn't be made. The single parts can still be opened.",

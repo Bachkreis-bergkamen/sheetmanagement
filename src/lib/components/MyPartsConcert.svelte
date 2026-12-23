@@ -5,9 +5,9 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import { mergedFileName } from '#lib/music/my-parts.ts';
 	import { offlineParts } from '#lib/offline/parts.svelte.ts';
+	import { concertMode } from '#lib/practice/concert-mode.svelte.ts';
 	import type { Stroke } from '#lib/practice/marks.ts';
 	import type { PageData } from '../../routes/meine-noten/$types';
-	import ConcertMode from './ConcertMode.svelte';
 	import Icon from './Icon.svelte';
 	import InstrumentGlyph from './InstrumentGlyph.svelte';
 	import QuickReport from './QuickReport.svelte';
@@ -58,10 +58,22 @@
 
 	// The concert mode (#194), opened by a tap so it may go full screen; the member's marks come along.
 	let performing = $state<Record<string, Record<number, Stroke[]>> | null>(null);
+	let performFailed = $state(false);
+	const canPerform = $derived(canMerge && files.length > 0);
+	$effect(() => {
+		if (canPerform) return concertMode.whenIdle();
+	});
 	async function perform() {
+		performFailed = false;
 		performing = {};
-		const marks = await ownMarks(files.map((file) => file.id));
-		if (performing) performing = marks;
+		const marks = ownMarks(files.map((file) => file.id));
+		if (!(await concertMode.load())) {
+			performing = null;
+			performFailed = true;
+			return;
+		}
+		const loaded = await marks;
+		if (performing) performing = loaded;
 	}
 
 	/** Reporting a problem with a part, or a part that's missing, from here (#306); signed in only. */
@@ -211,7 +223,7 @@
 	}
 </script>
 
-{#if performing}<ConcertMode {files} lastNote={concert.lastNote} marks={performing} onclose={() => (performing = null)} />{/if}
+{#if performing && concertMode.view}<concertMode.view {files} lastNote={concert.lastNote} marks={performing} onclose={() => (performing = null)} />{/if}
 
 <section class="concert" id="konzert-{concert.id}">
 	<div class="concert-head">
@@ -251,6 +263,7 @@
 	{/if}
 	{#if saveFailed}<p class="msg error" role="alert">{t.pwa.failed(saveFailed)}</p>{/if}
 	{#if concert.note}<p class="msg info">{concert.note}</p>{/if}
+	{#if performFailed}<p class="msg error" role="alert">{t.myParts.concertMode.failed}</p>{/if}
 	{#if mergeError}<p class="msg error" role="alert">{mergeError}</p>{/if}
 	{#if skipped.length}
 		<div class="msg error skipped" role="alert">
@@ -413,7 +426,7 @@
 		     beside the title on a wide screen. -->
 		<div class="actions">
 			<div class="merge">
-				{#if canMerge && files.length}
+				{#if canPerform}
 					<button class="btn secondary" onclick={perform} title={t.myParts.concertMode.hint}><Icon name="eye" size={18} /><span>{t.myParts.concertMode.open}</span></button>
 				{/if}
 				{#if canMerge}
