@@ -4,6 +4,7 @@ import type { NewParentNotice, ParentNotice } from '#lib/parents/notices.ts';
 import { isDemo } from './env.ts';
 import { perDatabase } from './polls-store.ts';
 import type { D1 } from './db/sql.ts';
+import { tablesOnce } from './db/tables.ts';
 
 /**
  * Where the notices to parents are kept: in the app's database (D1), in memory for the demo;
@@ -48,22 +49,16 @@ interface NoticeRow {
 }
 
 export class SqlParentNoticeStore implements ParentNoticeStore {
-	#ready: Promise<void> | null = null;
+	private readonly ready: () => Promise<void>;
 
-	constructor(private readonly db: D1) {}
+	constructor(private readonly db: D1) {
+		this.ready = tablesOnce(db, SCHEMA, () => this.addEventColumns());
+	}
 
-	/** The table is made on first use, so a new D1 database needs no setup step. */
-	private ready(): Promise<void> {
-		this.#ready ??= (async () => {
-			for (const statement of SCHEMA) await this.db.prepare(statement).run();
-			const { results } = await this.db.prepare('PRAGMA table_info(parent_notices)').all<{ name: string }>();
-			const have = new Set(results.map((column) => column.name));
-			for (const column of EVENT_COLUMNS.filter((name) => !have.has(name))) await this.db.prepare(`ALTER TABLE parent_notices ADD COLUMN ${column} TEXT`).run();
-		})().catch((cause) => {
-			this.#ready = null;
-			throw cause;
-		});
-		return this.#ready;
+	private async addEventColumns(): Promise<void> {
+		const { results } = await this.db.prepare('PRAGMA table_info(parent_notices)').all<{ name: string }>();
+		const have = new Set(results.map((column) => column.name));
+		for (const column of EVENT_COLUMNS.filter((name) => !have.has(name))) await this.db.prepare(`ALTER TABLE parent_notices ADD COLUMN ${column} TEXT`).run();
 	}
 
 	async list(): Promise<ParentNotice[]> {

@@ -1,4 +1,5 @@
 import type { D1 } from './db/sql.ts';
+import { tablesOnce } from './db/tables.ts';
 import type { Instrument, KeptList, ListEntry, ListKind } from '#lib/trips/lists.ts';
 import { DEFAULT_LISTS } from '#lib/trips/lists.ts';
 import type { Arrangement, Organising } from '#lib/trips/organising.ts';
@@ -262,6 +263,27 @@ const withOrganising = (trip: Trip, change: Partial<Organising>): Unedited => ({
 	...organisingIn({ ...organisingIn(trip), ...change })
 });
 
+/** What the form edits of a trip's data: a field left empty is there as undefined, so saving clears it. */
+const formData = (trip: NewTrip): Partial<TripData> => {
+	const { orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture } = tripData(trip, { eventIds: [] });
+	return { orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture };
+};
+
+/**
+ * The new value of a trip's `data` with only these fields changed; undefined removes one. The
+ * database does it in the statement that saves, so two saves at once (the form, and what the app
+ * looks up meanwhile) both stay, instead of the later one bringing back what it had read before.
+ */
+function dataChange(change: Partial<TripData>): { sql: string; values: string[] } {
+	const entries = Object.entries(change);
+	const set = entries.filter(([, value]) => value !== undefined);
+	const gone = entries.filter(([, value]) => value === undefined);
+	let sql = 'data';
+	if (gone.length) sql = `json_remove(${sql}, ${gone.map(([key]) => `'$.${key}'`).join(', ')})`;
+	if (set.length) sql = `json_set(${sql}, ${set.map(([key]) => `'$.${key}', json(?)`).join(', ')})`;
+	return { sql, values: set.map(([, value]) => JSON.stringify(value)) };
+}
+
 /** Trips from before the lists (#334, step 1) ask for the usual ones. */
 const withDefaults = (data: Partial<TripData>): TripData => ({ lists: DEFAULT_LISTS, questions: [], ...data }) as TripData;
 
@@ -308,19 +330,10 @@ const byDays = (a: Trip, b: Trip) => a.firstDay.localeCompare(b.firstDay) || a.t
 const byTime = (a: PlanItem, b: PlanItem) => a.day.localeCompare(b.day) || (a.start ?? '').localeCompare(b.start ?? '') || a.id.localeCompare(b.id);
 
 export class SqlTripStore implements TripStore {
-	#ready: Promise<void> | null = null;
+	private readonly ready: () => Promise<void>;
 
-	constructor(private readonly db: D1) {}
-
-	/** The tables are made on first use, so a new D1 database needs no setup step. */
-	private ready(): Promise<void> {
-		this.#ready ??= (async () => {
-			for (const statement of SCHEMA) await this.db.prepare(statement).run();
-		})().catch((cause) => {
-			this.#ready = null;
-			throw cause;
-		});
-		return this.#ready;
+	constructor(private readonly db: D1) {
+		this.ready = tablesOnce(db, SCHEMA);
 	}
 
 	async list(): Promise<Trip[]> {
@@ -347,48 +360,46 @@ export class SqlTripStore implements TripStore {
 	}
 
 	async update(id: string, trip: NewTrip): Promise<void> {
-		const known = await this.get(id);
-		if (!known) return;
+		await this.ready();
+		const { sql, values } = dataChange(formData(trip));
 		await this.db
-			.prepare('UPDATE trips SET title = ?, kind = ?, first_day = ?, last_day = ?, data = ? WHERE id = ?')
-			.bind(trip.title, trip.kind, trip.firstDay, trip.lastDay, JSON.stringify(tripData(trip, known)), id)
+			.prepare(`UPDATE trips SET title = ?, kind = ?, first_day = ?, last_day = ?, data = ${sql} WHERE id = ?`)
+			.bind(trip.title, trip.kind, trip.firstDay, trip.lastDay, ...values, id)
 			.run();
 	}
 
 	async setEvents(id: string, eventIds: string[]): Promise<void> {
-		const known = await this.get(id);
-		if (!known) return;
-		await this.db
-			.prepare('UPDATE trips SET data = ? WHERE id = ?')
-			.bind(JSON.stringify(tripData(known, { ...known, eventIds: [...new Set(eventIds)] })), id)
-			.run();
+		await this.changeData(id, { eventIds: [...new Set(eventIds)] });
 	}
 
-	async setLookups(id: string, found: Lookups): Promise<void> {
-		const known = await this.get(id);
-		if (!known) return;
-		await this.db
-			.prepare('UPDATE trips SET data = ? WHERE id = ?')
-			.bind(JSON.stringify(tripData(known, withLookups(known, found))), id)
-			.run();
+	async setLookups(id: string, { pictures, places, flags }: Lookups): Promise<void> {
+		// Only what was looked up: the rest stays as it is.
+		await this.changeData(id, { ...(pictures ? { pictures } : {}), ...(places ? { places } : {}), ...(flags ? { flags } : {}) });
 	}
 
 	async setOrganising(id: string, organising: Partial<Organising>): Promise<void> {
-		const known = await this.get(id);
-		if (!known) return;
-		await this.db
-			.prepare('UPDATE trips SET data = ? WHERE id = ?')
-			.bind(JSON.stringify(tripData(known, withOrganising(known, organising))), id)
-			.run();
+		// A key that's there but empty clears it.
+		const cleared = Object.fromEntries(Object.keys(organising).map((key) => [key, undefined]));
+		await this.changeData(id, { ...cleared, ...organisingIn(organising) });
+	}
+
+	private async changeData(id: string, change: Partial<TripData>): Promise<void> {
+		if (!Object.keys(change).length) return;
+		await this.ready();
+		const { sql, values } = dataChange(change);
+		await this.db.prepare(`UPDATE trips SET data = ${sql} WHERE id = ?`).bind(...values, id).run();
 	}
 
 	async remove(id: string): Promise<void> {
 		await this.ready();
-		await this.db.prepare('DELETE FROM trip_arrangements WHERE trip_id = ?').bind(id).run();
-		await this.db.prepare('DELETE FROM trip_plan WHERE trip_id = ?').bind(id).run();
-		await this.db.prepare('DELETE FROM trip_lists WHERE trip_id = ?').bind(id).run();
-		await this.db.prepare('DELETE FROM trip_participants WHERE trip_id = ?').bind(id).run();
-		await this.db.prepare('DELETE FROM trips WHERE id = ?').bind(id).run();
+		// Together (#351): no list or sign-up outlives its trip.
+		await this.db.batch([
+			this.db.prepare('DELETE FROM trip_arrangements WHERE trip_id = ?').bind(id),
+			this.db.prepare('DELETE FROM trip_plan WHERE trip_id = ?').bind(id),
+			this.db.prepare('DELETE FROM trip_lists WHERE trip_id = ?').bind(id),
+			this.db.prepare('DELETE FROM trip_participants WHERE trip_id = ?').bind(id),
+			this.db.prepare('DELETE FROM trips WHERE id = ?').bind(id)
+		]);
 	}
 
 	async participants(tripId: string): Promise<Participant[]> {
@@ -410,9 +421,9 @@ export class SqlTripStore implements TripStore {
 
 	async removeParticipant(tripId: string, email: string): Promise<void> {
 		await this.ready();
-		await this.db.prepare('DELETE FROM trip_participants WHERE trip_id = ? AND email = ?').bind(tripId, email).run();
-		await this.db.prepare('DELETE FROM trip_lists WHERE trip_id = ? AND email = ?').bind(tripId, email).run();
-		await this.db.prepare('DELETE FROM trip_arrangements WHERE trip_id = ? AND email = ?').bind(tripId, email).run();
+		await this.db.batch(
+			['trip_participants', 'trip_lists', 'trip_arrangements'].map((table) => this.db.prepare(`DELETE FROM ${table} WHERE trip_id = ? AND email = ?`).bind(tripId, email))
+		);
 	}
 
 	async plan(tripId: string): Promise<PlanItem[]> {
@@ -561,26 +572,21 @@ export class SqlTripStore implements TripStore {
 
 	async forget(email: string, stand: { email: string }): Promise<void> {
 		await this.ready();
-		await this.db.prepare('DELETE FROM trip_participants WHERE email = ?').bind(email).run();
-		await this.db.prepare('DELETE FROM trip_lists WHERE email = ?').bind(email).run();
-		await this.db.prepare('DELETE FROM trip_kept WHERE email = ?').bind(email).run();
-		await this.db.prepare('DELETE FROM trip_instruments WHERE email = ?').bind(email).run();
-		await this.db.prepare('DELETE FROM trip_arrangements WHERE email = ?').bind(email).run();
-		// A parent filled in a child's list: it stays, without the parent's address.
-		await this.db.prepare('UPDATE trip_lists SET saved_by = ? WHERE saved_by = ?').bind(stand.email, email).run();
-		// Confirmed for a child: the confirmation stays, without the parent's address.
-		const { results } = await this.db.prepare('SELECT * FROM trip_participants').all<ParticipantRow>();
-		for (const participant of results.map(toParticipant).filter((p) => p.parentConfirmedBy === email)) {
-			await this.saveParticipant({ ...participant, parentConfirmedBy: stand.email });
-		}
-		for (const trip of await this.list()) {
-			if (!trip.organisers.includes(email) && trip.createdBy !== email) continue;
-			const organisers = trip.organisers.filter((other) => other !== email);
-			await this.db
-				.prepare('UPDATE trips SET data = ?, created_by = ? WHERE id = ?')
-				.bind(JSON.stringify(tripData({ ...trip, organisers }, trip)), trip.createdBy === email ? stand.email : trip.createdBy, trip.id)
-				.run();
-		}
+		// Together (#351), and each change in SQL: nobody is left half forgotten, and what someone else saves meanwhile stays.
+		await this.db.batch([
+			...['trip_participants', 'trip_lists', 'trip_kept', 'trip_instruments', 'trip_arrangements'].map((table) => this.db.prepare(`DELETE FROM ${table} WHERE email = ?`).bind(email)),
+			// A parent filled in a child's list: it stays, without the parent's address.
+			this.db.prepare('UPDATE trip_lists SET saved_by = ? WHERE saved_by = ?').bind(stand.email, email),
+			// Confirmed for a child: the confirmation stays, without the parent's address.
+			this.db.prepare("UPDATE trip_participants SET data = json_set(data, '$.parentConfirmedBy', ?) WHERE json_extract(data, '$.parentConfirmedBy') = ?").bind(stand.email, email),
+			this.db
+				.prepare(
+					`UPDATE trips SET data = json_set(data, '$.organisers', json((SELECT json_group_array(value) FROM json_each(trips.data, '$.organisers') WHERE value <> ?)))
+					WHERE EXISTS (SELECT 1 FROM json_each(trips.data, '$.organisers') WHERE value = ?)`
+				)
+				.bind(email, email),
+			this.db.prepare('UPDATE trips SET created_by = ? WHERE created_by = ?').bind(stand.email, email)
+		]);
 	}
 }
 

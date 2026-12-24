@@ -1,5 +1,6 @@
 import type { AlbumComment, AlbumPhoto, AlbumVideo, NewAlbumComment, NewAlbumPhoto, NewAlbumVideo, OwnAlbum } from '#lib/album/album.ts';
 import type { D1 } from './db/sql.ts';
+import { tablesOnce } from './db/tables.ts';
 
 /**
  * Where the photo album's records are kept (#66): in D1 with plain SQL on a deployment, in
@@ -212,19 +213,10 @@ const videoData = (video: Pick<AlbumVideo, 'title' | 'start' | 'pieces' | 'appro
 const ORDER = 'ORDER BY day DESC, album, created_at, id';
 
 export class SqlAlbumStore implements AlbumStore {
-	#ready: Promise<void> | null = null;
+	private readonly ready: () => Promise<void>;
 
-	constructor(private readonly db: D1) {}
-
-	/** The tables are made on first use, so a new D1 database needs no setup step. */
-	private ready(): Promise<void> {
-		this.#ready ??= (async () => {
-			for (const statement of SCHEMA) await this.db.prepare(statement).run();
-		})().catch((cause) => {
-			this.#ready = null;
-			throw cause;
-		});
-		return this.#ready;
+	constructor(private readonly db: D1) {
+		this.ready = tablesOnce(db, SCHEMA);
 	}
 
 	async photos(filter: { album?: string; status?: AlbumPhoto['status']; public?: boolean; email?: string } = {}): Promise<AlbumPhoto[]> {
@@ -409,10 +401,13 @@ export class SqlAlbumStore implements AlbumStore {
 
 	async forget(email: string, stand: { email: string; name: string }): Promise<void> {
 		await this.ready();
-		await this.db.prepare('UPDATE album_photos SET email = ?, name = ? WHERE email = ?').bind(stand.email, stand.name, email).run();
-		await this.db.prepare('UPDATE album_videos SET email = ?, name = ? WHERE email = ?').bind(stand.email, stand.name, email).run();
-		await this.db.prepare('UPDATE album_own SET email = ? WHERE email = ?').bind(stand.email, email).run();
-		await this.db.prepare('DELETE FROM album_comments WHERE email = ?').bind(email).run();
+		// Together (#351): nobody is left half forgotten.
+		await this.db.batch([
+			this.db.prepare('UPDATE album_photos SET email = ?, name = ? WHERE email = ?').bind(stand.email, stand.name, email),
+			this.db.prepare('UPDATE album_videos SET email = ?, name = ? WHERE email = ?').bind(stand.email, stand.name, email),
+			this.db.prepare('UPDATE album_own SET email = ? WHERE email = ?').bind(stand.email, email),
+			this.db.prepare('DELETE FROM album_comments WHERE email = ?').bind(email)
+		]);
 	}
 }
 

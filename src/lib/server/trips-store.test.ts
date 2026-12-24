@@ -154,6 +154,22 @@ describeStore('trips', { sql: (db) => new SqlTripStore(db), memory: () => new Me
 		expect(after?.places?.Haltern).toEqual(haltern);
 	});
 
+	it('keeps both when the form, the dates, the lookups and the rooms are saved at the same moment', async () => {
+		const store = make();
+		const { id } = await store.create({ ...weekend, note: 'Alt' }, 'vera@x.org');
+		await store.setOrganising(id, { fee: 80 });
+		await Promise.all([
+			store.update(id, { ...weekend, title: 'Neu', note: undefined, cap: 40 }),
+			store.setEvents(id, ['e1']),
+			store.setLookups(id, { flags: { Haltern: 'de' } }),
+			store.setOrganising(id, { fee: undefined, packing: [{ id: 'p1', text: 'Pult' }] })
+		]);
+		const trip = await store.get(id);
+		expect(trip).toMatchObject({ title: 'Neu', cap: 40, eventIds: ['e1'], flags: { Haltern: 'de' }, packing: [{ id: 'p1', text: 'Pult' }] });
+		expect(trip?.note).toBeUndefined();
+		expect(trip?.fee).toBeUndefined();
+	});
+
 	it('keeps rooms, vehicles, packing list and fees apart from the trip’s form, and one arrangement per person (#334, step 3)', async () => {
 		const store = make();
 		const trip = await store.create(weekend, 'vera@x.org');

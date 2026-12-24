@@ -1,5 +1,6 @@
 import type { DutyJob, DutySlot, DutyTake, DutyTemplate, NewDutySlot, NewRide, Ride } from '#lib/duties/duties.ts';
 import type { D1 } from './db/sql.ts';
+import { tablesOnce } from './db/tables.ts';
 
 /**
  * Where the Dienste for dates are kept (#298): in D1 with plain SQL on a deployment, in memory
@@ -192,19 +193,10 @@ const SLOT_ORDER = 'ORDER BY event_day, from_time IS NULL, from_time, created_at
 const TAKE_ORDER = 'ORDER BY created_at';
 
 export class SqlDutyStore implements DutyStore {
-	#ready: Promise<void> | null = null;
+	private readonly ready: () => Promise<void>;
 
-	constructor(private readonly db: D1) {}
-
-	/** The tables are made on first use, so a new D1 database needs no setup step. */
-	private ready(): Promise<void> {
-		this.#ready ??= (async () => {
-			for (const statement of SCHEMA) await this.db.prepare(statement).run();
-		})().catch((cause) => {
-			this.#ready = null;
-			throw cause;
-		});
-		return this.#ready;
+	constructor(private readonly db: D1) {
+		this.ready = tablesOnce(db, SCHEMA);
 	}
 
 	async slots(): Promise<DutySlot[]> {
@@ -245,14 +237,16 @@ export class SqlDutyStore implements DutyStore {
 
 	async removeSlot(id: string): Promise<void> {
 		await this.ready();
-		await this.db.prepare('DELETE FROM duty_takes WHERE slot_id = ?').bind(id).run();
-		await this.db.prepare('DELETE FROM duty_slots WHERE id = ?').bind(id).run();
+		// Together (#351): nobody stays on a job that is gone.
+		await this.db.batch([this.db.prepare('DELETE FROM duty_takes WHERE slot_id = ?').bind(id), this.db.prepare('DELETE FROM duty_slots WHERE id = ?').bind(id)]);
 	}
 
 	async renameEvent(eventId: string, day: string, title: string): Promise<void> {
 		await this.ready();
-		await this.db.prepare('UPDATE duty_slots SET event_day = ?, event_title = ? WHERE event_id = ?').bind(day, title, eventId).run();
-		await this.db.prepare('UPDATE duty_rides SET event_day = ?, event_title = ? WHERE event_id = ?').bind(day, title, eventId).run();
+		await this.db.batch([
+			this.db.prepare('UPDATE duty_slots SET event_day = ?, event_title = ? WHERE event_id = ?').bind(day, title, eventId),
+			this.db.prepare('UPDATE duty_rides SET event_day = ?, event_title = ? WHERE event_id = ?').bind(day, title, eventId)
+		]);
 	}
 
 	async takes(): Promise<DutyTake[]> {
@@ -401,8 +395,7 @@ export class SqlDutyStore implements DutyStore {
 
 	async forget(email: string): Promise<void> {
 		await this.ready();
-		await this.db.prepare('DELETE FROM duty_takes WHERE email = ?').bind(email).run();
-		await this.db.prepare('DELETE FROM duty_rides WHERE email = ?').bind(email).run();
+		await this.db.batch([this.db.prepare('DELETE FROM duty_takes WHERE email = ?').bind(email), this.db.prepare('DELETE FROM duty_rides WHERE email = ?').bind(email)]);
 	}
 }
 
