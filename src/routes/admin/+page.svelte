@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import { lacksSurname, maskEmail } from '#lib/access/access.ts';
 	import { config } from '#lib/config/index.ts';
@@ -19,6 +20,8 @@
 	import { STAGES } from '#lib/practice/drills/progression.ts';
 
 	let { data, form } = $props();
+	/** "Mitglied einladen" on the dashboard lands here with the invitation open. */
+	const inviting = page.url.searchParams.has('einladen');
 	/** Disables the buttons while a change is saved, and keeps the scroll position. */
 	const saving = new FormState();
 	const submit = saving.submit({ reset: true });
@@ -128,10 +131,6 @@
 	// Without a clipboard (e.g. plain http) the field is selected on focus for copying by hand.
 	const copier = new Copier();
 
-	const confirmRemove = (name: string) => (event: SubmitEvent) => {
-		if (!confirm(t.admin.confirmRemove(name))) event.preventDefault();
-	};
-
 	const confirmDeclineAll = (count: number) => (event: SubmitEvent) => {
 		if (!confirm(t.admin.confirmDeclineAll(count))) event.preventDefault();
 	};
@@ -171,31 +170,27 @@
 		<p class="msg ok" role="status"><Icon name="check" size={16} />{t.admin.saved}</p>
 	{/if}
 
-	<div class="top">
-		<label class="check"><input type="checkbox" bind:checked={showEmails} />{t.admin.showEmails}</label>
-	</div>
-
-	<section>
-		<div class="section-head">
-			<h2 class="ui-label">{t.admin.requests}{#if data.requests.length}<span class="count">{data.requests.length}</span>{/if}</h2>
-			{#if data.requests.length > 1}
-				<!-- Only the requests shown here; one that arrives meanwhile stays open. -->
-				<div class="bulk">
-					<form method="POST" action="?/approve" use:enhance={submit}>
-						{#each data.requests as request (request.email)}<input type="hidden" name="email" value={request.email} />{/each}
-						<button class="btn secondary small" disabled={saving.busy}>{t.admin.approveAll(data.requests.length)}</button>
-					</form>
-					<form method="POST" action="?/decline" use:enhance={submit} onsubmit={confirmDeclineAll(data.requests.length)}>
-						{#each data.requests as request (request.email)}<input type="hidden" name="email" value={request.email} />{/each}
-						<button class="btn ghost small" disabled={saving.busy}>{t.admin.declineAll}</button>
-					</form>
-				</div>
+	{#if data.requests.length}
+		<section>
+			<div class="section-head">
+				<h2 class="ui-label">{t.admin.requests}<span class="count">{data.requests.length}</span></h2>
+				{#if data.requests.length > 1}
+					<!-- Only the requests shown here; one that arrives meanwhile stays open. -->
+					<div class="bulk">
+						<form method="POST" action="?/approve" use:enhance={submit}>
+							{#each data.requests as request (request.email)}<input type="hidden" name="email" value={request.email} />{/each}
+							<button class="btn secondary small" disabled={saving.busy}>{t.admin.approveAll(data.requests.length)}</button>
+						</form>
+						<form method="POST" action="?/decline" use:enhance={submit} onsubmit={confirmDeclineAll(data.requests.length)}>
+							{#each data.requests as request (request.email)}<input type="hidden" name="email" value={request.email} />{/each}
+							<button class="btn ghost small" disabled={saving.busy}>{t.admin.declineAll}</button>
+						</form>
+					</div>
+				{/if}
+			</div>
+			{#if data.requests.some((request) => request.join?.unchecked)}
+				<p class="meta unchecked-hint">{t.invite.uncheckedHint}</p>
 			{/if}
-		</div>
-		{#if data.requests.some((request) => request.join?.unchecked)}
-			<p class="meta unchecked-hint">{t.invite.uncheckedHint}</p>
-		{/if}
-		{#if data.requests.length}
 			<ul class="ui-list">
 				{#each data.requests as request (request.email)}
 					<li class="person request">
@@ -218,180 +213,13 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}
-			<p class="msg info">{t.admin.noRequests}</p>
-		{/if}
-	</section>
+		</section>
+	{/if}
 
-	<section>
-		<h2 class="ui-label">{t.admin.members}<span class="count">{data.members.length}</span></h2>
-		{#if data.members.length}
-			<div class="toolbar">
-				<label class="search">
-					<Icon name="search" size={16} />
-					<input type="search" bind:value={query} placeholder={t.admin.searchMembers} aria-label={t.admin.searchMembers} />
-				</label>
-				<FilterPanel bind:value={chosen} items={searched} groups={filterGroups} label={t.admin.filterMembers} size="large" />
-				<span class="meta result">{t.admin.memberCount(members.length)}</span>
-			</div>
-		{/if}
-		{#if !data.members.length}
-			<p class="msg info">{t.admin.noMembers}</p>
-		{:else if !members.length}
-			<p class="msg info">{t.admin.noMemberMatch}</p>
-		{:else}
-			{#each sections as section (section.family)}
-			<details class="register" open={expanded}>
-			<summary class="register-head"><span>{familyLabel(section.family)}</span><span class="count">{section.members.length}</span></summary>
-			<ul class="ui-list">
-				{#each section.members as member (member.email)}
-					<li class="person" class:open={editing === section.family + member.email}>
-						{#if editing === section.family + member.email}
-							<form
-								class="edit"
-								method="POST"
-								action="?/editMember"
-								use:enhance={saving.submit({
-									// A link stays open, so it can be copied.
-									onSuccess: (result) => {
-										if (!result?.link && !result?.erase) editing = null;
-									}
-								})}
-							>
-								<input type="hidden" name="email" value={member.email} />
-								<div class="edit-head">
-									<Avatar name={member.name} instrument={member.instrument} size={44} />
-									<span class="main">
-										<strong>{member.name}</strong>
-										<span class="meta">{member.email}</span>
-									</span>
-								</div>
-								<MemberFields {member} instruments={data.playable} common={data.common} orchestras={data.orchestras} admin />
-								<fieldset class="choices">
-									<legend class="caption">{t.admin.memberRoles}</legend>
-									<RoleChoices names={[...new Set([...data.groups.map((g) => g.name), ...member.groups])]} roles={member.roles} orchestras={data.orchestras} />
-									{#if member.rights.length}
-										<!-- What the roles add up to, as saved: it follows the roles and is not set here. -->
-										<p class="meta rights">{t.admin.effectiveRights}: {member.rights.map(rightLabel).join(', ')}</p>
-									{/if}
-								</fieldset>
-								<!-- A parent's children: with status "Eltern" the account sees only the parents' area. -->
-								<label class="field children">
-									{t.admin.children}
-									<input name="children" value={member.children.join(', ')} list="member-names" autocomplete="off" />
-									<span class="meta">{t.admin.childrenHint}</span>
-								</label>
-								<!-- More addresses that lead to this member (#190), e.g. the school's. -->
-								<label class="field">
-									{t.admin.aliases}
-									<input name="aliases" value={member.aliases.join(', ')} autocomplete="off" />
-									<span class="meta">{t.admin.aliasesHint}</span>
-								</label>
-								<div class="link-box">
-									<span class="caption">{t.admin.accessLink}</span>
-									<p class="meta">{t.admin.linkHint}</p>
-									{#if form?.link && form.link.email === member.email}
-										<p>{t.admin.linkFor(member.name)}</p>
-										<div class="link-row">
-											<input readonly value={form.link.url} onfocus={(event) => event.currentTarget.select()} aria-label={t.admin.accessLink} />
-											<button class="btn ghost" type="button" onclick={() => copier.copy(form!.link!.url)}>{copier.copied ? t.admin.copied : t.admin.copy}</button>
-										</div>
-									{/if}
-									<div class="row-buttons">
-										{#if member.link === 'active'}
-											<button class="btn ghost small" disabled={saving.busy} formaction="?/link" name="mode" value="show" formnovalidate>{t.admin.linkShow}</button>
-											<button class="btn ghost small" disabled={saving.busy} formaction="?/link" name="mode" value="new" formnovalidate onclick={confirmLink(t.admin.confirmNewLink(member.name))}>{t.admin.linkNew}</button>
-											<button class="btn ghost small danger" disabled={saving.busy} formaction="?/link" name="mode" value="revoke" formnovalidate onclick={confirmLink(t.admin.confirmRevokeLink(member.name))}>{t.admin.linkRevoke}</button>
-										{:else}
-											<button class="btn ghost small" disabled={saving.busy} formaction="?/link" name="mode" value="new" formnovalidate>{t.admin.linkCreate}</button>
-										{/if}
-									</div>
-								</div>
-								<div class="row-buttons footer">
-									<button class="btn" disabled={saving.busy}><Icon name="check" size={16} />{t.admin.save}</button>
-									<button class="btn ghost" type="button" onclick={() => (editing = null)}>{t.admin.cancel}</button>
-									<button class="btn ghost danger erase-open" disabled={saving.busy} formaction="?/erasePreview" formnovalidate>{t.erase.button}</button>
-								</div>
-							</form>
-							{#if form?.erase && form.erase.email === member.email}
-								<form
-									class="erase"
-									method="POST"
-									action="?/erase"
-									use:enhance={saving.submit({ onSuccess: () => (editing = null) })}
-									onsubmit={(event) => {
-										if (!confirm(t.erase.confirmQuestion(member.name))) event.preventDefault();
-									}}
-								>
-									<input type="hidden" name="email" value={member.email} />
-									<h3>{t.erase.title(member.name)}</h3>
-									<p class="meta">{t.erase.lead}</p>
-									{#if form.erase.items.length > 1}
-										<ul>
-											{#each form.erase.items as item (item.where)}
-												<li>
-													<strong>{item.where}</strong>
-													<span class:gone={item.how === 'remove'}>{item.how === 'remove' ? t.erase.remove(item.count) : t.erase.anonymise(item.count)}</span>
-												</li>
-											{/each}
-										</ul>
-									{:else}
-										<p>{t.erase.nothing}</p>
-									{/if}
-									<button class="btn destructive" disabled={saving.busy}><Icon name="trash" size={16} />{t.erase.confirm}</button>
-								</form>
-							{/if}
-						{:else}
-							{@const facts = [member.instrument, ...[member.email, ...member.aliases].map(mail), member.orchestras.join(', ')].filter(Boolean)}
-							<Avatar name={member.name} instrument={member.instrument} />
-							<div class="main">
-								<strong class="name">
-									{member.name}
-									{#if lacksSurname(member.name)}<span class="chip warn" title={t.admin.noSurnameHint}>{t.admin.noSurname}</span>{/if}
-								</strong>
-								<span class="meta facts">
-									{#each facts as fact, index (index)}<span class="fact">{fact}{index < facts.length - 1 ? ' ·' : ''}</span>{' '}{/each}
-								</span>
-							</div>
-							{#if member.groups.length || member.children.length || member.link || member.current !== 'aktiv'}
-								<span class="chips">
-									{#each member.roles as role (role.name)}<span class="chip accent">{roleLabel(role)}</span>{/each}
-										{#if member.children.length}<span class="chip">{t.parents.parentOf(member.children.join(', '))}</span>{/if}
-									{#if member.current !== 'aktiv'}
-										<span class="chip">
-											{t.profile.statuses[member.current]}{member.current === 'pausiert' && member.pausedUntil
-												? ` ${t.profile.pausedUntilShort(formatDay(member.pausedUntil, config.locale))}`
-												: ''}
-										</span>
-									{/if}
-									{#if member.link}
-										<span class="chip" class:accent-line={member.link === 'active'}>
-											{member.link === 'active' ? t.admin.accessLinkActive : t.admin.accessLinkRevoked}
-										</span>
-									{/if}
-								</span>
-							{/if}
-							<div class="actions">
-								<button class="btn ghost small edit-button" disabled={saving.busy} aria-label={t.admin.edit} onclick={() => (editing = section.family + member.email)}>
-									<Icon name="edit" size={14} /><span class="label">{t.admin.edit}</span>
-								</button>
-								<form method="POST" action="?/removeMember" use:enhance={submit} onsubmit={confirmRemove(member.name)}>
-									<input type="hidden" name="email" value={member.email} />
-									<button class="icon-btn" disabled={saving.busy} title={t.admin.remove} aria-label={t.admin.remove}>
-										<Icon name="trash" size={16} />
-									</button>
-								</form>
-							</div>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-			</details>
-			{/each}
-		{/if}
-
+	<!-- New members first, not below the whole list (the dashboard links here). An open card takes the full width. -->
+	<div class="ways-in">
 		<!-- The easy way in: a link, and the new member enters everything themselves. -->
-		<details class="ui-card add" id="einladen" open={!!form?.invited || !!form?.groupInvited || !!form?.inviteRevoked || undefined}>
+		<details class="ui-card add" id="einladen" open={inviting || !!form?.invited || !!form?.groupInvited || !!form?.inviteRevoked || undefined}>
 			<summary><Icon name="link" size={16} />{t.invite.adminTitle}{#if data.invites?.length}<span class="count">{data.invites.length}</span>{/if}</summary>
 			{#if !data.invites}
 				<p class="meta invite-lead">{t.invite.unavailable}</p>
@@ -496,53 +324,169 @@
 				<div class="wide"><button class="btn" disabled={saving.busy}><Icon name="plus" size={16} />{t.admin.add}</button></div>
 			</form>
 		</details>
+	</div>
 
-		{#if data.drillUnlocks}
-			<details class="ui-card add drill-unlock">
-				<summary><Icon name="sparkle" size={16} />{t.admin.drillUnlock}</summary>
-				<p class="meta">{t.admin.drillUnlockLead}</p>
-				<form class="grid" method="POST" action="?/drillUnlocks" use:enhance={submit}>
-					<label class="field wide">
-						{t.admin.drillUnlockMember}
-						<select name="email" required value={unlockFor} onchange={(event) => chooseUnlock(event.currentTarget.value)}>
-							<option value="" disabled>{t.admin.drillUnlockChoose}</option>
-							{#each [...data.members].sort((a, b) => a.name.localeCompare(b.name)) as member (member.email)}
-								<option value={member.email}>{member.name || member.email}{member.instrument ? ` · ${member.instrument}` : ''}</option>
-							{/each}
-						</select>
-					</label>
-					{#if unlockFor}
-						<label class="check wide all">
-							<input
-								type="checkbox"
-								checked={unlockCards.length === DRILL_STAGES.flat().length}
-								onchange={(event) => (unlockCards = event.currentTarget.checked ? [...DRILL_STAGES.flat()] : [])}
-							/>
-							{t.admin.drillUnlockAll}
-						</label>
-						{#each DRILL_STAGES as stage, i (i)}
-							<fieldset class="wide stage">
-								<legend>{t.drills.stages[i]}</legend>
-								{#each stage as card (card)}
-									<label class="check"><input type="checkbox" name="card" value={card} bind:group={unlockCards} />{t.drills.kinds[card].title}</label>
-								{/each}
-							</fieldset>
-						{/each}
-						<div class="wide"><button class="btn" disabled={saving.busy}>{t.admin.drillUnlockSave}</button></div>
-					{/if}
-				</form>
-				{#if unlockedMembers.length}
-					<h3 class="ui-label">{t.admin.drillUnlockCurrent}</h3>
-					<ul class="unlocked">
-						{#each unlockedMembers as entry (entry.email)}
-							<li>
-								<button type="button" class="link" onclick={() => chooseUnlock(entry.email)}>{entry.name}</button>:
-								{DRILL_STAGES.flat().filter((card) => entry.cards.includes(card)).map((card) => t.drills.kinds[card].title).join(', ')}
-							</li>
-						{/each}
-					</ul>
-				{/if}
+	<section>
+		<h2 class="ui-label">{t.admin.members}<span class="count">{data.members.length}</span></h2>
+		{#if data.members.length}
+			<div class="toolbar">
+				<label class="search">
+					<Icon name="search" size={16} />
+					<input type="search" bind:value={query} placeholder={t.admin.searchMembers} aria-label={t.admin.searchMembers} />
+				</label>
+				<FilterPanel bind:value={chosen} items={searched} groups={filterGroups} label={t.pieces.filter} size="large" />
+				<label class="check"><input type="checkbox" bind:checked={showEmails} />{t.admin.showEmails}</label>
+				<span class="meta result">{t.admin.memberCount(members.length)}</span>
+			</div>
+		{/if}
+		{#if !data.members.length}
+			<p class="msg info">{t.admin.noMembers}</p>
+		{:else if !members.length}
+			<p class="msg info">{t.admin.noMemberMatch}</p>
+		{:else}
+			{#each sections as section (section.family)}
+			<details class="register" open={expanded}>
+			<summary class="register-head"><span>{familyLabel(section.family)}</span><span class="count">{section.members.length}</span></summary>
+			<ul class="ui-list">
+				{#each section.members as member (member.email)}
+					<li class="person" class:open={editing === section.family + member.email}>
+						{#if editing === section.family + member.email}
+							<form
+								class="edit"
+								method="POST"
+								action="?/editMember"
+								use:enhance={saving.submit({
+									// A link stays open, so it can be copied.
+									onSuccess: (result) => {
+										if (!result?.link && !result?.erase) editing = null;
+									}
+								})}
+							>
+								<input type="hidden" name="email" value={member.email} />
+								<div class="edit-head">
+									<Avatar name={member.name} instrument={member.instrument} size={44} />
+									<span class="main">
+										<strong>{member.name}</strong>
+										<span class="meta">{member.email}</span>
+									</span>
+								</div>
+								<MemberFields {member} instruments={data.playable} common={data.common} orchestras={data.orchestras} admin />
+								<fieldset class="choices">
+									<legend class="caption">{t.admin.memberRoles}</legend>
+									<RoleChoices names={[...new Set([...data.groups.map((g) => g.name), ...member.groups])]} roles={member.roles} orchestras={data.orchestras} />
+									{#if member.rights.length}
+										<!-- What the roles add up to, as saved: it follows the roles and is not set here. -->
+										<p class="meta rights">{t.admin.effectiveRights}: {member.rights.map(rightLabel).join(', ')}</p>
+									{/if}
+								</fieldset>
+								<!-- A parent's children: with status "Eltern" the account sees only the parents' area. -->
+								<label class="field children">
+									{t.admin.children}
+									<input name="children" value={member.children.join(', ')} list="member-names" autocomplete="off" />
+									<span class="meta">{t.admin.childrenHint}</span>
+								</label>
+								<!-- More addresses that lead to this member (#190), e.g. the school's. -->
+								<label class="field">
+									{t.admin.aliases}
+									<input name="aliases" value={member.aliases.join(', ')} autocomplete="off" />
+									<span class="meta">{t.admin.aliasesHint}</span>
+								</label>
+								<div class="link-box">
+									<span class="caption">{t.admin.accessLink}</span>
+									<p class="meta">{t.admin.linkHint}</p>
+									{#if form?.link && form.link.email === member.email}
+										<p>{t.admin.linkFor(member.name)}</p>
+										<div class="link-row">
+											<input readonly value={form.link.url} onfocus={(event) => event.currentTarget.select()} aria-label={t.admin.accessLink} />
+											<button class="btn ghost" type="button" onclick={() => copier.copy(form!.link!.url)}>{copier.copied ? t.admin.copied : t.admin.copy}</button>
+										</div>
+									{/if}
+									<div class="row-buttons">
+										{#if member.link === 'active'}
+											<button class="btn ghost small" disabled={saving.busy} formaction="?/link" name="mode" value="show" formnovalidate>{t.admin.linkShow}</button>
+											<button class="btn ghost small" disabled={saving.busy} formaction="?/link" name="mode" value="new" formnovalidate onclick={confirmLink(t.admin.confirmNewLink(member.name))}>{t.admin.linkNew}</button>
+											<button class="btn ghost small danger" disabled={saving.busy} formaction="?/link" name="mode" value="revoke" formnovalidate onclick={confirmLink(t.admin.confirmRevokeLink(member.name))}>{t.admin.linkRevoke}</button>
+										{:else}
+											<button class="btn ghost small" disabled={saving.busy} formaction="?/link" name="mode" value="new" formnovalidate>{t.admin.linkCreate}</button>
+										{/if}
+									</div>
+								</div>
+								<div class="row-buttons footer">
+									<button class="btn" disabled={saving.busy}><Icon name="check" size={16} />{t.admin.save}</button>
+									<button class="btn ghost" type="button" onclick={() => (editing = null)}>{t.admin.cancel}</button>
+									<button class="btn ghost danger remove-open" disabled={saving.busy} formaction="?/removeMember" formnovalidate onclick={confirmLink(t.admin.confirmRemove(member.name))}>{t.admin.remove}</button>
+									<button class="btn ghost danger" disabled={saving.busy} formaction="?/erasePreview" formnovalidate>{t.erase.button}</button>
+								</div>
+							</form>
+							{#if form?.erase && form.erase.email === member.email}
+								<form
+									class="erase"
+									method="POST"
+									action="?/erase"
+									use:enhance={saving.submit({ onSuccess: () => (editing = null) })}
+									onsubmit={(event) => {
+										if (!confirm(t.erase.confirmQuestion(member.name))) event.preventDefault();
+									}}
+								>
+									<input type="hidden" name="email" value={member.email} />
+									<h3>{t.erase.title(member.name)}</h3>
+									<p class="meta">{t.erase.lead}</p>
+									{#if form.erase.items.length > 1}
+										<ul>
+											{#each form.erase.items as item (item.where)}
+												<li>
+													<strong>{item.where}</strong>
+													<span class:gone={item.how === 'remove'}>{item.how === 'remove' ? t.erase.remove(item.count) : t.erase.anonymise(item.count)}</span>
+												</li>
+											{/each}
+										</ul>
+									{:else}
+										<p>{t.erase.nothing}</p>
+									{/if}
+									<button class="btn destructive" disabled={saving.busy}><Icon name="trash" size={16} />{t.erase.confirm}</button>
+								</form>
+							{/if}
+						{:else}
+							{@const facts = [member.instrument, ...[member.email, ...member.aliases].map(mail), member.orchestras.join(', ')].filter(Boolean)}
+							<Avatar name={member.name} instrument={member.instrument} />
+							<div class="main">
+								<strong class="name">
+									{member.name}
+									{#if lacksSurname(member.name)}<span class="chip warn" title={t.admin.noSurnameHint}>{t.admin.noSurname}</span>{/if}
+								</strong>
+								<span class="meta facts">
+									{#each facts as fact, index (index)}<span class="fact">{fact}{index < facts.length - 1 ? ' ·' : ''}</span>{' '}{/each}
+								</span>
+							</div>
+							{#if member.groups.length || member.children.length || member.link || member.current !== 'aktiv'}
+								<span class="chips">
+									{#each member.roles as role (role.name)}<span class="chip accent">{roleLabel(role)}</span>{/each}
+										{#if member.children.length}<span class="chip">{t.parents.parentOf(member.children.join(', '))}</span>{/if}
+									{#if member.current !== 'aktiv'}
+										<span class="chip">
+											{t.profile.statuses[member.current]}{member.current === 'pausiert' && member.pausedUntil
+												? ` ${t.profile.pausedUntilShort(formatDay(member.pausedUntil, config.locale))}`
+												: ''}
+										</span>
+									{/if}
+									{#if member.link}
+										<span class="chip" class:accent-line={member.link === 'active'}>
+											{member.link === 'active' ? t.admin.accessLinkActive : t.admin.accessLinkRevoked}
+										</span>
+									{/if}
+								</span>
+							{/if}
+							<div class="actions">
+								<button class="btn ghost small edit-button" disabled={saving.busy} aria-label={t.admin.edit} onclick={() => (editing = section.family + member.email)}>
+									<Icon name="edit" size={14} /><span class="label">{t.admin.edit}</span>
+								</button>
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
 			</details>
+			{/each}
 		{/if}
 	</section>
 
@@ -680,6 +624,54 @@
 		</form>
 	</details>
 
+	{#if data.drillUnlocks}
+		<details class="ui-card ui-disclosure fold drill-unlock">
+			<summary><h3>{t.admin.drillUnlock}</h3>{#if unlockedMembers.length}<span class="count">{unlockedMembers.length}</span>{/if}</summary>
+			<p class="meta">{t.admin.drillUnlockLead}</p>
+			<form class="grid" method="POST" action="?/drillUnlocks" use:enhance={submit}>
+				<label class="field wide">
+					{t.admin.drillUnlockMember}
+					<select name="email" required value={unlockFor} onchange={(event) => chooseUnlock(event.currentTarget.value)}>
+						<option value="" disabled>{t.admin.drillUnlockChoose}</option>
+						{#each [...data.members].sort((a, b) => a.name.localeCompare(b.name)) as member (member.email)}
+							<option value={member.email}>{member.name || member.email}{member.instrument ? ` · ${member.instrument}` : ''}</option>
+						{/each}
+					</select>
+				</label>
+				{#if unlockFor}
+					<label class="check wide all">
+						<input
+							type="checkbox"
+							checked={unlockCards.length === DRILL_STAGES.flat().length}
+							onchange={(event) => (unlockCards = event.currentTarget.checked ? [...DRILL_STAGES.flat()] : [])}
+						/>
+						{t.admin.drillUnlockAll}
+					</label>
+					{#each DRILL_STAGES as stage, i (i)}
+						<fieldset class="wide stage">
+							<legend>{t.drills.stages[i]}</legend>
+							{#each stage as card (card)}
+								<label class="check"><input type="checkbox" name="card" value={card} bind:group={unlockCards} />{t.drills.kinds[card].title}</label>
+							{/each}
+						</fieldset>
+					{/each}
+					<div class="wide"><button class="btn" disabled={saving.busy}>{t.admin.drillUnlockSave}</button></div>
+				{/if}
+			</form>
+			{#if unlockedMembers.length}
+				<h3 class="ui-label">{t.admin.drillUnlockCurrent}</h3>
+				<ul class="unlocked">
+					{#each unlockedMembers as entry (entry.email)}
+						<li>
+							<button type="button" class="link" onclick={() => chooseUnlock(entry.email)}>{entry.name}</button>:
+							{DRILL_STAGES.flat().filter((card) => entry.cards.includes(card)).map((card) => t.drills.kinds[card].title).join(', ')}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</details>
+	{/if}
+
 	<datalist id="instrument-names">
 		{#each data.instruments as name (name)}<option value={name}></option>{/each}
 	</datalist>
@@ -770,17 +762,6 @@
 		font-weight: 600;
 	}
 
-	/* ---------- The row above everything ---------- */
-
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-4);
-		margin-bottom: var(--space-5);
-	}
-
 	.section-head {
 		display: flex;
 		flex-wrap: wrap;
@@ -853,6 +834,11 @@
 		gap: var(--space-1) var(--space-3);
 		padding: 10px var(--space-4);
 		scroll-margin-top: 140px;
+	}
+
+	/* The last column also without chips, so the buttons line up. */
+	.person > .actions {
+		grid-column: 4;
 	}
 
 	.person > .chips {
@@ -1242,7 +1228,7 @@
 		color: var(--danger);
 	}
 
-	.erase-open {
+	.remove-open {
 		margin-left: auto;
 	}
 
@@ -1293,8 +1279,20 @@
 
 	/* ---------- Adding ---------- */
 
+	.ways-in {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+		gap: var(--space-3) var(--space-4);
+		align-items: start;
+		margin-bottom: var(--space-6);
+	}
+
+	.ways-in:has(> [open]) {
+		grid-template-columns: 1fr;
+	}
+
 	.add {
-		margin-top: var(--space-4);
+		scroll-margin-top: 80px;
 		padding: var(--space-3) var(--space-5);
 	}
 

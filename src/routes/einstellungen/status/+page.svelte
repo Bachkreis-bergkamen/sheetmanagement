@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { TARGETS } from '#lib/vitals/vitals.ts';
 	import * as t from '#lib/i18n/texts.ts';
+	import type { Check } from '#lib/server/status/check.ts';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
@@ -8,7 +9,7 @@
 
 	let { data, form } = $props();
 
-	const rows = $derived([
+	const rows = $derived<{ label: string; check: Check; id?: string }[]>([
 		{ label: t.status.account, check: data.checks.account },
 		{ label: t.status.drive, check: data.checks.drive },
 		{ label: t.status.calendar, check: data.checks.calendar },
@@ -22,6 +23,13 @@
 		{ label: t.email.status, check: data.checks.mail },
 		{ label: t.status.version, check: data.checks.version }
 	]);
+
+	/** A check that works but still has something to say needs a look too, and so does a log that isn't empty. */
+	const isFine = ({ check, id }: (typeof rows)[number]) => check.state === 'ok' && !check.problem && (id !== 'fehler' || check.pill === '0');
+	const URGENCY = { error: 0, ok: 1, missing: 2 };
+	/** Broken first, not set up last. */
+	const attention = $derived(rows.filter((row) => !isFine(row)).sort((a, b) => URGENCY[a.check.state] - URGENCY[b.check.state]));
+	const fine = $derived(rows.filter(isFine));
 
 	// Back from Google's consent page (#123), or after disconnecting.
 	const mailResults: Record<string, string> = {
@@ -64,30 +72,43 @@
 <Title title={t.status.title} />
 <PageHeader title={t.status.title} lead={t.status.lead} />
 
-<ul class="checks">
-	{#each rows as { label, check, id } (label)}
-		<li class="check {check.state}" {id}>
-			<span class="icon"><Icon name={icons[check.state]} size={18} /></span>
-			<div class="body">
-				<div class="head">
-					<strong>{label}</strong>
-					<span class="pill">{check.pill ?? t.status[check.state]}</span>
-				</div>
-				{#each check.details as detail (detail)}<p>{detail}</p>{/each}
-				{#if check.problem}<p class="problem">{check.problem}</p>{/if}
-				{#if check.hint}<p class="hint">{check.hint}</p>{/if}
-				{#if id === 'fehler' && data.canAct && check.pill && check.pill !== '0'}
-					<form method="POST" action="?/clearErrors">
-						<button class="button secondary" type="submit">{t.status.errorsClear}</button>
-					</form>
-				{/if}
-				{#if check.link}
-					<a class="link external" href={check.link.href} target="_blank" rel="noopener noreferrer">{check.link.label}<Icon name="external" size={14} /></a>
-				{/if}
+<!-- What needs a look comes first; everything that works is one line until opened. -->
+{#snippet checkRow({ label, check, id }: (typeof rows)[number])}
+	<li class="check {check.state}" {id}>
+		<span class="icon"><Icon name={icons[check.state]} size={18} /></span>
+		<div class="body">
+			<div class="head">
+				<strong>{label}</strong>
+				<span class="pill">{check.pill ?? t.status[check.state]}</span>
 			</div>
-		</li>
-	{/each}
-</ul>
+			{#each check.details as detail (detail)}<p>{detail}</p>{/each}
+			{#if check.problem}<p class="problem">{check.problem}</p>{/if}
+			{#if check.hint}<p class="hint">{check.hint}</p>{/if}
+			{#if id === 'fehler' && data.canAct && check.pill && check.pill !== '0'}
+				<form method="POST" action="?/clearErrors">
+					<button class="button secondary" type="submit">{t.status.errorsClear}</button>
+				</form>
+			{/if}
+			{#if check.link}
+				<a class="link external" href={check.link.href} target="_blank" rel="noopener noreferrer">{check.link.label}<Icon name="external" size={14} /></a>
+			{/if}
+		</div>
+	</li>
+{/snippet}
+
+{#if attention.length}
+	<ul class="checks">
+		{#each attention as row (row.label)}{@render checkRow(row)}{/each}
+	</ul>
+{/if}
+{#if fine.length}
+	<details class="ui-card ui-disclosure fold fine">
+		<summary><span class="icon small"><Icon name="check" size={16} /></span>{attention.length ? t.status.fine(fine.length) : t.status.allFine}</summary>
+		<ul class="checks">
+			{#each fine as row (row.label)}{@render checkRow(row)}{/each}
+		</ul>
+	</details>
+{/if}
 
 {#if data.mail.canConnect}
 	<!-- The account that sends email (#123): connected through Google's consent page, as an admin. -->
@@ -132,8 +153,8 @@
 {/if}
 
 <!-- Optional services this deployment doesn't have yet, each with its part of the guide. -->
-<section class="extras" aria-labelledby="extras-title">
-	<h2 id="extras-title">{t.status.extras}</h2>
+<details class="ui-card ui-disclosure fold extras">
+	<summary><h2>{t.status.extras}</h2>{#if missingExtras.length}<span class="n">{t.status.extrasMissing(missingExtras.length)}</span>{/if}</summary>
 	{#if missingExtras.length}
 		<p class="hint">{t.status.extrasLead}</p>
 		<ul>
@@ -152,11 +173,11 @@
 		<p>{t.status.extrasAllOn}</p>
 	{/if}
 	{#if setUpExtras.length}<p class="hint">{t.status.extrasOn(setUpExtras.join(', '))}</p>{/if}
-</section>
+</details>
 
 <!-- The page audit (#185): which pages are opened, by whom as a role, never by name. -->
 {#if data.pages}
-	<details class="pages">
+	<details class="ui-card ui-disclosure fold pages">
 		<summary><h2>{t.status.pages.title}</h2></summary>
 		<p class="hint">{t.status.pages.lead}</p>
 		{#if pageRows.length}
@@ -180,7 +201,7 @@
 
 <!-- Field speed (#187): p75 per route and kind of device, red where it misses the target. -->
 {#if data.vitals}
-	<details class="pages">
+	<details class="ui-card ui-disclosure fold pages">
 		<summary><h2>{t.status.vitals.title}</h2></summary>
 		<p class="hint">{t.status.vitals.lead}</p>
 		{#if data.vitals.length}
@@ -219,7 +240,25 @@
 	</details>
 {/if}
 
-<div class="actions">
+<!-- Every job runs by itself; by hand only to try one, e.g. after a deploy (#160). -->
+{#if data.canAct}
+	<details class="ui-card ui-disclosure fold" open={!!form?.job || undefined}>
+		<summary><h2>{t.status.runJobs}</h2></summary>
+		<div class="jobs">
+			{#each data.jobs as job (job)}
+				<form method="POST" action="?/runJob">
+					<input type="hidden" name="job" value={job} />
+					<button class="btn ghost small" type="submit"><Icon name="refresh" size={14} />{t.status.runJob(t.status.jobNames[job])}</button>
+				</form>
+			{/each}
+		</div>
+		{#if form?.job}
+			<p class="result" class:problem={!form.ok} role="status">{t.status.jobNames[form.job]}: {form.summary}</p>
+		{/if}
+	</details>
+{/if}
+
+<div class="actions last">
 	{#if data.checks.drive.state === 'ok' && data.canAct}
 		<form method="POST" action="?/refresh">
 			<button class="button" type="submit">
@@ -228,40 +267,51 @@
 			</button>
 		</form>
 	{/if}
-	{#each data.canAct ? data.jobs : [] as job (job)}
-		<form method="POST" action="?/runJob">
-			<input type="hidden" name="job" value={job} />
-			<button class="button secondary" type="submit">
-				<Icon name="refresh" size={16} />
-				{t.status.runJob(t.status.jobNames[job])}
-			</button>
-		</form>
-	{/each}
 	<a class="link" href="/einstellungen/daten">{t.status.setupData}</a>
 	<a class="link" href="{REPOSITORY}/blob/main/docs/setup-google.md">{t.status.setupGuide}</a>
 </div>
-{#if form?.job}
-	<p class="result" class:problem={!form.ok} role="status">{t.status.jobNames[form.job]}: {form.summary}</p>
-{/if}
 <p class="version">
 	<a href={versionUrl()} target="_blank" rel="noopener noreferrer">{t.nav.appName} {versionLabel()}</a>
 </p>
 
 <style>
-	.pages {
-		display: grid;
-		gap: var(--space-3);
-		margin-top: var(--space-6);
+	/* What's rarely needed: one line each, below each other. */
+	.fold {
+		margin-top: var(--space-3);
 	}
 
-	.pages summary {
-		cursor: pointer;
-	}
-
-	.pages h2 {
-		display: inline;
+	.fold h2 {
 		margin: 0;
-		font-size: var(--text-lg);
+		font-size: var(--text-base);
+	}
+
+	.fold > .hint {
+		margin-bottom: var(--space-3);
+	}
+
+	.fine {
+		--state: var(--ok);
+	}
+
+	.fine .checks {
+		margin: var(--space-2) 0 0;
+	}
+
+	.icon.small {
+		width: 26px;
+		height: 26px;
+	}
+
+	.n {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+		font-weight: 500;
+	}
+
+	.jobs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 
 	.table-wrap {
@@ -297,24 +347,12 @@
 	.extras {
 		/* The pill's colour: neutral, it's not an error. */
 		--state: var(--text-muted);
-		display: grid;
-		gap: var(--space-3);
-		margin-top: var(--space-6);
-	}
-
-	.extras h2 {
-		margin: 0;
-		font-size: var(--text-lg);
-	}
-
-	.extras p {
-		margin: 0;
 	}
 
 	.extras ul {
 		display: grid;
 		gap: var(--space-2);
-		margin: 0;
+		margin: 0 0 var(--space-3);
 		padding: 0;
 		list-style: none;
 	}
@@ -362,7 +400,7 @@
 	.checks {
 		display: grid;
 		gap: var(--space-3);
-		margin: 0 0 var(--space-5);
+		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
@@ -453,6 +491,10 @@
 		font: inherit;
 		font-weight: 600;
 		cursor: pointer;
+	}
+
+	.actions.last {
+		margin-top: var(--space-5);
 	}
 
 	.result {

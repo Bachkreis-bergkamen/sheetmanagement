@@ -1,59 +1,37 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { config } from '#lib/config/index.ts';
-	import * as t from '#lib/i18n/texts.ts';
+	import { invalidateAll } from '$app/navigation';
 	import BadgeMedal from '#lib/components/BadgeMedal.svelte';
-	import Conductor from '#lib/components/Conductor.svelte';
 	import DrillRound from '#lib/components/DrillRound.svelte';
-	import DrillStaff from '#lib/components/DrillStaff.svelte';
+	import DrillSharing from '#lib/components/DrillSharing.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import PracticeTree from '#lib/components/PracticeTree.svelte';
-	import { treeStage, type TreeStage } from '#lib/practice/tree.ts';
-	import RhythmStaff from '#lib/components/RhythmStaff.svelte';
-	import SightRound from '#lib/components/SightRound.svelte';
+	import BadgeShelf from '#lib/components/practice-hub/BadgeShelf.svelte';
+	import DailyCard from '#lib/components/practice-hub/DailyCard.svelte';
+	import DrillCard from '#lib/components/practice-hub/DrillCard.svelte';
+	import HubOffers from '#lib/components/practice-hub/HubOffers.svelte';
+	import HubRound from '#lib/components/practice-hub/HubRound.svelte';
+	import RoundScreen from '#lib/components/practice-hub/RoundScreen.svelte';
+	import StandingCard from '#lib/components/practice-hub/StandingCard.svelte';
 	import ReachTest from '#lib/components/ReachTest.svelte';
-	import SightStaff from '#lib/components/SightStaff.svelte';
 	import Title from '#lib/components/Title.svelte';
+	import * as t from '#lib/i18n/texts.ts';
+	import { badgesFor, newBadges } from '#lib/practice/drills/badges.ts';
 	import { EAR_ORDER, FLUENT_MS, KEY_ORDER, kindOf } from '#lib/practice/drills/decks.ts';
-	import { isProfileId, PROFILE_IDS, profile, profileFor, useReaches, type ProfileId } from '#lib/practice/drills/instruments.ts';
-	import { afterTry, canGrow, comfortable, nextTry, noteAt, type Reach, type Side } from '#lib/practice/drills/reach.ts';
-	import { clefLadder, UNLOCK_AT } from '#lib/practice/drills/levels.ts';
-	import { RHYTHM_ORDER } from '#lib/practice/drills/rhythm.ts';
-	import { knownOf, newlyOpen, progression, type DrillCard } from '#lib/practice/drills/progression.ts';
-	import { firstLevel, makeMelody, MAX_LEVEL, seeded, type SightLevel } from '#lib/practice/drills/sight.ts';
-	import { makeEntry, MAX_ENTRY_LEVEL } from '#lib/practice/drills/together.ts';
+	import { isProfileId, profile, profileFor, useReaches, type ProfileId } from '#lib/practice/drills/instruments.ts';
+	import { clefLadder } from '#lib/practice/drills/levels.ts';
 	import { makePlacement, nextProbe, placementResult, progress as placementProgress, recordProbe, type Placement, type PlacementResult } from '#lib/practice/drills/placement.ts';
-	import { badgeProgress, badgesFor, newBadges, type BadgeGroup } from '#lib/practice/drills/badges.ts';
-	import { addAnswer, DAILY_GOAL_MINUTES, dayKey, history, MAX_UNSENT, REFLECTION_MAX, streak, type DrillData } from '#lib/practice/drills/progress.ts';
-	import PracticeHistory from '#lib/components/PracticeHistory.svelte';
-	import DrillSharing from '#lib/components/DrillSharing.svelte';
-	import DailyRound from '#lib/components/DailyRound.svelte';
-	import { invalidateAll } from '$app/navigation';
-	import { sharesAny, type Sharing } from '#lib/practice/drills/sharing.ts';
+	import { addAnswer, dayKey, MAX_UNSENT, streak, type DrillData } from '#lib/practice/drills/progress.ts';
+	import { knownOf, newlyOpen, progression } from '#lib/practice/drills/progression.ts';
+	import { afterTry, canGrow, comfortable, nextTry, noteAt, type Reach, type Side } from '#lib/practice/drills/reach.ts';
+	import { RHYTHM_ORDER } from '#lib/practice/drills/rhythm.ts';
 	import { dayNumber, record, summary } from '#lib/practice/drills/scheduler.ts';
+	import { sharesAny, type Sharing } from '#lib/practice/drills/sharing.ts';
+	import { firstLevel, makeMelody, MAX_LEVEL, seeded, type SightLevel } from '#lib/practice/drills/sight.ts';
 	import { CLEFS, type Clef } from '#lib/practice/drills/theory.ts';
+	import { makeEntry, MAX_ENTRY_LEVEL } from '#lib/practice/drills/together.ts';
 	import { DrillStore } from '#lib/practice/hub/drill-store.svelte.ts';
-	import {
-		badgeName,
-		currentStage,
-		DAILY_REVIEW,
-		dailyPlan,
-		drillOrders,
-		keepPractised,
-		nextDailyStep,
-		PLAYED,
-		PREVIEW,
-		placeInto,
-		previewClef as clefOfPreview,
-		previewNotes as notesOfPreview,
-		shownKinds,
-		stageList as stagesOf,
-		treeSeconds,
-		warmupScale as warmupOf,
-		type DailyStep,
-		type Kind
-	} from '#lib/practice/hub/hub.ts';
+	import { badgeName, dailyPlan, drillOrders, keepPractised, PLAYED, placeInto, shownKinds, stageList as stagesOf, treeSeconds, warmupScale as warmupOf, type Kind } from '#lib/practice/hub/hub.ts';
 	import { Milestones } from '#lib/practice/hub/milestones.svelte.ts';
 	import { sendDays as postDays, sendTime as postTime } from '#lib/practice/hub/reports.ts';
 
@@ -107,6 +85,7 @@
 		useReaches(drills.settings.reach);
 		return drills.settings.reach?.[instrument];
 	});
+	const range = $derived<[number, number]>(reach ? [reach.low, reach.high] : comfortable(instrument));
 	const reachName = (step: number) => {
 		const pitch = noteAt(step);
 		return `${tx.noteName(pitch.step, 0)}${pitch.octave}`;
@@ -206,24 +185,9 @@
 		const found = kind === 'play' && reach ? nextTry(instrument, reach, clefs, drills.items, dayNumber()) : null;
 		tryNote = found && { id: found.id, name: reachName(found.step), side: found.side };
 		playing = kind;
-		if (kind === 'mix') {
-			dailySteps = dailyPlan(cards, warmupScale);
-			daily = dailySteps[0];
-			dailyFrom = drills.days[dayKey()]?.ms ?? 0;
-		}
 	}
 
-	/** The daily round (#315), its steps as planned when it started (see hub.ts). */
-	let daily = $state<DailyStep>('review');
-	let dailySteps = $state<DailyStep[]>(['review', 'done']);
-	let dailyFrom = 0;
 	const warmupScale = $derived(warmupOf(orders.scale, drills.items));
-	function nextDaily() {
-		daily = nextDailyStep(dailySteps, daily);
-		if (daily === 'done') roundDone = true;
-		sendDays();
-	}
-	const dailyMinutes = $derived(Math.max(0, Math.round(((drills.days[dayKey()]?.ms ?? 0) - dailyFrom) / 60_000)));
 	function exit() {
 		playing = null;
 		announce();
@@ -285,8 +249,6 @@
 		await invalidateAll();
 	}
 
-	/** The last two weeks, for the member's own view of how it's going. */
-	const lastDays = $derived(history(drills.days));
 	const todayMinutes = $derived(Math.floor((drills.days[dayKey()]?.ms ?? 0) / 60_000));
 	const days = $derived(streak(drills.days));
 
@@ -319,18 +281,9 @@
 		sendDays();
 	}
 
-	/** The practice tree as it stands, growing as the member practises. */
+	/** Sent and counted since the page loaded, for the practice tree. */
 	let sent = $state(0);
 	const treeTime = $derived(treeSeconds(data.treeSeconds, sent, drills.unsent, !!data.practising));
-	const tree = $derived(treeStage(treeTime));
-	const nextTree = $derived(treeStage(tree.next));
-	const treeName = (stage: TreeStage) => t.practiceTree.name(stage);
-	const treeLeft = $derived(Math.max(0, tree.next - treeTime));
-
-	const bx = tx.badges;
-	const BADGE_GROUPS: BadgeGroup[] = ['read', 'hear', 'play', 'steady'];
-	const earnedCount = $derived(badges.filter((badge) => drills.badges?.[badge.id]).length);
-	const dateOf = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(config.locale, { day: 'numeric', month: 'short' });
 
 	async function reset() {
 		if (!confirm(tx.confirmReset)) return;
@@ -348,14 +301,16 @@
 	const announceInstrument = $derived(ready && !drills.settings.instrument && drills.settings.announced !== instrument);
 	let changing = $state(false);
 
-	const previewClef = (kind: Kind) => clefOfPreview(kind, clefs[0]);
-	const previewNotes = (kind: Kind) => notesOfPreview(kind, clefs[0]);
 	const sightLevel = $derived<SightLevel>(drills.settings.sight?.[instrument] ?? firstLevel());
 	const entryLevel = $derived<SightLevel>(drills.settings.entry?.[instrument] ?? firstLevel());
+	/** Reading at sight and joining in go by levels instead of cards. */
+	const levels = $derived<Partial<Record<Kind, { at: number; of: number }>>>({
+		sight: { at: sightLevel.level, of: MAX_LEVEL },
+		entry: { at: entryLevel.level, of: MAX_ENTRY_LEVEL }
+	});
 	const entryPreview = $derived(instrument === 'timpani' ? null : makeEntry(instrument, prof.clefs[0], 3, seeded(4)));
 	/** A small melody of the member's level for the card, the same one each visit. */
 	const sightPreview = $derived(instrument === 'timpani' ? null : makeMelody(instrument, prof.clefs[0], 1, seeded(3)));
-	const steps = $derived(prof.clefs.length > 1 && !prof.together ? ladder : []);
 	const kinds = $derived(shownKinds(orders, !!sightPreview));
 
 	/** The daily round as the way in, once it's open: the first thing on the page, with a big start. */
@@ -365,39 +320,6 @@
 	const todaysSteps = $derived(featured ? dailyPlan(cards, warmupScale).filter((step) => step !== 'done') : []);
 	/** A daily round finished on this visit: the card then offers another, and the programme. */
 	let roundDone = $state(false);
-
-	/**
-	 * Full screen for a round (on the button, so it needs the tap): the browser's where it has one,
-	 * else the round covers the window. Ends with the round, by the button, Escape or the browser.
-	 */
-	let roundBox = $state<HTMLDivElement>();
-	let roundFull = $state(false);
-	async function enterRoundFull() {
-		roundFull = true;
-		try {
-			const element = roundBox as (HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }) | undefined;
-			await (element?.requestFullscreen?.() ?? element?.webkitRequestFullscreen?.());
-		} catch {
-			// No full screen API (iPhone): the round covers the window instead.
-		}
-	}
-	function leaveRoundFull() {
-		roundFull = false;
-		if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-	}
-	$effect(() => {
-		const changed = () => {
-			if (!document.fullscreenElement && roundFull) roundFull = false;
-		};
-		document.addEventListener('fullscreenchange', changed);
-		return () => document.removeEventListener('fullscreenchange', changed);
-	});
-	$effect(() => {
-		if (!inRound && roundFull) leaveRoundFull();
-	});
-
-	/** The stage the member is working in: the last one with a drill open. */
-	const current = $derived(currentStage(stageList));
 
 	// A round starts at the top of the screen, not where the button that started it was.
 	const inRound = $derived(!!((testing && placement) || playing || reachTest));
@@ -415,17 +337,11 @@
 {/if}
 
 {#if inRound}
-<!-- A round, with a button for full screen: on a phone stand nothing else is on the screen. -->
-<div class="round" class:full={roundFull} bind:this={roundBox}>
-<div class="round-bar">
-	<button type="button" class="btn ghost small" aria-pressed={roundFull} onclick={() => (roundFull ? leaveRoundFull() : enterRoundFull())}>
-		<Icon name={roundFull ? 'x' : 'monitor'} size={16} />{roundFull ? tx.daily.exitFullscreen : tx.daily.fullscreen}
-	</button>
-</div>
+<RoundScreen>
 {#if reachTest}
 	<ReachTest
 		{instrument}
-		start={reach ? [reach.low, reach.high] : comfortable(instrument)}
+		start={range}
 		onsave={afterReach}
 		onskip={() => (reach ? (reachTest = null) : afterReach(null))}
 	/>
@@ -455,96 +371,36 @@
 			placement = null;
 		}}
 	/>
-{:else if playing === 'sight' || playing === 'entry'}
-	{@const entry = playing === 'entry'}
-	<SightRound
-		mode={entry ? 'entry' : 'sight'}
-		duet={!!drills.settings.duet}
-		{instrument}
-		{clefs}
-		level={entry ? drills.settings.entry?.[instrument] : drills.settings.sight?.[instrument]}
-		readAhead={!!drills.settings.readAhead}
-		title={tx.kinds[playing].title}
-		onlevel={(state) => setting(entry ? { entry: { ...drills.settings.entry, [instrument]: state } } : { sight: { ...drills.settings.sight, [instrument]: state } })}
-		onreadahead={(readAhead) => setting({ readAhead })}
-		onduet={(duet) => setting({ duet })}
-		auto={drills.settings.autoAdvance !== false}
-		onauto={(autoAdvance) => setting({ autoAdvance })}
-		onpractice={(ms, good) => practised(good, ms, entry ? 'entry' : 'sight')}
-		onexit={exit}
-	/>
-{:else if playing === 'mix'}
-	<DailyRound
-		steps={dailySteps}
-		step={daily}
-		last={drills.reflection ?? null}
-		minutes={dailyMinutes}
-		onsave={(text) => {
-			drills.reflection = { day: dayKey(), text: text.trim().slice(0, REFLECTION_MAX) };
-			persist();
-		}}
-		onexit={exit}
-		onskip={nextDaily}
-		program={data.program}
-	>
-		{#key daily}
-			{#if daily === 'sight'}
-				<SightRound
-					{instrument}
-					{clefs}
-					level={drills.settings.sight?.[instrument]}
-					readAhead={!!drills.settings.readAhead}
-					title={tx.daily.steps.sight}
-					length={1}
-					onlevel={(state) => setting({ sight: { ...drills.settings.sight, [instrument]: state } })}
-					onreadahead={(readAhead) => setting({ readAhead })}
-					onpractice={(ms, good) => practised(good, ms, 'sight')}
-					auto={drills.settings.autoAdvance !== false}
-					onauto={(autoAdvance) => setting({ autoAdvance })}
-					onfinish={nextDaily}
-					onexit={exit}
-				/>
-			{:else}
-				<DrillRound
-					order={daily === 'warmup' && warmupScale ? [warmupScale] : orders.mix}
-					length={daily === 'warmup' ? 1 : DAILY_REVIEW}
-					{clefs}
-					{instrument}
-					states={drills.items}
-					{sound}
-					title={tx.daily.steps[daily]}
-					tapOffset={drills.settings.tapOffset}
-					settings={daily === 'warmup' ? { ...drills.settings, drone: drills.settings.drone && drills.settings.drone !== 'off' ? drills.settings.drone : 'tonic' } : drills.settings}
-					{onanswer}
-					oncalibrate={(tapOffset) => setting({ tapOffset })}
-					onsetting={setting}
-					onfinish={nextDaily}
-					onexit={exit}
-				/>
-			{/if}
-		{/key}
-	</DailyRound>
 {:else if playing}
-	<DrillRound
-		order={orders[playing]}
-		{clefs}
+	<HubRound
+		kind={playing}
+		{drills}
 		{instrument}
-		states={drills.items}
+		{clefs}
 		{sound}
-		title={tx.kinds[playing].title}
-		tapOffset={drills.settings.tapOffset}
-		settings={drills.settings}
+		{orders}
+		{cards}
+		{warmupScale}
 		{tryNote}
+		program={data.program}
 		ontry={(reached) => {
 			if (reach && tryNote) saveReach(afterTry(instrument, reach, tryNote.side, reached, dayNumber()));
 		}}
 		{onanswer}
-		oncalibrate={(tapOffset) => setting({ tapOffset })}
+		onpractised={practised}
 		onsetting={setting}
+		onreflection={(reflection) => {
+			drills.reflection = reflection;
+			persist();
+		}}
+		ondaily={(done) => {
+			if (done) roundDone = true;
+			sendDays();
+		}}
 		onexit={exit}
 	/>
 {/if}
-</div>
+</RoundScreen>
 {:else}
 	<div class="hub">
 		{#if unlocked}<p class="msg ok unlocked" role="status"><Icon name="sparkle" size={18} />{tx.newClef(tx.clefs[unlocked])}</p>{/if}
@@ -553,7 +409,7 @@
 				<div class="celebrate-medals">
 					{#each freshBadges as badge (badge.id)}<BadgeMedal {badge} earned fresh size={64} />{/each}
 				</div>
-				<p>{bx.earned(freshBadges.map(badgeName))}</p>
+				<p>{tx.badges.earned(freshBadges.map(badgeName))}</p>
 			</section>
 		{/if}
 		{#if freshCards.length}
@@ -563,186 +419,43 @@
 		{/if}
 
 		{#if featured}
-			<!-- The daily round as the way in: what's in it today, a big start, and what comes after. -->
-			<section class="ui-card daily-hero" aria-labelledby="daily-title">
-				<div class="daily-text">
-					<span class="ui-label">{tx.daily.hero}</span>
-					<h2 id="daily-title"><Icon name="sparkle" size={20} />{tx.kinds.mix.title}</h2>
-					<p class="lead">{tx.kinds.mix.lead}</p>
-					<p class="daily-plan">{tx.daily.plan(todaysSteps.map((step) => tx.daily.steps[step]).join(' · '))}</p>
-				</div>
-				<div class="daily-go">
-					<span class="goal">
-						<span class="ring" style:--done="{Math.min(1, todayMinutes / DAILY_GOAL_MINUTES) * 100}%" aria-hidden="true"></span>
-						{tx.today(todayMinutes, DAILY_GOAL_MINUTES)}
-					</span>
-					{#if roundDone}<p class="hint">{tx.daily.again}</p>{/if}
-					<button type="button" class="btn big-start" onclick={() => start('mix')}>
-						<Icon name="arrow" size={18} />{roundDone ? tx.again : tx.daily.start}
-					</button>
-					{#if data.program}
-						<a class="daily-after" href={data.program.url}>
-							<span class="ui-label">{tx.daily.after}</span>
-							<span>{tx.daily.afterProgram(data.program.title)}<Icon name="chevron" size={14} /></span>
-						</a>
-					{/if}
-				</div>
-			</section>
+			<DailyCard steps={todaysSteps} minutes={todayMinutes} done={roundDone} program={data.program} onstart={() => start('mix')} />
 		{/if}
 
-		{#if announceInstrument}
-			<section class="ui-card chosen" aria-labelledby="chosen-title">
-				<h2 id="chosen-title"><Icon name="music" size={18} />{own === 'treble' ? tx.chosenNone : tx.chosen(tx.instruments[instrument])}</h2>
-				<p class="lead">
-					{own === 'treble' ? tx.chosenNoneLead : tx.chosenLead(clefs.map((clef) => tx.clefs[clef]).join(', '), prof.clefs.length > 1)}
-					{#if others.length}{' '}{tx.chosenOthers(others.map((id) => tx.instruments[id]).join(', '))}{/if}
-				</p>
-				<div class="row">
-					<button type="button" class="btn secondary" onclick={() => setting({ announced: instrument })}>{tx.chosenOk}</button>
-					<button
-						type="button"
-						class="btn ghost"
-						onclick={() => {
-							setting({ announced: instrument });
-							changing = true;
-						}}>{tx.change}</button
-					>
-				</div>
-			</section>
-		{/if}
+		<HubOffers
+			{announceInstrument}
+			{offerPlacement}
+			{placed}
+			{own}
+			{instrument}
+			{others}
+			{prof}
+			{clefs}
+			bind:changing
+			onsetting={setting}
+			onplacement={startPlacement}
+			onclose={() => (placed = null)}
+		/>
 
-		{#if offerPlacement}
-			<section class="ui-card placement" aria-labelledby="placement-title">
-				<h2 id="placement-title"><Icon name="flag" size={18} />{tx.placement.offer}</h2>
-				<p class="lead">{tx.placement.offerLead}</p>
-				<div class="row">
-					<button type="button" class="btn secondary" onclick={startPlacement}>{tx.placement.start}</button>
-					<button type="button" class="btn ghost" onclick={() => setting({ placed: 'skipped' })}>{tx.placement.skip}</button>
-				</div>
-			</section>
-		{/if}
-
-		{#if placed}
-			<section class="ui-card placement" aria-labelledby="placed-title" role="status">
-				<h2 id="placed-title"><Icon name="check" size={18} />{tx.placement.done}</h2>
-				<ul class="found">
-					{#each placed.skills as { skill, passed } (skill.kind === 'notes' ? skill.clef : skill.kind)}
-						<li>
-							<strong>{skill.kind === 'notes' ? tx.clefs[skill.clef] : skill.kind === 'keys' ? tx.kinds.keys.title : tx.kinds.ear.title}:</strong>
-							{passed ? tx.placement.bands[skill.kind][passed - 1] : tx.placement.fromStart}
-						</li>
-					{/each}
-					<li><strong>{tx.kinds.sight.title}:</strong> {tx.level(placed.sightLevel, MAX_LEVEL)}</li>
-				</ul>
-				<p class="lead">{tx.placement.after}</p>
-				<button type="button" class="btn ghost small" onclick={() => (placed = null)}>{tx.placement.close}</button>
-			</section>
-		{/if}
-
-		<section class="ui-card status" aria-label={tx.progress}>
-			<div class="standing">
-				{#if data.practising !== null}
-					<!-- The practice tree, to the tree on the profile. -->
-					<a class="tree-link" href="/profil#probenzeit" aria-label={tx.treeLink}>
-						<span class="tree-picture"><PracticeTree stage={tree} /></span>
-					</a>
-				{/if}
-				<div class="standing-text">
-					{#if data.practising !== null}
-						<span class="ui-label">{tx.treeTitle}</span>
-						{#if data.practising}
-							<strong class="tree-name">{treeName(tree)}</strong>
-							<span class="tree-bar" role="progressbar" aria-label={tx.treeTitle} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(tree.progress * 100)}>
-								<span style:width="{tree.progress * 100}%"></span>
-							</span>
-							<small>{t.practiceTree.next(t.practice.duration(treeLeft), treeName(nextTree))}</small>
-						{:else}
-							<strong class="tree-name">{tx.treeStart}</strong>
-							{#if data.practising === false}<a class="tree-on" href="/profil">{tx.treeOff}</a>{/if}
-						{/if}
-					{/if}
-					<p class="today">
-						<span class="goal">
-							<span class="ring" style:--done="{Math.min(1, todayMinutes / DAILY_GOAL_MINUTES) * 100}%" aria-hidden="true"></span>
-							{tx.today(todayMinutes, DAILY_GOAL_MINUTES)}
-						</span>
-						<span class="streak" title={tx.streakHint}>{tx.streak(days)}</span>
-					</p>
-				</div>
-			</div>
-			{#if lastDays.some((day) => day.answers > 0)}<PracticeHistory days={lastDays} goal={DAILY_GOAL_MINUTES} />{/if}
-
-			<ol class="strip" aria-label={tx.stagesLabel}>
-				{#each stageList as stage (stage.number)}
-					<li class:done={stage.open === stage.shown.length} class:here={stage.number === current}>
-						<a href="#stage-{stage.number}" aria-current={stage.number === current ? 'step' : undefined}>
-							<span class="pips" aria-hidden="true">
-								{#each stage.shown as { kind } (kind)}<span class:open={cards[kind as DrillCard].open}></span>{/each}
-							</span>
-							<span class="strip-name"><span class="strip-number">{stage.number + 1}</span> {tx.stages[stage.number]}</span>
-							<span class="sr-only">{tx.stageOpen(stage.open, stage.shown.length)}</span>
-						</a>
-					</li>
-				{/each}
-			</ol>
-
-			<div class="setup">
-				<div class="current">
-					<p class="playing">
-						<Icon name="music" size={18} />
-						<strong>{tx.instruments[instrument]}</strong>
-						<span class="ui-muted">· {clefs.map((clef) => tx.clefs[clef]).join(', ')}{chosenClef ? '' : ` (${tx.auto})`}</span>
-						<button type="button" class="link" aria-expanded={changing} onclick={() => (changing = !changing)}>{tx.change}</button>
-					</p>
-					{#if changing}
-						<div class="fields">
-							<label class="field">
-								{tx.instrument}
-								<select
-									value={instrument}
-									onchange={(event) => setting({ instrument: event.currentTarget.value as ProfileId, clef: undefined, announced: event.currentTarget.value })}
-								>
-									{#each PROFILE_IDS as id (id)}<option value={id}>{tx.instruments[id]}</option>{/each}
-								</select>
-							</label>
-							<label class="field">
-								{tx.clef}
-								<select value={chosenClef ?? ''} onchange={(event) => setting({ clef: (event.currentTarget.value || undefined) as Clef | undefined })}>
-									<option value="">{tx.clefAuto(clefs.map((clef) => tx.clefs[clef]).join(', '))}</option>
-									{#each CLEFS as each (each)}<option value={each}>{tx.clefs[each]}</option>{/each}
-								</select>
-							</label>
-							<label class="check">
-								<input type="checkbox" checked={sound} onchange={(event) => setting({ sound: event.currentTarget.checked })} />
-								{tx.sound}
-							</label>
-						</div>
-						<p class="hint">{tx.changeHint(prof.clefs.length > 1)}</p>
-					{/if}
-					{#if canGrow(instrument)}
-						{@const [low, high] = reach ? [reach.low, reach.high] : comfortable(instrument)}
-						<p class="playing">
-							<span class="ui-muted">{tx.reach.label(reachName(low), reachName(high))}</span>
-							<button type="button" class="link" onclick={() => (reachTest = 'hub')}>{reach ? tx.reach.again : tx.reach.title}</button>
-						</p>
-					{/if}
-				</div>
-			</div>
-			{#if steps.length && !chosenClef}
-				<ol class="ladder" aria-label={tx.ladder}>
-					{#each steps as step, i (step.clef)}
-						<li class:open={step.open}>
-							<Icon name={step.open ? 'check' : 'clock'} size={16} />
-							{#if step.open}
-								<span>{tx.clefs[step.clef]}</span>
-							{:else}
-								<span>{tx.clefLocked(tx.clefs[step.clef], tx.clefs[steps[i - 1].clef], Math.min(steps[i - 1].mastered, UNLOCK_AT), UNLOCK_AT)}</span>
-							{/if}
-						</li>
-					{/each}
-				</ol>
-			{/if}
-		</section>
+		<StandingCard
+			days={drills.days}
+			minutes={todayMinutes}
+			streak={days}
+			practising={data.practising}
+			{treeTime}
+			stages={stageList}
+			{cards}
+			{instrument}
+			{prof}
+			{clefs}
+			{chosenClef}
+			{ladder}
+			{sound}
+			reach={{ low: reachName(range[0]), high: reachName(range[1]), measured: !!reach }}
+			bind:changing
+			onsetting={setting}
+			onreach={() => (reachTest = 'hub')}
+		/>
 
 		{#each stageList as { number, shown, open: openCount } (number)}
 			{#if shown.length}
@@ -753,64 +466,19 @@
 					</h2>
 					<ul class="kinds">
 						{#each shown as { kind, icon } (kind)}
-							{@const order = orders[kind]}
-							{@const stand = standing(order)}
-							{@const card = cards[kind as DrillCard]}
-							<li class="ui-card kind" class:locked={!card.open}>
-								<!-- The drill's music on its own sheet; still locked, it shows dimmed with a small lock. -->
-								<div class="preview" aria-hidden="true">
-									{#if kind === 'rhythm'}
-										<RhythmStaff pattern="4 2 2 6 2" label="" />
-									{:else if kind === 'pulse'}
-										<Conductor meter={4} start={null} beatMs={600} />
-									{:else if kind === 'sight' && sightPreview}
-										<SightStaff melody={sightPreview} preview label="" />
-									{:else if kind === 'entry' && entryPreview}
-										<SightStaff melody={entryPreview} preview label="" />
-									{:else}
-										<DrillStaff
-											clef={previewClef(kind)}
-											fifths={PREVIEW[kind].fifths ?? 0}
-											notes={previewNotes(kind)}
-											together={PREVIEW[kind].together}
-											spacing={kind === 'scale' ? 30 : 46}
-											label=""
-										/>
-									{/if}
-									{#if !card.open}<span class="lock-badge"><Icon name="lock" size={16} /></span>{/if}
-								</div>
-								<div class="body">
-									<h3>
-										<Icon name={icon} size={18} />{tx.kinds[kind].title}{#if !card.open}<span class="sr-only">, {tx.locked}</span>{/if}
-										{#if card.open && number > 0 && !stand.seen && !(kind === 'sight' && drills.settings.sight?.[instrument]) && !(kind === 'entry' && drills.settings.entry?.[instrument])}<span class="new">{tx.new}</span>{/if}
-									</h3>
-									<p class="lead">{tx.kinds[kind].lead}</p>
-									{#if !card.open}
-										<p class="hint">{tx.lockedUntil}</p>
-										<ul class="needs">
-											{#each card.needs as need (need.of)}
-												<li>
-													<span>{tx.need(need.of, need.count, need.have)}</span>
-													<span class="meter" aria-hidden="true"><span style:width="{(need.have / need.count) * 100}%"></span></span>
-												</li>
-											{/each}
-										</ul>
-									{:else if kind === 'sight' || kind === 'entry'}
-										{@const [at, of] = kind === 'sight' ? [sightLevel.level, MAX_LEVEL] : [entryLevel.level, MAX_ENTRY_LEVEL]}
-										<p class="hint">{tx.level(at, of)}</p>
-										<div class="meter" aria-hidden="true"><span style:width="{(at / of) * 100}%"></span></div>
-										<button type="button" class="btn" disabled={!ready} onclick={() => start(kind)}>{tx.start}</button>
-									{:else if !order.length}
-										<p class="hint">{tx.noPlay}</p>
-									{:else}
-										<p class="hint">
-											{#if !ready}…{:else if stand.seen}{tx.mastered(stand.mastered, stand.total)}{#if stand.due}{' '}· {tx.due(stand.due)}{/if}{#if stand.known}{' '}· {tx.known(stand.known)}{/if}{:else}{tx.fresh}{/if}
-										</p>
-										<div class="meter" aria-hidden="true"><span style:width="{(stand.mastered / stand.total) * 100}%"></span></div>
-										<button type="button" class="btn" disabled={!ready} onclick={() => start(kind)}>{tx.start}</button>
-									{/if}
-								</div>
-							</li>
+							{@const stand = standing(orders[kind])}
+							<DrillCard
+								{kind}
+								{icon}
+								card={cards[kind]}
+								{stand}
+								level={levels[kind]}
+								fresh={number > 0 && !stand.seen && !((kind === 'sight' || kind === 'entry') && drills.settings[kind]?.[instrument])}
+								clef={clefs[0]}
+								melody={kind === 'sight' ? sightPreview : kind === 'entry' ? entryPreview : null}
+								{ready}
+								onstart={() => start(kind)}
+							/>
 						{/each}
 					</ul>
 				</section>
@@ -822,32 +490,7 @@
 		{/if}
 
 		{#if ready}
-			<details class="ui-card badges" open={freshBadges.length > 0}>
-				<summary>
-					<Icon name="sparkle" size={18} /><span>{bx.title}</span><span class="badge-count">{bx.count(earnedCount, badges.length)}</span>
-				</summary>
-				<p class="hint">{bx.lead}</p>
-				{#each BADGE_GROUPS as group (group)}
-					{@const list = badges.filter((badge) => badge.group === group)}
-					{#if list.length}
-						<h3>{bx.groups[group]}</h3>
-						<ul class="badge-list">
-							{#each list as badge (badge.id)}
-								{@const day = drills.badges?.[badge.id]}
-								{@const have = day ? badge.need : badgeProgress(badge, drills, instrument, days)}
-								<li class="badge" class:earned={!!day} class:fresh={freshBadges.includes(badge)}>
-									<BadgeMedal {badge} earned={!!day} progress={have} fresh={freshBadges.includes(badge)} size={52} />
-									<span class="badge-text">
-										<strong>{badgeName(badge)}</strong>
-										<span class="hint">{day ? bx.since(dateOf(day)) : bx.progress(have, badge.need)}</span>
-										{#if !day}<span class="meter" aria-hidden="true"><span style:width="{(have / badge.need) * 100}%"></span></span>{/if}
-									</span>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				{/each}
-			</details>
+			<BadgeShelf {badges} {drills} {instrument} fresh={freshBadges} />
 		{/if}
 
 		<details class="ui-card how">
@@ -877,393 +520,10 @@
 		gap: var(--space-5);
 	}
 
-	/* A round: the full screen button above it, out of the exercise's way. */
-	.round-bar {
-		display: flex;
-		justify-content: flex-end;
-		margin-bottom: var(--space-2);
-	}
-
-	/* Full screen: the round alone, on the page's own background, scrolling if it must. */
-	.round.full {
-		position: fixed;
-		inset: 0;
-		z-index: 1000;
-		overflow-y: auto;
-		padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) max(var(--space-4), env(safe-area-inset-bottom))
-			max(var(--space-4), env(safe-area-inset-left));
-		background: var(--bg);
-		overscroll-behavior: contain;
-	}
-
-	.round.full > :global(*) {
-		max-width: 64rem;
-		margin-inline: auto;
-	}
-
-	/* The daily round as the way in: text on the left, the start on the right; stacked on a phone. */
-	.daily-hero {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: var(--space-4) var(--space-6, 2rem);
-		padding: var(--space-5);
-		border-color: color-mix(in oklab, var(--accent) 40%, var(--hairline));
-		background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%);
-	}
-
-	.daily-text {
-		display: grid;
-		gap: var(--space-1);
-	}
-
-	.daily-hero h2 {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		margin: 0;
-		font-family: var(--font-display);
-		font-size: var(--text-2xl);
-	}
-
-	.daily-hero h2 :global(svg) {
-		color: var(--accent);
-	}
-
-	.daily-hero .lead,
-	.daily-plan {
-		margin: 0;
-	}
-
-	.daily-plan {
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
-
-	.daily-go {
-		display: grid;
-		justify-items: stretch;
-		gap: var(--space-2);
-		min-width: 15rem;
-	}
-
-	.daily-go .goal,
-	.daily-go .hint {
-		justify-self: center;
-		margin: 0;
-		font-size: var(--text-sm);
-	}
-
-	.big-start {
-		justify-content: center;
-		min-height: 52px;
-		font-size: var(--text-lg);
-	}
-
-	.daily-after {
-		display: grid;
-		gap: 2px;
-		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--hairline);
-		border-radius: var(--radius-control);
-		background: var(--surface);
-		color: var(--text);
-		text-decoration: none;
-	}
-
-	.daily-after > span:last-child {
-		display: inline-flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
-		font-weight: 600;
-	}
-
-	.daily-after:hover {
-		border-color: var(--accent);
-	}
-
-	@media (max-width: 640px) {
-		.daily-hero {
-			grid-template-columns: minmax(0, 1fr);
-			padding: var(--space-4);
-		}
-
-		.daily-go {
-			min-width: 0;
-		}
-	}
-
-	/* One card for where the member stands: the tree and today, the stages, the instrument. */
-	.status {
-		display: grid;
-		gap: var(--space-4);
-		padding: var(--space-4) var(--space-5);
-	}
-
-	.standing {
-		display: flex;
-		align-items: center;
-		gap: var(--space-4);
-	}
-
-	.tree-link {
-		flex: none;
-		display: block;
-		width: 96px;
-		padding: var(--space-1);
-		border-radius: var(--radius-m);
-		background: var(--surface-2);
-		transition: background-color 0.15s var(--ease);
-	}
-
-	.tree-link:hover {
-		background: var(--accent-soft);
-	}
-
-	.tree-picture {
-		display: block;
-	}
-
-	.standing-text {
-		display: grid;
-		flex: 1;
-		gap: var(--space-1);
-		min-width: 0;
-	}
-
-	.standing-text :global(.ui-label) {
-		margin: 0;
-	}
-
-	.tree-name {
-		font-size: var(--text-xl);
-		line-height: 1.2;
-	}
-
-	.standing-text small {
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-	}
-
-	.tree-on {
-		font-size: var(--text-xs);
-	}
-
-	.tree-bar {
-		display: block;
-		height: 6px;
-		border-radius: var(--radius-pill);
-		background: var(--surface-2);
-		overflow: hidden;
-	}
-
-	.tree-bar span {
-		display: block;
-		height: 100%;
-		border-radius: inherit;
-		background: var(--ok);
-		transition: width 0.3s var(--ease);
-	}
-
-	.today {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1) var(--space-4);
-		margin-top: var(--space-1);
-		font-size: var(--text-sm);
-	}
-
-	.goal {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-weight: 600;
-	}
-
-	.streak {
-		color: var(--text-muted);
-	}
-
-	.ring {
-		flex: none;
-		width: 18px;
-		height: 18px;
-		border-radius: 50%;
-		background: conic-gradient(var(--accent) var(--done), var(--surface-2) 0);
-		mask: radial-gradient(circle, transparent 5px, #000 6px);
-	}
-
-	/* The stages as a strip: a pip per drill, filled once it's open. */
-	.strip {
-		display: grid;
-		grid-auto-columns: 1fr;
-		grid-auto-flow: column;
-		gap: var(--space-2);
-		padding: var(--space-4) 0 0;
-		border-top: 1px solid var(--hairline);
-		list-style: none;
-	}
-
-	.strip a {
-		display: grid;
-		align-content: start;
-		gap: var(--space-2);
-		height: 100%;
-		min-height: var(--tap, 44px);
-		padding: var(--space-2);
-		border-radius: var(--radius-control);
-		color: var(--text-muted);
-		text-decoration: none;
-		transition: background-color 0.15s var(--ease);
-	}
-
-	.strip a:hover {
-		background: var(--surface-2);
-	}
-
-	.strip .here a {
-		background: var(--accent-soft);
-		color: var(--text);
-	}
-
-	.pips {
-		display: flex;
-		gap: 3px;
-	}
-
-	.pips span {
-		flex: 1;
-		height: 6px;
-		border-radius: var(--radius-pill);
-		background: var(--surface-2);
-		box-shadow: inset 0 0 0 1px var(--hairline);
-	}
-
-	.pips span.open {
-		background: var(--accent);
-		box-shadow: none;
-	}
-
-	.strip .done .pips span.open {
-		background: var(--ok);
-	}
-
-	.strip-name {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		line-height: 1.25;
-	}
-
-	.strip-number {
-		font-variant-numeric: tabular-nums;
-	}
-
-	.setup {
-		display: grid;
-		gap: var(--space-3);
-		padding-top: var(--space-3);
-		border-top: 1px solid var(--hairline);
-	}
-
-	.current {
-		display: grid;
-		gap: var(--space-3);
-	}
-
-	.playing {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--text-md);
-	}
-
-	.link {
-		min-height: 32px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--accent);
-		font: inherit;
-		font-size: var(--text-sm);
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
-		cursor: pointer;
-	}
-
-	.fields {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: var(--space-3) var(--space-4);
-	}
-
-	.setup select {
-		min-width: 12rem;
-	}
-
-	.check {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: 40px;
-		font-size: var(--text-sm);
-	}
-
-	.ladder {
-		display: grid;
-		gap: var(--space-1);
-		list-style: none;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
-
-	.ladder li {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.ladder li.open {
-		color: var(--ok);
-		font-weight: 600;
-	}
-
 	.unlocked {
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-	}
-
-	/* Offers above the progress: a soft tint, not a stripe. */
-	.chosen,
-	.placement {
-		display: grid;
-		gap: var(--space-3);
-		padding: var(--space-4) var(--space-5);
-		background: color-mix(in oklab, var(--accent-soft) 60%, var(--surface));
-	}
-
-	.chosen h2,
-	.placement h2 {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--text-lg);
-	}
-
-	.placement .btn.small {
-		justify-self: start;
-	}
-
-	.found {
-		display: grid;
-		gap: var(--space-1);
-		padding: 0;
-		list-style: none;
-		font-size: var(--text-sm);
 	}
 
 	.stage {
@@ -1310,260 +570,13 @@
 		list-style: none;
 	}
 
-	/* A drill: its music on a sheet of its own, then what it is and where you stand. */
-	.kind {
-		display: grid;
-		grid-template-rows: auto 1fr;
-		gap: var(--space-3);
-		padding: var(--space-3);
-	}
-
-	.preview {
-		position: relative;
-		display: grid;
-		align-items: center;
-		height: 112px;
-		padding: 0 var(--space-3);
-		border-radius: var(--radius-m);
-		background: var(--bg);
-		color: var(--text);
-		overflow: hidden;
-	}
-
-	.preview :global(svg) {
-		max-height: 104px;
-	}
-
-	.preview :global(.conductor) {
-		width: 100%;
-		max-width: 130px;
-		margin-inline: auto;
-	}
-
-	.body {
-		display: grid;
-		grid-template-rows: auto auto 1fr auto auto auto;
-		gap: var(--space-2);
-		padding: 0 var(--space-1) var(--space-1);
-	}
-
-	.kind h3 {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--text-lg);
-	}
-
-	.kind .btn {
-		justify-self: start;
-		min-width: 6rem;
-		margin-top: var(--space-1);
-	}
-
-	/* Still locked: the music shows, faint, with a small lock on its sheet. */
-	.kind.locked {
-		background: var(--surface-2);
-		box-shadow: none;
-	}
-
-	.kind.locked .preview {
-		background: color-mix(in oklab, var(--surface) 55%, var(--surface-2));
-	}
-
-	.kind.locked .preview :global(svg) {
-		opacity: 0.32;
-	}
-
-	.lock-badge {
-		position: absolute;
-		top: var(--space-2);
-		right: var(--space-2);
-		display: grid;
-		place-items: center;
-		width: 30px;
-		height: 30px;
-		border-radius: 50%;
-		background: var(--surface);
-		color: var(--text-muted);
-		box-shadow: inset 0 0 0 1px var(--hairline);
-	}
-
-	.kind.locked h3 {
-		color: var(--text-muted);
-	}
-
-	.new {
-		padding: 1px var(--space-2);
-		border-radius: var(--radius-pill);
-		background: var(--accent-soft);
-		color: var(--accent);
-		font-size: var(--text-2xs);
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-	}
-
-	.lead,
 	.hint {
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 	}
 
-	.meter {
-		height: 6px;
-		border-radius: var(--radius-pill);
-		background: var(--surface-2);
-		overflow: hidden;
-	}
-
-	.meter span {
-		display: block;
-		height: 100%;
-		border-radius: inherit;
-		background: var(--ok);
-	}
-
-	.needs {
-		display: grid;
-		gap: var(--space-2);
-		padding: 0;
-		list-style: none;
-		font-size: var(--text-sm);
-	}
-
-	.needs li {
-		display: grid;
-		gap: var(--space-1);
-	}
-
-	.needs .meter {
-		background: var(--hairline);
-	}
-
-	/* Phones: the sheet beside the words, so twelve drills don't run to six screens. */
-	@media (max-width: 560px) {
-		.status {
-			padding: var(--space-4);
-		}
-
-		.tree-link {
-			width: 84px;
-		}
-
-		.strip {
-			gap: var(--space-1);
-		}
-
-		.strip a {
-			padding: var(--space-2) var(--space-1);
-		}
-
-		.kind {
-			grid-template-columns: 118px 1fr;
-			grid-template-rows: auto;
-			align-items: start;
-		}
-
-		.preview {
-			height: 104px;
-			padding: 0 var(--space-1);
-		}
-
-		.preview :global(svg) {
-			max-height: 100px;
-		}
-
-		.lock-badge {
-			top: var(--space-1);
-			right: var(--space-1);
-			width: 26px;
-			height: 26px;
-		}
-
-		.body {
-			grid-template-rows: none;
-			padding: 0;
-		}
-
-		.kind h3 {
-			font-size: var(--text-base);
-		}
-	}
-
 	.how {
 		padding: var(--space-3) var(--space-4);
-	}
-
-	.badges {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--space-4);
-	}
-
-	.badges summary {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: 32px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.badge-count {
-		margin-left: auto;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.badges h3 {
-		margin-top: var(--space-3);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-	}
-
-	.badge-list {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-		gap: var(--space-2);
-		margin-top: var(--space-2);
-		padding: 0;
-		list-style: none;
-	}
-
-	.badge {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--hairline);
-		border-radius: var(--radius-control);
-	}
-
-	.badge-text {
-		display: grid;
-		flex: 1;
-		gap: 2px;
-		min-width: 0;
-		font-size: var(--text-sm);
-	}
-
-	.badge-text .hint {
-		font-size: var(--text-2xs);
-	}
-
-	.badge .meter {
-		margin-top: var(--space-1);
-	}
-
-	.badge.earned {
-		border-color: color-mix(in oklab, var(--ok) 45%, var(--hairline));
-		background: color-mix(in oklab, var(--ok) 5%, var(--surface));
 	}
 
 	.celebrate {
@@ -1580,25 +593,6 @@
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: var(--space-3);
-	}
-
-	.badge:not(.earned) strong {
-		color: var(--text-muted);
-		font-weight: 500;
-	}
-
-	.badge.fresh {
-		box-shadow: 0 0 0 2px var(--ok);
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.badge.earned:hover :global(.medal) {
-			transform: rotate(-6deg) scale(1.06);
-		}
-
-		.badge :global(.medal) {
-			transition: transform 0.25s ease;
-		}
 	}
 
 	.how summary {
@@ -1627,7 +621,6 @@
 		gap: var(--space-2);
 	}
 
-	/* A phone: the title alone; what the exercises are is in the cards below. */
 	@media (max-width: 560px) {
 		.intro :global(.page-header) {
 			margin-bottom: var(--space-3);

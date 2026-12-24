@@ -13,6 +13,51 @@ test('signing up for a concert', async ({ page }) => {
 	await expect(page.getByText(/1 Zusage/)).toBeVisible();
 });
 
+test('renaming a concert to a name without "Konzert"', async ({ page }) => {
+	await open(page, '/kalender/demo-herbstkonzert');
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await page.getByLabel('Titel').fill('Fördervereinsfest');
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page.getByText('Der Termin ist im Kalender geändert.')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fördervereinsfest');
+	// Still a concert, with its programme.
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fördervereinsfest');
+	await expect(page.getByRole('heading', { name: 'Programm', exact: true })).toBeVisible();
+});
+
+test('a concert and a rehearsal without those words in their names', async ({ page }) => {
+	const add = async (type: string, name: string) => {
+		await open(page, '/kalender?neu=probe#termin');
+		await page.getByRole('radio', { name: type, exact: true }).click();
+		await page.getByLabel('Titel').fill(name);
+		const date = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+		await page.getByRole('textbox', { name: 'Datum' }).fill(date.split('-').reverse().join('.'));
+		await page.getByRole('button', { name: 'In den Kalender eintragen' }).click();
+		await page.getByRole('link', { name: 'Ansehen' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${name}`));
+	};
+	await add('Probe', 'Durchlauf');
+	await expect(page.locator('header.head.probe')).toBeVisible();
+	await add('Konzert', 'Sommerfest');
+	await expect(page.locator('header.head.konzert')).toBeVisible();
+
+	// Like a date from the Google Calendar whose name says nothing: its type is chosen on its page.
+	const choose = async (type: string) => {
+		await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+		await page.getByRole('radio', { name: type, exact: true }).click();
+		await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+		await expect(page.getByText('Der Termin ist im Kalender geändert.')).toBeVisible();
+	};
+	await choose('Termin');
+	await expect(page.locator('header.head.sonstiges')).toContainText('Sommerfest');
+	await open(page, new URL(page.url()).pathname);
+	await choose('Konzert');
+	await expect(page.locator('header.head.konzert')).toContainText('Sommerfest');
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await expectAccessible(page);
+});
+
 test('answering from the start page', async ({ page }) => {
 	// Right on the next date's card, without opening it; the page stays where it is.
 	await open(page, '/');
@@ -64,6 +109,7 @@ test('a new piece straight from the programme, with a guard against duplicates (
 
 test('the completeness check finds a short part, which can be marked or dismissed (#93)', async ({ page }) => {
 	await open(page, '/einstellungen/status');
+	await page.getByText('Aufgaben von Hand starten').click();
 	await page.getByRole('button', { name: 'Stimmen prüfen jetzt ausführen' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Stimmen geprüft' })).toBeVisible();
 
@@ -76,6 +122,7 @@ test('the completeness check finds a short part, which can be marked or dismisse
 	// Back to the sample data: the hint is there again, and confirming it renames the file.
 	await resetDemo(page);
 	await open(page, '/einstellungen/status');
+	await page.getByText('Aufgaben von Hand starten').click();
 	await page.getByRole('button', { name: 'Stimmen prüfen jetzt ausführen' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Stimmen geprüft' })).toBeVisible();
 	await open(page, '/fehlende-stimmen');
@@ -111,6 +158,7 @@ test('a retention period set on the settings page, applied by its job (#158)', a
 	await expect(page.getByLabel('Namen bei Zu- und Absagen und Anwesenheit behalten für (Saisons)')).toHaveValue('2');
 
 	await open(page, '/einstellungen/status');
+	await page.getByText('Aufgaben von Hand starten').click();
 	await page.getByRole('button', { name: 'Aufbewahrung jetzt ausführen' }).click();
 	// The demo's rehearsals are from the last weeks: nothing is old enough yet.
 	await expect(page.getByRole('status').filter({ hasText: /0 Einträge von vor dem \d{4}-09-01 ohne Namen/ })).toBeVisible();
@@ -505,6 +553,50 @@ test('an editor changes a text of the website, and takes it back', async ({ page
 	// Members without the right don't get there.
 	await switchRole(page, 'mitglied');
 	expect((await page.request.get('/website')).status()).toBe(403);
+});
+
+test('an editor clicks a text in the website itself and sees the change while typing', async ({ page }) => {
+	const outline = {
+		revision: 'e2e-live',
+		url: 'https://website.test',
+		pages: [
+			{ id: 'start', title: 'Startseite', texts: [{ key: 'home.lead', de: 'Musik seit 1969.', en: 'Music since 1969.' }] },
+			{ id: 'orchester', title: 'Orchester', texts: [{ key: 'orchester.lead', de: 'Viele fangen klein an.', en: 'Many start small.' }] }
+		]
+	};
+	expect((await page.request.put('/api/website-texte', { data: outline })).status()).toBe(204);
+	// The website's side of the conversation (its src/lib/live/editor.ts), as little as this takes.
+	const website = `<p id="lead">…</p><script>
+		const lead = document.getElementById('lead');
+		const tell = (message) => parent.postMessage(message, '*');
+		addEventListener('message', ({ data }) => {
+			if (data.live === 'state') lead.textContent = data.texts['home.lead'].de;
+			if (data.live === 'text' && data.key === 'home.lead') lead.textContent = data.de;
+			if (data.live === 'go') document.title = data.page + ' ' + data.lang, document.body.dataset.page = data.page;
+		});
+		lead.onclick = () => tell({ live: 'select', kind: 'text', key: 'home.lead' });
+		tell({ live: 'ready' });
+	</script>`;
+	await page.route('https://website.test/**', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: website }));
+	await open(page, '/website');
+	const site = page.frameLocator('iframe');
+	await site.getByText('Musik seit 1969.').click();
+	await page.getByLabel('Deutsch', { exact: true }).fill('Musik für alle.');
+	await expect(site.getByText('Musik für alle.')).toBeVisible();
+	const texts = async () => (await (await page.request.get('/api/website-texte')).json()).texts;
+	expect(await texts()).toEqual({});
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Änderung speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
+	expect(await texts()).toEqual({ 'home.lead': { de: 'Musik für alle.' } });
+	await page.getByRole('button', { name: 'Vorherige Fassung' }).click();
+	await expect(site.getByText('Musik seit 1969.')).toBeVisible();
+	await page.getByRole('button', { name: 'Orchester', exact: true }).click();
+	await expect(site.locator('body')).toHaveAttribute('data-page', 'orchester');
+
+	// The same texts without the preview.
+	await page.getByRole('radio', { name: 'Liste' }).click();
+	await expect(page.getByRole('button', { name: /^Bearbeiten: Viele fangen/ })).toBeVisible();
 });
 
 test('an album photo takes a place on the website, with its photographer', async ({ page }) => {

@@ -42,6 +42,8 @@
 	const guest = $derived(page.route.id === '/antwort/umfrage/[token]');
 	// The practice viewer gets the whole width: two pages side by side, and room beside a page for the tools (#410).
 	const wide = $derived(page.route.id === '/ueben/[id]');
+	// The live editor shows the website beside its form.
+	const roomy = $derived(page.route.id === '/website');
 	// The most specific entry counts: "Angaben ergänzen" lights up "Mehr", not "Archiv".
 	const current = $derived(currentItem(groups, path)?.item.href);
 	// The organisers' pages light up their area, "Verwaltung" (#185).
@@ -268,7 +270,7 @@
 		</div>
 	</header>
 
-	<main id="inhalt" tabindex="-1" class:wide>
+	<main id="inhalt" tabindex="-1" class:wide class:roomy>
 		<!-- Outside the page's animation: the tabs stay put while switching between the workspace's pages. -->
 		{#if workspace}<WorkspaceTabs group={workspace} {current} counts={data.counts} />{/if}
 		{#key path}
@@ -543,6 +545,10 @@
 		max-width: var(--content-width);
 		margin: 0 auto;
 		padding: var(--space-6) var(--space-4) var(--space-7);
+	}
+
+	main.roomy {
+		max-width: 1600px;
 	}
 
 	main.wide {

@@ -131,6 +131,10 @@ export const status: Texts['status'] = {
 	pushMissing: 'VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not set.',
 	pushMissingHint: 'Create them with “node scripts/vapid-keys.mjs” and store them as secrets. Until then there are no reminders.',
 	/** Optional services not set up yet, with the guide (docs/setup-google.md, step 10). */
+	fine: (n: number) => (n === 1 ? '1 check is fine' : `${n} checks are fine`),
+	allFine: 'Everything is fine',
+	runJobs: 'Start jobs by hand',
+	extrasMissing: (n: number) => `${n} not set up`,
 	extras: 'Optional services',
 	extrasLead: "Not needed to start. What's still missing, with a guide:",
 	extrasAllOn: 'All optional services are set up.',

@@ -32,7 +32,7 @@ Everything else orchestra-specific lives in [`src/lib/config/`](https://github.c
 
 - **Instruments:** names, display order, alternative spellings
 - **Naming rules:** how part files are named (separator, status words like `FEHLT`, the `@` prefix for scores)
-- **Event keywords:** which calendar titles count as concert, rehearsal or dress rehearsal
+- **Event keywords:** which calendar titles count as concert, rehearsal or dress rehearsal. A title without such a word can still be one: whoever plans dates picks the type on the date's page ("Bearbeiten"), and the app keeps it on the calendar event
 
 Copy `presets/bachkreis.ts`, adjust it, and select your preset in `config/index.ts`.
 

@@ -4,7 +4,7 @@ import { config } from '#lib/config/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { sameOrchestra } from '#lib/repertoire/orchestras.ts';
 import { splitList } from '#lib/repertoire/lists.ts';
-import { eventFormValues, newEventFromForm, orchestraTitle, ORCHESTRA_PROPERTY } from '#lib/events/new-event.ts';
+import { changeableTypes, eventFormValues, newEventFromForm, orchestraTitle, ORCHESTRA_PROPERTY, TYPE_PROPERTY } from '#lib/events/new-event.ts';
 import { calendarWriteEnabled } from '#lib/server/services.ts';
 import { calendarRange, changeCalendarEvent, setEventOrchestras } from '#lib/server/schedule.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
@@ -35,12 +35,17 @@ export function orchestraChoice(event: ShownEvent, orchestra: string | undefined
 		: null;
 }
 
-/** Those who plan dates change it here: title, time, place, note; it's changed in the Google Calendar. */
+/** The event as its form shows it. */
+const formValues = (event: ShownEvent) =>
+	eventFormValues({ ...event, description: plainText(event.description) }, { timeZone: config.timeZone, orchestras: config.orchestras });
+
+/** Those who plan dates change it here: title, type, time, place, note; it's changed in the Google Calendar. */
 export function dateForm(event: ShownEvent, events: ShownEvent[], orchestra: string | undefined, locals: App.Locals) {
-	return locals.access.rights.has('termine.planen') && event.type !== 'sonstiges'
+	return locals.access.rights.has('termine.planen')
 		? {
 				writable: calendarWriteEnabled(),
 				last: shownLast(),
+				types: changeableTypes(event, config.events),
 				orchestras: config.orchestras,
 				concerts: editConcerts(events, event).map((concert) => ({
 					id: concert.id,
@@ -48,7 +53,7 @@ export function dateForm(event: ShownEvent, events: ShownEvent[], orchestra: str
 					date: concert.date.long
 				})),
 				values: {
-					...eventFormValues({ ...event, description: plainText(event.description) }, { timeZone: config.timeZone, orchestras: config.orchestras }),
+					...formValues(event),
 					orchestra: orchestra ?? ''
 				}
 			}
@@ -56,7 +61,7 @@ export function dateForm(event: ShownEvent, events: ShownEvent[], orchestra: str
 }
 
 /**
- * Changes a concert or rehearsal in the Google Calendar ("termine.planen", CALENDAR_WRITE): the
+ * Changes a date in the Google Calendar ("termine.planen", CALENDAR_WRITE): the
  * same form as adding one on /kalender, filled in. Also for dates already past.
  */
 export async function saveDate(id: string, request: Request, locals: App.Locals) {
@@ -73,29 +78,35 @@ export async function saveDate(id: string, request: Request, locals: App.Locals)
 	const library = await getLibrary();
 	const schedule = library.schedule;
 	const event = schedule.ok ? schedule.byId.get(id) : undefined;
-	if (!schedule.ok || !event || event.type === 'sonstiges') error(404, t.messages.noEvent);
-	// A concert stays a concert, a rehearsal a rehearsal: what hangs on it (programme, plan, sign-ups) stays right.
-	const type = String(form.get('type') ?? '');
-	if ((event.type === 'konzert') !== (type === 'konzert')) return fail(400, { eventError: t.calendar.add.problems.type, eventValues: values });
+	if (!schedule.ok || !event) error(404, t.messages.noEvent);
+	if (!changeableTypes(event, config.events).some((type) => type === values.type)) return fail(400, { eventError: t.calendar.add.problems.type, eventValues: values });
 	const concerts = editConcerts(schedule.events, event);
+	const before = formValues(event);
+	const sameTimes = (['date', 'start', 'end'] as const).every((name) => (values[name] ?? '') === before[name]);
 	const parsed = newEventFromForm(form, {
 		keywords: config.events,
 		timeZone: config.timeZone,
 		concerts,
 		orchestras: config.orchestras,
 		range: { first: '', last: shownLast() },
-		editing: { concertId: event.concertId }
+		editing: { concertId: event.concertId, sameTimes }
 	});
 	if ('error' in parsed) return fail(400, { eventError: t.calendar.add.problems[parsed.error], eventValues: values });
-	const { extendedProperties, location, description, ...rest } = parsed.event;
+	const { extendedProperties, location, description, start, end, summary } = parsed.event;
 	// The note as the calendar keeps it (it may be HTML) stays unless it was changed here.
 	const note = description ?? '';
 	const result = await changeCalendarEvent(event.id, {
-		...rest,
+		summary,
+		...(sameTimes ? {} : { start, end }),
 		location: location ?? '',
 		...(note !== (plainText(event.description) ?? '') ? { description: note } : {}),
-		// All of the orchestras, or a concert: nothing kept on the event.
-		extendedProperties: { shared: { [ORCHESTRA_PROPERTY]: extendedProperties?.shared[ORCHESTRA_PROPERTY] ?? null } }
+		// All of the orchestras, or a concert: nothing kept on the event. Nor a type its title says.
+		extendedProperties: {
+			shared: {
+				[ORCHESTRA_PROPERTY]: extendedProperties?.shared[ORCHESTRA_PROPERTY] ?? null,
+				[TYPE_PROPERTY]: extendedProperties?.shared[TYPE_PROPERTY] ?? null
+			}
+		}
 	});
 	if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { eventError: t.calendar.add.errors[result.reason], eventValues: values });
 	return { eventSaved: true };

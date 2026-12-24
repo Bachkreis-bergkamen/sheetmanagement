@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formData } from '#lib/testing/form.ts';
-import { eventFormValues, newEventFromForm, newEventTitle, orchestraTitle, type NewEventContext } from './new-event.ts';
+import { changeableTypes, eventFormValues, newEventFromForm, newEventTitle, orchestraTitle, type NewEventContext } from './new-event.ts';
 
 const keywords = {
 	generalprobe: ['generalprobe'],
@@ -12,8 +12,9 @@ const weihnacht = { id: 'w', title: 'Weihnachtskonzert (?)', start: '2026-12-20T
 const context: NewEventContext = { keywords, timeZone: 'Europe/Berlin', concerts: [herbst, weihnacht] };
 
 describe('newEventTitle', () => {
-	it('adds the word that gives the type when the title lacks it', () => {
-		expect(newEventTitle('konzert', 'Sommerfest', '2026-07-01', context)).toBe('Konzert Sommerfest');
+	it('stays as typed, with the type in front only against a word for another one', () => {
+		expect(newEventTitle('konzert', 'Sommerfest', '2026-07-01', context)).toBe('Sommerfest');
+		expect(newEventTitle('generalprobe', 'Probe Aula', '2026-11-14', context)).toBe('Generalprobe Probe Aula');
 		expect(newEventTitle('konzert', 'Matinee im Park', '2026-07-01', context)).toBe('Matinee im Park');
 		expect(newEventTitle('probe', 'Stimmprobe Bläser', '2026-11-01', context)).toBe('Stimmprobe Bläser');
 		expect(newEventTitle('generalprobe', '', '2026-11-14', context)).toBe('Generalprobe');
@@ -144,6 +145,29 @@ describe('changing a date on its page', () => {
 		const editing = { ...shared, editing: { concertId: 'w' } };
 		const result = newEventFromForm(formData({ type: 'probe', title: 'Probentag', date: '2026-12-01', orchestra: 'A', concert: 'w', tentative: 'on' }), editing);
 		expect(result).toMatchObject({ event: { summary: 'Probentag (A) (?)', extendedProperties: { shared: { orchester: 'A' } } } });
+	});
+
+	it('keeps a new title as typed, and the type on the event when the title no longer says it', () => {
+		const editing = { ...shared, editing: {} };
+		const concert = (title: string) => newEventFromForm(formData({ type: 'konzert', title, date: '2027-03-13' }), editing);
+		expect(concert('Fördervereinsfest')).toMatchObject({ event: { summary: 'Fördervereinsfest', extendedProperties: { shared: { art: 'konzert' } } } });
+		const said = concert('Konzert Fördervereinsfest');
+		expect(said).toMatchObject({ event: { summary: 'Konzert Fördervereinsfest' } });
+		expect('event' in said && said.event.extendedProperties).toBeUndefined();
+		// A rehearsal may name a concert and stays one.
+		const run = { summary: 'Durchlauf Herbstkonzert', extendedProperties: { shared: { art: 'probe' } } };
+		expect(newEventFromForm(formData({ type: 'probe', title: 'Durchlauf', date: '2026-11-01', concert: 'h' }), shared)).toMatchObject({ event: run });
+		expect(newEventFromForm(formData({ type: 'probe', title: 'Durchlauf Herbstkonzert', date: '2026-11-01' }), editing)).toMatchObject({ event: run });
+	});
+
+	it('leaves the type open where only the title could say it', () => {
+		expect(changeableTypes({ title: 'Sommerfest', type: 'sonstiges' }, keywords)).toContain('konzert');
+		expect(changeableTypes({ title: 'Sommerfest', type: 'konzert' }, keywords)).toContain('sonstiges');
+		expect(changeableTypes({ title: 'Herbstkonzert', type: 'konzert' }, keywords)).toEqual(['konzert']);
+		expect(changeableTypes({ title: 'Durchlauf Herbstkonzert', type: 'probe' }, keywords)).toEqual(['probe', 'generalprobe']);
+		const other = formData({ type: 'sonstiges', title: 'Grillen', date: '2026-07-01' });
+		expect(newEventFromForm(other, shared)).toEqual({ error: 'type' });
+		expect(newEventFromForm(other, { ...shared, editing: {} })).toEqual({ event: { summary: 'Grillen', start: { date: '2026-07-01' }, end: { date: '2026-07-02' } } });
 	});
 
 	it('names a newly chosen concert, and may lie before the shown range', () => {

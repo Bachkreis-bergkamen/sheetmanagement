@@ -210,9 +210,9 @@ describe('changing a date', () => {
 	const [first, second] = config.orchestras;
 	const fields = { type: 'konzert', title: 'Adventskonzert', date: '2026-12-22', time: '19:00', end: '21:00' };
 
-	it('offers the form to planners only, and not for dates that are neither concert nor rehearsal', () => {
+	it('offers the form to planners only, also for dates whose name leaves open what they are', () => {
 		expect(dateForm(event('k', 'konzert', 2), [], undefined, signedIn())).toBeNull();
-		expect(dateForm(event('s', 'sonstiges', 2), [], undefined, planner())).toBeNull();
+		expect(dateForm(event('s', 'sonstiges', 2), [], undefined, planner())).toMatchObject({ types: ['konzert', 'probe', 'generalprobe', 'sonstiges'] });
 		expect(dateForm(event('k', 'konzert', 2), [], undefined, planner())).toMatchObject({ writable: true, concerts: [] });
 	});
 
@@ -223,11 +223,21 @@ describe('changing a date', () => {
 	});
 
 	it('keeps a concert a concert, and leaves the calendar alone when it may not write', async () => {
-		event('k', 'konzert', 2);
+		event('k', 'konzert', 2, { title: 'Herbstkonzert' });
 		expect(await saveDate('k', post({ ...fields, type: 'probe' }), planner())).toMatchObject({ status: 400, data: { eventError: t.calendar.add.problems.type } });
 		calendar.write = false;
 		expect(await saveDate('k', post(fields), planner())).toMatchObject({ status: 503, data: { eventValues: { title: 'Adventskonzert' } } });
 		expect(calendar.change).not.toHaveBeenCalled();
+	});
+
+	it('makes a concert of a date from the Google Calendar, and keeps an end days later', async () => {
+		event('s', 'sonstiges', 2, { title: 'Sommerfest', start: '2026-12-22', end: '2026-12-25', allDay: true });
+		calendar.change.mockResolvedValue({ ok: true });
+		expect(await saveDate('s', post({ type: 'konzert', title: 'Sommerfest', date: '2026-12-22' }), planner())).toEqual({ eventSaved: true });
+		const change = { summary: 'Sommerfest', extendedProperties: { shared: { art: 'konzert', orchester: null } } };
+		expect(calendar.change).toHaveBeenLastCalledWith('s', { ...change, location: '' });
+		await saveDate('s', post({ type: 'konzert', title: 'Sommerfest', date: '2026-12-23' }), planner());
+		expect(calendar.change).toHaveBeenLastCalledWith('s', expect.objectContaining({ ...change, start: { date: '2026-12-23' } }));
 	});
 
 	it('does not move a date to an orchestra the planner has no say in (#305)', async () => {

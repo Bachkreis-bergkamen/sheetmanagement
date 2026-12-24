@@ -30,6 +30,8 @@ export interface ShownEvent extends ScheduleEvent {
 	past: boolean;
 }
 
+const KEPT_TYPES = ['konzert', 'generalprobe', 'probe'] as const;
+
 const TENTATIVE = /\(\s*\?\s*\)/;
 
 /** The first matching keyword group wins, in the order Generalprobe → Probe → Konzert. */
@@ -40,6 +42,17 @@ export function classify(title: string, keywords: EventKeywords): EventType {
 	if (has(keywords.probe)) return 'probe';
 	if (has(keywords.konzert)) return 'konzert';
 	return 'sonstiges';
+}
+
+/**
+ * What an event is: what its title says, or what the app kept on it ("Fördervereinsfest" is a
+ * concert). "Probe" in the title always counts; "Konzert" doesn't make a concert of a kept
+ * rehearsal, since rehearsals name their concert ("Durchlauf Herbstkonzert").
+ */
+export function eventType(event: Pick<CalendarEvent, 'title' | 'keptType'>, keywords: EventKeywords): EventType {
+	const said = classify(event.title, keywords);
+	const kept = KEPT_TYPES.find((type) => type === event.keptType);
+	return kept && (said === 'sonstiges' || said === 'konzert') ? kept : said;
 }
 
 /** Distinctive words of a title, e.g. "Probe Herbstkonzert 🎶🍂" → ["herbstkonzert"]. */
@@ -70,7 +83,7 @@ export function buildSchedule(events: CalendarEvent[], keywords: EventKeywords, 
 	const schedule: ScheduleEvent[] = events
 		.map((event) => ({
 			...event,
-			type: classify(event.title, keywords),
+			type: eventType(event, keywords),
 			displayTitle: event.title.replace(TENTATIVE, '').replace(/\s+/g, ' ').trim(),
 			tentative: TENTATIVE.test(event.title),
 			rehearsalIds: [] as string[]

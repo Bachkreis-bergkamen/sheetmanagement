@@ -25,10 +25,35 @@ test('everything waiting in one list (#185)', async ({ page }) => {
 	await expect(page.getByRole('region', { name: /^Zugangsanfragen/ })).toContainText('Nele Neu');
 	await expectAccessible(page);
 
-	// The organisers' area leads there too, and lists its groups.
+	// The organisers' area leads there too, with the same number.
+	const count = await page.locator('h2 .n').allTextContents();
 	await open(page, '/verwaltung');
-	await expect(page.getByRole('link', { name: /Zu erledigen/ })).toContainText('Dinge warten');
-	await expect(page.getByRole('heading', { name: 'Noten pflegen' })).toBeVisible();
+	await page.getByRole('link', { name: `Alle ${count.reduce((sum, n) => sum + Number(n), 0)} ansehen` }).click();
+	await expect(page).toHaveURL(/\/zu-erledigen$/);
+});
+
+test("the organisers' dashboard: open work, the next dates with their tools, and every area", async ({ page }) => {
+	await open(page, '/verwaltung');
+	await expect(page.getByRole('region', { name: 'Zu erledigen' }).getByRole('link', { name: /Jesu bleibet meine Freude/ })).toHaveAttribute('href', '/meldungen');
+	const next = page.getByRole('region', { name: 'Als Nächstes' });
+	await expect(next).toContainText('Zusagen');
+	await expect(next.getByRole('list', { name: 'Herbstkonzert', exact: true }).getByRole('link', { name: 'Programm' })).toHaveAttribute('href', '/kalender/demo-herbstkonzert/programm');
+	for (const area of ['Noten pflegen', 'Mitglieder', 'Orchester & App']) await expect(page.getByRole('region', { name: area })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+	await expectAccessible(page);
+
+	// One click to the invitation, already open.
+	await page.getByRole('link', { name: 'Mitglied einladen' }).click();
+	await expect(page.getByRole('button', { name: 'Link und QR-Code erzeugen' })).toBeVisible();
+	await expectAccessible(page);
+});
+
+test('status: what needs a look first, the rest folded', async ({ page }) => {
+	await open(page, '/einstellungen/status');
+	await expect(page.getByText('Kein E-Mail-Konto verbunden', { exact: false })).toBeVisible();
+	await expect(page.getByText('Demo: alles nur im Speicher.')).toBeHidden();
+	await page.getByText(/Prüfungen sind in Ordnung/).click();
+	await expect(page.getByText('Demo: alles nur im Speicher.')).toBeVisible();
 	await expectAccessible(page);
 });
 

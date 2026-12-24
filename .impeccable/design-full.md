@@ -246,7 +246,7 @@ Calm, round and thumb-sized. They're quiet until touched.
 - **Border:** a 1px hairline.
 - **Internal Padding:** 24px.
 - **Inset lists:** the same shell with hairlines between rows instead of padding. A pressed row turns Stand Grey at once, before the next page loads.
-- **Shared classes:** `src/app.css` holds the shared pieces as `.ui-*` classes: `.ui-card`, `.ui-list`, `.ui-label`, `.ui-actions` and `.ui-disclosure`. For quiet text there is `.ui-muted` (muted colour) and `.ui-hint` (muted and 0.875rem). A component uses these instead of writing its own copy, and keeps a local rule only where it adds something, such as a margin.
+- **Shared classes:** `src/app.css` holds the shared pieces as `.ui-*` classes: `.ui-card`, `.ui-list`, `.ui-label`, `.ui-actions` and `.ui-disclosure`. `.ui-saved` says what was just saved (with `.warn` when a part of it didn't work), `.ui-placeholder` that there is nothing here yet. For quiet text there is `.ui-muted` (muted colour) and `.ui-hint` (muted and 0.875rem). A component uses these instead of writing its own copy, and keeps a local rule only where it adds something, such as a margin.
 
 ### Inputs / Fields
 - **Style:** a 1px Pencil Line border, the control radius (12px), a Rehearsal Paper fill (set into the white card), and 9px × 12px padding at 0.9375rem. The label sits above in 0.8125rem 600 muted text.
@@ -255,7 +255,7 @@ Calm, round and thumb-sized. They're quiet until touched.
 
 ### Navigation
 - **Top bar (all sizes):** sticky, 60px, frosted, with the logo, the orchestra's name, search and account. On desktop the main menu sits here too.
-- **Tab bar (below 720px):** fixed to the bottom, 64px plus the safe area, frosted, with five places: Übersicht, Meine Noten, Kalender, Profil and Mehr for members; organisers get **Verwaltung** in the profile's place (the profile stays behind the avatar). Verwaltung is one area for all organiser work: a hub page (`/verwaltung`) lists its groups with their open work, and their pages keep the workspace tabs. "Mehr" lists only the members' pages, plus one entry for that area (#185). Each place is an icon over a short label. The current place's icon sits on a soft gold pill that grows in from half width, and its label turns 650 weight.
+- **Tab bar (below 720px):** fixed to the bottom, 64px plus the safe area, frosted, with five places: Übersicht, Meine Noten, Kalender, Profil and Mehr for members; organisers get **Verwaltung** in the profile's place (the profile stays behind the avatar). Verwaltung is one area for all organiser work: a dashboard (`/verwaltung`) shows the first things waiting, the next dates with their tools, shortcuts, and its three groups as compact lists (name and count, no descriptions; two to a row on phones), and their pages keep the workspace tabs. A group has at most six pages, so its tabs fit on a laptop without scrolling. "Mehr" lists only the members' pages, plus one entry for that area (#185). Each place is an icon over a short label. The current place's icon sits on a soft gold pill that grows in from half width, and its label turns 650 weight.
 - **Segmented control:** a Stand Grey track with a white thumb that slides under the active option (a lifted tone in dark mode).
 
 ### Date block (signature)

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { config } from '#lib/config/index.ts';
-	import { NEW_EVENT_TYPES, type NewEventType } from '#lib/events/new-event.ts';
+	import { NEW_EVENT_TYPES } from '#lib/events/new-event.ts';
+	import type { EventType } from '#lib/events/schedule.ts';
 	import { splitList } from '#lib/repertoire/lists.ts';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
@@ -29,6 +30,7 @@
 		result,
 		preset = {},
 		editing = false,
+		changeable = [],
 		onsaved
 	}: {
 		/** May add to the calendar ("termine.planen"). */
@@ -47,6 +49,8 @@
 		preset?: Record<string, string | undefined>;
 		/** Changes the date filled in from `preset` (the event's page) instead of adding one. */
 		editing?: boolean;
+		/** With `editing`: what the date may be (changeableTypes). */
+		changeable?: EventType[];
 		/** After a change was saved. */
 		onsaved?: () => void;
 	} = $props();
@@ -55,7 +59,7 @@
 	const submit = $derived(editing ? saving.submit({ onSuccess: () => onsaved?.() }) : saving.submit({ reset: true }));
 	const values = $derived<Record<string, string | undefined>>(result?.eventValues ?? preset);
 	// svelte-ignore state_referenced_locally
-	let type = $state<NewEventType>(calendar ? (NEW_EVENT_TYPES.find((value) => value === values.type) ?? 'probe') : 'konzert');
+	let type = $state<EventType>(calendar ? ([...NEW_EVENT_TYPES, ...changeable].find((value) => value === values.type) ?? 'probe') : 'konzert');
 	// svelte-ignore state_referenced_locally
 	let date = $state(values.date ?? '');
 	$effect(() => {
@@ -63,20 +67,24 @@
 	});
 	/** A concert that's over: into the archive, not the calendar. "1957" or "1957-12" is over too. */
 	const past = $derived(!editing && archive && type === 'konzert' && !!date && date < today.slice(0, date.length));
-	const word = (type: NewEventType) => {
+	const word = (type: EventType) => {
+		if (type === 'sonstiges') return '';
 		const first = config.events[type][0] ?? type;
 		return first.charAt(0).toUpperCase() + first.slice(1);
 	};
 	// Without the calendar, only past concerts can be entered.
-	// A concert stays a concert when changed, a rehearsal may become the Generalprobe.
 	const types = $derived(
 		(editing
-			? NEW_EVENT_TYPES.filter((value) => (value === 'konzert') === (values.type === 'konzert'))
+			? changeable
 			: calendar
 				? NEW_EVENT_TYPES
 				: (['konzert'] as const)
 		).map((value) => ({ value, label: t.concerts.types[value] }))
 	);
+	// Saved under a name that says what it is: the choice that made sense before may be gone.
+	$effect(() => {
+		if (editing && !changeable.includes(type)) type = changeable.find((value) => value === values.type) ?? changeable[0] ?? type;
+	});
 	// A refused entry opens again, with what was typed.
 	$effect(() => {
 		if (result?.eventError) open = true;
@@ -93,6 +101,7 @@
 		{#if types.length > 1}
 			<div class="type">
 				<Segmented options={types} bind:value={type} label={t.calendar.add.type} />
+				{#if editing && changeable.includes('sonstiges')}<p class="hint type-hint">{t.calendar.edit.typeHint}</p>{/if}
 			</div>
 		{/if}
 		<input type="hidden" name="type" value={type} />
@@ -101,9 +110,9 @@
 			<input
 				name="title"
 				maxlength="120"
-				required={type === 'konzert'}
+				required={type === 'konzert' || type === 'sonstiges'}
 				value={values.title ?? ''}
-				placeholder={type === 'konzert' ? t.calendar.add.concertHint : t.calendar.add.untitled(word(type))}
+				placeholder={type === 'konzert' ? t.calendar.add.concertHint : type === 'sonstiges' ? undefined : t.calendar.add.untitled(word(type))}
 				autocomplete="off"
 			/>
 		</label>
@@ -137,7 +146,7 @@
 				</span>
 			</fieldset>
 		{/if}
-		{#if type !== 'konzert' && concerts.length}
+		{#if type !== 'konzert' && type !== 'sonstiges' && concerts.length}
 			<label class="field">
 				{t.calendar.add.concert}
 				<select name="concert" value={values.concert ?? concerts[0].id}>
@@ -223,6 +232,10 @@
 
 	.type :global(.segmented) {
 		width: 100%;
+	}
+
+	.type-hint {
+		margin-top: var(--space-1);
 	}
 
 	.more {
