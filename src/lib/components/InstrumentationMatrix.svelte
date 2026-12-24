@@ -135,6 +135,8 @@
 	}
 
 	.scroll {
+		/* Holds the words for screen readers, which would widen the page on a phone otherwise. */
+		position: relative;
 		overflow-x: auto;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-m);
