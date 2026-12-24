@@ -1,5 +1,6 @@
 import { SCHEMA as ALBUM } from './album-store.ts';
 import type { D1, D1Statement } from './db/sql.ts';
+import { SCHEMA as DATE_INFO } from './date-info-store.ts';
 import { SCHEMA as DUTIES } from './duties-store.ts';
 import { SCHEMA as LENDING } from './lending-store.ts';
 import { SCHEMA as NOTICES } from './parent-notices.ts';
@@ -19,7 +20,8 @@ export const BACKUP_TABLES = [
 	'trips', 'trip_participants', 'trip_plan', 'trip_arrangements', 'trip_instruments',
 	'ticket_sales', 'ticket_orders', 'tickets',
 	'album_photos', 'album_comments', 'album_videos', 'album_own',
-	'photo_consent', 'email_opt_out'
+	'photo_consent', 'email_opt_out',
+	'date_info'
 ] as const;
 
 /** Tables a backup leaves out, and why. A restore doesn't touch them. */
@@ -63,7 +65,7 @@ type Value = string | number | null;
 export type TableRows = Record<string, Record<string, Value>[]>;
 
 /** The stores make their tables on first use, which may not have come yet; the others are in migrations/. */
-const makeTables = (db: D1) => db.batch([...ALBUM, ...DUTIES, ...LENDING, ...NOTICES, ...POLLS, ...TRIPS].map((sql) => db.prepare(sql)));
+const makeTables = (db: D1) => db.batch([...ALBUM, ...DATE_INFO, ...DUTIES, ...LENDING, ...NOTICES, ...POLLS, ...TRIPS].map((sql) => db.prepare(sql)));
 
 /** Every row of the backed-up tables, by table. The migrations must have run. */
 export async function readTables(db: D1): Promise<TableRows> {

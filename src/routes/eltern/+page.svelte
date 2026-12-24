@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { config } from '#lib/config/index.ts';
+	import { dateInfoLines } from '#lib/events/date-info.ts';
 	import { formatDay } from '#lib/events/format.ts';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
@@ -71,6 +72,11 @@
 							</p>
 							<h3>{date.title}</h3>
 							<p class="meta">{[date.date.long, date.date.time, date.location].filter(Boolean).join(' · ')}</p>
+							{#if date.info}
+								<ul class="day-info" aria-label={t.dateInfo.title}>
+									{#each dateInfoLines(date.info) as line (line.key)}<li><strong>{line.label}:</strong> {line.text}</li>{/each}
+								</ul>
+							{/if}
 							{#if date.duties}
 								<!-- Dienste and lifts (#298, #196): parents help out and drive too. -->
 								<a class="duties" href={date.duties.href}>
@@ -229,6 +235,17 @@
 {/if}
 
 <style>
+	.day-info {
+		display: grid;
+		gap: 2px;
+		margin: var(--space-2) 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--text-sm);
+		overflow-wrap: anywhere;
+		white-space: pre-line;
+	}
+
 	.drills .lead,
 	.drills .hint {
 		color: var(--text-muted);

@@ -42,6 +42,10 @@ Ohne Empfang merkt sich das Gerät deine Antwort und schickt sie, sobald du wied
 
 Im **Profil** unter **Benachrichtigungen & Kalender**. Benachrichtigungen gelten nur für das Gerät, auf dem du sie erlaubst; beim Abmelden gehen sie dort aus.
 
+## Was ziehe ich an, wann muss ich da sein?
+
+Steht beim Termin unter **Gut zu wissen**, für den nächsten Termin auch auf der **Übersicht**: Treffzeit und Treffpunkt, Kleidung, Mitbringen. Es kommt auch in den eigenen Kalender.
+
 ## Termine im eigenen Kalender
 
 Im **Profil** auf **Kalender-Link erzeugen** und dann **Im Kalender abonnieren**. Dort stehen alle Termine mit deiner Antwort und dem, was geprobt wird. Der Link ist persönlich. Ist er doch einmal in falsche Hände geraten: **Link sperren** oder **Neuen Link erzeugen**.

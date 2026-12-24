@@ -31,6 +31,7 @@ const feed = feedEvents({
 	includes: (e) => e.id !== 'a-orchester',
 	pieces: (e) => (e.id === 'probe' ? ['Egmont', 'Morgenstimmung'] : e.id === 'konzert' ? ['Egmont'] : []),
 	answer: (e) => (e.id === 'probe' ? 'yes' : undefined),
+	info: (e) => (e.id === 'konzert' ? ['Kleidung: Schwarz'] : []),
 	origin: 'https://noten.example.org',
 	since: Date.parse('2026-09-01')
 });
@@ -55,7 +56,8 @@ describe('feedEvents', () => {
 
 	it('names a concert’s programme and leaves the title alone without an answer', () => {
 		expect(feed[1].title).toBe('Herbstkonzert');
-		expect(feed[1].description?.split('\n')[0]).toBe('Programm: Egmont');
+		// What to know on the day comes first (#570).
+		expect(feed[1].description?.split('\n').slice(0, 2)).toEqual(['Kleidung: Schwarz', 'Programm: Egmont']);
 		expect(feed[1].description).toContain('meine-noten?konzert=konzert');
 	});
 });

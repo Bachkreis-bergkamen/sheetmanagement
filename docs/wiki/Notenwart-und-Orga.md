@@ -55,6 +55,8 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 6. **Konzert-Check:** zeigt beim Konzert, was steht und was fehlt.
 7. **Musikfolge (GEMA):** beim Drucken eines Konzerts, auch als CSV. Sie braucht volle Komponistennamen; **Online nachschlagen** beim Stück ergänzt sie.
 
+**Gut zu wissen:** Beim Termin auf „Treffzeit, Kleidung und Mitbringen eintragen“. Mitglieder sehen es dort, für den nächsten Termin auf der Übersicht und in ihrem Kalender, Eltern im Elternbereich. Auf die Website kommt es nicht.
+
 ## Nach einer Probe
 
 - **Anwesenheit:** antippen, wer da war. Zusagen sind vorausgewählt.

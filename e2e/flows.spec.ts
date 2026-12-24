@@ -523,3 +523,22 @@ test('a member answers every open date at once, and is away for a while (#569)',
 	await expect(page.getByRole('listitem').getByText('Antwort fehlt')).toHaveCount(0);
 	await expect(page.getByRole('listitem').getByText('Abgesagt')).toHaveCount(1);
 });
+
+test('what to know on the concert day: written once, seen by members (#570)', async ({ page }) => {
+	await open(page, '/kalender/demo-herbstkonzert');
+	const card = page.getByRole('region', { name: 'Gut zu wissen' });
+	await expect(card).toContainText('bis 16:15 Uhr · Bühneneingang, Hofseite');
+	await card.getByText('Ändern').click();
+	await card.getByLabel('Da sein bis').fill('16:30');
+	await card.getByLabel('Kleidung').fill('Schwarz mit rotem Schal');
+	await card.getByRole('button', { name: 'Speichern' }).click();
+	await expect(card.getByText('Gespeichert.')).toBeVisible();
+	await expectAccessible(page);
+
+	await switchRole(page, 'mitglied');
+	await open(page, '/');
+	await expect(page.getByRole('list', { name: 'Gut zu wissen' }).filter({ hasText: 'Schwarz mit rotem Schal' })).toContainText('bis 16:30 Uhr');
+	await open(page, '/kalender/demo-herbstkonzert');
+	await expect(card).toContainText('Schwarz mit rotem Schal');
+	await expect(card.getByText('Ändern')).toHaveCount(0);
+});
