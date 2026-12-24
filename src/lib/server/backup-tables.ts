@@ -15,7 +15,7 @@ import { SCHEMA as TRIPS } from './trips-store.ts';
 export const BACKUP_TABLES = [
 	'polls', 'poll_responses',
 	'duty_slots', 'duty_takes', 'duty_templates', 'duty_rides',
-	'lending_instruments', 'lending_loans', 'lending_services',
+	'lending_instruments', 'lending_loans', 'lending_services', 'lending_photos',
 	'parent_notices',
 	'trips', 'trip_participants', 'trip_plan', 'trip_arrangements', 'trip_instruments',
 	'ticket_sales', 'ticket_orders', 'tickets',

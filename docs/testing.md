@@ -38,7 +38,7 @@ page leaks data, a button can't be reached by keyboard).
 | `practice.spec.ts` | the practice viewer: drawing, zoom, tools, concert mode; also by touch |
 | `access.spec.ts` | a parent's account gets no member data, also through `__data.json` |
 | `install.spec.ts` | installing on the home screen, per device and browser |
-| `tour.spec.ts` | the first-run tour |
+| `tour.spec.ts` | the first-run tour: the short start, the full guide, skipping |
 
 Every test starts with `resetDemo(page, role)`, so tests never depend on each other. Each
 Playwright worker has a demo server of its own. On a pull request CI runs only the specs the change

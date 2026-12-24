@@ -61,6 +61,29 @@ The concerts an organiser published on the concert's page (box *Website*), for t
 
 The same upcoming concerts as an iCalendar file to subscribe to, e.g. linked from the website.
 
+### `GET /api/fahrten`: published trips
+
+The trips an organiser published on the trip's page (box *Website*). `upcoming` holds those ahead or under way in date order, `past` the others, newest first. Cached for 5 minutes, 404 while the feature *trips* is off.
+
+```json
+{
+  "version": 1,
+  "orchestra": "Musterorchester",
+  "upcoming": [
+    {
+      "id": "k3x9", "slug": "italienreise-2027", "title": "Italienreise", "kind": "konzertfahrt",
+      "firstDay": "2027-05-01", "lastDay": "2027-05-05", "dateText": "1.–5. Mai 2027",
+      "orchestras": ["EO"],
+      "text": { "de": "Fünf Tage, drei Konzerte …" },
+      "concerts": [{ "id": "abc123", "slug": "konzert-in-florenz-2027", "title": "Konzert in Florenz", "date": "2027-05-02" }]
+    }
+  ],
+  "past": []
+}
+```
+
+`stops` (places with days and a position rounded to about a kilometre) is there only when the organiser chose to show the places. `concerts` lists the trip's published concerts, never those of a `probenfahrt`; each of them carries `trip: { slug, title }` in `/api/konzerte`. Participants, plan, rooms and lists are never in the feed. Photos come from `/api/fotos?fahrt=<id>`.
+
 ### `GET /api/fotos`: photos for the website
 
 Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), newest album first. 404 while the feature is off.

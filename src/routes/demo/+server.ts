@@ -14,6 +14,7 @@ import { resetDemoTrips } from '#lib/server/trips.ts';
 import { resetDemoKummer } from '#lib/server/kummer.ts';
 import { resetDemoDateInfo } from '#lib/server/date-info.ts';
 import { resetDemoLending } from '#lib/server/lending.ts';
+import { resetDemoInstrumentPhotos } from '#lib/server/lending-photos.ts';
 import { resetDemoAlbum } from '#lib/server/album.ts';
 import { resetDemoDuties } from '#lib/server/duties.ts';
 import { resetDemoParentNotices } from '#lib/server/parent-notices.ts';
@@ -37,6 +38,7 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
 		resetDemoTrips();
 		resetDemoKummer();
 		resetDemoLending();
+		resetDemoInstrumentPhotos();
 		resetDemoDateInfo();
 		resetDemoAlbum();
 		resetDemoDuties();

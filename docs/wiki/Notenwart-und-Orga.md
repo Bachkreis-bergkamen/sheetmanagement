@@ -31,6 +31,16 @@ So ist es beim Bachkreis eingestellt; andere Orchester können eigene Regeln fes
 
 Hochladen und Umbenennen gehen nur, wenn die App in Drive schreiben darf. Sonst sagt sie es, und du machst es in Drive.
 
+### Schiefe Scans
+
+Unter **Noten in Drive** beim Stück:
+
+- **Ganzes Stück begradigen** sieht alle PDFs durch und zeigt die mit schiefen oder gedrehten Seiten, so wie sie danach aussehen. Nimm den Haken weg, was bleiben soll, oder geh auf **Anpassen**. Dann speicherst du alle zusammen.
+- **Begradigen** an einer Datei macht dasselbe nur für sie.
+- **Original zurückholen** macht es rückgängig, auch noch nach Monaten: Drive hebt den Scan von vor dem ersten Begradigen auf. Ersetzt du die Datei durch eine andere, gilt das Original als erledigt.
+
+Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf begradigten Seiten nicht mehr ganz genau. Am besten begradigst du ein Stück, bevor es in die Proben geht.
+
 ### Lücken und Meldungen
 
 - **Fehlende Stimmen** zeigt alle Lücken. Mit **Scan planen** gibst du eine Lücke weiter, mit Priorität und einer Person; sie bekommt Bescheid.
@@ -43,7 +53,7 @@ Hochladen und Umbenennen gehen nur, wenn die App in Drive schreiben darf. Sonst 
 
 ### Leihmaterial
 
-Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vorher erinnert die App daran. Instrumente, die das Orchester verleiht, stehen getrennt davon unter **Leihinstrumente**. Dort trägst du auch Reparaturen und Pflege mit Werkstatt und Kosten ein. Gibst du an, wann die nächste Durchsicht fällig ist, erinnert die App daran. Wer ein Instrument leiht, bestätigt im Profil, dass es angekommen ist.
+Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vorher erinnert die App daran. Instrumente, die das Orchester verleiht, stehen getrennt davon unter **Leihinstrumente**. Dort trägst du auch Reparaturen und Pflege mit Werkstatt und Kosten ein. Gibst du an, wann die nächste Durchsicht fällig ist, erinnert die App daran. Unter **Fotos vom Zustand** hältst du fest, wie das Instrument vor der Ausgabe und nach der Rückgabe aussieht; wer es gerade hat, sieht die Fotos im Profil. Wer ein Instrument leiht, bestätigt im Profil, dass es angekommen ist.
 
 ## Ein Konzert von Anfang bis Ende
 
@@ -55,7 +65,9 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 6. **Konzert-Check:** zeigt beim Konzert, was steht und was fehlt.
 7. **Musikfolge (GEMA):** beim Drucken eines Konzerts, auch als CSV. Sie braucht volle Komponistennamen; **Online nachschlagen** beim Stück ergänzt sie.
 
-**Gut zu wissen:** Beim Termin auf „Treffzeit, Kleidung und Mitbringen eintragen“. Mitglieder sehen es dort, für den nächsten Termin auf der Übersicht und in ihrem Kalender, Eltern im Elternbereich. Auf die Website kommt es nicht.
+**Fahrt auf der Website:** Auf der Seite der Fahrt unten unter „Website“ einen Text schreiben und veröffentlichen. Die Website bekommt Name, Tage, Orchester, den Text und bei Konzertfahrten die veröffentlichten Konzerte, nie Teilnehmende, Plan oder Listen. Die Orte kommen nur mit, wenn du es ankreuzt, am besten erst nach der Fahrt.
+
+**Gut zu wissen:** Beim Termin auf „Treffzeit, Kleidung und Mitbringen eintragen“. Mitglieder sehen es dort, für den nächsten Termin auf der Übersicht und in ihrem Kalender, Eltern im Elternbereich. Vor einem Konzert geht es am Nachmittag davor (ab 15 Uhr) als Nachricht an alle, die zugesagt haben, also bis dahin eintragen. Auf die Website kommt es nicht.
 
 ## Nach einer Probe
 

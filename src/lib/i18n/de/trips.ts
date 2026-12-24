@@ -183,6 +183,21 @@ export const trips = {
 		remove: 'Fahrt löschen',
 		removeConfirm: (title: string) => `„${title}“ mit allen Anmeldungen und dem Plan löschen? Das lässt sich nicht rückgängig machen.`
 	},
+	/** The trip on the orchestra's website; only for its organisers. */
+	website: {
+		title: 'Website',
+		on: 'veröffentlicht',
+		off: 'nicht veröffentlicht',
+		hint: 'Die Website zeigt Name, Tage, Orchester, diesen Text und bei Konzertfahrten die veröffentlichten Konzerte. Wer mitfährt, der Plan und die Listen bleiben in der App.',
+		textDe: 'Text (deutsch)',
+		textEn: 'Text (englisch)',
+		places: 'Auch die Orte zeigen',
+		placesHint: 'Dann steht öffentlich da, wo ihr übernachtet. Am besten erst nach der Fahrt.',
+		publish: 'Veröffentlichen',
+		save: 'Speichern',
+		withdraw: 'Zurückziehen',
+		saved: { published: 'Gespeichert. Die Website zeigt die Fahrt in wenigen Minuten.', withdrawn: 'Zurückgezogen. In wenigen Minuten ist die Fahrt von der Website verschwunden.' }
+	},
 	/** The lists of a trip (step 2): filled in once, confirmed on the next trip. */
 	lists: {
 		title: 'Listen',

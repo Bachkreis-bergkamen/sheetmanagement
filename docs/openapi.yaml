@@ -64,6 +64,21 @@ paths:
           description: A calendar to subscribe to
           content:
             text/calendar: { schema: { type: string } }
+  /api/fahrten:
+    get:
+      tags: [Website]
+      summary: Published trips
+      description: Trips an organiser published for the website. `upcoming` (ahead or under way) in date order, `past` newest first. Nothing about who comes along. Cached 5 minutes. 404 while the trips feature is off.
+      operationId: listPublishedTrips
+      responses:
+        '200':
+          description: The feed
+          headers:
+            Access-Control-Allow-Origin: { schema: { type: string, const: '*' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TripFeed' }
+        '404': { description: The feature is off }
   /api/fotos:
     get:
       tags: [Website]
@@ -577,6 +592,51 @@ components:
         ticketUrl: { type: string }
         ticketNote: { $ref: '#/components/schemas/Bilingual' }
         tickets: { type: boolean, description: 'Reserve through /api/karten/{id}' }
+        trip:
+          type: object
+          description: The published trip it belongs to, see /api/fahrten
+          required: [slug, title]
+          properties: { slug: { type: string }, title: { type: string } }
+    TripFeed:
+      type: object
+      required: [version, orchestra, upcoming, past]
+      properties:
+        version: { type: integer, const: 1 }
+        orchestra: { type: string }
+        upcoming: { type: array, items: { $ref: '#/components/schemas/PublicTrip' } }
+        past: { type: array, description: Newest first, items: { $ref: '#/components/schemas/PublicTrip' } }
+    PublicTrip:
+      type: object
+      required: [id, slug, title, kind, firstDay, lastDay, dateText, orchestras, concerts]
+      properties:
+        id: { type: string, description: 'For its photos: /api/fotos?fahrt={id}' }
+        slug: { type: string, description: Unique; stays when the title changes }
+        title: { type: string }
+        kind: { type: string, enum: [konzertfahrt, probenfahrt] }
+        firstDay: { type: string, format: date }
+        lastDay: { type: string, format: date }
+        dateText: { type: string }
+        orchestras: { type: array, description: Empty means all of them, items: { type: string } }
+        text: { $ref: '#/components/schemas/Bilingual' }
+        stops:
+          type: array
+          description: Only when the organiser chose to show the places
+          items:
+            type: object
+            required: [place, from, until]
+            properties:
+              place: { type: string }
+              from: { type: string, format: date }
+              until: { type: string, format: date }
+              lat: { type: number, description: Rounded to about a kilometre }
+              lon: { type: number, description: Rounded to about a kilometre }
+        concerts:
+          type: array
+          description: Its published concerts; always empty for a probenfahrt
+          items:
+            type: object
+            required: [id, slug, title, date]
+            properties: { id: { type: string }, slug: { type: string }, title: { type: string }, date: { type: string } }
     WebsiteTexts:
       type: object
       required: [version, outline, texts, photos]

@@ -1,17 +1,31 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import * as t from '#lib/i18n/texts.ts';
-	import { fixPdf, planPages, suggestFix, wantsEvenMargins, type PagePlan } from '#lib/music/scan-fix.ts';
+	import { planPages, suggestFix, wantsEvenMargins, type PageFix, type PagePlan } from '#lib/music/scan-fix.ts';
 	import { contentBox, MAX_ANGLE, type Box, type Turn } from '#lib/music/scan-look.ts';
-	import { scanPage, type ScannedPage } from '#lib/music/scan-reader.ts';
+	import { drawPlan, scanPage, straightPdf, type ScannedPage } from '#lib/music/scan-reader.ts';
 	import { openScore, type OpenScore } from '#lib/music/score-reader.ts';
 	import Icon from './Icon.svelte';
 
 	/**
 	 * Straightens a scanned part (#455): every page measured in the browser, the suggestion shown
-	 * as it will look, each page adjustable by hand. `onsave` gets the new PDF.
+	 * as it will look, each page adjustable by hand. `onsave` gets the new PDF. Opened from the
+	 * whole piece's dialog, it begins with what was chosen there (`start`) and hands the choice
+	 * back (`onapply`) instead of saving.
 	 */
-	let { file, onsave, onclose }: { file: { id: string; fileName: string }; onsave: (pdf: Blob) => void; onclose: () => void } = $props();
+	let {
+		file,
+		start,
+		onsave,
+		onapply,
+		onclose
+	}: {
+		file: { id: string; fileName: string };
+		start?: { fixes: PageFix[]; even: boolean };
+		onsave?: (pdf: Blob) => void;
+		onapply?: (choice: { fixes: PageFix[]; even: boolean }) => void;
+		onclose: () => void;
+	} = $props();
 
 	const s = t.scanFix;
 	let dialog: HTMLDialogElement;
@@ -64,7 +78,10 @@
 			}
 			if (closed) return;
 			pages = found;
-			suggest();
+			if (start?.fixes.length === found.length) {
+				fixes = start.fixes.map(({ turn, angle }) => ({ turn, angle }));
+				even = start.even;
+			} else suggest();
 		} catch (error) {
 			if (closed) return;
 			console.error('Reading a scan failed:', error);
@@ -78,29 +95,14 @@
 		fixes[i].turn = ((fixes[i].turn + by) % 360) as Turn;
 	};
 
-	/** The page as it will be. */
-	function draw(canvas: HTMLCanvasElement, page: ScannedPage, plan: PagePlan) {
-		const scale = page.picture.width / page.size.width;
-		canvas.width = Math.round(plan.width * scale);
-		canvas.height = Math.round(plan.height * scale);
-		const context = canvas.getContext('2d')!;
-		context.fillStyle = 'white';
-		context.fillRect(0, 0, canvas.width, canvas.height);
-		const [a, b, c, d, e, f] = plan.matrix;
-		context.setTransform(a, b, c, d, e * scale, f * scale);
-		context.drawImage(page.picture, 0, 0);
-	}
-
 	async function save() {
 		if (!score || saving) return;
+		if (onapply) return onapply({ fixes: $state.snapshot(boxed) as PageFix[], even });
 		saving = true;
 		problem = '';
 		try {
-			const { PDFDocument } = await import('@cantoo/pdf-lib');
-			// The very bytes that were measured. Copy-protected publisher PDFs open with the empty password.
-			const source = await PDFDocument.load(await score.doc.getData(), { password: '' });
-			const pdf = new Blob([(await fixPdf(source, $state.snapshot(plans) as PagePlan[])) as BlobPart], { type: 'application/pdf' });
-			if (!closed) onsave(pdf);
+			const pdf = await straightPdf(file.id, $state.snapshot(plans) as PagePlan[], await score.doc.getData());
+			if (!closed) onsave?.(pdf);
 		} catch (error) {
 			console.error('Straightening failed:', error);
 			problem = s.failed;
@@ -119,7 +121,7 @@
 		<ol class="pages">
 			{#each pages as page, i (i)}
 				<li class:changed={plans[i].changed}>
-					<canvas {@attach (canvas) => draw(canvas, page, plans[i])} aria-hidden="true"></canvas>
+					<canvas {@attach (canvas) => drawPlan(canvas, page.picture, page.size, plans[i])} aria-hidden="true"></canvas>
 					<span class="bar">
 						<strong>{s.page(i + 1)}</strong>
 						<button type="button" aria-label={s.turnLeft(i + 1)} title={s.turnLeft(i + 1)} disabled={saving} onclick={() => quarter(i, 270)}><span class="mirrored"><Icon name="refresh" size={14} /></span></button>
@@ -139,8 +141,8 @@
 		<p class="msg info" role="status">{measuring || t.pieceFolder.board.reading}</p>
 	{/if}
 	<div class="actions">
-		<button class="btn primary" type="button" disabled={!changed || saving} onclick={save}>{saving ? s.saving : s.save}</button>
-		<button class="btn" type="button" onclick={() => dialog.close()}>{s.cancel}</button>
+		<button class="btn primary" type="button" disabled={!changed || saving} onclick={save}>{saving ? s.saving : onapply ? s.apply : s.save}</button>
+		<button class="btn ghost" type="button" onclick={() => dialog.close()}>{s.cancel}</button>
 		{#if pages.length}<button class="btn ghost" type="button" disabled={saving} onclick={suggest}>{s.reset}</button>{/if}
 	</div>
 </dialog>

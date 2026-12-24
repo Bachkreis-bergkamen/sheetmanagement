@@ -463,6 +463,28 @@ test('a borrower confirms the instrument, and a check is entered with its cost (
 	await expectAccessible(page);
 });
 
+test('a photo of the condition, seen by the keeper and the borrower only (#296)', async ({ page }) => {
+	await resetDemo(page, 'verwaltung');
+	await open(page, '/leihinstrumente');
+	await page.getByRole('link', { name: /Violine 3\/4/ }).first().click();
+	const photos = page.getByRole('region', { name: 'Fotos vom Zustand' });
+	await photos.locator('summary').click();
+	await photos.locator('input[type=file]').setInputFiles('static/logo.png');
+	await photos.getByLabel('Was ist zu sehen?').fill('Kratzer an der Zarge');
+	await photos.getByRole('button', { name: '1 Foto hochladen' }).click();
+	const shown = photos.getByRole('img', { name: 'Kratzer an der Zarge' });
+	await expect(shown).toBeVisible();
+	await expectAccessible(page);
+	const src = (await shown.getAttribute('src'))!;
+	expect((await page.request.get(src)).headers()['content-type']).toBe('image/jpeg');
+
+	// The borrower sees it on their profile (who doesn't: lending-photos.test.ts).
+	await switchRole(page, 'mitglied');
+	await open(page, '/profil');
+	await expect(page.locator('#leihinstrumente').getByRole('img', { name: 'Kratzer an der Zarge' })).toBeVisible();
+	await expectAccessible(page);
+});
+
 test('an editor changes a text of the website, and takes it back', async ({ page }) => {
 	const outline = { revision: 'e2e', pages: [{ id: 'orchester', title: 'Orchester', texts: [{ key: 'orchester.lead', de: 'Viele fangen klein an.', en: 'Many start small.' }] }] };
 	// The website sends its texts itself, from Worker to Worker.
@@ -644,4 +666,25 @@ test('what to know on the concert day: written once, seen by members (#570)', as
 	await open(page, '/kalender/demo-herbstkonzert');
 	await expect(card).toContainText('Schwarz mit rotem Schal');
 	await expect(card.getByText('Ändern')).toHaveCount(0);
+});
+
+test('an organiser publishes a trip for the website, and withdraws it (#334)', async ({ page }) => {
+	await resetDemo(page, 'verwaltung');
+	const feed = async () => (await page.request.get('/api/fahrten')).json();
+	expect((await feed()).upcoming).toEqual([]);
+	await open(page, '/fahrten');
+	await page.getByRole('link', { name: /Probenwochenende Haltern/ }).click();
+	const box = page.locator('details.website');
+	await box.locator('summary').click();
+	await box.getByLabel('Text (deutsch)').fill('Drei Tage voller Musik.');
+	await box.getByRole('button', { name: 'Veröffentlichen' }).click();
+	await expect(box.getByRole('status')).toBeVisible();
+	await expectAccessible(page);
+	const [trip] = (await feed()).upcoming;
+	expect(trip).toMatchObject({ title: 'Probenwochenende Haltern', kind: 'probenfahrt', text: { de: 'Drei Tage voller Musik.' }, concerts: [] });
+	// Where the young players stay isn't told unless the organiser ticks it.
+	expect(JSON.stringify(trip)).not.toContain('Jugendherberge');
+	await box.getByRole('button', { name: 'Zurückziehen' }).click();
+	await expect(box).toContainText('nicht veröffentlicht');
+	expect((await feed()).upcoming).toEqual([]);
 });
