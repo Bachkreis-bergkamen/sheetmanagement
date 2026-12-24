@@ -17,6 +17,16 @@ export const home: Texts['home'] = {
 	newInArchive: 'New in the library',
 	newForYou: (parts: string) => `For you: ${parts}`,
 	allNew: 'Everything new in the library',
+	/** For two weeks after a concert or trip, for those who were there (#617). */
+	recall: {
+		title: 'How was it?',
+		lead: (title: string) => `${title}: did you take photos, or is there something you’ll remember?`,
+		write: 'Write a comment',
+		album: (title: string) => `See the photos: ${title}`,
+		dismiss: 'Don’t ask again'
+	},
+	/** A past concert on today's date (#619): "20 years ago today". */
+	onThisDay: (years: number) => (years === 1 ? 'A year ago today' : `${years} years ago today`),
 	later: 'After that',
 	answerNow: 'Answer now',
 	quickLinks: 'All areas',

@@ -17,6 +17,16 @@ export const home = {
 	newInArchive: 'Neu im Archiv',
 	newForYou: (parts: string) => `Für dich: ${parts}`,
 	allNew: 'Alles Neue im Archiv',
+	/** For two weeks after a concert or trip, for those who were there (#617). */
+	recall: {
+		title: 'Wie war’s?',
+		lead: (title: string) => `${title}: Hast du Fotos gemacht, oder ist dir etwas in Erinnerung geblieben?`,
+		write: 'Eindruck schreiben',
+		album: (title: string) => `Fotos ansehen: ${title}`,
+		dismiss: 'Nicht mehr fragen'
+	},
+	/** A past concert on today's date (#619): "Heute vor 20 Jahren". */
+	onThisDay: (years: number) => (years === 1 ? 'Heute vor einem Jahr' : `Heute vor ${years} Jahren`),
 	/** The dates after the next one. */
 	later: 'Danach',
 	/** After "Antwort fehlt" on a later date: opens it to answer. */

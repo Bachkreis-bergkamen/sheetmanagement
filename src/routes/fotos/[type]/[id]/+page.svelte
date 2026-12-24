@@ -238,7 +238,7 @@
 		<p class="msg info">{u.notOpen}</p>
 	{/if}
 
-	<section class="talk">
+	<section class="talk" id="eindruecke">
 		<h2>{t.album.talk.title}</h2>
 		{#if data.comments.length}
 			<ul class="ui-list comments">
