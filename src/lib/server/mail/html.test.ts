@@ -44,7 +44,7 @@ describe('mailHtml (#630)', () => {
 	it('leaves what a visitor wrote as text: no markup, no link of theirs', () => {
 		const visitor = mailHtml('[Website] <b>Hi</b>', 'Eve <eve@example.org>\n\n<script>x</script> "a"\nHier klicken: https://böse.example/x\nhttps://noten.example.org.evil.example/', { ...look, logoCid: undefined });
 		expect(hrefs(visitor)).toEqual([]);
-		expect(visitor).not.toMatch(/<script|<b>|<img/);
+		expect(visitor).not.toMatch(/<script|<b>|<img/i);
 		expect(visitor).toContain('&#60;script&#62;');
 	});
 
