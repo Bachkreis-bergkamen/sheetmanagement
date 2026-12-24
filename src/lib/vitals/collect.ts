@@ -28,6 +28,13 @@ let current: { route: string; interactions: Map<number, number> } | null = null;
  */
 const DRAWN = new Set(['/ueben/[id]']);
 
+/**
+ * A picture that only decorates the page, like the composer's portrait behind a piece's name: larger
+ * than any line of text, and fetched from elsewhere, so it made the piece page look 10 s slow (#634)
+ * while everything to read or tap had long been there. Marked data-decoration, it doesn't count.
+ */
+const decorates = (entry: PerformanceEntry) => !!(entry as PerformanceEntry & { element?: Element | null }).element?.closest('[data-decoration]');
+
 /** The first tap, key or route change ends LCP, as in the browser's own measure. */
 let lcpFinal = false;
 
@@ -55,7 +62,8 @@ export function startVitals(route: string) {
 	current = { route, interactions: new Map() };
 	if (visible) {
 		observe('largest-contentful-paint', (entries) => {
-			if (!lcpFinal && landing && !DRAWN.has(landing.route) && entries.length) landing.lcp = entries[entries.length - 1].startTime;
+			const last = entries.findLast((entry) => !decorates(entry));
+			if (!lcpFinal && landing && !DRAWN.has(landing.route) && last) landing.lcp = last.startTime;
 		});
 	}
 	observe(

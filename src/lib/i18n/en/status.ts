@@ -133,6 +133,7 @@ export const status: Texts['status'] = {
 	/** Optional services not set up yet, with the guide (docs/setup-google.md, step 10). */
 	fine: (n: number) => (n === 1 ? '1 check is fine' : `${n} checks are fine`),
 	allFine: 'Everything is fine',
+	waiting: (names: string) => `Still checking: ${names} …`,
 	runJobs: 'Start jobs by hand',
 	extrasMissing: (n: number) => `${n} not set up`,
 	extras: 'Optional services',
