@@ -19,6 +19,18 @@ export function showError(message: string) {
 	clearTimeout(hideTimer);
 }
 
+/**
+ * What to say when a save ended in an error instead of an answer. A 409 says why itself: someone
+ * changed the row meanwhile, a name is taken (sheet-writes.ts); without a reason, the same form
+ * is still being saved (#191).
+ */
+export function errorText(status: number | undefined, error: unknown): string {
+	if (status === 503) return t.common.saveUnavailable;
+	if (status !== 409) return t.common.saveFailed;
+	const message = (error as { message?: unknown } | null | undefined)?.message;
+	return typeof message === 'string' && message ? message : t.common.stillSaving;
+}
+
 export interface SubmitOptions {
 	/** Clear the form after a successful save, e.g. an "add" form. */
 	reset?: boolean;
@@ -71,7 +83,7 @@ export class FormState {
 						return;
 					}
 					if (result.type === 'error') {
-						showError(result.status === 503 ? t.common.saveUnavailable : result.status === 409 ? t.common.stillSaving : t.common.saveFailed);
+						showError(errorText(result.status, result.error));
 						return;
 					}
 					await update({ reset: !!options.reset && result.type === 'success', ...(options.stay ? { navigate: false } : {}) });

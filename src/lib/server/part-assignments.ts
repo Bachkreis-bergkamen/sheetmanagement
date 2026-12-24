@@ -11,6 +11,7 @@ import { formText } from './feedback.ts';
 import { getLibrary, isPastConcert, type Library, type LibraryConcert, type LibraryPiece } from './library.ts';
 import { today } from './members.ts';
 import { getAccessList } from './repertoire.ts';
+import { notSaved } from './not-saved.ts';
 import { appendRecords, deleteRows, ensureTab, readTab, refreshAfterWrite, SheetLayoutError } from './sheet-writes.ts';
 import { withSheetLock } from './sheet-lock.ts';
 
@@ -131,8 +132,8 @@ export async function addAssignment(pieceId: string, request: Request, locals: A
 		await refreshAfterWrite();
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { assignError: t.partAssignments.notSetUp });
-		console.error('Saving a part assignment failed:', cause);
-		return fail(503, { assignError: t.partAssignments.failed });
+		const { status, message } = notSaved('Saving a part assignment', cause, t.partAssignments.failed);
+		return fail(status, { assignError: message });
 	}
 	return { assignSaved: true };
 }
@@ -149,8 +150,8 @@ export async function deleteAssignment(request: Request, locals: App.Locals) {
 		await refreshAfterWrite();
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { assignError: t.partAssignments.notSetUp });
-		console.error('Deleting a part assignment failed:', cause);
-		return fail(503, { assignError: t.partAssignments.failed });
+		const { status, message } = notSaved('Deleting a part assignment', cause, t.partAssignments.failed);
+		return fail(status, { assignError: message });
 	}
 	return { assignDeleted: true };
 }

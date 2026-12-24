@@ -7,6 +7,7 @@ import { normalize } from '#lib/repertoire/sheet.ts';
 import { formText } from '#lib/server/feedback.ts';
 import { getLibrary, namedItem } from '#lib/server/library.ts';
 import { getLoans } from '#lib/server/repertoire.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -54,8 +55,8 @@ async function setReturned(data: FormData, returned: boolean) {
 		return { saved: true };
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { message: t.loans.notSetUp });
-		console.error('Changing a loan failed:', cause);
-		return fail(503, { message: t.loans.failed });
+		const { status, message } = notSaved('Changing a loan', cause, t.loans.failed);
+		return fail(status, { message });
 	}
 }
 
@@ -77,8 +78,8 @@ export const actions: Actions = {
 			await refreshAfterWrite();
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { message: t.loans.notSetUp, values: input });
-			console.error('Adding a loan failed:', cause);
-			return fail(503, { message: t.loans.failed, values: input });
+			const { status, message } = notSaved('Adding a loan', cause, t.loans.failed);
+			return fail(status, { message, values: input });
 		}
 		return { added: true };
 	},

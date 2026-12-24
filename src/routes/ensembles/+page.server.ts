@@ -5,6 +5,7 @@ import { checkEnsemble, readEnsembles, type EnsembleField } from '#lib/repertoir
 import { sameOrchestra } from '#lib/repertoire/orchestras.ts';
 import { formText } from '#lib/server/feedback.ts';
 import { getLibrary } from '#lib/server/library.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, deleteRows, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecord, withSheetLock } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -55,8 +56,8 @@ const input = (data: FormData) => Object.fromEntries(FIELDS.map((key) => [key, f
 /** Turns a failed write into the page's message; the form keeps what was typed. */
 function failed(cause: unknown, values: Record<string, string>, row?: number) {
 	if (cause instanceof SheetLayoutError) return fail(409, { message: cause.message, values, row });
-	console.error('Saving an ensemble failed:', cause);
-	return fail(503, { message: t.ensembles.failed, values, row });
+	const { status, message } = notSaved('Saving an ensemble', cause, t.ensembles.failed);
+	return fail(status, { message, values, row });
 }
 
 export const actions: Actions = {

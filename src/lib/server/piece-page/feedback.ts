@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { feedbackUser, playAgain } from '#lib/server/feedback.ts';
 import { reportFromForm } from '#lib/server/report-form.ts';
 import { isOn } from '#lib/server/env.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import * as t from '#lib/i18n/texts.ts';
@@ -17,8 +18,8 @@ export async function wishAgain(locals: App.Locals, id: string) {
 		return { againSaved: await playAgain(piece, user) };
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { againError: t.wishes.notSetUp });
-		console.error('Saving "Wieder spielen" failed:', cause);
-		return fail(503, { againError: t.wishes.failed });
+		const { status, message } = notSaved('Saving "Wieder spielen"', cause, t.wishes.failed);
+		return fail(status, { againError: message });
 	}
 }
 

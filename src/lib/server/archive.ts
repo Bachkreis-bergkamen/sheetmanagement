@@ -12,6 +12,7 @@ import { checkConcert, CONCERT_REFS, refChanges, rewriteRefs, type ConcertValues
 import { concertKey } from '#lib/repertoire/concert-ref.ts';
 import { requireRight } from './auth/index.ts';
 import { getLibrary } from './library.ts';
+import { notSaved } from './not-saved.ts';
 import { appendRecords, readTab, refreshAfterWrite, SheetLayoutError, updateRecord, updateRecords } from './sheet-writes.ts';
 
 /**
@@ -29,8 +30,7 @@ async function save(work: () => Promise<ArchiveProblem | undefined>): Promise<{ 
 		return problem ? { status: 400, message: t.archive.problems[problem] } : undefined;
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return { status: 409, message: cause.message };
-		console.error('Adding to the archive failed:', cause);
-		return { status: 503, message: t.archive.failed };
+		return notSaved('Adding to the archive', cause, t.archive.failed);
 	}
 }
 

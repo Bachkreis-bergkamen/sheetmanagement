@@ -3,6 +3,7 @@ import * as t from '#lib/i18n/texts.ts';
 import { DETAIL_FILTERS, gapCounts, gapsOf, parseGapFilter } from '#lib/repertoire/details.ts';
 import { formText, setRecording } from '#lib/server/feedback.ts';
 import { getLibrary } from '#lib/server/library.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -33,8 +34,8 @@ export const actions: Actions = {
 			return { noRecording: piece.title };
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { message: cause.message });
-			console.error('Marking a piece without a recording failed:', cause);
-			return fail(503, { message: t.messages.sheetFailed });
+			const { status, message } = notSaved('Marking a piece without a recording', cause, t.messages.sheetFailed);
+			return fail(status, { message });
 		}
 	}
 };

@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { EraseAddressError, eraseMember, previewErase } from '#lib/server/erase.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { refreshAfterWrite } from '#lib/server/sheet-writes.ts';
 import { field } from './change.ts';
 
@@ -28,7 +29,7 @@ export async function erase(request: Request) {
 		return { saved: true, erased: done.name || done.email };
 	} catch (error) {
 		if (error instanceof EraseAddressError) return fail(400, { message: t.admin.memberGone });
-		console.error('Deleting a member failed:', error);
-		return fail(503, { message: t.erase.failed });
+		const { status, message } = notSaved('Deleting a member', error, t.erase.failed);
+		return fail(status, { message });
 	}
 }

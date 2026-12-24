@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as t from '#lib/i18n/texts.ts';
 import { REQUEST_FIELD, RequestIds, stampForm } from '#lib/request-id.ts';
 import { memoryStore } from './db/memory.ts';
 import { once, peekRequestId, requestKey, storable } from './requests.ts';
@@ -98,6 +99,7 @@ describe('a save that happens once', () => {
 		await store.claimRequest('k');
 		const response = await once('k', async () => json({ type: 'success', status: 200 }), store, fast);
 		expect(response.status).toBe(409);
+		expect(await response.json()).toEqual({ message: t.common.stillSaving });
 	});
 
 	it('runs a retry again after a server error or a thrown one', async () => {

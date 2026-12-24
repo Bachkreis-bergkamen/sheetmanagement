@@ -9,6 +9,7 @@ import { today } from '#lib/server/members.ts';
 import { saveSignup, withdrawSignup } from '#lib/server/signups.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { getAccessList, getSignups } from '#lib/server/repertoire.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import * as t from '#lib/i18n/texts.ts';
@@ -77,8 +78,8 @@ async function signupChange(locals: App.Locals, id: string, work: (event: { id: 
 		return { signupSaved: true };
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { signupError: t.signups.notSetUp });
-		console.error('Saving a sign-up failed:', cause);
-		return fail(503, { signupError: t.signups.failed });
+		const { status, message } = notSaved('Saving a sign-up', cause, t.signups.failed);
+		return fail(status, { signupError: message });
 	}
 }
 
