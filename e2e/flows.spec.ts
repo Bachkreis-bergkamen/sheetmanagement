@@ -13,6 +13,19 @@ test('signing up for a concert', async ({ page }) => {
 	await expect(page.getByText(/1 Zusage/)).toBeVisible();
 });
 
+test('renaming a concert to a name without "Konzert"', async ({ page }) => {
+	await open(page, '/kalender/demo-herbstkonzert');
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await page.getByLabel('Titel').fill('Fördervereinsfest');
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await expect(page.getByText('Der Termin ist im Kalender geändert.')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fördervereinsfest');
+	// Still a concert, with its programme.
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fördervereinsfest');
+	await expect(page.getByRole('heading', { name: 'Programm', exact: true })).toBeVisible();
+});
+
 test('answering from the start page', async ({ page }) => {
 	// Right on the next date's card, without opening it; the page stays where it is.
 	await open(page, '/');

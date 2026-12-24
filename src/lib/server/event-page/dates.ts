@@ -4,7 +4,7 @@ import { config } from '#lib/config/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { sameOrchestra } from '#lib/repertoire/orchestras.ts';
 import { splitList } from '#lib/repertoire/lists.ts';
-import { eventFormValues, newEventFromForm, orchestraTitle, ORCHESTRA_PROPERTY } from '#lib/events/new-event.ts';
+import { eventFormValues, newEventFromForm, orchestraTitle, ORCHESTRA_PROPERTY, TYPE_PROPERTY } from '#lib/events/new-event.ts';
 import { calendarWriteEnabled } from '#lib/server/services.ts';
 import { calendarRange, changeCalendarEvent, setEventOrchestras } from '#lib/server/schedule.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
@@ -94,8 +94,13 @@ export async function saveDate(id: string, request: Request, locals: App.Locals)
 		...rest,
 		location: location ?? '',
 		...(note !== (plainText(event.description) ?? '') ? { description: note } : {}),
-		// All of the orchestras, or a concert: nothing kept on the event.
-		extendedProperties: { shared: { [ORCHESTRA_PROPERTY]: extendedProperties?.shared[ORCHESTRA_PROPERTY] ?? null } }
+		// All of the orchestras, or a concert: nothing kept on the event. Nor a type its title says.
+		extendedProperties: {
+			shared: {
+				[ORCHESTRA_PROPERTY]: extendedProperties?.shared[ORCHESTRA_PROPERTY] ?? null,
+				[TYPE_PROPERTY]: extendedProperties?.shared[TYPE_PROPERTY] ?? null
+			}
+		}
 	});
 	if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { eventError: t.calendar.add.errors[result.reason], eventValues: values });
 	return { eventSaved: true };

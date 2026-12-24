@@ -23,6 +23,12 @@ describe('toCalendarEvent', () => {
 		).toMatchObject({ start: '2026-11-07T10:00:00+01:00', allDay: false, location: undefined });
 	});
 
+	it('reads what the app keeps on the event', () => {
+		expect(
+			toCalendarEvent({ id: 'd', summary: 'Fördervereinsfest', start: { date: '2027-03-13' }, extendedProperties: { shared: { orchester: 'A', art: 'konzert' } } })
+		).toMatchObject({ orchestras: 'A', keptType: 'konzert' });
+	});
+
 	it('drops cancelled events', () => {
 		expect(toCalendarEvent({ id: 'c', status: 'cancelled', start: { date: '2026-01-01' } })).toBeNull();
 	});

@@ -1,4 +1,4 @@
-import { ORCHESTRA_PROPERTY, type NewEventBody } from '#lib/events/new-event.ts';
+import { ORCHESTRA_PROPERTY, TYPE_PROPERTY, type NewEventBody } from '#lib/events/new-event.ts';
 import type { GoogleClient } from './client.ts';
 
 interface ApiEvent {
@@ -30,6 +30,8 @@ export interface CalendarEvent {
 	url?: string;
 	/** The orchestras the app set for it ("EO, A"); ahead of what the title names. */
 	orchestras?: string;
+	/** What the app kept it as ("konzert") when its title doesn't say; the title goes first. */
+	keptType?: string;
 }
 
 export function toCalendarEvent(event: ApiEvent): CalendarEvent | null {
@@ -44,7 +46,8 @@ export function toCalendarEvent(event: ApiEvent): CalendarEvent | null {
 		location: event.location?.trim() || undefined,
 		description: event.description?.trim() || undefined,
 		url: event.htmlLink,
-		orchestras: event.extendedProperties?.shared?.[ORCHESTRA_PROPERTY]?.trim() || undefined
+		orchestras: event.extendedProperties?.shared?.[ORCHESTRA_PROPERTY]?.trim() || undefined,
+		keptType: event.extendedProperties?.shared?.[TYPE_PROPERTY]?.trim() || undefined
 	};
 }
 
