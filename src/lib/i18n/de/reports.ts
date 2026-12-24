@@ -33,7 +33,7 @@ export const reports = {
 	signInNeeded: 'Zum Melden bitte anmelden.',
 	title: 'Meldungen',
 	short: 'Probleme mit Noten: prüfen und ans Scan-Team geben.',
-	pageLead: 'Was Mitglieder oder die App an den Noten gefunden haben: kurz ansehen, ans Scan-Team geben, abhaken.',
+	pageLead: 'Was Mitglieder oder die App an den Noten gefunden haben: kurz ansehen, ans Scan-Team geben, abhaken. Scan-Wünsche stehen gleich unter „Zum Scannen“.',
 	tabs: { inbox: 'Neu', scan: 'Zum Scannen', done: 'Erledigt' },
 	byCheck: 'Von der App gefunden',
 	checkHint: 'Die App zählt die Seiten jeder Stimme. Diese Datei ist leer oder hat viel weniger Seiten als die anderen.',
@@ -43,6 +43,7 @@ export const reports = {
 	task: 'Was ist zu tun?',
 	taskFor: {
 		missing: 'Stimme scannen',
+		newPiece: 'Ganzes Stück scannen: Partitur und alle Stimmen',
 		pages: 'Fehlende Seiten nachscannen',
 		cutoff: 'Neu scannen, ganze Seite aufs Glas',
 		crooked: 'Gerade neu scannen',
@@ -64,14 +65,16 @@ export const reports = {
 	mineOnly: 'Nur meine',
 	together: (n: number) => `${n} Stimmen, am besten zusammen scannen`,
 	sent: 'Ans Scan-Team gegeben.',
-	marker: { open: 'gemeldet', scan: 'wird neu gescannt' } as Record<string, string>,
+	marker: { open: 'gemeldet', scan: 'wird gescannt' } as Record<string, string>,
 	markerTitle: (kind: string, comment: string) => `Gemeldet: ${kind}${comment ? ` – ${comment.replace(/[.!?…\s]+$/, '')}` : ''}. Jemand kümmert sich darum.`,
 	pieceMarker: (what: string) => `Gemeldet: ${what}`,
 	already: (what: string) => `Schon gemeldet: ${what}. Noch einmal melden ist nicht nötig.`,
 	push: {
 		newTitle: 'Neue Meldung',
 		body: (piece: string, what: string) => `${piece}: ${what}`,
-		doneTitle: 'Deine Meldung ist erledigt'
+		doneTitle: 'Deine Meldung ist erledigt',
+		wishTitle: 'Neuer Scan-Wunsch',
+		wishDoneTitle: 'Dein Scan-Wunsch ist da'
 	},
 	open: 'Offen',
 	done: 'Erledigt',
@@ -82,6 +85,11 @@ export const reports = {
 	note: 'Notiz (optional)',
 	noteHint: 'z. B. „neu gescannt“',
 	by: (name: string, date: string) => `${name} · ${date}`,
+	/** On a scan job that a member asked for. */
+	wishedBy: (name: string, date: string) => `Gewünscht von ${name} · ${date}`,
+	/** Saying no to a wish; the member sees the reason beside it. */
+	wishDecline: 'Geht nicht',
+	wishDeclineNote: 'Warum es nicht geht, z. B. „haben wir nicht“',
 	toPiece: 'Zum Stück',
 	openCount: (n: number) => (n === 1 ? '1 offene Meldung' : `${n} offene Meldungen`),
 	gone: 'Diese Meldung gibt es nicht mehr.',

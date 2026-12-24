@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
-import { mayDeleteWish, safeLink, sortWishes, submitterEmail, WISH_STATUSES, type WishKind, type WishStatus } from '#lib/feedback/feedback.ts';
+import { mayDeleteWish, safeLink, sortWishes, submitterEmail, submitterName, WISH_STATUSES, type WishKind, type WishStatus } from '#lib/feedback/feedback.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { searchText } from '#lib/music/text.ts';
 import { shortDateLabel } from '#lib/repertoire/dates.ts';
@@ -55,11 +55,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 		}))
 	};
 };
-
-/** "Jonas Geiger <jonas@example.org>" → "Jonas Geiger"; a bare address stays as it is. */
-function submitterName(submittedBy: string): string {
-	return submittedBy.replace(/\s*<[^<>]+>\s*$/, '').trim() || submittedBy.trim();
-}
 
 function upcomingConcerts(library: Awaited<ReturnType<typeof getLibrary>>) {
 	return library.concerts

@@ -53,7 +53,7 @@ export interface ReportedGap {
 
 /** The status an open report stands for. "Stimme fehlt" counts as fehlt, the rest as the word the app would mark. */
 export const reportedStatus = (report: Pick<Report, 'kind' | 'marked'>): GapStatus =>
-	report.marked ?? (report.kind === 'missing' ? 'missing' : SUGGESTED_STATUS[report.kind]);
+	report.marked ?? (report.kind === 'missing' || report.kind === 'newPiece' ? 'missing' : SUGGESTED_STATUS[report.kind]);
 
 /**
  * Open reports as gaps, for parts whose file name doesn't mark a gap yet. A part that

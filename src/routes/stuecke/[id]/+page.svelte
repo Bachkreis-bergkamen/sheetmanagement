@@ -117,6 +117,10 @@
 
 <PieceParts {data} onopen={openKept} onreport={canReport ? (id) => ((reportFile = id), (reporting = true)) : undefined} />
 
+{#if canReport}
+	<p class="scan-wish">{piece.parts.length ? t.scanWish.partMissing : t.scanWish.noMusic} <a href="/scan-wunsch?stueck={encodeURIComponent(piece.id)}">{t.scanWish.button}</a></p>
+{/if}
+
 {#if pieceReports.length}
 	<p class="piece-marker">
 		<Icon name="flag" size={12} />
@@ -176,6 +180,17 @@
 		display: grid;
 		gap: var(--space-3);
 		margin-bottom: var(--space-5);
+	}
+
+	.scan-wish {
+		margin: 0 0 var(--space-5) var(--space-1);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+
+	.scan-wish a {
+		color: var(--accent);
+		font-weight: 600;
 	}
 
 	.piece-note {
