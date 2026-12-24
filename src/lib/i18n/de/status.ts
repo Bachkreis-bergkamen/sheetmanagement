@@ -90,6 +90,7 @@ export const status = {
 	jobFailed: (name: string, message: string) => `${name} ist fehlgeschlagen: ${message}`,
 	jobsStale: (when: string) => `Seit ${when} ist keine Aufgabe mehr von selbst gelaufen.`,
 	jobsStaleHint: 'Prüfe im Cloudflare-Dashboard beim Worker unter „Settings → Triggers“, ob der Cron Trigger da ist.',
+	jobDied: 'Abgebrochen: Der Worker wurde mittendrin beendet, meist wegen des Rechenzeitlimits.',
 	runJob: (name: string) => `${name} jetzt ausführen`,
 	signInFirst: 'Aufgaben, Fehlerprotokoll und Konten lassen sich erst mit Anmeldung ändern.',
 	warmSources: { archive: 'Archiv', calendar: 'Kalender', sheet: 'Daten' },

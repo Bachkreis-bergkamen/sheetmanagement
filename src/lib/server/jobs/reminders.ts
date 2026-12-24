@@ -124,27 +124,34 @@ export async function sendReminders(now = Date.now()): Promise<JobResult> {
 	let delivered = 0;
 	let mailed = 0;
 	const names = new Map((access?.members ?? []).map((member) => [member.email, member.name]));
-	const batch = due.slice(0, PER_RUN);
-	for (const reminder of batch) {
+	let missed = 0;
+	// Someone who can't be reached is tried once per run, so their other reminders don't take the places of everyone after them.
+	const unreached = new Set<string>();
+	for (const reminder of due) {
+		if (delivered + missed >= PER_RUN) break;
+		if (unreached.has(reminder.recipient)) continue;
 		const lines =
 			reminder.answers && ways.mail && auth.mode === 'on'
 				? [t.email.answerLinks, ...(await answerLinks(reminder.recipient, reminder.answers, ways.mail.origin, auth.sessionSecret))]
 				: [];
 		const way = await deliver(reminder.recipient, reminder.notice, ways, { name: names.get(reminder.recipient), lines });
 		// Not reached (push service or mail down): it stays due and is tried on the next run.
-		if (!way) continue;
+		if (!way) {
+			unreached.add(reminder.recipient);
+			missed++;
+			continue;
+		}
 		await store.logReminder(reminder.kind, reminder.subject, reminder.recipient);
 		delivered++;
 		if (way === 'mail') mailed++;
 	}
 	await store.pruneReminders(KEEP_DAYS);
 	if (!due.length) return { ok: true, summary: t.reminders.nothing };
-	const missed = batch.length - delivered;
 	return {
 		// Nothing got through at all: the push services, the keys or the mail account are worth a look.
 		ok: delivered > 0 || !missed,
 		summary:
-			t.reminders.sent(delivered, due.length - batch.length) +
+			t.reminders.sent(delivered, due.length - delivered - missed) +
 			(mailed ? ` ${t.reminders.byMail(mailed)}` : '') +
 			(missed ? ` ${t.reminders.notReached(missed)}` : '')
 	};

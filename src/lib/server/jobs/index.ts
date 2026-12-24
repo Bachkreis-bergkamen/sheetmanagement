@@ -1,3 +1,5 @@
+import * as t from '#lib/i18n/texts.ts';
+import { getStore } from '../db/index.ts';
 import { appEnv } from '../env.ts';
 import { checkConnections } from './check.ts';
 import { backupData } from './backup.ts';
@@ -15,6 +17,10 @@ import { warmCaches } from './warm.ts';
  * (cloudflare.config.ts) calls /api/jobs every few minutes, which runs the jobs that are due.
  * Each job is a plain function that /status can also start by hand. A job stays within
  * the free plan's CPU limit: it does a small step and leaves the rest for the next run.
+ *
+ * Cloudflare ends a Worker that goes over its limits without a word, in the middle of a job.
+ * So each run is written down when it ends, together with the job that starts next: the jobs
+ * before it stay done, and the next call of the trigger finds the one that never finished.
  */
 
 export interface JobResult {
@@ -55,6 +61,8 @@ export interface JobRun extends JobResult {
 	ms: number;
 	/** By the Cron Trigger, or by hand on /status. */
 	auto: boolean;
+	/** The Worker was ended while it ran. */
+	died?: boolean;
 }
 
 export type JobRuns = Partial<Record<JobName, JobRun>>;
@@ -62,33 +70,57 @@ export type JobRuns = Partial<Record<JobName, JobRun>>;
 /** A minute of slack: the trigger doesn't fire on the exact second. */
 const SLACK_MS = 60 * 1000;
 
+/** Jobs per call of the trigger; the others are due again on the next one, in a Worker with fresh limits. */
+const PER_CALL = 4;
+/** A job that died is tried again after this long at the latest, also a weekly one. */
+const RETRY_MINUTES = 60;
+/** A job noted as running for less than this may still be: the trigger comes back later. */
+const RUNNING_MS = 15 * 60 * 1000;
+
+/** The jobs to run now; those that died last time come last, so they can't hold up the others. */
 export function dueJobs(runs: JobRuns, now: number): JobName[] {
-	return JOB_NAMES.filter((name) => {
+	const due = JOB_NAMES.filter((name) => {
 		const last = runs[name];
-		return !last || now - last.at >= JOBS[name].everyMinutes * 60 * 1000 - SLACK_MS;
+		const every = last?.died ? Math.min(JOBS[name].everyMinutes, RETRY_MINUTES) : JOBS[name].everyMinutes;
+		return !last || now - last.at >= every * 60 * 1000 - SLACK_MS;
 	});
+	return [...due.filter((name) => !runs[name]?.died), ...due.filter((name) => runs[name]?.died)];
 }
 
-// Last runs live in KV, shared by all Worker instances; without KV (dev, demo) in memory.
-// One small write per run of the trigger, whatever the number of jobs due in it (#348): every
-// 10 minutes is 144 of the 1,000 free writes a day, and KV takes only one write a second per key.
-const KEY = 'jobs:runs:v1';
-let memory: JobRuns = {};
+// Kept in the database, shared by all Worker instances. Until 24 December 2026 they were in KV,
+// which takes 1,000 writes a day and one a second per key (#348): too few for one after each job.
+const KEY = 'jobs:runs:v2';
+const KV_KEY = 'jobs:runs:v1';
 
-export async function lastRuns(): Promise<JobRuns> {
-	const kv = appEnv().CACHE;
-	if (!kv) return memory;
-	return ((await kv.get(KEY, 'json').catch(() => null)) as JobRuns | null) ?? memory;
+interface JobLog {
+	runs: JobRuns;
+	/** The job the trigger's call is at. */
+	running?: { name: JobName; at: number };
 }
 
-async function saveRuns(done: JobRuns) {
-	if (!Object.keys(done).length) return;
-	const runs = { ...(await lastRuns()), ...done };
-	memory = runs;
-	await appEnv()
-		.CACHE?.put(KEY, JSON.stringify(runs))
-		.catch((cause: unknown) => console.error(`Saving the runs of ${Object.keys(done).join(', ')} failed:`, cause));
+/** What this instance knows, for when the database doesn't answer. */
+let memory: JobLog = { runs: {} };
+
+async function readLog(): Promise<JobLog> {
+	try {
+		const stored = await getStore().getState(KEY);
+		if (stored) return JSON.parse(stored) as JobLog;
+		const before = (await appEnv().CACHE?.get(KV_KEY, 'json')) as JobRuns | null | undefined;
+		return { runs: before ?? {} };
+	} catch (cause) {
+		console.error('Reading the last job runs failed:', cause);
+		return memory;
+	}
 }
+
+async function saveLog(log: JobLog) {
+	memory = log;
+	await getStore()
+		.setState(KEY, JSON.stringify(log))
+		.catch((cause: unknown) => console.error('Saving the job runs failed:', cause));
+}
+
+export const lastRuns = async (): Promise<JobRuns> => (await readLog()).runs;
 
 async function run(name: JobName, auto: boolean): Promise<JobRun> {
 	const started = Date.now();
@@ -102,20 +134,29 @@ async function run(name: JobName, auto: boolean): Promise<JobRun> {
 	return { ok: result.ok, summary: result.summary, at: started, ms: Date.now() - started, auto };
 }
 
-/** One job, by hand on /status: its run is saved by itself. */
+/** One job, by hand on /status. */
 export async function runJob(name: JobName, auto: boolean): Promise<JobRun> {
 	const done = await run(name, auto);
-	await saveRuns({ [name]: done });
+	const log = await readLog();
+	await saveLog({ ...log, runs: { ...log.runs, [name]: done } });
 	return done;
 }
 
-/** What the Cron Trigger calls: every due job, one after another. */
+/** What the Cron Trigger calls: the due jobs, one after another, a few per call. */
 export async function runDueJobs(now = Date.now()): Promise<JobRuns> {
-	const done: JobRuns = {};
-	try {
-		for (const name of dueJobs(await lastRuns(), now)) done[name] = await run(name, true);
-	} finally {
-		await saveRuns(done);
+	const log = await readLog();
+	const runs = { ...log.runs };
+	if (log.running) {
+		const { name, at } = log.running;
+		if (now - at < RUNNING_MS) return {};
+		runs[name] = { ok: false, summary: t.status.jobDied, at, ms: 0, auto: true, died: true };
 	}
+	const due = dueJobs(runs, now).slice(0, PER_CALL);
+	const done: JobRuns = {};
+	for (const name of due) {
+		await saveLog({ runs: { ...runs, ...done }, running: { name, at: Date.now() } });
+		done[name] = await run(name, true);
+	}
+	if (due.length || log.running) await saveLog({ runs: { ...runs, ...done } });
 	return done;
 }
