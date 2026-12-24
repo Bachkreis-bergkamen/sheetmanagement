@@ -72,32 +72,38 @@ try {
 		]
 	});
 	const { allData, backupTabs, restoreFromBackup } = await vite.ssrLoadModule('/src/lib/server/data-transfer.ts');
+	const { BACKUP_TABLES } = await vite.ssrLoadModule('/src/lib/server/backup-tables.ts');
 	const { getStore } = await vite.ssrLoadModule('/src/lib/server/db/index.ts');
 	const { getRepertoire, getAccessList } = await vite.ssrLoadModule('/src/lib/server/repertoire.ts');
 
 	const store = getStore();
 	if (store.kind !== 'd1') throw new Problem('The throwaway database did not start.');
 	await store.migrate();
-	if (Object.values((await allData()).tabs).some((rows) => rows.length)) throw new Problem('The throwaway database is not empty.');
+	const empty = await allData();
+	if ([...Object.values(empty.tabs), ...Object.values(empty.tables)].some((rows) => rows.length)) throw new Problem('The throwaway database is not empty.');
 
 	const expected = backupTabs(backup);
 	const plan = await restoreFromBackup(backup);
-	const restored = (await allData()).tabs;
+	const { tabs: restored, tables: restoredTables } = await allData();
 
 	log(`Backup from ${/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(backup.exportedAt) ? backup.exportedAt : 'an unknown date'}, database schema ${await store.schemaVersion()}\n`);
-	log(`${'Table'.padEnd(18)}${'in file'.padStart(8)}${'restored'.padStart(10)}  result`);
-	for (const tab of plan.tabs) {
-		const before = expected[tab.key].map((row) => row.cells);
-		const after = restored[tab.key] ?? [];
+	log(`${'Table'.padEnd(22)}${'in file'.padStart(8)}${'restored'.padStart(10)}  result`);
+	const compare = (name, before, after) => {
 		const columns = differingColumns(before, after);
 		// Rows left out shift the ones behind them, so columns only mean something at equal length.
 		const result = before.length !== after.length ? `${before.length - after.length} ROWS MISSING` : columns.length ? `CHANGED in ${columns.join(', ')}` : 'identical';
 		if (result !== 'identical') failed = true;
-		log(`${tab.key.padEnd(18)}${String(before.length).padStart(8)}${String(after.length).padStart(10)}  ${result}`);
-	}
+		log(`${name.padEnd(22)}${String(before.length).padStart(8)}${String(after.length).padStart(10)}  ${result}`);
+	};
+	for (const { key } of plan.tabs) compare(key, expected[key].map((row) => row.cells), restored[key] ?? []);
+	// The raw rows of the file, so whatever the restore left out shows.
+	const tables = backup.tables ?? {};
+	for (const table of BACKUP_TABLES) if (table in tables) compare(table, tables[table], restoredTables[table]);
+	const absent = BACKUP_TABLES.filter((table) => !(table in tables)).length;
+	if (absent) log(`  not in this file, from an older version of the app: ${absent} table(s), such as trips and polls`);
 	for (const { tab, row, kind, column } of plan.skipped) log(`  left out: ${tab}, entry ${row - 1} (${kind}: ${column})`);
 	// What the restore passes over because this version of the app has no place for it.
-	const unknown = Object.keys(backup.tabs).filter((key) => !(key in expected)).length;
+	const unknown = Object.keys(backup.tabs).filter((key) => !(key in expected)).length + Object.keys(tables).filter((table) => !BACKUP_TABLES.includes(table)).length;
 	const cellsIn = (tabs) => Object.values(tabs).flat().reduce((sum, row) => sum + Object.values(row ?? {}).filter((value) => value && value !== 'FALSE').length, 0);
 	const passedOver = cellsIn(backup.tabs) - cellsIn(Object.fromEntries(Object.entries(expected).map(([key, rows]) => [key, rows.map((row) => row.cells)])));
 	if (unknown || passedOver) {

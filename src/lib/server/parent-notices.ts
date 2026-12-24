@@ -20,7 +20,7 @@ export interface ParentNoticeStore {
 
 const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 
-const SCHEMA = [
+export const SCHEMA = [
 	`CREATE TABLE IF NOT EXISTS parent_notices (
 		id TEXT PRIMARY KEY,
 		title TEXT NOT NULL,
