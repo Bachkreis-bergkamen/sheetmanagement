@@ -60,7 +60,7 @@ export const actions: Actions = {
 		if (file.size > MAX_BACKUP_BYTES) return fail(400, { problem: t.dataMove.restoreTooLarge });
 		try {
 			const plan = await restoreFromBackup(JSON.parse(await file.text()));
-			return { done: t.dataMove.restored(plan.rows, plan.tabs.length, plan.skipped.length) };
+			return { done: t.dataMove.restored(plan.rows, plan.tabs.length + plan.tables.length, plan.skipped.length) };
 		} catch (cause) {
 			if (cause instanceof SyntaxError || cause instanceof BackupFormatError) return fail(400, { problem: t.dataMove.restoreNotBackup });
 			console.error('Restoring the backup failed:', cause);

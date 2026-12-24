@@ -34,7 +34,7 @@ export async function backupData(): Promise<JobResult> {
 	if (!client) return { ok: false, summary: t.dataMove.backupNoAccount };
 
 	const data = await allData();
-	const rows = Object.values(data.tabs).reduce((sum, tab) => sum + tab.length, 0);
+	const rows = [...Object.values(data.tabs), ...Object.values(data.tables)].reduce((sum, tab) => sum + tab.length, 0);
 	const content = JSON.stringify({ exportedAt: new Date().toISOString(), ...data }, null, '\t');
 	const file = await uploadFile(client, { name: backupName(today()), mimeType: 'application/json', folderId, content });
 	const old = oldBackups(await listChildren(client, [folderId]));

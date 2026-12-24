@@ -47,7 +47,7 @@ export interface AlbumStore {
 	forget(email: string, stand: { email: string; name: string }): Promise<void>;
 }
 
-const SCHEMA = [
+export const SCHEMA = [
 	`CREATE TABLE IF NOT EXISTS album_photos (
 		id TEXT PRIMARY KEY,
 		album TEXT NOT NULL,

@@ -37,7 +37,7 @@ export interface PollStore {
 	forget(email: string, stand: { email: string; name: string }): Promise<void>;
 }
 
-const SCHEMA = [
+export const SCHEMA = [
 	`CREATE TABLE IF NOT EXISTS polls (
 		id TEXT PRIMARY KEY,
 		title TEXT NOT NULL,

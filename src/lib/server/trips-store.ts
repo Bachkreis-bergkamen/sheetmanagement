@@ -88,7 +88,7 @@ export interface Lookups {
 	flags?: Record<string, string>;
 }
 
-const SCHEMA = [
+export const SCHEMA = [
 	`CREATE TABLE IF NOT EXISTS trips (
 		id TEXT PRIMARY KEY,
 		slug TEXT NOT NULL UNIQUE,

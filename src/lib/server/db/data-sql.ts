@@ -135,7 +135,7 @@ export function sqlData(db: D1, schema: () => Promise<unknown>): DataMethods {
 			const rows = list.map((cells) => encode(tab, cells, index.resolve));
 			await write(tab, [db.prepare(`DELETE FROM ${tableOf(tab)}`), db.prepare('INSERT OR IGNORE INTO data_tabs (tab) VALUES (?)').bind(tab), ...rows.map((row) => insert(tab, row)), bump()]);
 		},
-		async importData(prepared, tabs) {
+		async importData(prepared, tabs, also = []) {
 			await schema();
 			// What's there now goes, the tables linked to first; empty ones need no statement.
 			// One row with a column per table: D1 allows only 5 terms in a UNION.
@@ -167,7 +167,7 @@ export function sqlData(db: D1, schema: () => Promise<unknown>): DataMethods {
 				}
 				flush();
 			}
-			statements.push(bump());
+			statements.push(...also, bump());
 			// One batch is one transaction: nobody ever sees half an import.
 			await write('pieces', statements);
 		}

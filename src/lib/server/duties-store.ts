@@ -52,7 +52,7 @@ export interface DutyStore {
 	forget(email: string): Promise<void>;
 }
 
-const SCHEMA = [
+export const SCHEMA = [
 	`CREATE TABLE IF NOT EXISTS duty_slots (
 		id TEXT PRIMARY KEY,
 		event_id TEXT NOT NULL,

@@ -4,6 +4,7 @@ import type { ErrorGroup, ErrorReport } from '#lib/errors/errors.ts';
 import type { Sample, VitalCount } from '#lib/vitals/vitals.ts';
 import type { TabKey } from '#lib/repertoire/sheet.ts';
 import type { PreparedImport } from './schema.ts';
+import type { D1Statement } from './sql.ts';
 import type { Stroke } from '#lib/practice/marks.ts';
 import type { PracticeDay } from '#lib/practice/practice.ts';
 import type { Sharing, SummaryRow } from '#lib/practice/drills/sharing.ts';
@@ -259,8 +260,8 @@ export interface Store {
 	deleteData(tab: TabKey, rows: Pick<DataRow, 'id' | 'rev'>[]): Promise<void>;
 	/** Replaces all rows of a tab, e.g. a generated one. */
 	replaceData(tab: TabKey, rows: Record<string, string>[]): Promise<void>;
-	/** Replaces all tabs and rows at once; for the restore from a backup. */
-	importData(prepared: PreparedImport, tabs: TabKey[]): Promise<void>;
+	/** Replaces all tabs and rows at once, and runs `also` with them; for the restore from a backup. */
+	importData(prepared: PreparedImport, tabs: TabKey[], also?: D1Statement[]): Promise<void>;
 
 	/** The ticket sale of a concert (docs/tickets-plan.md); null if it never had one. */
 	ticketSale(concertId: string): Promise<TicketSale | null>;

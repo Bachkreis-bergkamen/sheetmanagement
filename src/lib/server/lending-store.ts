@@ -37,7 +37,7 @@ export interface LendingStore {
 	forget(email: string, stand: { email: string; name: string }): Promise<void>;
 }
 
-const SCHEMA = [
+export const SCHEMA = [
 	`CREATE TABLE IF NOT EXISTS lending_instruments (
 		id TEXT PRIMARY KEY,
 		kind TEXT NOT NULL,
