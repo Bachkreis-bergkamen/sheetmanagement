@@ -114,6 +114,41 @@ function sensibleNumbers(voices: ScoredVoice[], from: 'page' | 'files', config: 
 	);
 }
 
+const isSaxophone = (instrument: string) => /-Saxophon$/.test(instrument);
+
+/**
+ * "Alto" and "Tenor" without a singer beside them: what is left of "Alto Saxophone" on two
+ * lines, else of the trombones' "Alto, Tenore, Basso".
+ */
+function withoutLoneSingers(voices: ScoredVoice[]): ScoredVoice[] {
+	const named = new Set(voices.map((voice) => voice.instrument));
+	if (['Sopran', 'Chor', 'Frauenchor', 'Männerchor', 'Gesang'].some((singers) => named.has(singers))) return voices;
+	const saxophones = [...named].some((instrument) => /saxophon$/i.test(instrument));
+	return voices.flatMap((voice) => {
+		if (voice.solo || !['Alt', 'Tenor', 'Bassstimme'].includes(voice.instrument)) return [voice];
+		return saxophones && voice.instrument !== 'Bassstimme' ? [{ ...voice, instrument: `${voice.instrument}-Saxophon` }] : [];
+	});
+}
+
+/** "Saxophone" says nothing more where the alto and tenor saxophones are named. */
+const withoutGeneralSaxophone = (voices: ScoredVoice[], others: ScoredVoice[] = []) =>
+	[...voices, ...others].some((voice) => isSaxophone(voice.instrument)) ? voices.filter((voice) => voice.solo || voice.instrument !== 'Saxophon') : voices;
+
+/** The voices the score lacks, each behind the instrument that comes before it in the orchestra's order. */
+function putInOrder(score: ScoredVoice[], extra: ScoredVoice[], config: OrchestraConfig): ScoredVoice[] {
+	const order = new Map(config.instruments.map((instrument, i) => [instrument.name, i]));
+	const place = (voice: ScoredVoice) => order.get(voice.instrument) ?? Infinity;
+	const all = [...score];
+	for (const voice of [...extra].sort((a, b) => place(a) - place(b))) {
+		let before = -1;
+		all.forEach((each, i) => {
+			if (place(each) <= place(voice) && (before < 0 || place(each) >= place(all[before]))) before = i;
+		});
+		all.splice(before + 1, 0, voice);
+	}
+	return all;
+}
+
 /** Text recognition's guesses at notes and lines, unless the word is one a score uses. */
 const UNSURE = 30;
 
@@ -140,7 +175,10 @@ export function voicesFromPage(page: ScorePage, config: OrchestraConfig): { kind
 		const voices = voicesOfName(label, config);
 		return PLURAL.test(label) ? voices.map((voice) => (voice.numbers.join() === '1' ? { ...voice, numbers: [1, 2] } : voice)) : voices;
 	});
-	return { kind: names.kind, voices: sensibleNumbers(merge(read), 'page', config) };
+	// "Piano (Conductor Score)": the piano plays, the score doesn't.
+	const isScore = new Set(config.instruments.filter((instrument) => instrument.family === 'partitur').map((instrument) => instrument.name));
+	const playing = read.filter((voice) => !isScore.has(voice.instrument));
+	return { kind: names.kind, voices: sensibleNumbers(merge(withoutGeneralSaxophone(withoutLoneSingers(playing))), 'page', config) };
 }
 
 export const writeVoices = (voices: ScoredVoice[]) => voices.map(voiceText).join('; ');
@@ -151,8 +189,9 @@ export const writeVoices = (voices: ScoredVoice[]) => voices.map(voiceText).join
  * leaves out or wasn't read for. A part named generally ("Percussion", "Schlagwerk") adds nothing
  * to a score that says what the percussion plays, nor does one that only stands in for another.
  */
-export function completeFromParts(score: ScoredVoice[], fromParts: string, config: OrchestraConfig): ScoredVoice[] {
+export function completeFromParts(read: ScoredVoice[], fromParts: string, config: OrchestraConfig): ScoredVoice[] {
 	const parts = readInstrumentation(fromParts, config);
+	const score = withoutGeneralSaxophone(read, parts);
 	if (!score.length) return sensibleNumbers(parts, 'files', config);
 	const byName = new Map(config.instruments.map((instrument) => [instrument.name, instrument]));
 	const holds = (instrument: string) => byName.get(instrument)?.holds ?? [];
@@ -177,5 +216,5 @@ export function completeFromParts(score: ScoredVoice[], fromParts: string, confi
 		if (!missing.length || (!own.length && numbers.join() === '1')) return [voice];
 		return [voice, { instrument: voice.instrument, numbers: missing, ...(voice.key ? { key: voice.key } : {}) }];
 	});
-	return sensibleNumbers(merge([...completed, ...extra]), 'files', config);
+	return sensibleNumbers(merge(putInOrder(completed, extra, config)), 'files', config);
 }
