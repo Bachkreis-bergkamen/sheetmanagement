@@ -294,6 +294,15 @@
 			/>
 		{/if}
 
+		{#if data.member}
+			<!-- Their own look back at a year (#592). -->
+			<section class="ui-card feed">
+				<h3><Icon name="sparkle" size={18} />{t.myYear.profileTitle}</h3>
+				<p class="muted">{t.myYear.profileLead}</p>
+				<div class="feed-actions"><a class="btn secondary" href="/rueckblick">{t.myYear.open}</a></div>
+			</section>
+		{/if}
+
 		<!-- What the app keeps about the member, as one file (#158, Art. 15 GDPR). -->
 		<section class="ui-card feed">
 			<h3><Icon name="download" size={18} />{t.myData.title}</h3>

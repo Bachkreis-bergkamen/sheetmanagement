@@ -1,6 +1,7 @@
 import { getLibrary, namedItem, shownDates } from '#lib/server/library.ts';
 import { getRehearsalNotes, getRehearsalPlan } from '#lib/server/repertoire.ts';
 import { currentRehearsalNote } from '#lib/notes/rehearsal-notes.ts';
+import { offeredYear } from '#lib/server/my-year.ts';
 import { myAnswers } from '#lib/server/signups.ts';
 import { openWork } from '#lib/server/todo.ts';
 import { openDutiesFor } from '#lib/server/duties.ts';
@@ -42,7 +43,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	]);
 	const result = library.schedule;
 	if (!result.ok)
-		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [], news, info: {} };
+		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [], news, info: {}, lookBack: null };
 
 	const nextConcert = upcoming.find((event) => event.type === 'konzert') ?? null;
 	const nextRehearsal = upcoming.find((event) => event.type === 'probe' || event.type === 'generalprobe') ?? null;
@@ -88,6 +89,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		// When to be there, what to wear and bring on the two dates shown (#570).
 		info: Object.fromEntries([nextRehearsal, nextConcert].flatMap((event) => (event && info.has(event.id) ? [[event.id, info.get(event.id)!]] : []))),
 		// "Bist du dabei?" right on the cards: the member's answers, null without sign-ups.
-		answers
+		answers,
+		// Around New Year: the member's own look back (#592), from what is loaded here anyway.
+		lookBack: offeredYear(library, answers)
 	};
 };
