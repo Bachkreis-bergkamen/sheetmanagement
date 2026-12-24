@@ -47,6 +47,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/ueben': 'The Übebereich: drills and the member’s practice progress.',
 	'/ueben/stand': 'What members share from the Übebereich with conductor and teachers.',
 	'/chronik': 'The orchestra’s history: concerts by year.',
+	'/rueckblick': 'The member’s own year: concerts played, rehearsals, pieces, practice time; ?jahr=2026 for another year.',
 	'/chronik/saison': 'The season report for the annual meeting.',
 	'/wuensche': 'Wishes for pieces and the app: add, +1; admins answer and set the status.',
 	'/termine': 'Date polls meant for the member; planners create new ones.',
