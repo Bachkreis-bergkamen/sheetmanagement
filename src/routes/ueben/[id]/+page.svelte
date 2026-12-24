@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PracticeScore from '#lib/components/PracticeScore.svelte';
+	import RandomMode from '#lib/components/RandomMode.svelte';
 	import PracticeTools from '#lib/components/PracticeTools.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import { showError } from '#lib/forms.svelte.ts';
@@ -41,6 +43,13 @@
 	$effect(() => {
 		canPopOut = matchMedia('(pointer: fine)').matches;
 	});
+
+	// The random mode: turning past the last page goes on to the next random part, also in full screen.
+	const random = $derived(data.random);
+	function pastRandom(step: 1 | -1) {
+		const to = step === 1 ? random?.next : random?.previous;
+		if (to) void goto(to, { reset: false });
+	}
 
 	// The clock: ticks every 5 seconds, reports every 30; only with practice time on.
 	type Status = 'counting' | 'idle' | 'paused' | 'full' | 'stopped';
@@ -144,7 +153,11 @@
 
 <div class="head">
 	<!-- On a phone the back link and the report button show their icon only (their words stay for screen readers), the clock its minutes. -->
-	<a class="back" href={data.own ? '/meine-noten' : `/stuecke/${encodeURIComponent(data.piece.id)}`}><Icon name="back" size={18} /><span class="word">{data.own ? t.practice.viewer.back : data.piece.title}</span></a>
+	{#if random}
+		<a class="back" href={data.features.drills ? '/ueben' : '/meine-noten'}><Icon name="back" size={18} /><span class="word">{t.randomPiece.end}</span></a>
+	{:else}
+		<a class="back" href={data.own ? '/meine-noten' : `/stuecke/${encodeURIComponent(data.piece.id)}`}><Icon name="back" size={18} /><span class="word">{data.own ? t.practice.viewer.back : data.piece.title}</span></a>
+	{/if}
 	<div class="what">
 		<strong>{data.part}</strong>
 		<span>{data.piece.title}{data.piece.composer ? ` · ${data.piece.composer}` : ''}</span>
@@ -168,16 +181,33 @@
 	{/if}
 </div>
 
-{#snippet toolPanel(tool: string)}
-	<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} />
+{#if random}<RandomMode {random} />{/if}
+
+{#snippet nextRandom()}
+	<!-- In the toolbar, so it's there in full screen too. The viewer stays, and full screen with it. -->
+	<a class="tool on" href={random?.next} data-sveltekit-reset="false">
+		<Icon name="dice" size={16} /><span aria-hidden="true">{t.randomPiece.nextShort}</span><span class="sr-only">{t.randomPiece.next}</span>
+	</a>
 {/snippet}
 
-<!-- From piece to piece the page stays; the score starts anew for each part. -->
-{#key data.file}
-	<PracticeScore file={data.file} marks={data.marks} offers={data.offers} sharedAt={data.sharedAt} share={data.own} {tools} panel={toolPanel} popOut={canPopOut ? popOut : undefined} bind:page />
+{#snippet toolPanel(tool: string)}
+	<!-- Another part has another recording; a running metronome carries on. -->
+	{#key tool === 'recording' ? data.file : tool}
+		<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} />
+	{/key}
+{/snippet}
+
+<!-- From piece to piece the page stays; the score starts anew for each part, but not in the random mode, where full screen carries on. -->
+{#key random ? 'random' : data.file}
+	<PracticeScore file={data.file} marks={data.marks} offers={data.offers} sharedAt={data.sharedAt} share={data.own} {tools} panel={toolPanel} popOut={canPopOut ? popOut : undefined} extra={random ? nextRandom : undefined} onpast={random ? pastRandom : undefined} bind:page />
 {/key}
 
-{#if data.neighbours.previous || data.neighbours.next}
+{#if random}
+	<nav class="neighbours" aria-label={t.randomPiece.steps}>
+		{#if random.previous}<a class="btn ghost previous" href={random.previous}><Icon name="back" size={16} />{t.randomPiece.previous}</a>{/if}
+		<a class="btn next" href={random.next}><Icon name="dice" size={18} />{t.randomPiece.next}</a>
+	</nav>
+{:else if data.neighbours.previous || data.neighbours.next}
 	<nav class="neighbours" aria-label={t.practice.viewer.neighbours}>
 		{#each [{ part: data.neighbours.previous, side: 'previous' as const }, { part: data.neighbours.next, side: 'next' as const }] as { part, side } (side)}
 			{#if part}
@@ -192,7 +222,9 @@
 {/if}
 
 {#if data.canReport}
-	<QuickReport pieceId={data.piece.id} fileId={data.file} part={data.part} {page} reports={data.reports} bind:open={reporting} />
+	{#key data.file}
+		<QuickReport pieceId={data.piece.id} fileId={data.file} part={data.part} {page} reports={data.reports} bind:open={reporting} />
+	{/key}
 {/if}
 
 <p class="elsewhere"><a href={data.elsewhere} target="_blank" rel="noopener noreferrer"><Icon name="external" size={14} />{t.practice.viewer.elsewhere}</a></p>

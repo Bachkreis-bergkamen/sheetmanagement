@@ -650,3 +650,37 @@ test('a broad screen shows two pages and moves on one page at a time (#414); the
 	await expect(page.getByRole('button', { name: 'Metronom' })).toBeVisible();
 	await expectAccessible(page);
 });
+
+test('the random mode opens one part after another from the archive', async ({ page }) => {
+	await open(page, '/ueben');
+	await page.getByRole('link', { name: 'Zufallsstück spielen' }).click();
+	await expect(page).toHaveURL(/\/ueben\/[^/]+\?zufall=\d+$/);
+	await expect(page.locator('.slot canvas').first()).toBeVisible();
+	await expectAccessible(page);
+
+	// On from the toolbar, also in full screen, which stays.
+	const first = page.url();
+	await page.getByRole('button', { name: 'Vollbild', exact: true }).click();
+	await page.locator('.controls').getByRole('link', { name: 'Nächstes Zufallsstück' }).click();
+	await expect(page).not.toHaveURL(first);
+	await expect(page.locator('.slot canvas').first()).toBeVisible();
+	expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+	await page.getByRole('button', { name: 'Vollbild beenden' }).click();
+	await page.getByRole('link', { name: 'Vorheriges Zufallsstück' }).click();
+	await expect(page).toHaveURL(first);
+
+	// Any instrument's parts.
+	await page.getByRole('radio', { name: 'Alle', exact: true }).click();
+	await expect(page).toHaveURL(/\?zufall=\d+&alle$/);
+	await expect(page.getByRole('radio', { name: 'Alle', exact: true })).toHaveAttribute('aria-checked', 'true');
+	await page.getByRole('link', { name: 'Zufallsmodus beenden' }).click();
+	await expect(page).toHaveURL(/\/ueben$/);
+});
+
+test('the random mode starts from the archive and from Meine Noten too', async ({ page }) => {
+	for (const from of ['/stuecke', '/meine-noten']) {
+		await open(page, from);
+		await page.getByRole('link', { name: 'Zufallsstück spielen' }).click();
+		await expect(page).toHaveURL(/\?zufall=\d+$/);
+	}
+});

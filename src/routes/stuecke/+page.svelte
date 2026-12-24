@@ -13,6 +13,7 @@
 	import { applyFilters, known, type FilterGroup, type FilterOption } from '#lib/filters.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Nothing from '#lib/components/Nothing.svelte';
+	import RandomButton from '#lib/components/RandomButton.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import VoicesThere from '#lib/components/VoicesThere.svelte';
 	import Title from '#lib/components/Title.svelte';
@@ -277,11 +278,14 @@
 		</p>
 	{/if}
 
-	<p class="count" aria-live="polite">
-		{t.pieces.count(visible.length)}
-		{#if chosen.includes(NEEDS_WORK)}· <a class="gaps-link" href="/fehlende-stimmen">{t.gaps.link} →</a>{/if}
-		{#if data.canWish && visible.length}· {t.scanWish.pieceMissing} <a class="gaps-link" href={wishHref}>{t.scanWish.button}</a>{/if}
-	</p>
+	<div class="under">
+		<p class="count" aria-live="polite">
+			{t.pieces.count(visible.length)}
+			{#if chosen.includes(NEEDS_WORK)}· <a class="gaps-link" href="/fehlende-stimmen">{t.gaps.link} →</a>{/if}
+			{#if data.canWish && visible.length}· {t.scanWish.pieceMissing} <a class="gaps-link" href={wishHref}>{t.scanWish.button}</a>{/if}
+		</p>
+		<RandomButton />
+	</div>
 
 	{#if visible.length === 0}
 		<Nothing text={t.pieces.noResults} glyphs={['violin', 'clarinet', 'trumpet']}>
@@ -533,8 +537,18 @@
 		font-weight: 600;
 	}
 
-	.count {
+	.under {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
 		margin: var(--space-3) 0 var(--space-2);
+	}
+
+	.count {
+		flex: 1 1 12rem;
+		margin: 0;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 	}

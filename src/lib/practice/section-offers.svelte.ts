@@ -28,6 +28,8 @@ export class SectionOffers {
 	count = $derived(this.offer ? Object.values(this.offer.pages).reduce((sum, strokes) => sum + strokes.length, 0) : 0);
 	#marks: PageMarks;
 	#file: () => string;
+	/** The part last reset for. */
+	#opened: string | null = null;
 
 	constructor(marks: PageMarks, file: () => string) {
 		this.#marks = marks;
@@ -36,6 +38,14 @@ export class SectionOffers {
 
 	/** What the server says, e.g. on opening another part. */
 	reset(sharedAt: string | null, offers: Offer[]) {
+		const file = this.#file();
+		// Another part in the same viewer: nothing of the last one's offers stays.
+		if (this.#opened !== null && this.#opened !== file) {
+			this.reviewing = false;
+			this.picked = 0;
+			this.note = '';
+		}
+		this.#opened = file;
 		this.shared = sharedAt;
 		this.pending = offers.map((offer) => ({ ...offer, pages: { ...offer.pages } }));
 	}

@@ -36,6 +36,9 @@
 	const groups = $derived(data.groups);
 	const nav = $derived(primaryNav(groups));
 	const path = $derived(page.url.pathname);
+	/** What makes a new page: the address. In the random mode the viewer stays from part to part, and full screen with it. */
+	const inRandomMode = (url: { searchParams: { has(name: string): boolean } } | undefined, route: string | null | undefined) => route === '/ueben/[id]' && !!url?.searchParams.has('zufall');
+	const pageKey = $derived(inRandomMode(page.url, page.route.id) ? 'random-mode' : path);
 	// The practice tools' own window (#410): the tools alone, without the app's bars.
 	const bare = $derived(page.route.id === '/ueben/[id]/werkzeuge');
 	// Someone answering a poll from their personal link has no use for the menu: it only leads to the sign-in.
@@ -154,6 +157,7 @@
 	// landed in the error log. So skip it there, and swallow the rejection when it aborts anyway.
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || document.hidden || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+		if (inRandomMode(navigation.from?.url, navigation.from?.route.id) && inRandomMode(navigation.to?.url, navigation.to?.route.id)) return;
 		return new Promise((resolve) => {
 			const transition = document.startViewTransition(async () => {
 				resolve();
@@ -278,7 +282,7 @@
 	<main id="inhalt" tabindex="-1" class:wide class:roomy>
 		<!-- Outside the page's animation: the tabs stay put while switching between the workspace's pages. -->
 		{#if workspace}<WorkspaceTabs group={workspace} {current} counts={data.counts} />{/if}
-		{#key path}
+		{#key pageKey}
 			<div class="page">
 				{@render children()}
 			</div>

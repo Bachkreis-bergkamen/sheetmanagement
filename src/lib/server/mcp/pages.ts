@@ -46,6 +46,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/ensembles': 'Choirs and orchestras concerts are given with.',
 	'/website': 'The texts (German and English) and photos of the orchestra’s public website; a save is public within minutes.',
 	'/ueben': 'The Übebereich: drills and the member’s practice progress.',
+	'/ueben/zufall': 'A random part from the archive to play, of the member’s instrument; ?alle for any instrument.',
 	'/ueben/stand': 'What members share from the Übebereich with conductor and teachers.',
 	'/chronik': 'The orchestra’s history: concerts by year.',
 	'/rueckblick': 'The member’s own year: concerts played, rehearsals, pieces, practice time; ?jahr=2026 for another year.',
