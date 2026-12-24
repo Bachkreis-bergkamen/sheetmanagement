@@ -208,7 +208,7 @@
 	<Toast />
 {:else}
 <div class="app">
-	<a class="skip" href="#inhalt">{t.nav.skip}</a>
+	<a class="skip no-print" href="#inhalt">{t.nav.skip}</a>
 	<!-- Early in the page, so the keyboard reaches the tour's card right after the skip link. -->
 	<Tour status={data.tour} account={data.auth === 'on' && !!data.user} name={data.user?.name ?? ''} logo={data.logo} bold={data.brand.look === 'bold'} />
 	{#if loading}
@@ -276,7 +276,7 @@
 				{@render children()}
 			</div>
 		{/key}
-		<footer class="footer">
+		<footer class="footer no-print">
 			{#if links.length}
 				<ul class="links" aria-label={t.footer.links}>
 					{#each links as link (link.url)}

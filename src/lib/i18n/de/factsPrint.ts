@@ -2,7 +2,15 @@
 export const factsPrint = {
 	/** With each piece's "Wissenswertes" (#411). */
 	booklet: 'Programmheft',
-	bookletHint: 'Für das Publikum: das Programm mit Wissenswertem zu jedem Stück.',
+	bookletHint: 'Für das Publikum: Umschlag, Programm und Wissenswertes zu den Stücken. Für ein gefaltetes Heft im Druckdialog „Broschüre“ wählen.',
+	cover: 'Umschlag',
+	covers: { colour: 'Farbig', black: 'Schwarz', copy: 'Zum Kopieren' },
+	/** On the cover, below the concert. */
+	coverLabel: 'Programmheft',
+	/** When the concert starts, for the audience. */
+	startTime: (time: string) => `${time} Uhr`,
+	/** The heading over the pieces' background. */
+	aboutPieces: 'Zu den Stücken',
 	moderation: 'Moderation',
 	moderationHint: 'Für die Ansage: Reihenfolge, Startzeit, Dauer und was es über jedes Stück zu erzählen gibt.',
 	/** The programme's gaps for the booklet and the moderation, not printed. */

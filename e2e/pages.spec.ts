@@ -40,6 +40,17 @@ test('concert page with the programme', async ({ page }) => {
 	await expectAccessible(page);
 });
 
+test('the Programmheft has a cover like the poster, in three colours', async ({ page }) => {
+	await open(page, '/kalender/demo-herbstkonzert/drucken?art=programmheft');
+	await expect(page.getByRole('heading', { level: 1, name: 'Herbstkonzert' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Zu den Stücken' })).toBeVisible();
+	const covers = page.getByRole('navigation', { name: 'Umschlag' });
+	await covers.getByRole('link', { name: 'Zum Kopieren' }).click();
+	await expect(page).toHaveURL(/umschlag=copy/);
+	await expect(covers.getByRole('link', { name: 'Zum Kopieren' })).toHaveAttribute('aria-current', 'true');
+	await expectAccessible(page);
+});
+
 test('archive and a piece', async ({ page }) => {
 	await open(page, '/stuecke');
 	await page.getByRole('link', { name: /Egmont Ouvertüre/ }).click();

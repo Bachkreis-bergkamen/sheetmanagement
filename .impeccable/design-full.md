@@ -318,6 +318,18 @@ These come from `src/app.css`, so a page never styles its own:
 ### Calendar month (signature)
 The month view is a velvet board with paper stickers for rehearsals, the Generalprobe and concerts, each carrying the logo. It's the app's one skeuomorphic moment and stays inside the calendar.
 
+### Print (Programmzettel and Programmheft)
+
+What the audience gets looks like the concert's poster, and the website's posters (bachkreis-seite, `src/lib/poster.ts`) follow the same rules. Change one, look at the other.
+
+- **Cover** (`src/lib/components/print/Cover.svelte`): one A4 sheet without margins. The emblem small on top and huge behind everything, the title, who plays, then date and time as the second largest thing, then the place. Its sizes are shares of the sheet (`cqw`), so the preview is the print.
+- **Title** (`ArchTitle.svelte`, `src/lib/print/arch.ts`): the script (`--font-script`) on an arch with a stroke below. Once per document, never for text to be read. Long titles take two lines.
+- **Vine** (`Vine.svelte`): top left and bottom right, from the orchestra's printed posters.
+- **Three covers**: the orchestra's colour (`accentPrint` in the preset, else the accent), black, and black lines only for the copier. The last one has no grey areas, so it survives copying onto coloured paper.
+- **Inside**: Barlow Condensed for titles and the programme, the system sans for the texts to read.
+- The "plain" look drops the vine and the emblem behind, and sets the title in its serif.
+- Setlist, Moderation and Musikfolge are working papers and stay plain.
+
 ## Do's and Don'ts
 
 ### Do:

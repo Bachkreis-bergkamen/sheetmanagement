@@ -3,7 +3,12 @@ import type { Texts } from '../types.ts';
 /** The Programmheft and the moderation sheet on the print page (#411); only that page loads these. */
 export const factsPrint: Texts['factsPrint'] = {
 	booklet: 'Programme booklet',
-	bookletHint: 'For the audience: the programme with background on each piece.',
+	bookletHint: 'For the audience: cover, programme and background on the pieces. For a folded booklet, choose “Booklet” in the print dialog.',
+	cover: 'Cover',
+	covers: { colour: 'In colour', black: 'Black', copy: 'For copying' },
+	coverLabel: 'Programme',
+	startTime: (time: string) => `${time}`,
+	aboutPieces: 'About the pieces',
 	moderation: 'Presenter',
 	moderationHint: 'For whoever presents: order, start time, length and what there is to tell about each piece.',
 	factsGaps: (n: number) => (n === 1 ? '1 piece has no background yet.' : `${n} pieces have no background yet.`),

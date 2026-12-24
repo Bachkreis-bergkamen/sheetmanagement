@@ -46,7 +46,7 @@ export type Look = (typeof LOOKS)[number];
 
 /** The custom properties a look changes, for the <style> on :root; the bold one is app.css's own. */
 export function lookStyle(look: Look): string {
-	return look === 'plain' ? ":root:root{--font-display:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif}" : '';
+	return look === 'plain' ? ":root:root{--font-display:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;--font-script:var(--font-display)}" : '';
 }
 
 /** "#e6b422" or "#E6B422" or "#eb2" → "#e6b422"; anything else undefined, since it ends up in a <style>. */
@@ -121,6 +121,9 @@ export function brandColours(brand: string): BrandColours {
 	const softLight = [22, 20, 18, 16, 14, 12, 10, 8].find(readable) ?? 6;
 	return { brand, light, dark, ink, softLight, adjusted: { light: light !== brand, dark: dark !== brand } };
 }
+
+/** A printed cover in the orchestra's colour, with black or white text, whichever reads better. */
+export const coverColours = (field: string) => ({ field, ink: contrast(field, DARK_INK) >= contrast(field, WHITE) ? DARK_INK : WHITE });
 
 /**
  * The CSS custom properties app.css derives its theme from. `:root:root` outranks app.css's

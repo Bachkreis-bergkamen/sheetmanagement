@@ -3,7 +3,7 @@ import { performerNames } from '#lib/repertoire/ensembles.ts';
 import { parseFacts, speakingSeconds } from '#lib/repertoire/facts.ts';
 import { reportGaps, reportRows } from '#lib/repertoire/music-report.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
-import { isOn } from '#lib/server/env.ts';
+import { isOn, orchestra } from '#lib/server/env.ts';
 import { getLibrary, reportPieces } from '#lib/server/library.ts';
 import { reportScopeOf, setReportScope } from '#lib/server/report-scope.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -29,11 +29,14 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 	return {
 		kind,
 		canReport,
+		cover: orchestra().cover,
 		concert: {
 			id: concert.id,
 			title: concert.title,
 			date: concert.label?.long ?? concert.dateText,
 			time: concert.event?.date.time || undefined,
+			/** "18:00 – 20:00": the audience needs to know when it starts. */
+			starts: concert.event?.date.time?.split(/\s*–\s*/)[0] || undefined,
 			location: concert.location,
 			/** Guest choirs and orchestras by their full names, for "mit …". */
 			partners: partners.map((partner) => partner.name),
