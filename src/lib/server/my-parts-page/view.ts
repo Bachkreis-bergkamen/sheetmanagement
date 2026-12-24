@@ -69,8 +69,9 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 	const { shown: ahead, focus: next } = pickConcerts(library.concerts, library.today, url.searchParams.get('konzert'), member);
 	// Between two seasons nothing ahead has a programme yet: the last concert's parts stay in reach.
 	const last = rehearsal || ahead.some((concert) => programFor(concert, member).length) ? undefined : lastConcert(library.concerts, library.today, member);
-	const concerts = last ? [...ahead, last] : ahead;
-	const focus = next ?? last;
+	const concerts = last ? [last, ...ahead] : ahead;
+	// It is what there is to play, so the page opens on it, unless the address asks for another.
+	const focus = last && next?.id !== url.searchParams.get('konzert') ? last : next;
 	// Notes from rehearsals (#125) for the member's instruments and this concert, newest first.
 	const instruments = choices.map((choice) => choice.instrument);
 	const notesFor = (item: ProgramItem, concert: LibraryConcert | undefined) => {

@@ -10,7 +10,7 @@ vi.mock('./env.ts', async (importOriginal) => ({
 
 const { resetDemo } = await import('./demo/backend.ts');
 const { DEMO_MEMBER } = await import('./demo/data.ts');
-const { getLibrary } = await import('./library.ts');
+const { getLibrary, isPastConcert } = await import('./library.ts');
 const { getAccessList, getMusicConfig, getPartAssignments, getRehearsalNotes } = await import('./repertoire.ts');
 const { getArchiveIndex } = await import('./archive-index.ts');
 const { lastConcert, lastNoteFor, neighbourParts, pickConcerts, programFor, saidAt, upcomingParts } = await import('./my-concerts.ts');
@@ -164,6 +164,25 @@ describe('between two seasons', () => {
 		expect(focus).toBe(last);
 		expect(last).toBe(lastConcert(library.concerts, library.today, member)!.id);
 		expect(concerts[0].pieces.some((piece) => piece.matches.some((match) => match.own.length))).toBe(true);
+	});
+
+	it('opens on the last concert while those ahead are in the calendar without a programme', async () => {
+		const library = await getLibrary();
+		const programmes = library.concerts.map((concert) => [concert, concert.program] as const);
+		try {
+			for (const concert of library.concerts) if (!isPastConcert(concert, library.today)) concert.program = [];
+			const member = (await getAccessList())!.membersByEmail.get(DEMO_MEMBER.email)!;
+			const ahead = pickConcerts(library.concerts, library.today, null, member).shown.map((concert) => concert.id);
+			expect(ahead.length).toBeGreaterThan(0);
+			const { last, concerts, focus } = await view('?probe=none');
+			expect(last).not.toBeNull();
+			expect(focus).toBe(last);
+			expect(concerts.map((concert) => concert.id)).toEqual([last, ...ahead]);
+			// Asked for by its address, a coming one still opens.
+			expect((await view(`?probe=none&konzert=${encodeURIComponent(ahead[0])}`)).focus).toBe(ahead[0]);
+		} finally {
+			for (const [concert, program] of programmes) concert.program = program;
+		}
 	});
 
 	it('keeps its parts on the device too', async () => {

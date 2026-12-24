@@ -9,6 +9,7 @@ Unter **Verwaltung → Mitglieder & Rechte** (`/admin`).
 | Weg | Wann |
 |---|---|
 | **Per Link einladen** | Am einfachsten: Die Person trägt alles selbst ein. Der Link gilt einmal und 14 Tage. |
+| **Ein ganzes Orchester einladen** | Ein Link und QR-Code für alle, z. B. für die Messenger-Gruppe oder als Aushang. Gilt 60 Tage. Wer ihn nutzt, wartet unter **Zugangsanfragen**, bis du freischaltest. Die Adressen sind nicht geprüft: Schalte nur Leute frei, die du kennst. |
 | **Zugangsanfragen** | Jemand hat sich angemeldet und wartet. **Freischalten** oder **Ablehnen**. |
 | **Mitglied hinzufügen** | Du kennst die E-Mail-Adresse schon. |
 | **Zugangslink erzeugen** | Für Mitglieder ohne Google-Konto. Der Link meldet ohne Passwort an und gilt, bis du ihn sperrst. |

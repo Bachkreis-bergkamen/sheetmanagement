@@ -40,7 +40,7 @@ export const legal = {
 				list: [
 					'Mitglieder: E-Mail-Adresse und weitere Adressen, mit denen du dich anmeldest, Name, Instrumente, Orchester, Status (aktiv, pausiert mit Datum, inaktiv), Gruppen und Rollen (z. B. „Vorstand“) und vergebene Rechte; bei Eltern auch, welche Kinder zu ihnen gehören. Name, Instrumente, Orchester und Status kannst du im Profil selbst ändern.',
 					'Zugang per Link: Für Mitglieder ohne Google-Konto kann die Verwaltung einen persönlichen Anmeldelink erzeugen. Gespeichert wird dazu nur eine Versionsnummer; ein neuer Link macht den alten ungültig.',
-					'Zugangsanfragen: E-Mail-Adresse, Name und Datum der Anfrage. Sie werden gelöscht, sobald über die Anfrage entschieden ist.',
+					'Zugangsanfragen: E-Mail-Adresse, Name und Datum der Anfrage; wenn du dich über einen Gruppenlink einträgst, auch Instrumente, Orchester und eine Prüfsumme deines Passworts, aus der es sich nicht ablesen lässt. Sie werden gelöscht, sobald über die Anfrage entschieden ist.',
 					'Mitgliedsdaten werden gelöscht, wenn du austrittst oder es verlangst.'
 				]
 			},

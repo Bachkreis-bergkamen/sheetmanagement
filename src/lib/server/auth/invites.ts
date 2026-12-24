@@ -6,9 +6,14 @@ import { randomToken } from './session.ts';
  * picks their own name, email, password and instruments and is a member from then on. Each
  * link works once and for INVITE_DAYS. Kept in the store's state (one small list), not in
  * the sheet, so nobody with the sheet open sees a link that still works.
+ *
+ * A group link is for a whole orchestra (as a link or a QR code on a poster): it works for
+ * everyone and for GROUP_INVITE_DAYS, gives no roles, and an admin approves each person
+ * (joins.ts), since it can reach anyone.
  */
 
 export const INVITE_DAYS = 14;
+export const GROUP_INVITE_DAYS = 60;
 const KEY = 'invites';
 
 export interface Invite {
@@ -23,6 +28,10 @@ export interface Invite {
 	/** ISO times. */
 	createdAt: string;
 	expiresAt: string;
+	/** A group link: many people may use it, each waiting for approval. */
+	group?: boolean;
+	/** The orchestra a group link is for, ticked in the form; empty: none in particular. */
+	orchestra?: string;
 	/** The address someone started joining with: if that failed halfway, they can finish it (#463). */
 	joining?: string;
 }
@@ -41,14 +50,16 @@ export async function openInvites(now = Date.now()): Promise<Invite[]> {
 	return (await read()).filter((invite) => open(invite, now)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function createInvite(input: { label: string; groups: string; by: string }, now = Date.now()): Promise<Invite> {
+export async function createInvite(input: Pick<Invite, 'label' | 'groups' | 'by' | 'group' | 'orchestra'>, now = Date.now()): Promise<Invite> {
 	const invite: Invite = {
 		id: randomToken(18),
 		label: input.label,
-		groups: input.groups,
+		// Never a role for whoever happens to have a group link.
+		groups: input.group ? '' : input.groups,
 		by: input.by,
 		createdAt: new Date(now).toISOString(),
-		expiresAt: new Date(now + INVITE_DAYS * 86_400_000).toISOString()
+		expiresAt: new Date(now + (input.group ? GROUP_INVITE_DAYS : INVITE_DAYS) * 86_400_000).toISOString(),
+		...(input.group ? { group: true, orchestra: input.orchestra ?? '' } : {})
 	};
 	await write([...(await read()).filter((other) => open(other, now)), invite]);
 	return invite;
