@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { config } from '#lib/config/index.ts';
-	import { FormState } from '#lib/forms.svelte.ts';
+	import { askFirst, FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { DIETS, INSURANCES, looksBulky, OWNERS, SEVERITIES, type ListAnswers, type ListKind } from '#lib/trips/lists.ts';
 	import { formatWeekday, localDay } from '#lib/trips/trips.ts';
@@ -16,9 +16,6 @@
 	const l = t.trips.lists;
 	const day = (iso: string) => formatWeekday(iso.length > 10 ? localDay(iso, config.timeZone) : iso, config.locale);
 	const euro = new Intl.NumberFormat(config.locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-	const confirm = (question: string) => (event: SubmitEvent) => {
-		if (!window.confirm(question)) event.preventDefault();
-	};
 	// How many are done, and the first still to do: it opens, the others wait folded.
 	const filled = $derived(data.lists.filter((list) => list.savedAt).length);
 	const firstOpen = $derived(data.lists.find((list) => !list.savedAt)?.kind ?? null);
@@ -149,7 +146,7 @@
 									<details class="edit-instrument">
 										<summary>{l.instruments.edit}</summary>
 										{@render instrumentForm(instrument)}
-										<form method="POST" action="?/removeInstrument" use:enhance={saving.submit()} onsubmit={confirm(l.instruments.removeConfirm(instrument.name))}>
+										<form method="POST" action="?/removeInstrument" use:enhance={saving.submit()} onsubmit={askFirst(l.instruments.removeConfirm(instrument.name))}>
 											<input type="hidden" name="id" value={instrument.id} />
 											<input type="hidden" name="fuer" value={data.fuer ?? ''} />
 											<button class="btn ghost small danger-text" disabled={saving.busy}><Icon name="trash" size={14} />{l.instruments.remove}</button>

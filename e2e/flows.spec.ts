@@ -741,3 +741,24 @@ test('an organiser publishes a trip for the website, and withdraws it (#334)', a
 	await expect(box).toContainText('nicht veröffentlicht');
 	expect((await feed()).upcoming).toEqual([]);
 });
+
+test('a member signs up for a trip, changes it and calls off again (#334)', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/fahrten');
+	await page.getByRole('link', { name: /Probenwochenende Haltern/ }).click();
+	await expect(page.getByRole('heading', { name: 'Fährst du mit?' })).toBeVisible();
+	await page.getByLabel(/Hinweis an die Organisation/).fill('Komme gern');
+	await page.getByRole('button', { name: 'Ich fahre mit' }).click();
+	await expect(page.getByText('Du bist angemeldet.')).toBeVisible();
+	// Only now there's a plan to open, lists to fill in, and the others to see.
+	await expect(page.getByRole('link', { name: /Plan der Tage/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Deine Listen/ })).toContainText('0 von 6 ausgefüllt');
+	await expect(page.getByRole('listitem').filter({ hasText: 'Mia Beispiel' })).toBeVisible();
+	await expectAccessible(page);
+
+	await page.getByText('Anmeldung ändern').click();
+	await expect(page.getByLabel(/Hinweis an die Organisation/)).toHaveValue('Komme gern');
+	await page.getByRole('button', { name: 'Absagen' }).click();
+	await expect(page.getByRole('link', { name: /Deine Listen/ })).toHaveCount(0);
+	await expect(page.locator('#answer-title')).not.toHaveText('Du bist angemeldet.');
+});
