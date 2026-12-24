@@ -42,8 +42,13 @@ page leaks data, a button can't be reached by keyboard).
 
 Every test starts with `resetDemo(page, role)`, so tests never depend on each other. Each
 Playwright worker has a demo server of its own. On a pull request CI runs only the specs the change
-can reach (`.github/scripts/e2e-specs.mjs`); a spec that starts opening a new page needs that page
-in its `ROUTES`.
+can reach (`.github/scripts/e2e-specs.mjs`): it finds the pages a spec opens by address; a page a spec
+only reaches by clicking belongs in its `ROUTES`. A pull request merges only once these tests are
+green too (the job "Check, test and build" waits for them).
+
+A test that passes only on the second try is a bug to fix. The usual causes: reloading before
+something is saved (wait for the response), clicking before the next page is there (wait for its
+address), measuring while the page still moves (measure once, in one `page.evaluate`).
 
 ## How a test should look
 

@@ -13,7 +13,8 @@
  *
  * Anything the walk can't place runs the whole suite: the map only ever saves time, it never decides
  * a spec doesn't matter when unsure. Pushes to main always run the whole suite, for what this misses.
- * When a spec starts opening a new page, add the page to ROUTES.
+ * A page a spec opens by its address (`open(page, '/profil')`) is found in the spec itself; add one
+ * to ROUTES when a spec only gets there by clicking.
  */
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -75,8 +76,9 @@ const SHARED = [
 ];
 
 /**
- * Route folders (under src/routes) and the specs that open them. The longest matching prefix wins;
- * a route not listed here runs PAGES and FLOWS, which between them open most pages.
+ * Route folders (under src/routes) and the specs that open them, beside those that name the page
+ * themselves (specsNaming). The longest matching prefix wins; a route not listed here runs PAGES
+ * and FLOWS, which between them open most pages.
  */
 const ROUTES = {
 	'': [PAGES, FLOWS, TOUR, INSTALL, ACCESS], // the start page: greeting, the tour's first card, the install hint, a parent's data
@@ -105,6 +107,7 @@ const changed = readFileSync(0, 'utf8')
 
 let sources;
 let importers;
+let specSources;
 console.log(specsFor(changed));
 
 function specsFor(files) {
@@ -184,7 +187,16 @@ function specsForRoute(file) {
 	const match = Object.keys(ROUTES)
 		.filter((route) => (route === '' ? path === '' : path === route || path.startsWith(`${route}/`)))
 		.sort((a, b) => b.length - a.length)[0];
-	return match === undefined ? OTHER_ROUTE : ROUTES[match];
+	return [...(match === undefined ? OTHER_ROUTE : ROUTES[match]), ...specsNaming(path.split('/')[0])];
+}
+
+/** The specs with an address in this area of the app: `'/stuecke/demo-cancan'` for `stuecke`, `'/'` for the start page. */
+function specsNaming(area) {
+	specSources ??= readdirSync('e2e')
+		.filter((file) => file.endsWith('.spec.ts'))
+		.map((file) => [`e2e/${file}`, readFileSync(`e2e/${file}`, 'utf8')]);
+	const address = area ? new RegExp(`['"\`]/${escapeRegExp(area)}(?![\\w-])`) : /['"`]\/['"`?#]/;
+	return specSources.filter(([, source]) => address.test(source)).map(([file]) => file);
 }
 
 /**
