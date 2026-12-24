@@ -562,13 +562,27 @@ components:
         tickets: { type: boolean, description: 'Reserve through /api/karten/{id}' }
     WebsiteTexts:
       type: object
-      required: [version, outline, texts]
+      required: [version, outline, texts, photos]
       properties:
         version: { type: integer, const: 1 }
         outline: { type: [string, 'null'], description: The revision of the last outline the website sent }
         texts:
           type: object
           additionalProperties: { $ref: '#/components/schemas/Bilingual' }
+        photos:
+          type: object
+          description: Album photos chosen for places on the website, by place
+          additionalProperties:
+            type: object
+            required: [id, credit, width, height, de, en, focus]
+            properties:
+              id: { type: string }
+              credit: { type: string }
+              width: { type: integer }
+              height: { type: integer }
+              de: { type: string }
+              en: { type: string }
+              focus: { type: string, enum: [center, top, bottom, left, right] }
     WebsiteOutline:
       type: object
       required: [revision, pages]
@@ -591,6 +605,15 @@ components:
                     key: { type: string }
                     de: { type: string, maxLength: 3000 }
                     en: { type: string, maxLength: 3000 }
+              photos:
+                type: array
+                description: Places for photos on the page
+                items:
+                  type: object
+                  required: [key, label]
+                  properties:
+                    key: { type: string }
+                    label: { type: string, maxLength: 300 }
     PhotoFeed:
       type: object
       required: [version, orchestra, photos]

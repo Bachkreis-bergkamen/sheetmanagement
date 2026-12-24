@@ -5,6 +5,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
+	import WebsitePhoto from '#lib/components/WebsitePhoto.svelte';
 
 	let { data, form } = $props();
 	const saving = new FormState();
@@ -31,6 +32,15 @@
 	</nav>
 
 	<h2>{data.page.title}</h2>
+	{#if data.page.photos.length}
+		<h3>{t.website.photos}</h3>
+		<ul class="texts">
+			{#each data.page.photos as place (place.key)}
+				<WebsitePhoto {place} choices={data.choices} max={data.descriptionMax} page={data.page.id} {saving} result={form?.key === place.key ? form : null} />
+			{/each}
+		</ul>
+		<h3 class="texts-title">{t.website.texts}</h3>
+	{/if}
 	<ul class="texts">
 		{#each data.page.texts as text (text.key)}
 			{@const open = editing === text.key}
@@ -102,6 +112,10 @@
 
 	.count {
 		font-size: var(--text-xs);
+	}
+
+	.texts-title {
+		margin-top: var(--space-6);
 	}
 
 	.texts {

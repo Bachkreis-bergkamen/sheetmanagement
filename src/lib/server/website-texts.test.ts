@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryAlbumStore } from './album-store.ts';
 
 const state = new Map<string, string>();
+const album = new MemoryAlbumStore();
+vi.mock('./album.ts', () => ({ albumStore: async () => album }));
 vi.mock('./db/index.ts', () => ({ getStore: () => ({ getState: async (key: string) => state.get(key), setState: async (key: string, value: string) => void state.set(key, value) }) }));
 
 const { editorPages, readOutline, resetText, saveOutline, saveText, undoText, websiteTexts } = await import('./website-texts.ts');
+const { clearPlace, placePhoto } = await import('./website-photos.ts');
 const { PUT } = await import('../../routes/api/website-texte/+server.ts');
 
 const outline = (de = 'Viele fangen klein an.', revision = 'r1') => ({
@@ -23,12 +27,12 @@ describe('the website’s texts', () => {
 	it('has no pages for the editor until the website sent them', async () => {
 		state.clear();
 		expect(await editorPages()).toBeNull();
-		expect(await websiteTexts()).toEqual({ version: 1, outline: null, texts: {} });
+		expect(await websiteTexts()).toEqual({ version: 1, outline: null, texts: {}, photos: {} });
 	});
 
 	it('gives the website only what an editor changed, in the changed language', async () => {
 		expect(await saveText('orchester.lead', ' Alle fangen\nklein an. ', 'Many start small.')).toBeNull();
-		expect(await websiteTexts()).toEqual({ version: 1, outline: 'r1', texts: { 'orchester.lead': { de: 'Alle fangen klein an.' } } });
+		expect(await websiteTexts()).toEqual({ version: 1, outline: 'r1', texts: { 'orchester.lead': { de: 'Alle fangen klein an.' } }, photos: {} });
 	});
 
 	it('asks to check the other language when only one was changed', async () => {
@@ -73,7 +77,40 @@ describe('the website’s texts', () => {
 	});
 });
 
+describe('photos on the website', () => {
+	const words = { de: 'Schluss\napplaus', en: 'Final applause' };
+	const add = async (credit?: string, isPublic = true) => {
+		const { id } = await album.addPhoto({ album: 'termin:k1', kind: 'konzert', title: 'Konzert', day: '2026-12-01', email: 'mia@x.org', name: 'Mia', width: 3, height: 2, type: 'image/jpeg', bytes: 1, ...(credit ? { credit } : {}) });
+		await album.approve(id, isPublic, 'vera@x.org');
+		return id;
+	};
+
+	it('puts an approved photo in its place, until it is taken away or off the website', async () => {
+		const id = await add('Jan Foto');
+		expect(await placePhoto('start.band', id, words, 'top')).toBeNull();
+		expect((await websiteTexts()).photos).toEqual({ 'start.band': { id, credit: 'Jan Foto', width: 3, height: 2, de: 'Schluss applaus', en: 'Final applause', focus: 'top' } });
+		await album.approve(id, false, 'vera@x.org');
+		expect((await websiteTexts()).photos).toEqual({});
+		await album.approve(id, true, 'vera@x.org');
+		await clearPlace('start.band');
+		expect((await websiteTexts()).photos).toEqual({});
+	});
+
+	it('refuses one that is not for the website, has no photographer, or no description', async () => {
+		expect(await placePhoto('start.band', await add('Jan Foto', false), words, 'center')).toBe('photoGone');
+		expect(await placePhoto('start.band', await add(), words, 'center')).toBe('photoGone');
+		expect(await placePhoto('start.band', await add('Jan Foto'), { de: 'Applaus', en: ' ' }, 'center')).toBe('description');
+	});
+});
+
 describe('the outline the website sends', () => {
+	it('names places for photos, each once', () => {
+		const [page] = outline().pages;
+		const places = [{ key: 'start.band', label: 'Das ganze Orchester' }];
+		expect(readOutline({ revision: 'r', pages: [{ ...page, photos: places }] })?.pages[0].photos).toEqual(places);
+		expect(readOutline({ revision: 'r', pages: [{ ...page, photos: [...places, ...places] }] })).toBeNull();
+	});
+
 	it('refuses what is no outline, and a key used twice', () => {
 		const [page] = outline().pages;
 		for (const bad of [null, [], { revision: 'r' }, { revision: '', pages: [page] }, { revision: 'r', pages: [page, page] }, { revision: 'r', pages: [{ ...page, texts: [{ key: 'a', de: 1, en: '' }] }] }]) expect(readOutline(bad)).toBeNull();
