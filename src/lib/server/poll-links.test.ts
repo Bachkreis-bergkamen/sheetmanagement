@@ -70,7 +70,7 @@ describe('a personal link to a date poll', () => {
 		state.today = '2027-01-10';
 		await state.store.close(poll.id, ['o1']);
 		expect(await answerByLink(token, formData({ 'choice:o1': 'yes' }))).toBe('closed');
-		expect(await pollByLink(token)).toMatchObject({ open: false, chosen: [{ option: { id: 'o1' }, calendarUrl: expect.stringContaining('dates=20270306/20270307'.replace('/', '%2F')) }] });
+		expect(await pollByLink(token)).toMatchObject({ open: false, chosen: [{ option: { id: 'o1' }, calendarUrl: expect.stringContaining('dates=20270306%2F20270307') }] });
 		expect((await state.store.get(poll.id))!.responses).toEqual([]);
 	});
 
