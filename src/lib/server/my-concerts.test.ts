@@ -13,7 +13,7 @@ const { DEMO_MEMBER } = await import('./demo/data.ts');
 const { getLibrary } = await import('./library.ts');
 const { getAccessList, getMusicConfig, getPartAssignments, getRehearsalNotes } = await import('./repertoire.ts');
 const { getArchiveIndex } = await import('./archive-index.ts');
-const { lastConcert, lastNoteFor, pickConcerts, programFor, saidAt, upcomingParts } = await import('./my-concerts.ts');
+const { lastConcert, lastNoteFor, neighbourParts, pickConcerts, programFor, saidAt, upcomingParts } = await import('./my-concerts.ts');
 const { getCatalog } = await import('./catalog.ts');
 const { myPartsView } = await import('./my-parts-page/view.ts');
 const { ownPart } = await import('./practice.ts');
@@ -166,11 +166,53 @@ describe('between two seasons', () => {
 		expect(concerts[0].pieces.some((piece) => piece.matches.some((match) => match.own.length))).toBe(true);
 	});
 
+	it('keeps its parts on the device too', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 400 * 86_400_000 });
+		const [library, access, music, assignments] = await Promise.all([getLibrary(), getAccessList(), getMusicConfig(), getPartAssignments()]);
+		const member = access!.membersByEmail.get(DEMO_MEMBER.email)!;
+		const pieces = new Set(programFor(lastConcert(library.concerts, library.today, member), member).map((item) => item.pieceId));
+		const parts = upcomingParts(library, member, music, assignments.assignments);
+		expect(parts.length).toBeGreaterThan(0);
+		expect(parts.every((part) => pieces.has(part.pieceId))).toBe(true);
+	});
+
 	it('leaves a past concert asked for in the address alone', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 400 * 86_400_000 });
 		const { last } = await view();
 		const asked = await view(`?konzert=${encodeURIComponent(last!)}`);
 		expect(asked.last).toBeNull();
 		expect(asked.concerts.map((concert) => concert.id)).toEqual([last]);
+	});
+});
+
+describe('from piece to piece in the practice viewer', () => {
+	const load = async (instrument?: string) => {
+		const [library, access, music, assignments] = await Promise.all([getLibrary(), getAccessList(), getMusicConfig(), getPartAssignments()]);
+		const member = { ...access!.membersByEmail.get(DEMO_MEMBER.email)!, ...(instrument ? { instrument } : {}) };
+		const parts = upcomingParts(library, member, music, assignments.assignments, 1);
+		return { parts, around: (id: string) => neighbourParts(id, library, member, music, assignments.assignments) };
+	};
+
+	it('goes through the programme in order, there and back', async () => {
+		const { parts, around } = await load();
+		expect(parts.length).toBeGreaterThan(2);
+		expect(around(parts[0].id).previous).toBeNull();
+		expect(around(parts[0].id).next).toEqual({ id: parts[1].id, label: parts[1].label, piece: parts[1].piece });
+		expect(around(parts[1].id).previous?.id).toBe(parts[0].id);
+		expect(around(parts.at(-1)!.id).next).toBeNull();
+	});
+
+	it('stays in the same part for a member with several', async () => {
+		const { parts, around } = await load('Geige I & II');
+		const second = parts.filter((part) => part.label === 'Geige II');
+		expect(second.length).toBeGreaterThan(1);
+		const next = around(second[0].id).next!;
+		expect(next.piece).not.toBe(second[0].piece);
+		if (parts.some((part) => part.piece === next.piece && part.label === 'Geige II')) expect(next.label).toBe('Geige II');
+	});
+
+	it('has none for a part that is on no programme', async () => {
+		const { around } = await load();
+		expect(around('not-there')).toEqual({ previous: null, next: null });
 	});
 });
