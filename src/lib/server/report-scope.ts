@@ -26,3 +26,14 @@ export async function setReportScope(concert: Pick<LibraryConcert, 'id' | 'organ
 	else all[concert.id] = scope;
 	await writeState(KEY, sortedByKey(Object.entries(all)));
 }
+
+/** For concerts that got another id, or none any more (null). */
+export async function moveReportScopes(moves: [from: string, to: string | null][]): Promise<void> {
+	const all = await stored();
+	if (!moves.some(([from]) => from in all)) return;
+	for (const [from, to] of moves) {
+		if (to !== null && all[from]) all[to] = all[from];
+		delete all[from];
+	}
+	await writeState(KEY, sortedByKey(Object.entries(all)));
+}

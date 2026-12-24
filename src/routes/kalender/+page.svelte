@@ -126,6 +126,8 @@
 <Title title={t.concerts.title} />
 <PageHeader title={t.concerts.title} lead={t.concerts.lead} />
 
+{#if page.url.searchParams.has('geloescht')}<p class="ui-saved deleted" role="status"><Icon name="check" size={16} />{t.archive.remove.done}</p>{/if}
+
 {#if data.error === 'not-configured'}
 	<EmptyState icon="calendar" text={t.concerts.empty} />
 {:else if data.error}
@@ -244,6 +246,10 @@
 
 
 <style>
+	.deleted {
+		margin-bottom: var(--space-4);
+	}
+
 	.waiting {
 		display: flex;
 		align-items: center;

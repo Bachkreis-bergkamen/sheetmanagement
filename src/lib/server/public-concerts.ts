@@ -111,6 +111,25 @@ export async function setPublicDetails(id: string, details: PublicDetails): Prom
 	await writeState(DETAILS_KEY, sortedByKey(all));
 }
 
+/** A deleted concert leaves the website, its details too. */
+export async function withdrawConcert(id: string): Promise<void> {
+	if ((await storedIds()).has(id)) await setPublished(id, false);
+	if ((await storedDetails()).has(id)) await setPublicDetails(id, {});
+}
+
+/** Concerts that got another id stay published, with their details. */
+export async function movePublicConcerts(moves: [from: string, to: string][]): Promise<void> {
+	const [ids, details] = await Promise.all([storedIds(), storedDetails()]);
+	for (const [from, to] of moves) {
+		if (ids.delete(from)) ids.add(to);
+		const own = details.get(from);
+		if (own) details.set(to, own);
+		details.delete(from);
+	}
+	await writeState(KEY, [...ids].sort());
+	await writeState(DETAILS_KEY, sortedByKey(details));
+}
+
 export const field = (form: FormData, name: string, max: number) => String(form.get(name) ?? '').trim().slice(0, max) || undefined;
 
 export function bilingual(de: string | undefined, en: string | undefined): Bilingual | undefined {

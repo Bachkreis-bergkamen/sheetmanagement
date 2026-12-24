@@ -31,6 +31,22 @@ test('renaming a concert to a name without "Konzert"', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Herbstkonzert');
 });
 
+test('deleting a concert of the archive', async ({ page }) => {
+	await open(page, '/kalender/s-sommerkonzert-1975');
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	const remove = page.getByRole('button', { name: 'Endgültig löschen' });
+	// Not one tap away: first what goes and what stays.
+	await expect(remove).toBeHidden();
+	await page.getByText('Konzert löschen', { exact: true }).click();
+	await expect(page.getByText('das Programm mit 2 Stücken')).toBeVisible();
+	await expect(page.getByText('alle Stücke und ihre Noten')).toBeVisible();
+	await expectAccessible(page);
+	await remove.click();
+	await expect(page.getByText('Das Konzert ist gelöscht.')).toBeVisible();
+	expect((await page.request.get('/kalender/s-sommerkonzert-1975')).status()).toBe(404);
+	await resetDemo(page);
+});
+
 test('a concert and a rehearsal without those words in their names', async ({ page }) => {
 	const add = async (type: string, name: string) => {
 		await open(page, '/kalender?neu=probe#termin');

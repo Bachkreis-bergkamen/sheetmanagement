@@ -25,5 +25,24 @@ export const archive: Texts['archive'] = {
 	dateHint: 'DD.MM.YYYY, only the month (12.1957) or the year (1957)',
 	location: 'Place',
 	save: 'Save',
-	saved: 'Saved.'
+	saved: 'Saved.',
+	remove: {
+		title: 'Delete concert',
+		goes: 'This is deleted:',
+		entry: 'the archive entry with name, date and place',
+		program: (n: number) => (n === 1 ? 'the programme with one piece' : `the programme with ${n} pieces`),
+		notes: (n: number) => (n === 1 ? 'one rehearsal note that holds only for this concert' : `${n} rehearsal notes that hold only for this concert`),
+		assignments: (n: number) => (n === 1 ? 'one part assignment for this concert' : `${n} part assignments for this concert`),
+		chronicle: 'the concert in the history, season report and statistics, also under "Played at" on its pieces',
+		website: 'the concert on the website',
+		stays: 'This stays:',
+		pieces: 'all pieces and their sheet music',
+		shared: (titles: string) => `the programme of ${titles}`,
+		album: 'photos, recordings and comments, as an album of their own under "Photos & impressions"',
+		warning: "This can't be undone.",
+		confirm: 'Delete for good',
+		done: 'The concert is deleted.',
+		inCalendar: "This concert is still in the Google Calendar, or the calendar can't be reached just now. Only concerts that aren't in the calendar can be deleted.",
+		failed: "The concert couldn't be deleted just now. Please try again."
+	}
 };
