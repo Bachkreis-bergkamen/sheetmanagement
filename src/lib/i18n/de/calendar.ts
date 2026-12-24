@@ -10,7 +10,7 @@ export const calendar = {
 		title: 'Termin bearbeiten',
 		save: 'Änderungen speichern',
 		typeHint: 'Der Name sagt nicht, was es ist. Zusagen, Programm und Proben richten sich nach dieser Wahl.',
-		lead: 'Wird direkt im Google Kalender geändert, für alle sichtbar. Bei neuem Datum, neuer Uhrzeit oder neuem Ort bekommt eine Nachricht, wer zugesagt oder „Vielleicht“ gesagt hat und per Benachrichtigung oder E-Mail erreichbar ist.',
+		lead: 'Wird direkt im Google Kalender geändert, für alle sichtbar.',
 		saved: 'Gespeichert: Der Termin ist im Kalender geändert.'
 	},
 	add: {

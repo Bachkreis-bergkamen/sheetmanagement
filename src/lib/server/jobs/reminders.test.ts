@@ -26,13 +26,11 @@ const access = buildAccessList({
 });
 const probe = { id: 'probe-1', type: 'probe', past: false, tentative: false, daysUntil: 1, displayTitle: 'Probe', start: '2026-10-24T17:00:00Z', allDay: false, rehearsalIds: [] } as unknown as ShownEvent;
 
-const answers = new Map<string, { email: string; answer: string }[]>();
-const calendar = { events: [probe] };
 vi.mock('../date-info.ts', () => ({ allDateInfo: async () => new Map() }));
-vi.mock('../library.ts', () => ({ getLibrary: async () => ({ schedule: { ok: true, events: calendar.events }, concertsById: new Map() }) }));
+vi.mock('../library.ts', () => ({ getLibrary: async () => ({ schedule: { ok: true, events: [probe] }, concertsById: new Map() }) }));
 vi.mock('../repertoire.ts', () => ({
 	getAccessList: async () => access,
-	getSignups: async () => ({ byEvent: answers }),
+	getSignups: async () => ({ byEvent: new Map() }),
 	getLoans: async () => ({ loans: [{ pieceName: 'Moldau', from: 'Verlag', dueAt: '2026-10-30', dueText: '', returned: false }] })
 }));
 
@@ -114,19 +112,6 @@ describe('sendReminders', () => {
 		sendMail.mockClear();
 		await sendReminders(MORNING + 30 * 60_000);
 		expect(sendMail).not.toHaveBeenCalled();
-	});
-
-	it('tells those who said yes when the date moves (#594)', async () => {
-		answers.set('probe-1', [{ email: 'ben@example.org', answer: 'yes' }, { email: 'anna@example.org', answer: 'no' }]);
-		await sendReminders(MORNING);
-		notify.mockClear();
-		calendar.events = [{ ...probe, start: '2026-10-24T18:00:00Z' }];
-		await sendReminders(MORNING + 30 * 60_000);
-		expect(notify).not.toHaveBeenCalled();
-		for (const run of [2, 3]) await sendReminders(MORNING + run * 30 * 60_000);
-		expect(notify.mock.calls.map(([emails]) => [...emails][0])).toEqual(['ben@example.org']);
-		calendar.events = [probe];
-		answers.clear();
 	});
 
 	it('sends nothing at night', async () => {
