@@ -405,6 +405,8 @@
 		top: var(--header-height);
 		z-index: 5;
 		display: grid;
+		/* No wider than the page, also with large text on a small phone. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 		margin: 0 calc(-1 * var(--space-4));
 		padding: var(--space-3) var(--space-4);
