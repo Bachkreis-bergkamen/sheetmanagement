@@ -336,6 +336,8 @@ export function demoEvents(now: number): DemoEvent[] {
 	});
 	return [
 		timed('demo-sommerkonzert', 'Sommerkonzert', -60, '17:00', '19:00', 'Stadthalle Musterstadt'),
+		// Last week, the demo member said yes: the start page asks "Wie war's?" (#617).
+		timed('demo-serenade', 'Serenade im Park', -6, '17:00', '18:00', 'Stadtpark'),
 		timed('demo-probe-1', 'Probe Herbstkonzert 🎶', -10, '10:00', '13:00'),
 		timed('demo-probe-2', 'Probe Herbstkonzert 🎶', -3, '10:00', '13:00'),
 		timed('demo-probe-3', 'Probe Herbstkonzert 🎶', 4, '10:00', '13:00'),
@@ -424,6 +426,8 @@ export function demoData(now: number): Map<TabKey, DemoRow[]> {
 			{ date: '1998-04', title: 'Frühjahrskonzert 1998', orchestra: 'EO' },
 			{ date: '2004-12-18', title: 'Weihnachtskonzert 2004', location: 'Kirche am Markt', orchestra: 'EO' },
 			{ date: '2012-05', title: 'Frühjahrskonzert 2012', location: 'Aula, Musterschule', orchestra: 'EO' },
+			// On today's date 20 years ago, for "Heute vor 20 Jahren" (#619).
+			{ date: `${Number(at(0).slice(0, 4)) - 20}${at(0).slice(4)}`, title: 'Konzert zum Stadtjubiläum', location: 'Stadthalle Musterstadt', orchestra: 'EO' },
 			{ date: at(-60), title: sommer, location: 'Stadthalle Musterstadt', orchestra: 'EO', eventId: 'demo-sommerkonzert' },
 			// Played together: each orchestra with its own programme.
 			{ date: at(25), title: herbst, location: 'Stadthalle Musterstadt', orchestra: 'EO, A', eventId: 'demo-herbstkonzert' },
@@ -539,6 +543,7 @@ export function demoData(now: number): Map<TabKey, DemoRow[]> {
 		tab('signups', [
 			// She played last concert, so her look back at the year (#592) has one.
 			{ event: `${sommer} · ${at(-60)}`, who: DEMO_MEMBER.email, name: DEMO_MEMBER.name, answer: t.signups.answerValues.yes, comment: '', answeredAt: at(-70), eventId: 'demo-sommerkonzert' },
+			{ event: `Serenade im Park · ${at(-6)}`, who: DEMO_MEMBER.email, name: DEMO_MEMBER.name, answer: t.signups.answerValues.yes, comment: '', answeredAt: at(-12), eventId: 'demo-serenade' },
 			...[
 				['jonas@example.org', 'Jonas Geiger', 'yes'],
 				['lea@example.org', 'Lea Lang', 'yes'],

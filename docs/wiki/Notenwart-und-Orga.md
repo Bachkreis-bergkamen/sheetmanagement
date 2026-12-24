@@ -45,6 +45,7 @@ Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf b
 ### Lücken und Meldungen
 
 - **Fehlende Stimmen** zeigt alle Lücken. Mit **Scan planen** gibst du eine Lücke weiter, mit Priorität und einer Person; sie bekommt Bescheid.
+- **Laut Besetzung, keine Stimme** heißt dort: Die Besetzung nennt ein Instrument, für das es keine Datei gibt. Eine Datei **Percussion** oder **Schlagwerk** zählt für alle Schlaginstrumente, außer die Besetzung sagt genauer, was sie enthält (**Percussion: Triangel & Becken**). Eine Stimme, die nicht nötig ist, bekommt in der Besetzung **(ad lib.)** und fehlt dann nicht mehr.
 - **Meldungen** sammelt, was Mitglieder gemeldet haben.
 - **Scan-Wünsche** von Mitgliedern (eine Stimme oder ein ganzes Stück fehlt) stehen dort gleich unter **Zum Scannen**, ohne Priorität und ohne Person, bis jemand sie einplant. **Gescannt** gibt dem Mitglied Bescheid; unter **Auftrag ändern** kannst du mit **Geht nicht** absagen und einen Grund dazuschreiben.
 - **Angaben ergänzen** führt dich durch Stücke, bei denen noch etwas fehlt, zum Beispiel die Dauer.

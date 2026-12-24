@@ -432,6 +432,8 @@ test('the metronome’s weight sets the tempo when dragged', async ({ page }) =>
 	await expect(bpm).toHaveValue('92');
 	// Up the rod is slower, as on a real one.
 	const weight = page.getByRole('slider', { name: 'Schläge pro Minute' });
+	// Hovering waits until the panel has stopped moving; measured before, the drag would miss the weight.
+	await weight.hover();
 	const box = (await weight.boundingBox())!;
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	await page.mouse.down();
@@ -515,10 +517,12 @@ test('the tools can be moved, keep running, stay put after a reload and go back 
 	const dock = page.locator('.dock');
 	const before = (await dock.boundingBox())!;
 	// Where the panel is in the music's area, as it's kept: the page above it may scroll or grow.
-	const inArea = async () => {
-		const [box, area] = [(await dock.boundingBox())!, (await page.locator('.area').boundingBox())!];
-		return { x: Math.round(box.x - area.x), y: Math.round(box.y - area.y) };
-	};
+	// Both measured in the same moment, or a page that is still moving gives a spot that never was.
+	const inArea = () =>
+		page.evaluate(() => {
+			const [box, area] = ['.dock', '.area'].map((selector) => document.querySelector(selector)!.getBoundingClientRect());
+			return { x: Math.round(box.x - area.x), y: Math.round(box.y - area.y) };
+		});
 
 	await dragGrip(page, { x: -120, y: 60 });
 	await expect(dock).toHaveClass(/free/);
