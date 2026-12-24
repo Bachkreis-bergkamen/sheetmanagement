@@ -3,6 +3,7 @@ import { mayFor } from '#lib/access/access.ts';
 import { concertSummary, getLibrary, isPastConcert, shownDates } from '#lib/server/library.ts';
 import { config } from '#lib/config/index.ts';
 import { newEventFromForm } from '#lib/events/new-event.ts';
+import { writeError } from '#lib/server/event-page/dates.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { isOpen } from '#lib/polls/polls.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
@@ -144,7 +145,7 @@ export const actions: Actions = {
 		if ('error' in parsed) return fail(400, { eventError: t.calendar.add.problems[parsed.error], eventValues: values });
 
 		const result = await addCalendarEvent(parsed.event);
-		if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { eventError: t.calendar.add.errors[result.reason], eventValues: values });
+		if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { eventError: writeError(result), eventValues: values });
 		return { eventAdded: { id: result.event.id, title: result.event.title } };
 	}
 };

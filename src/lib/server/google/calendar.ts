@@ -103,7 +103,8 @@ export interface EventChange extends Omit<NewEventBody, 'extendedProperties' | '
 	end?: NewEventBody['end'];
 	location: string;
 	description?: string;
-	extendedProperties: { shared: Record<string, string | null> };
+	/** Only what changes: Google is asked to remove a property only where the event has one. */
+	extendedProperties?: { shared: Record<string, string | null> };
 }
 
 /** Changes a concert's or rehearsal's title, time, place and note (events.patch). */

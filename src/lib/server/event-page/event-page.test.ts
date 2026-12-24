@@ -234,10 +234,22 @@ describe('changing a date', () => {
 		event('s', 'sonstiges', 2, { title: 'Sommerfest', start: '2026-12-22', end: '2026-12-25', allDay: true });
 		calendar.change.mockResolvedValue({ ok: true });
 		expect(await saveDate('s', post({ type: 'konzert', title: 'Sommerfest', date: '2026-12-22' }), planner())).toEqual({ eventSaved: true });
-		const change = { summary: 'Sommerfest', extendedProperties: { shared: { art: 'konzert', orchester: null } } };
+		const change = { summary: 'Sommerfest', extendedProperties: { shared: { art: 'konzert' } } };
 		expect(calendar.change).toHaveBeenLastCalledWith('s', { ...change, location: '' });
 		await saveDate('s', post({ type: 'konzert', title: 'Sommerfest', date: '2026-12-23' }), planner());
 		expect(calendar.change).toHaveBeenLastCalledWith('s', expect.objectContaining({ ...change, start: { date: '2026-12-23' } }));
+	});
+
+	it('removes only what the event has, and passes on why Google said no', async () => {
+		calendar.change.mockResolvedValue({ ok: true });
+		event('k', 'konzert', 2, { title: 'Herbstkonzert' });
+		await saveDate('k', post({ ...fields, start: '19:00' }), planner());
+		expect(calendar.change.mock.lastCall?.[1]).not.toHaveProperty('extendedProperties');
+		event('k', 'konzert', 2, { title: 'Fest', keptType: 'konzert' });
+		await saveDate('k', post({ ...fields, start: '19:00' }), planner());
+		expect(calendar.change).toHaveBeenLastCalledWith('k', expect.objectContaining({ extendedProperties: { shared: { art: null } } }));
+		calendar.change.mockResolvedValue({ ok: false, reason: 'rejected', detail: '400: Invalid Value' });
+		expect(await saveDate('k', post({ ...fields, start: '19:00' }), planner())).toMatchObject({ status: 400, data: { eventError: expect.stringContaining('400: Invalid Value') } });
 	});
 
 	it('does not move a date to an orchestra the planner has no say in (#305)', async () => {
