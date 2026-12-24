@@ -53,7 +53,7 @@ Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf b
 
 ### Leihmaterial
 
-Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vorher erinnert die App daran. Instrumente, die das Orchester verleiht, stehen getrennt davon unter **Leihinstrumente**. Dort trägst du auch Reparaturen und Pflege mit Werkstatt und Kosten ein. Gibst du an, wann die nächste Durchsicht fällig ist, erinnert die App daran. Wer ein Instrument leiht, bestätigt im Profil, dass es angekommen ist.
+Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vorher erinnert die App daran. Instrumente, die das Orchester verleiht, stehen getrennt davon unter **Leihinstrumente**. Dort trägst du auch Reparaturen und Pflege mit Werkstatt und Kosten ein. Gibst du an, wann die nächste Durchsicht fällig ist, erinnert die App daran. Unter **Fotos vom Zustand** hältst du fest, wie das Instrument vor der Ausgabe und nach der Rückgabe aussieht; wer es gerade hat, sieht die Fotos im Profil. Wer ein Instrument leiht, bestätigt im Profil, dass es angekommen ist.
 
 ## Ein Konzert von Anfang bis Ende
 

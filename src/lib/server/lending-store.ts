@@ -1,4 +1,5 @@
 import type { InstrumentLoan, LendInstrument, LoanWish, NewInstrumentLoan, NewLendInstrument } from '#lib/lending/lending.ts';
+import type { InstrumentPhoto, NewInstrumentPhoto } from '#lib/lending/photos.ts';
 import type { NewServiceEntry, ServiceEntry } from '#lib/lending/service.ts';
 import type { D1 } from './db/sql.ts';
 import { tablesOnce } from './db/tables.ts';
@@ -14,7 +15,7 @@ export interface LendingStore {
 	instrument(id: string): Promise<LendInstrument | null>;
 	addInstrument(instrument: NewLendInstrument, now?: string): Promise<LendInstrument>;
 	updateInstrument(id: string, instrument: NewLendInstrument): Promise<void>;
-	/** Only one that was never lent out nor repaired; the others are retired, so their history stays. */
+	/** Only one that was never lent out, repaired nor photographed; the others are retired, so their history stays. */
 	removeInstrument(id: string): Promise<boolean>;
 
 	/** Every loan, the latest handover first. */
@@ -39,6 +40,14 @@ export interface LendingStore {
 	/** Adds an entry; `next` also sets when the instrument's next check is due. A check without it settles the one that was due. */
 	addService(entry: NewServiceEntry, next?: string, now?: string): Promise<ServiceEntry>;
 	removeService(id: string, instrumentId: string): Promise<void>;
+
+	/** Photos of one instrument, the latest first. */
+	photos(instrumentId: string): Promise<InstrumentPhoto[]>;
+	photo(id: string): Promise<InstrumentPhoto | null>;
+	addPhoto(photo: NewInstrumentPhoto, now?: string): Promise<InstrumentPhoto>;
+	removePhoto(id: string): Promise<void>;
+	/** All their images together, for the storage budget (#408). */
+	photoBytes(): Promise<number>;
 
 	/** How many loans carry this address; for "Mitglied löschen" (#158). */
 	countBy(email: string): Promise<number>;
@@ -72,6 +81,15 @@ export const SCHEMA = [
 		data TEXT NOT NULL,
 		created_at TEXT NOT NULL
 	)`,
+	`CREATE TABLE IF NOT EXISTS lending_photos (
+		id TEXT PRIMARY KEY,
+		instrument_id TEXT NOT NULL,
+		day TEXT NOT NULL,
+		bytes INTEGER NOT NULL DEFAULT 0,
+		data TEXT NOT NULL,
+		created_at TEXT NOT NULL
+	)`,
+	`CREATE INDEX IF NOT EXISTS lending_photos_instrument ON lending_photos (instrument_id)`,
 	`CREATE INDEX IF NOT EXISTS lending_services_instrument ON lending_services (instrument_id)`,
 	`CREATE INDEX IF NOT EXISTS lending_loans_instrument ON lending_loans (instrument_id)`,
 	`CREATE INDEX IF NOT EXISTS lending_loans_email ON lending_loans (email)`
@@ -103,6 +121,19 @@ type LoanData = Pick<InstrumentLoan, 'handover' | 'returnNote' | 'by' | 'wish' |
 type ServiceData = Pick<ServiceEntry, 'kind' | 'what' | 'workshop' | 'cents' | 'by'>;
 
 const serviceData = ({ kind, what, workshop, cents, by }: NewServiceEntry): ServiceData => ({ kind, what, ...(workshop ? { workshop } : {}), ...(cents !== undefined ? { cents } : {}), by });
+
+interface PhotoRow {
+	id: string;
+	instrument_id: string;
+	day: string;
+	bytes: number;
+	data: string;
+	created_at: string;
+}
+
+type PhotoData = Pick<InstrumentPhoto, 'note' | 'width' | 'height' | 'by'>;
+
+const toPhoto = (row: PhotoRow): InstrumentPhoto => ({ id: row.id, instrumentId: row.instrument_id, day: row.day, bytes: row.bytes, ...(JSON.parse(row.data) as PhotoData), createdAt: row.created_at });
 
 const toInstrument = (row: InstrumentRow): LendInstrument => ({
 	id: row.id,
@@ -167,7 +198,7 @@ export class SqlLendingStore implements LendingStore {
 
 	async removeInstrument(id: string): Promise<boolean> {
 		await this.ready();
-		await this.db.prepare('DELETE FROM lending_instruments WHERE id = ? AND NOT EXISTS (SELECT 1 FROM lending_loans WHERE instrument_id = ?) AND NOT EXISTS (SELECT 1 FROM lending_services WHERE instrument_id = ?)').bind(id, id, id).run();
+		await this.db.prepare('DELETE FROM lending_instruments WHERE id = ? AND NOT EXISTS (SELECT 1 FROM lending_loans WHERE instrument_id = ?) AND NOT EXISTS (SELECT 1 FROM lending_services WHERE instrument_id = ?) AND NOT EXISTS (SELECT 1 FROM lending_photos WHERE instrument_id = ?)').bind(id, id, id, id).run();
 		return !(await this.instrument(id));
 	}
 
@@ -263,6 +294,36 @@ export class SqlLendingStore implements LendingStore {
 		await this.db.prepare('DELETE FROM lending_services WHERE id = ? AND instrument_id = ?').bind(id, instrumentId).run();
 	}
 
+	async photos(instrumentId: string): Promise<InstrumentPhoto[]> {
+		await this.ready();
+		const { results } = await this.db.prepare('SELECT * FROM lending_photos WHERE instrument_id = ? ORDER BY day DESC, created_at DESC').bind(instrumentId).all<PhotoRow>();
+		return results.map(toPhoto);
+	}
+
+	async photo(id: string): Promise<InstrumentPhoto | null> {
+		await this.ready();
+		const row = await this.db.prepare('SELECT * FROM lending_photos WHERE id = ?').bind(id).first<PhotoRow>();
+		return row ? toPhoto(row) : null;
+	}
+
+	async addPhoto({ instrumentId, day, bytes, ...rest }: NewInstrumentPhoto, now = new Date().toISOString()): Promise<InstrumentPhoto> {
+		await this.ready();
+		const id = newId();
+		const data: PhotoData = rest;
+		await this.db.prepare('INSERT INTO lending_photos (id, instrument_id, day, bytes, data, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, instrumentId, day, bytes, JSON.stringify(data), now).run();
+		return { id, instrumentId, day, bytes, ...data, createdAt: now };
+	}
+
+	async removePhoto(id: string): Promise<void> {
+		await this.ready();
+		await this.db.prepare('DELETE FROM lending_photos WHERE id = ?').bind(id).run();
+	}
+
+	async photoBytes(): Promise<number> {
+		await this.ready();
+		return (await this.db.prepare('SELECT COALESCE(SUM(bytes), 0) AS n FROM lending_photos').first<{ n: number }>())?.n ?? 0;
+	}
+
 	async giveBack(loanId: string, returned: string, returnNote?: string): Promise<boolean> {
 		await this.ready();
 		const row = await this.db.prepare('SELECT * FROM lending_loans WHERE id = ? AND returned_day IS NULL').bind(loanId).first<LoanRow>();
@@ -289,6 +350,7 @@ export class MemoryLendingStore implements LendingStore {
 	private kept = new Map<string, LendInstrument>();
 	private lent: InstrumentLoan[] = [];
 	private serviced: ServiceEntry[] = [];
+	private pictures: InstrumentPhoto[] = [];
 
 	private latest(loans: InstrumentLoan[]) {
 		return loans.map((loan) => structuredClone(loan)).sort((a, b) => b.from.localeCompare(a.from) || b.createdAt.localeCompare(a.createdAt));
@@ -315,7 +377,7 @@ export class MemoryLendingStore implements LendingStore {
 	}
 
 	async removeInstrument(id: string) {
-		if (this.lent.some((loan) => loan.instrumentId === id) || this.serviced.some((entry) => entry.instrumentId === id)) return !this.kept.has(id);
+		if (this.lent.some((loan) => loan.instrumentId === id) || this.serviced.some((entry) => entry.instrumentId === id) || this.pictures.some((photo) => photo.instrumentId === id)) return !this.kept.has(id);
 		this.kept.delete(id);
 		return true;
 	}
@@ -387,6 +449,31 @@ export class MemoryLendingStore implements LendingStore {
 
 	async removeService(id: string, instrumentId: string) {
 		this.serviced = this.serviced.filter((entry) => entry.id !== id || entry.instrumentId !== instrumentId);
+	}
+
+	async photos(instrumentId: string) {
+		return this.pictures
+			.filter((photo) => photo.instrumentId === instrumentId)
+			.map((photo) => structuredClone(photo))
+			.sort((a, b) => b.day.localeCompare(a.day) || b.createdAt.localeCompare(a.createdAt));
+	}
+
+	async photo(id: string) {
+		return structuredClone(this.pictures.find((photo) => photo.id === id) ?? null);
+	}
+
+	async addPhoto(photo: NewInstrumentPhoto, now = new Date().toISOString()) {
+		const added = { ...structuredClone(photo), id: newId(), createdAt: now };
+		this.pictures.push(added);
+		return structuredClone(added);
+	}
+
+	async removePhoto(id: string) {
+		this.pictures = this.pictures.filter((photo) => photo.id !== id);
+	}
+
+	async photoBytes() {
+		return this.pictures.reduce((sum, photo) => sum + photo.bytes, 0);
 	}
 
 	async giveBack(loanId: string, returned: string, returnNote?: string) {

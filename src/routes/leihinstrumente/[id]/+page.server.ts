@@ -19,6 +19,7 @@ import { checkIsDue, serviceFromForm, totalCents } from '#lib/lending/service.ts
 import { euro } from '#lib/tickets/tickets.ts';
 import { borrowers, lendingStore } from '#lib/server/lending.ts';
 import { answerWish, tellBorrower } from '#lib/server/lending-wishes.ts';
+import { addInstrumentPhotos, instrumentPhotoFiles, removeInstrumentPhoto } from '#lib/server/lending-photos.ts';
 import type { LendingStore } from '#lib/server/lending-store.ts';
 import { today } from '#lib/server/members.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
@@ -30,7 +31,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	if (!store) error(404, t.lending.notSetUp);
 	const instrument = await store.instrument(params.id);
 	if (!instrument) error(404, t.lending.gone);
-	const [loans, services, list] = await Promise.all([store.loans(), store.services(instrument.id), getAccessList().catch(() => null)]);
+	const [loans, services, photos, list] = await Promise.all([store.loans(), store.services(instrument.id), store.photos(instrument.id), getAccessList().catch(() => null)]);
 	const mine = loans.filter((loan) => loan.instrumentId === instrument.id);
 	const open = openLoanOf(mine, instrument.id);
 	const day = today();
@@ -59,6 +60,8 @@ export const load: PageServerLoad = async ({ params }) => {
 		services: services.map((entry) => ({ id: entry.id, kind: entry.kind, day: date(entry.day), what: entry.what, workshop: entry.workshop, cost: entry.cents === undefined ? undefined : euro(entry.cents, config.locale) })),
 		serviceTotal: totalCents(services) ? euro(totalCents(services), config.locale) : undefined,
 		check: instrument.checkDue ? { day: date(instrument.checkDue), due: checkIsDue(instrument, day) } : undefined,
+		// Null without the storage for images: the page leaves the section out.
+		photos: instrumentPhotoFiles() && photos.map((photo) => ({ id: photo.id, day: date(photo.day), note: photo.note })),
 		people: borrowers(list),
 		today: day
 	};
@@ -171,6 +174,9 @@ export const actions: Actions = {
 		}
 		return { serviceSaved: t.lending.service.removed };
 	},
+
+	addPhotos: ({ request, locals, params }) => addInstrumentPhotos(locals, params.id, request),
+	removePhoto: ({ request, params }) => removeInstrumentPhoto(params.id, request),
 
 	remove: async ({ params }) => {
 		const found = await opened(params.id);

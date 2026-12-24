@@ -5,7 +5,9 @@ import * as t from '#lib/i18n/texts.ts';
 import { commonInstruments, parseInstruments, playableInstruments } from '#lib/music/my-parts.ts';
 import { formatDay } from '#lib/events/format.ts';
 import { instrumentDetails, instrumentName } from '#lib/lending/lending.ts';
-import { addDays, myInstrumentLoans } from '#lib/server/lending.ts';
+import type { InstrumentPhoto } from '#lib/lending/photos.ts';
+import { addDays, lendingStore, myInstrumentLoans } from '#lib/server/lending.ts';
+import { instrumentPhotoFiles } from '#lib/server/lending-photos.ts';
 import { jobTime } from '#lib/duties/duties.ts';
 import { myDuties } from '#lib/server/duties.ts';
 import { photoConsents } from '#lib/server/photos.ts';
@@ -102,22 +104,35 @@ async function upcomingDuties(email: string) {
 /** The orchestra's instruments this member has right now (#296). */
 async function lent(email: string) {
 	const date = (day: string) => formatDay(day, config.locale);
-	return (await myInstrumentLoans(email))
-		.filter(({ loan }) => !loan.returned)
-		.map(({ loan, instrument }) => ({
-			id: loan.id,
-			name: instrumentName(instrument),
-			details: instrumentDetails(instrument),
-			accessories: instrument.accessories,
-			from: date(loan.from),
-			due: loan.due ? date(loan.due) : undefined,
-			// Only a loan with a return date can be asked to go on longer (#549).
-			wishFrom: loan.due && addDays(loan.due > today() ? loan.due : today(), 1),
-			handover: loan.handover,
-			confirmed: loan.confirmed && date(loan.confirmed),
-			wish: loan.wish && date(loan.wish.due),
-			declined: loan.declined && { due: date(loan.declined.due), note: loan.declined.note }
-		}));
+	const loans = (await myInstrumentLoans(email)).filter(({ loan }) => !loan.returned);
+	const photos = await photosOf(loans.map(({ instrument }) => instrument.id));
+	return loans.map(({ loan, instrument }) => ({
+		id: loan.id,
+		name: instrumentName(instrument),
+		details: instrumentDetails(instrument),
+		accessories: instrument.accessories,
+		from: date(loan.from),
+		due: loan.due ? date(loan.due) : undefined,
+		// Only a loan with a return date can be asked to go on longer (#549).
+		wishFrom: loan.due && addDays(loan.due > today() ? loan.due : today(), 1),
+		handover: loan.handover,
+		confirmed: loan.confirmed && date(loan.confirmed),
+		wish: loan.wish && date(loan.wish.due),
+		declined: loan.declined && { due: date(loan.declined.due), note: loan.declined.note },
+		photos: (photos.get(instrument.id) ?? []).map((photo) => ({ id: photo.id, day: date(photo.day), note: photo.note }))
+	}));
+}
+
+/** How the lent instruments looked (#296), by instrument; none when that can't be read. */
+async function photosOf(instruments: string[]): Promise<Map<string, InstrumentPhoto[]>> {
+	const store = instruments.length && instrumentPhotoFiles() ? await lendingStore() : null;
+	if (!store) return new Map();
+	try {
+		return new Map(await Promise.all(instruments.map(async (id) => [id, await store.photos(id)] as const)));
+	} catch (cause) {
+		console.error('Reading the photos of lent instruments failed:', cause);
+		return new Map();
+	}
 }
 
 /** The accounts kept on this device for switching (saved.ts), without their tokens; null in the demo. */

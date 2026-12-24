@@ -8,6 +8,7 @@
 	import MemberFields from '#lib/components/MemberFields.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import PasswordFields from '#lib/components/PasswordFields.svelte';
+	import PhotoStrip from '#lib/components/PhotoStrip.svelte';
 	import PracticeTime from '#lib/components/PracticeTime.svelte';
 	import PushSettings from '#lib/components/PushSettings.svelte';
 	import TextSize from '#lib/components/TextSize.svelte';
@@ -127,6 +128,7 @@
 								<strong>{loan.name}</strong>
 								{#if loan.details.length}<span class="muted small">{loan.details.join(' · ')}</span>{/if}
 								<span class="muted small">{[t.lending.since(loan.from), loan.due ? t.loans.dueAt(loan.due) : t.lending.noDue, loan.accessories].filter(Boolean).join(' · ')}</span>
+								{#if loan.photos.length}<PhotoStrip photos={loan.photos} />{/if}
 								{#if loan.confirmed}
 									<span class="muted small">{t.lending.receipt.confirmed(loan.confirmed)}</span>
 								{:else}
