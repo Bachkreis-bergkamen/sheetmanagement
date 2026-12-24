@@ -7,7 +7,7 @@
 	import type { FormResult, Program } from './types.ts';
 
 	/** The concert in the public feed the orchestra's website reads (#197): a switch, saved at once, and what the website shows with it. */
-	let { program, result: form }: { program: Program; result: FormResult } = $props();
+	let { program, ahead, result: form }: { program: Program; /** A concert still to come: members can invite to it. */ ahead: boolean; result: FormResult } = $props();
 
 	const publishSave = new FormState();
 	const detailsSave = new FormState();
@@ -22,6 +22,7 @@
 		</span>
 		<button class="btn small secondary" disabled={publishSave.busy}>{program.published ? t.concert.publish.withdraw : t.concert.publish.publish}</button>
 	</form>
+	{#if ahead}<p class="ui-hint invite-hint">{program.published ? t.concert.publish.inviteOn : t.concert.publish.inviteOff}</p>{/if}
 	{#if program.published && program.publicDetails}
 		{@const details = program.publicDetails}
 		<!-- What the website shows with it; folded, since most concerts need only the switch. -->
@@ -82,6 +83,10 @@
 		padding: var(--space-2) var(--space-3);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-m);
+	}
+
+	.invite-hint {
+		margin: 0 0 var(--space-3);
 	}
 
 	.publish-state {

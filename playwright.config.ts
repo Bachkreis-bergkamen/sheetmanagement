@@ -31,8 +31,8 @@ export default defineConfig({
 	projects: [
 		{ name: 'desktop', use: { ...devices['Desktop Chrome'] } },
 		// The flows test what a click saves, the same on any screen; the phone checks the pages' layout,
-		// navigation and accessibility, the tour's cards over them, the practice viewer by touch, the Übebereich, installing on the home screen, and the Stimmen board.
-		{ name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: ['pages.spec.ts', 'tour.spec.ts', 'practice.spec.ts', 'drills.spec.ts', 'install.spec.ts', 'part-board.spec.ts'] }
+		// navigation and accessibility, the tour's cards over them, the practice viewer by touch, the Übebereich, installing on the home screen, the Stimmen board, and inviting to a concert.
+		{ name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: ['pages.spec.ts', 'tour.spec.ts', 'practice.spec.ts', 'drills.spec.ts', 'install.spec.ts', 'part-board.spec.ts', 'invite.spec.ts'] }
 	],
 	webServer: Array.from({ length: DEMO_SERVERS }, (_, index) => ({
 		// Since Vite 8.4 a second dev server of the same project refuses to start; these run side by side on purpose.

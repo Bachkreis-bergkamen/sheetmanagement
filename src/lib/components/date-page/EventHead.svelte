@@ -23,6 +23,10 @@
 		edit: { open: boolean; toggle: () => void } | undefined;
 	} = $props();
 
+	/** Friends and family (#608): only for a published concert ahead. */
+	const invite = $derived(data.kind === 'event' ? data.invite : null);
+	let inviting = $state(false);
+
 	const [titleStart, titleEnd] = $derived(splitTrailingEmoji(title));
 </script>
 
@@ -58,6 +62,7 @@
 			{#if edit}
 				<button type="button" aria-expanded={edit.open} onclick={edit.toggle}><Icon name="edit" size={16} />{t.calendar.edit.open}</button>
 			{/if}
+			{#if invite}<button type="button" onclick={() => (inviting = true)}><Icon name="mail" size={16} />{t.concertInvite.title}</button>{/if}
 			<ShareButton {title} text={shareText} url={page.url.pathname} />
 			<!-- Where it came from: a quiet way out, beside sharing rather than among the facts. -->
 			{#if data.kind === 'event' && data.event.url}
@@ -66,6 +71,13 @@
 		</div>
 	</div>
 </header>
+
+{#if invite && inviting}
+	<!-- Its own chunk: few open it, and it draws a poster. -->
+	{#await import('./ConcertInvite.svelte') then { default: ConcertInvite }}
+		<ConcertInvite {invite} onclose={() => (inviting = false)} />
+	{/await}
+{/if}
 
 <style>
 	.head {

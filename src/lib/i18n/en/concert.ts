@@ -7,6 +7,9 @@ export const concert: Texts['concert'] = {
 		on: "On the orchestra's website",
 		off: "Not on the orchestra's website",
 		publish: 'Publish',
+		/** Below the switch for a concert ahead (#608). */
+		inviteOff: 'Members can then invite friends and family with a ready picture and text.',
+		inviteOn: 'Members can invite friends and family at the top of this page.',
 		withdraw: 'Withdraw',
 		details: 'Text and tickets for the website',
 		detailsHint: 'All optional. The website shows the language it is being read in.',

@@ -58,6 +58,10 @@ Wird ein Termin verlegt oder fällt er aus, hörst du davon, wenn du zugesagt od
 
 Steht beim Termin unter **Gut zu wissen**, für den nächsten Termin auch auf der **Übersicht**: Treffzeit und Treffpunkt, Kleidung, Mitbringen. Es kommt auch in den eigenen Kalender.
 
+## Freunde und Familie einladen
+
+Beim Konzert auf **Freunde und Familie einladen**: Die App macht ein Bild im Stil des Plakats und einen kurzen Text mit Datum, Ort, Programm und Karten. Wähl **Nachricht** oder **Status**, ändere den Text, wie du magst, und schick beides mit **Teilen** los. Am Computer speicherst du das Bild und kopierst den Text. Der Knopf ist da, sobald das Konzert veröffentlicht ist. Die App merkt sich nicht, wen du einlädst.
+
 ## Termine im eigenen Kalender
 
 Im **Profil** auf **Kalender-Link erzeugen** und dann **Im Kalender abonnieren**. Dort stehen alle Termine mit deiner Antwort und dem, was geprobt wird. Der Link ist persönlich. Ist er doch einmal in falsche Hände geraten: **Link sperren** oder **Neuen Link erzeugen**.

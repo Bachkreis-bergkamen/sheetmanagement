@@ -16,6 +16,8 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 **Practice.** A metronome, a tuner and a drone next to the part. A private *practice list*: pieces marked on “My parts” wait on top of the practice area until they’re ticked off.
 
+**Inviting an audience.** Once a concert is published, members send friends and family a picture in the look of its poster with a ready text, from the phone's share sheet. The picture is drawn on their device.
+
 **Personal calendar feed.** A private `.ics` link on the profile page with the orchestra's dates, the member's own answer and what's rehearsed; it can be renewed or revoked.
 
 **My data.** Every member can download what the app keeps about them as JSON (GDPR Art. 15).

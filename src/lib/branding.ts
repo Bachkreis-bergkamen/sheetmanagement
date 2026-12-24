@@ -77,7 +77,7 @@ export function contrast(a: string, b: string): number {
 }
 
 /** `colour` moved `amount` (0–1) of the way towards `target`. */
-function mix(colour: string, target: string, amount: number): string {
+export function mix(colour: string, target: string, amount: number): string {
 	const from = rgb(colour);
 	const to = rgb(target);
 	return hex(from.map((part, i) => part + (to[i] - part) * amount) as Rgb);

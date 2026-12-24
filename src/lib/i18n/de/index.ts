@@ -12,6 +12,7 @@ export { piece } from './piece.ts';
 export { concerts } from './concerts.ts';
 export { calendar } from './calendar.ts';
 export { concert } from './concert.ts';
+export { concertInvite } from './concertInvite.ts';
 export { rehearsalNotes } from './rehearsalNotes.ts';
 export { dateInfo } from './dateInfo.ts';
 export { pieceFolder } from './pieceFolder.ts';

@@ -1,4 +1,5 @@
 import { readState, recordIn, sortedByKey, stringsIn, writeState } from './app-state.ts';
+import type { Store } from './db/types.ts';
 import { isPastConcert, type Library, type LibraryConcert } from './library.ts';
 import type { FeedEvent } from '#lib/events/ical.ts';
 import { safeLink } from '#lib/links.ts';
@@ -88,6 +89,12 @@ const KEY = 'public-concerts';
 const DETAILS_KEY = 'public-concert-details';
 export const TEXT_MAX = 2000;
 const NOTE_MAX = 200;
+
+/** The demo starts with its next concert published, so the website's feed and the invitation (#608) have something to show. */
+export async function seedDemoPublicConcerts(store: Store): Promise<void> {
+	await store.setState(KEY, JSON.stringify(['demo-herbstkonzert']));
+	await store.setState(DETAILS_KEY, JSON.stringify({ 'demo-herbstkonzert': { ticketNote: { de: 'Eintritt frei, Spenden erbeten', en: 'Free entry, donations welcome' } } satisfies PublicDetails }));
+}
 
 const storedIds = () => readState(KEY, (value) => new Set(stringsIn(value)));
 const storedDetails = () => readState(DETAILS_KEY, (value) => new Map(Object.entries(recordIn<PublicDetails>(value))));
