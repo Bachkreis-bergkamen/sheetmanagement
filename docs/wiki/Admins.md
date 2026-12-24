@@ -47,7 +47,7 @@ Eine Rolle ist eine Gruppe mit Rechten. Vergib möglichst Rollen statt einzelner
 | Notenwart | Stücke, Noten und Archiv pflegen |
 | Instrumentenwart | Instrumente verleihen |
 | Fotos | Fotos freigeben, auch für die Website (dafür muss dabeistehen, wer fotografiert hat) |
-| Website | Die Website in einer Vorschau: einen Text oder ein Foto anklicken und ändern, Deutsch und Englisch, live beim Tippen |
+| Website | Die Website in einer Vorschau: einen Text oder ein Foto anklicken und ändern, Deutsch und Englisch, live beim Tippen. Unter **Gerade suchen wir** ankreuzen, welche Instrumente gesucht werden |
 | Dienstplanung | Dienste für Konzerte einteilen |
 | Orga | Termine und Fahrten planen, sehen, wer kommt, Anwesenheit erfassen, den Kummerkasten lesen |
 | Vorstand | Mitglieder und Rechte verwalten und fast alles andere, aber nicht den Kummerkasten lesen |

@@ -9,6 +9,7 @@ export const factsPrint: Texts['factsPrint'] = {
 	coverLabel: 'Programme',
 	startTime: (time: string) => `${time}`,
 	aboutPieces: 'About the pieces',
+	code: 'The programme on your phone',
 	moderation: 'Presenter',
 	moderationHint: 'For whoever presents: order, start time, length and what there is to tell about each piece.',
 	factsGaps: (n: number) => (n === 1 ? '1 piece has no background yet.' : `${n} pieces have no background yet.`),

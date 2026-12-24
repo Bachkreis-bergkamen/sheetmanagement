@@ -8,8 +8,11 @@
 	import Title from '#lib/components/Title.svelte';
 	import WebsiteEditor from '#lib/components/WebsiteEditor.svelte';
 	import WebsiteList from '#lib/components/WebsiteList.svelte';
+	import WebsiteWanted from '#lib/components/WebsiteWanted.svelte';
 
-	let { data, form } = $props();
+	let { data, form: result } = $props();
+	/** What a change to a text or photo answered. */
+	const form = $derived(result?.key === undefined ? null : result);
 	const saving = new FormState();
 	const e = t.website.live;
 
@@ -33,6 +36,7 @@
 {:else}
 	{@const current = data.pages.find((page) => page.id === pageId) ?? data.pages[0]}
 	{@const live = view === 'live' && data.site}
+	<WebsiteWanted wanted={data.wanted} saved={!!result?.wantedSaved} />
 	<div class="top">
 		<nav aria-label={t.website.pages}>
 			{#each data.pages as page (page.id)}

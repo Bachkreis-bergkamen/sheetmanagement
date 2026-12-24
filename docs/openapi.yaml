@@ -79,6 +79,18 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TripFeed' }
         '404': { description: The feature is off }
+  /api/gesucht:
+    get:
+      tags: [Website]
+      summary: Instruments the orchestras are looking for
+      description: Only what an editor ticked for the website. Cached 1 minute.
+      operationId: listOpenSeats
+      responses:
+        '200':
+          description: The open seats; empty when there are none
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OpenSeats' }
   /api/fotos:
     get:
       tags: [Website]
@@ -588,6 +600,13 @@ components:
               title: { type: string }
               composer: { type: string }
               orchestra: { type: string, description: '"EO", a partner''s shortName, or "EO, KCH" when played together' }
+              about:
+                type: object
+                description: The background to the piece, only when the organiser chose to show it
+                required: [paragraphs, sources]
+                properties:
+                  paragraphs: { type: array, items: { $ref: '#/components/schemas/ProgrammeText' } }
+                  sources: { type: array, items: { $ref: '#/components/schemas/ProgrammeText' } }
         text: { $ref: '#/components/schemas/Bilingual' }
         ticketUrl: { type: string }
         ticketNote: { $ref: '#/components/schemas/Bilingual' }
@@ -597,6 +616,24 @@ components:
           description: The published trip it belongs to, see /api/fahrten
           required: [slug, title]
           properties: { slug: { type: string }, title: { type: string } }
+    ProgrammeText:
+      type: array
+      description: One paragraph or source, as text and links
+      items:
+        type: object
+        properties: { text: { type: string }, url: { type: string, format: uri }, label: { type: string } }
+    OpenSeats:
+      type: object
+      required: [version, orchestra, wanted]
+      properties:
+        version: { type: integer, const: 1 }
+        orchestra: { type: string }
+        wanted:
+          type: array
+          items:
+            type: object
+            required: [orchestra, instrument]
+            properties: { orchestra: { type: string, description: Short name }, instrument: { type: string } }
     TripFeed:
       type: object
       required: [version, orchestra, upcoming, past]
@@ -666,6 +703,7 @@ components:
       properties:
         revision: { type: string, maxLength: 100 }
         url: { type: string, format: uri, maxLength: 200, description: 'The website''s address, for the live editor' }
+        programme: { type: string, maxLength: 200, description: 'Address of a concert''s programme with {slug}; only once guests can open the website' }
         pages:
           type: array
           items:
