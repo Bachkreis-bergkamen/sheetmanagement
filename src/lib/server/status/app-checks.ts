@@ -174,14 +174,18 @@ export async function mailCheck(): Promise<{ check: Check; connected: boolean; c
 	};
 }
 
+/** Calls of the trigger that may be missed before it counts as stopped: an hour with a job every ten minutes. */
+const STALE_AFTER = 6;
+
 /** When the jobs last ran; a trigger that stopped firing shows as an error (#160). */
 export async function jobsCheck(): Promise<Check> {
 	const runs = await lastRuns();
 	const label = (name: JobName) => t.status.jobNames[name];
 	const failed = JOB_NAMES.filter((name) => runs[name] && !runs[name].ok);
 	const lastAuto = Math.max(0, ...JOB_NAMES.map((name) => (runs[name]?.auto ? runs[name].at : 0)));
-	const longest = Math.max(...JOB_NAMES.map((name) => JOBS[name].everyMinutes));
-	const stale = lastAuto > 0 && Date.now() - lastAuto > 3 * longest * 60 * 1000;
+	// The most frequent job says whether the trigger still fires; by the weekly backup it took three weeks to show.
+	const shortest = Math.min(...JOB_NAMES.map((name) => JOBS[name].everyMinutes));
+	const stale = lastAuto > 0 && Date.now() - lastAuto > STALE_AFTER * shortest * 60 * 1000;
 	return {
 		state: failed.length || stale ? 'error' : lastAuto ? 'ok' : 'missing',
 		details: JOB_NAMES.map((name) => {

@@ -23,7 +23,7 @@ vi.mock('#lib/server/google/calendar.ts', () => ({ listEvents: () => google.even
 vi.mock('#lib/server/services.ts', async (actual) => ({ ...(await actual<object>()), getGoogle: () => google.get(), requireSetting: () => 'kalender', driveWriteEnabled: () => false }));
 vi.mock('#lib/server/repertoire.ts', () => ({ getRepertoire: async () => ({ ok: true, repertoire: { pieces: [1, 2], concerts: [1], problems: [] } }) }));
 vi.mock('#lib/server/jobs/errors.ts', () => ({ KEEP_ERRORS_DAYS: 30 }));
-vi.mock('#lib/server/jobs/index.ts', () => ({ JOB_NAMES: ['warm', 'backup'], JOBS: { warm: { everyMinutes: 10 }, backup: { everyMinutes: 60 } }, lastRuns: async () => runs.value }));
+vi.mock('#lib/server/jobs/index.ts', () => ({ JOB_NAMES: ['warm', 'backup'], JOBS: { warm: { everyMinutes: 10 }, backup: { everyMinutes: 7 * 24 * 60 } }, lastRuns: async () => runs.value }));
 vi.mock('#lib/server/mail/index.ts', () => ({ mailAccount: async () => mail.account, mailError: async () => mail.error }));
 vi.mock('#lib/server/push/index.ts', () => ({ pushReady: () => push.ready }));
 vi.mock('#lib/server/version-check.ts', () => ({ freshness: () => fresh() }));
@@ -144,7 +144,7 @@ describe('errors, jobs and the version', () => {
 		expect(await jobsCheck()).toMatchObject({ state: 'ok', problem: undefined });
 		runs.value = { warm: run(0.1), backup: run(0.5, { ok: false, summary: 'Drive voll' }) };
 		expect(await jobsCheck()).toMatchObject({ state: 'error', problem: expect.stringContaining('Drive voll') });
-		// Three times the longest interval without the trigger firing.
+		// Hours without the trigger firing, however seldom the other jobs run.
 		runs.value = { warm: run(4) };
 		expect(await jobsCheck()).toMatchObject({ state: 'error', hint: t.status.jobsStaleHint });
 		runs.value = { warm: run(0.1, { auto: false }) };
