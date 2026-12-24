@@ -49,6 +49,17 @@ test('Meine Noten opens the part in the practice viewer, which draws it', async 
 	await expectAccessible(page);
 });
 
+test('the next piece of the programme opens from under the music', async ({ page }) => {
+	await open(page, PART);
+	await page.getByRole('link', { name: /Nächstes Stück/ }).click();
+	await expect(page).toHaveURL(/\/ueben\/demo-morgenstimmung-/);
+	await expect(page.locator('.what')).toContainText('Morgenstimmung');
+	await expect(page.locator('.slot canvas')).toHaveCount(1);
+	await page.getByRole('link', { name: /Vorheriges Stück/ }).click();
+	await expect(page).toHaveURL(new RegExp(PART));
+	await expect(page.locator('.slot canvas')).toHaveCount(1);
+});
+
 test('a problem with the part is reported from the viewer and from Meine Noten (#306)', async ({ page }) => {
 	await open(page, PART);
 	await page.getByRole('button', { name: 'Problem melden' }).click();

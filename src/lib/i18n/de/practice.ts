@@ -39,6 +39,10 @@ export const practice = {
 		stopped: 'Übezeit ist ausgeschaltet; hier zählt nichts mehr.',
 		notCounting: 'Übezeit ist aus.',
 		turnOn: 'Im Profil einschalten',
+		/** On to the pieces before and after on the programme. */
+		neighbours: 'Weitere Stücke im Programm',
+		previous: 'Vorheriges Stück',
+		next: 'Nächstes Stück',
 		elsewhere: 'In Drive öffnen (zählt nicht)',
 		failed: 'Die Noten ließen sich nicht laden.',
 		title: (part: string, piece: string) => `${part} · ${piece}`,

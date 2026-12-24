@@ -24,7 +24,7 @@ export function localD1(): D1 {
 			db.exec('BEGIN');
 			try {
 				const results = [];
-				for (const item of list) results.push(await item.run());
+				for (const item of list) results.push(await item.all());
 				db.exec('COMMIT');
 				return results;
 			} catch (cause) {

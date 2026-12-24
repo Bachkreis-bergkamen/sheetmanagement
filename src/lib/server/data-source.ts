@@ -24,6 +24,15 @@ export async function dataState({ force = false } = {}): Promise<DataState> {
 	}
 }
 
+/**
+ * The state as read along with the data, so the same request doesn't ask for it again.
+ * Versions only count up, so a read that began before a save and ends after it changes nothing.
+ */
+export function rememberDataState(state: DataState) {
+	if (memo && memo.state.version > state.version) return;
+	memo = { at: Date.now(), state };
+}
+
 /** After a change: the next read asks D1 again instead of the memo. */
 export function forgetDataState() {
 	memo = undefined;

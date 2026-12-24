@@ -7,7 +7,7 @@ import type { DataRow, DataState, Store } from './types.ts';
  * data-sql.ts, kept in memory. A change that breaks a check changes nothing.
  */
 
-type DataMethods = Pick<Store, 'dataState' | 'readData' | 'addDataTab' | 'appendData' | 'updateData' | 'deleteData' | 'replaceData' | 'importData'>;
+type DataMethods = Pick<Store, 'dataState' | 'readAllData' | 'readData' | 'addDataTab' | 'appendData' | 'updateData' | 'deleteData' | 'replaceData' | 'importData'>;
 type Stored = { id: number; rev: number; row: SqlRow };
 
 export function memoryData(): DataMethods {
@@ -56,6 +56,9 @@ export function memoryData(): DataMethods {
 
 	return {
 		dataState: async () => ({ ...meta }),
+		async readAllData() {
+			return { ...meta, data: await this.readData() };
+		},
 		async readData(tabs) {
 			const byId = new Map([...tables].map(([tab, rows]) => [tab, new Map(rows.map((stored) => [stored.id, stored.row]))]));
 			const target = (tab: TabKey, id: number) => byId.get(tab)?.get(id);

@@ -21,6 +21,7 @@
 	import { flushSync, type Snippet } from 'svelte';
 	import PracticeDock from './PracticeDock.svelte';
 	import MarksLayer from './practice-score/MarksLayer.svelte';
+	import { musicShown } from '#lib/vitals/collect.ts';
 	import OfferBar from './practice-score/OfferBar.svelte';
 	import PenBar from './practice-score/PenBar.svelte';
 	import ScoreBar from './practice-score/ScoreBar.svelte';
@@ -224,6 +225,7 @@
 				drawn.forEach((canvas, i) => (canvas.style.width = `${shares[i] * 100}%`));
 				onSheet = numbers.map((each, i) => ({ number: each, share: shares[i] }));
 				slot!.replaceChildren(...drawn);
+				musicShown();
 				if (turned) leaf.turn();
 				// A new page starts at its top (in half pages, back, at its lower half); a sharper drawing of the same page stays where it is.
 				if (turned && scrolls) stage?.scrollTo({ top: landLow && now === 'half' ? stage.scrollHeight : 0, left: 0 });

@@ -33,6 +33,27 @@ export function pickConcerts(concerts: LibraryConcert[], today: string, wanted: 
 }
 
 /**
+ * The member's last concert with a programme for them, for the weeks between two seasons: until
+ * the next one has a programme, "Meine Noten" keeps showing these parts instead of nothing.
+ */
+export function lastConcert(concerts: LibraryConcert[], today: string, member: Member | undefined): LibraryConcert | undefined {
+	// Newest first, as the library keeps them; one without a date sorts last and may be anything.
+	return concerts.find(
+		(concert) => !!concert.date && isPastConcert(concert, today) && (!member || playsIn(member, concert.orchestra)) && programFor(concert, member).length > 0
+	);
+}
+
+/**
+ * The concerts a member practises for now: those ahead with a programme for them, soonest first,
+ * and between two seasons the last one, as on "Meine Noten".
+ */
+export function practisedConcerts(library: Library, member: Member | undefined): LibraryConcert[] {
+	const ahead = pickConcerts(library.concerts, library.today, null, member).shown.filter((concert) => programFor(concert, member).length);
+	const last = ahead.length ? undefined : lastConcert(library.concerts, library.today, member);
+	return last ? [last] : ahead;
+}
+
+/**
  * The part a member gave with their answer to a date ("Geige II"), from the first of these
  * dates that has one: a rehearsal's own answer, then its concert's. None: what they play anyway.
  */
@@ -71,8 +92,8 @@ export interface UpcomingPart {
 }
 
 /**
- * The member's PDF parts for their next `count` concerts with a programme, as "Meine Noten" lists
- * them: their own parts and the shared ones they may play from, or the part assigned to them (#262),
+ * The member's PDF parts for their next `count` concerts with a programme (between two seasons the
+ * last one's), as "Meine Noten" lists them: their own parts and the shared ones they may play from, or the part assigned to them (#262),
  * and where they have none, the ones that can stand in (#548).
  * The service worker keeps these on the device, so the next rehearsals work without a connection.
  */
@@ -84,11 +105,13 @@ export function upcomingParts(
 	count = 2,
 	signups?: Signups | null
 ): UpcomingPart[] {
+	return partsAt(practisedConcerts(library, member).slice(0, count), library, member, music, assignments, signups);
+}
+
+/** The member's PDF parts at these concerts in the order of the programmes, each file once. */
+function partsAt(concerts: LibraryConcert[], library: Library, member: Member, music: OrchestraConfig, assignments: PartAssignment[], signups?: Signups | null): UpcomingPart[] {
 	const own = parseInstruments(member.instrument ?? '', config);
 	if (!own.length) return [];
-	const concerts = pickConcerts(library.concerts, library.today, null, member)
-		.shown.filter((concert) => programFor(concert, member).length)
-		.slice(0, count);
 	const found = new Map<string, UpcomingPart>();
 	for (const concert of concerts) {
 		// Only the part they play there, once they said which (Geige II of Geige I & II).
@@ -113,4 +136,41 @@ export function upcomingParts(
 		}
 	}
 	return [...found.values()];
+}
+
+/** A part one tap away from the one that's open. */
+export interface NeighbourPart {
+	id: string;
+	label: string;
+	piece: string;
+}
+
+/**
+ * The member's parts of the pieces before and after an open one on the programme, so a practice
+ * session goes from piece to piece without the way back over "Meine Noten". By the first concert
+ * the open part is played at; pieces without a part of theirs are passed over. With several parts
+ * in a piece, the one named like the open one ("Geige II"), else the first.
+ */
+export function neighbourParts(
+	fileId: string,
+	library: Library,
+	member: Member,
+	music: OrchestraConfig,
+	assignments: PartAssignment[],
+	signups?: Signups | null
+): { previous: NeighbourPart | null; next: NeighbourPart | null } {
+	for (const concert of practisedConcerts(library, member)) {
+		const parts = partsAt([concert], library, member, music, assignments, signups);
+		const open = parts.find((part) => part.id === fileId);
+		if (!open) continue;
+		const pieces = [...new Set(parts.map((part) => part.pieceId))];
+		const at = pieces.indexOf(open.pieceId);
+		const partIn = (pieceId: string | undefined): NeighbourPart | null => {
+			const there = parts.filter((part) => part.pieceId === pieceId);
+			const part = there.find((each) => each.label === open.label) ?? there[0];
+			return part ? { id: part.id, label: part.label, piece: part.piece } : null;
+		};
+		return { previous: partIn(pieces[at - 1]), next: partIn(pieces[at + 1]) };
+	}
+	return { previous: null, next: null };
 }
