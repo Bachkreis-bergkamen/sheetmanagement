@@ -18,6 +18,8 @@ export const myParts = {
 	change: 'Ändern',
 	show: 'Anzeigen',
 	noConcert: 'Gerade steht kein Konzert mit Programm an.',
+	/** Between two seasons (view.ts): the last concert's parts, until the next one has a programme. */
+	lastConcert: 'Für das nächste Konzert gibt es noch kein Programm. Das sind deine Noten vom letzten.',
 	noProgram: 'Für dieses Konzert ist noch kein Programm eingetragen.',
 	shared: 'Gemeinsame Stimme',
 	/** A part of another instrument that plays the missing one's voice (#548). */

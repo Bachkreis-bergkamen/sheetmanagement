@@ -67,7 +67,11 @@ Eine Rolle ist eine Gruppe mit Rechten. Vergib möglichst Rollen statt einzelner
 | Wöchentliche Datei in Drive | die letzten 8 | Braucht `DRIVE_BACKUP_FOLDER_ID` |
 | **Alles herunterladen (JSON)** | wann immer du es tust | **Einstellungen → Daten** |
 
-**Wiederherstellen** ersetzt alles in der Datenbank durch die Datei. Lade vorher den jetzigen Stand herunter, dann kannst du zurück. Die Noten selbst liegen in Google Drive und sind in keiner dieser Sicherungen.
+**Wiederherstellen** ersetzt alles, was in der Datei steht. Lade vorher den jetzigen Stand herunter, dann kannst du zurück. Die Noten selbst liegen in Google Drive und sind in keiner dieser Sicherungen.
+
+**Nicht in der Datei**, nur in den 30 Tagen von Cloudflare: Fahrten, Terminumfragen, Dienste, Leihinstrumente, Kummerkasten, Elternmitteilungen, Konzertkarten, Fotoalbum, Fotoerlaubnis, Passwörter und Übezeiten.
+
+**Ausprobieren, ohne die App anzufassen:** `node scripts/test-restore.mjs <Datei>` spielt eine Sicherung in eine leere Wegwerf-Datenbank auf dem eigenen Rechner ein und vergleicht sie mit der Datei. Am besten einmal im Jahr und nach größeren Umbauten. Die Datei enthält Namen und Adressen: danach löschen, auch aus dem Papierkorb.
 
 ## Datenschutz
 

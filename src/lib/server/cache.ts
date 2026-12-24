@@ -85,6 +85,30 @@ async function readKv<T>(kv: KvStore, key: string): Promise<Entry<T> | null> {
 	throw new KvReadError(key, lastError);
 }
 
+/** The first read of a key from KV, shared by everyone who asks while it runs: the hook starts it early (ahead.ts). */
+const kvReads = new Map<string, Promise<Entry<unknown> | null>>();
+/** A shared read taking longer may belong to a request that has ended and never settle: read again. */
+const SHARED_READ_MS = 2_000;
+
+async function readKvOnce<T>(kv: KvStore, key: string): Promise<Entry<T> | null> {
+	const start = () => {
+		const read = readKv<T>(kv, key).finally(() => {
+			if (kvReads.get(key) === read) kvReads.delete(key);
+		});
+		kvReads.set(key, read);
+		return read;
+	};
+	const running = kvReads.get(key) as Promise<Entry<T> | null> | undefined;
+	if (!running) return start();
+	try {
+		return await withTimeout(running, key, SHARED_READ_MS);
+	} catch (error) {
+		if (!isCrossRequestError(error) && !(error instanceof CacheTimeoutError)) throw error;
+		if (kvReads.get(key) === running) kvReads.delete(key);
+		return start();
+	}
+}
+
 /**
  * Well below the 30 seconds Cloudflare gives background work (waitUntil) after the
  * response, so a page never waits for a refresh that the runtime will cancel anyway.
@@ -264,7 +288,7 @@ export async function cached<T>(options: CachedOptions<T>): Promise<CachedResult
 
 		let stored: Entry<T> | null = null;
 		try {
-			stored = kv ? await readKv<T>(kv, key) : null;
+			stored = kv ? await readKvOnce<T>(kv, key) : null;
 		} catch (error) {
 			// What's in KV may be fine; rebuilding a read-only value here is what it must not do.
 			if (readOnly) throw error;
@@ -290,6 +314,7 @@ export function clearMemoryCache() {
 	persisted.clear();
 	kvWrites.clear();
 	staleChecks.clear();
+	kvReads.clear();
 }
 
 /**

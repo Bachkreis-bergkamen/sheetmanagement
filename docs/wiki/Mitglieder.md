@@ -23,7 +23,7 @@ Ohne Empfang merkt sich das Gerät deine Antwort und schickt sie, sobald du wied
 
 ## Deine Noten
 
-**Meine Noten** zeigt deine Stimmen in der Reihenfolge des Programms. Welche das sind, richtet sich nach den Instrumenten in deinem **Profil**.
+**Meine Noten** zeigt deine Stimmen in der Reihenfolge des Programms. Solange das nächste Konzert noch kein Programm hat, bleiben dort die Noten vom letzten. Welche das sind, richtet sich nach den Instrumenten in deinem **Profil**.
 
 | Knopf | Wofür |
 |---|---|

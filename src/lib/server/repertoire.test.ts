@@ -52,16 +52,19 @@ describe('getRepertoire', () => {
 	});
 
 	it('says so when the database fails, instead of throwing', async () => {
-		store.dataState = () => Promise.reject(new Error('D1 down'));
+		store.readAllData = () => Promise.reject(new Error('D1 down'));
 		expect(await repertoire.getRepertoire()).toEqual({ ok: false, reason: 'failed' });
 	});
 
 	it('reads everything once per version, also for several requests at once', async () => {
 		await setUp();
-		const read = vi.spyOn(store, 'readData');
+		const read = vi.spyOn(store, 'readAllData');
+		const version = vi.spyOn(store, 'dataState');
 		await Promise.all([repertoire.getRepertoire(), repertoire.getLoans(), repertoire.getSignups()]);
 		await repertoire.getRepertoire();
 		expect(read).toHaveBeenCalledTimes(1);
+		// The version came with the data: a new instance's first page doesn't ask for it apart (#187).
+		expect(version).not.toHaveBeenCalled();
 	});
 
 	it('shows a change by another instance after a forced read', async () => {
@@ -70,6 +73,18 @@ describe('getRepertoire', () => {
 		await store.appendData('pieces', [{ title: 'Bolero' }]);
 		const result = await repertoire.getRepertoire({ force: true });
 		expect(result.ok && result.repertoire.pieces.map((piece) => piece.title)).toEqual(['Moldau', 'Bolero']);
+	});
+});
+
+describe('a database that stops answering', () => {
+	it('leaves what this instance knew in place', async () => {
+		await setUp();
+		await repertoire.getRepertoire();
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+		store.dataState = () => Promise.reject(new Error('D1 down'));
+		const result = await repertoire.getRepertoire();
+		vi.useRealTimers();
+		expect(result.ok && result.repertoire.pieces.map((piece) => piece.title)).toEqual(['Moldau']);
 	});
 });
 
@@ -123,7 +138,7 @@ describe('parts of the data', () => {
 	});
 
 	it('fall back the same way when the data cannot be read', async () => {
-		store.dataState = () => Promise.reject(new Error('D1 down'));
+		store.readAllData = () => Promise.reject(new Error('D1 down'));
 		expect(await repertoire.getSignups()).toBeNull();
 		expect(await repertoire.getFeedback()).toBeNull();
 		expect(console.error).toHaveBeenCalledTimes(1);
@@ -133,7 +148,7 @@ describe('parts of the data', () => {
 
 	it('tell a database that is not set up from one that failed, for the sign-in', async () => {
 		expect(await repertoire.readAccessList()).toEqual({ list: null, failed: false });
-		store.dataState = () => Promise.reject(new Error('D1 down'));
+		store.readAllData = () => Promise.reject(new Error('D1 down'));
 		await instance();
 		expect(await repertoire.readAccessList()).toEqual({ list: null, failed: true });
 	});
@@ -145,7 +160,7 @@ describe('parts of the data', () => {
 		await repertoire.refreshStoredSettings();
 		expect(used.settings).toHaveBeenCalledWith(expect.objectContaining({ name: 'Stadtorchester' }));
 		used.settings.mockClear();
-		store.dataState = () => Promise.reject(new Error('D1 down'));
+		store.readAllData = () => Promise.reject(new Error('D1 down'));
 		await instance();
 		await repertoire.refreshStoredSettings();
 		expect(used.settings).not.toHaveBeenCalled();

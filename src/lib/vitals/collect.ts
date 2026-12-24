@@ -22,6 +22,12 @@ let started = false;
 let landing: Landing | null = null;
 /** The route on screen and the slowest duration per interaction on it. */
 let current: { route: string; interactions: Map<number, number> } | null = null;
+/**
+ * Pages whose main content is drawn on a canvas, which the browser's LCP doesn't see: it took
+ * whatever text came last, up to 20 s in. They say themselves when the music is there (musicShown).
+ */
+const DRAWN = new Set(['/ueben/[id]']);
+
 /** The first tap, key or route change ends LCP, as in the browser's own measure. */
 let lcpFinal = false;
 
@@ -49,7 +55,7 @@ export function startVitals(route: string) {
 	current = { route, interactions: new Map() };
 	if (visible) {
 		observe('largest-contentful-paint', (entries) => {
-			if (!lcpFinal && landing && entries.length) landing.lcp = entries[entries.length - 1].startTime;
+			if (!lcpFinal && landing && !DRAWN.has(landing.route) && entries.length) landing.lcp = entries[entries.length - 1].startTime;
 		});
 	}
 	observe(
@@ -66,6 +72,11 @@ export function startVitals(route: string) {
 	addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'hidden') flush(current?.route ?? null);
 	});
+}
+
+/** The first page of music is on screen: on the practice view, that is its main content. */
+export function musicShown() {
+	if (landing && landing.lcp === null && landing.ttfb !== null && DRAWN.has(landing.route)) landing.lcp = performance.now();
 }
 
 /** Another route is on screen: what was measured on the last one goes. */

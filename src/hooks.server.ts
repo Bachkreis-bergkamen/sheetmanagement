@@ -4,7 +4,8 @@ import { LANGUAGE } from '#lib/i18n/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { movedPath } from '#lib/nav.ts';
 import { isPublicPath, pageOf, refusalOf } from '#lib/pages.ts';
-import { accessFromCookies, authConfig } from '#lib/server/auth/index.ts';
+import { readAhead } from '#lib/server/ahead.ts';
+import { accessFromCookies, authConfig, SESSION_COOKIE } from '#lib/server/auth/index.ts';
 import { gate } from '#lib/server/auth/gate.ts';
 import { canonicalUrl } from '#lib/server/canonical.ts';
 import { appEnv, isOn, runInBackground } from '#lib/server/env.ts';
@@ -47,6 +48,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// Old addresses of moved pages; 308 keeps the method, so a form posted to the old page still arrives.
 	const moved = movedPath(event.url.pathname);
 	if (moved) return new Response(null, { status: 308, headers: { location: moved + event.url.search, ...SECURITY_HEADERS } });
+	if (event.request.method === 'GET' && !event.url.pathname.startsWith('/api/') && event.cookies.get(SESSION_COOKIE)) readAhead();
 	// Name, colours and features from /einstellungen, from the cached sheet (#75, #134).
 	if (event.url.pathname !== '/api/health') await refreshStoredSettings();
 	mark('settings');
