@@ -3,6 +3,8 @@ import type { Texts } from '../types.ts';
 export const feedbackValues: Texts['feedbackValues'] = {
 	reportKind: {
 		missing: 'Part missing',
+		/** Only as a scan wish: the archive doesn't have the piece's music at all. */
+		newPiece: 'Piece missing',
 		pages: 'Pages missing',
 		cutoff: 'Notes cut off',
 		crooked: 'Crooked or rotated',

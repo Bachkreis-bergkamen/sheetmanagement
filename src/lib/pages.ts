@@ -91,6 +91,8 @@ export const PAGES = {
 	'/stuecke/[id]/bearbeiten': { rights: PIECES },
 	'/stuecke/[id]/stimmensatz': { rights: PIECES },
 	'/stuecke/[id]/hochladen': { endpoint: true },
+	// Asking for a scan of a part or piece the archive lacks: onto the scanning team's board.
+	'/scan-wunsch': {},
 	// The Übebereich's drills (#300): on the device, so also with sign-in off. /ueben/<file> is the practice viewer of a part, which stays.
 	'/ueben': { feature: 'drills', nav: [{ group: 'musik', label: t.nav.drills, icon: 'note' }] },
 	'/ueben/[id]': {},

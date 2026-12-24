@@ -166,6 +166,10 @@
 	// Drawn pages, kept for the pages next to the current one, so turning is instant.
 	const canvases = new PageCanvases(pdfDrawing);
 
+	/** The part shown is closed and the next one not open yet: its pages stay on screen, but can't be drawn again. */
+	let closed = false;
+	/** Counts the drawings, so only the latest one is shown. */
+	let shown = 0;
 	$effect(() => {
 		const id = file;
 		let opened: OpenScore | null = null;
@@ -179,6 +183,7 @@
 				// The concert mode turns on into the next part: its pages, not the last part's.
 				canvases.open(opened);
 				firstPage = null;
+				closed = false;
 				score = opened;
 				pages = opened.doc.numPages;
 				page = startAt === 'last' ? pages : 1;
@@ -192,6 +197,8 @@
 		})();
 		return () => {
 			cancelled = true;
+			closed = true;
+			shown++;
 			opened?.destroy();
 		};
 	});
@@ -210,11 +217,12 @@
 		return { own, target: fittedFor(mode, own, stageWidth, stageHeight), shares };
 	}
 
-	let shown = 0;
 	let shownPage = 0;
 	$effect(() => {
 		if (!score || !slot || !stageWidth || !stageHeight) return;
 		const [current, numbers, now, scale] = [score, showing, mode, zoom.drawn];
+		// E.g. the screen turned meanwhile: drawing the closed part would fail; the next one draws itself once open.
+		if (closed) return;
 		// Phones have little memory for canvases: only the last few (two spreads and the one shown, for two pages).
 		const keep = spread ? 6 : 4;
 		const token = ++shown;

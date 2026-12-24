@@ -37,6 +37,7 @@ export { duration } from './duration.ts';
 export { rehearsalPlan } from './rehearsalPlan.ts';
 export { naming } from './naming.ts';
 export { gaps } from './gaps.ts';
+export { scanWish } from './scanWish.ts';
 export { instrumentation } from './instrumentation.ts';
 export { myParts } from './myParts.ts';
 export { instruments } from './instruments.ts';

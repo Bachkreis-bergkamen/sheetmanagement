@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFeedback, hintKind, isActiveReport, markedStatus, reportSubject, scanQueue, mayDeleteWish, newId, parseVotes, safeLink, sortWishes, submitterEmail, toggleVote, wishFollowers } from './feedback.ts';
+import { buildFeedback, hintKind, isActiveReport, isUnplannedWish, REPORT_KINDS, markedStatus, reportSubject, scanQueue, mayDeleteWish, newId, parseVotes, safeLink, sortWishes, submitterEmail, toggleVote, wishFollowers } from './feedback.ts';
 
 const REPORT_HEADER = ['Stück', 'Drive-Ordner-ID', 'Stimme', 'Datei-ID', 'Art', 'Kommentar', 'Status', 'Notiz', 'Gemeldet von', 'Gemeldet am', 'Meldungs-ID'];
 const WISH_HEADER = ['Art', 'Titel', 'Komponist', 'Link', 'Beschreibung', 'Status', 'Antwort', 'Eingereicht von', 'Datum', '+1', 'Wunsch-ID'];
@@ -182,6 +182,22 @@ describe('scan jobs', () => {
 			['p1', 'high', ['c', 'a', 'd']],
 			['p3', undefined, ['e']]
 		]);
+	});
+
+	it('keeps a wished piece the archive lacks, grouped by its name, but no other report without a piece', () => {
+		const { reports } = buildFeedback({
+			reports: [
+				REPORT_HEADER,
+				['Bolero – Ravel', '', '', '', 'Stück fehlt', '', 'zum Scannen', '', '', '2026-12-01', 'r1'],
+				['bolero – ravel', '', '', '', 'Stück fehlt', '', 'zum Scannen', '', '', '2026-12-02', 'r2'],
+				['Bolero', '', 'Viola', '', 'Stimme fehlt', '', 'offen', '', '', '2026-12-02', 'r3']
+			]
+		});
+		expect(reports.map((report) => report.id)).toEqual(['r1', 'r2']);
+		expect(scanQueue(reports).map((group) => group.jobs.length)).toEqual([2]);
+		expect(REPORT_KINDS).not.toContain('newPiece');
+		expect(isUnplannedWish(reports[0])).toBe(true);
+		expect(isUnplannedWish({ ...reports[0], priority: 'low' })).toBe(false);
 	});
 
 	it("names the check's findings and what a report is about", () => {
