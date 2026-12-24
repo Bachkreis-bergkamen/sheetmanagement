@@ -6,6 +6,7 @@ import { SCHEMA as LENDING } from './lending-store.ts';
 import { SCHEMA as NOTICES } from './parent-notices.ts';
 import { SCHEMA as POLLS } from './polls-store.ts';
 import { SCHEMA as PRACTICE_LIST } from './practice-list-store.ts';
+import { SCHEMA as REHEARSAL_ASKS } from './rehearsal-asks-store.ts';
 import { SCHEMA as TRIPS } from './trips-store.ts';
 
 /**
@@ -42,6 +43,7 @@ export const NOT_BACKED_UP: Record<string, string> = {
 	practice_days: 'practice',
 	practice_marks: 'practice',
 	practice_list: 'practice',
+	rehearsal_asks: 'who asked is nobody’s business, and they go away after the rehearsal',
 	mark_shares: 'practice',
 	mark_share_answers: 'practice',
 	drill_sharing: 'practice',
@@ -67,7 +69,7 @@ type Value = string | number | null;
 export type TableRows = Record<string, Record<string, Value>[]>;
 
 /** The stores make their tables on first use, which may not have come yet; the others are in migrations/. */
-const makeTables = (db: D1) => db.batch([...ALBUM, ...DATE_INFO, ...DUTIES, ...LENDING, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...TRIPS].map((sql) => db.prepare(sql)));
+const makeTables = (db: D1) => db.batch([...ALBUM, ...DATE_INFO, ...DUTIES, ...LENDING, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...REHEARSAL_ASKS, ...TRIPS].map((sql) => db.prepare(sql)));
 
 /** Every row of the backed-up tables, by table. The migrations must have run. */
 export async function readTables(db: D1): Promise<TableRows> {

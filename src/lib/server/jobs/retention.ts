@@ -9,6 +9,7 @@ import { daysBefore, KEEP_DAYS } from '#lib/page-counts.ts';
 import { getSchedule } from '../schedule.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '../sheet-writes.ts';
 import { GRANT_IDLE_DAYS } from '../oauth/oauth.ts';
+import { rehearsalAskStore } from '../rehearsal-asks.ts';
 import type { JobResult } from './index.ts';
 
 /**
@@ -31,6 +32,10 @@ export async function applyRetention(): Promise<JobResult> {
 	await getStore()
 		.pruneGrants(GRANT_IDLE_DAYS)
 		.catch((error) => console.error('Pruning the connected apps failed:', error));
+	// "Bitte proben" (#615) for concerts long over.
+	await rehearsalAskStore()
+		.then((store) => store?.prune(daysBefore(today(), 365)))
+		.catch((error) => console.error('Pruning the rehearsal asks failed:', error));
 	const settings = await readTab('settings').catch((cause) => (cause instanceof SheetLayoutError ? undefined : Promise.reject(cause)));
 	const seasons = settings ? readSettings(settings.rows).retention : undefined;
 	if (!seasons) return { ok: true, summary: t.status.retentionOff };

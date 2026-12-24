@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, type ComponentProps } from 'svelte';
 	import { page as app } from '$app/state';
 	import { FormState, showError } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
@@ -14,6 +14,7 @@
 	import Icon from './Icon.svelte';
 	import InstrumentGlyph from './InstrumentGlyph.svelte';
 	import QuickReport from './QuickReport.svelte';
+	import RehearsalAsk from './RehearsalAsk.svelte';
 	import Segmented from './Segmented.svelte';
 
 	/** One concert on "Meine Noten": its programme with the member's parts, and the merged PDF. */
@@ -146,6 +147,9 @@
 	};
 	const toPractise = $derived(new Set(concert.pieces.flatMap((piece) => (piece.pieceId && listed.includes(piece.pieceId) ? [piece.pieceId] : []))).size);
 	const partError = $derived(app.form?.partConcert === concert.id ? (app.form?.partError as string | undefined) : undefined);
+
+	/** The piece "Bitte proben" (#615) is open for. */
+	let asking = $state.raw<ComponentProps<typeof RehearsalAsk> | null>(null);
 
 	let progress = $state<string | null>(null);
 	let mergeError = $state<string | null>(null);
@@ -456,13 +460,22 @@
 							{/if}
 						</div>
 						<!-- Beside the part on a phone; under the name on a wide screen. -->
-						{#if practiceList && piece.pieceId}
+						{#if (practiceList || piece.ask) && piece.pieceId}
 							{@const on = listed.includes(piece.pieceId)}
-							<form class="practise" method="POST" action="?/practiceList" use:enhance={list(piece.pieceId)}>
-								<input type="hidden" name="stueck" value={piece.pieceId} />
-								{#if !on}<input type="hidden" name="an" value="1" />{/if}
-								<button class:on aria-describedby={headingId} title={on ? t.practiceList.remove : undefined}><Icon name={on ? 'check' : 'plus'} size={14} /><span class="full">{on ? t.practiceList.added : t.practiceList.add}</span><span class="short" aria-hidden="true">{t.practiceList.short}</span></button>
-							</form>
+							<div class="practise">
+								{#if practiceList}
+									<form method="POST" action="?/practiceList" use:enhance={list(piece.pieceId)}>
+										<input type="hidden" name="stueck" value={piece.pieceId} />
+										{#if !on}<input type="hidden" name="an" value="1" />{/if}
+										<button class:on aria-describedby={headingId} title={on ? t.practiceList.remove : undefined}><Icon name={on ? 'check' : 'plus'} size={14} /><span class="full">{on ? t.practiceList.added : t.practiceList.add}</span><span class="short" aria-hidden="true">{t.practiceList.short}</span></button>
+									</form>
+								{/if}
+								{#if piece.ask}
+									{@const ask = piece.ask}
+									{@const id = piece.pieceId}
+									<button type="button" class:on={ask.passage !== null} aria-describedby={headingId} aria-haspopup="dialog" onclick={() => (asking = { piece: { id, title: piece.title }, ask, onclose: () => (asking = null) })}><Icon name={ask.passage === null ? 'plus' : 'check'} size={14} /><span class="full">{ask.passage === null ? t.rehearsalAsks.ask : t.rehearsalAsks.asked(ask.passage)}</span><span class="short" aria-hidden="true">{t.rehearsalAsks.short}</span></button>
+								{/if}
+							</div>
 						{/if}
 						{#if piece.notes.length}
 							<!-- Agreed in rehearsal (#125): cuts and repeats right where the part is opened; after it on a
@@ -516,6 +529,8 @@
 		</div>
 	{/if}
 </section>
+
+{#if asking}<RehearsalAsk {...asking} />{/if}
 
 {#if reporting}
 	{#key reporting}
@@ -921,6 +936,12 @@
 	}
 
 	/* Quiet until pressed: it stands at every piece. */
+	.practise {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--space-4);
+	}
+
 	.practise button {
 		display: inline-flex;
 		align-items: center;
@@ -957,6 +978,10 @@
 
 		.files {
 			flex: 0 1 auto;
+		}
+
+		.practise {
+			gap: 0;
 		}
 
 		.practise .full {

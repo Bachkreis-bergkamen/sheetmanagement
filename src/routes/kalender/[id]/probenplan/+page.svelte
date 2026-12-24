@@ -75,7 +75,17 @@
 		<ul>
 			{#each counts as piece (piece.name)}
 				<li class:missing={piece.inProgram && !piece.total}>
-					<span class="name">{piece.title}</span>
+					<span class="name">
+						{piece.title}
+						{#if piece.asks}
+							<span class="asks">
+								<strong>{t.rehearsalAsks.total(piece.asks.total)}</strong>
+								{#each piece.asks.sections as section (section.instrument)}
+									<span>{t.rehearsalAsks.section(section.instrument, section.count, section.passages)}</span>
+								{/each}
+							</span>
+						{/if}
+					</span>
 					<span class="times">
 						{#if piece.total}
 							{t.rehearsalPlan.times(piece.total)}{#if piece.upcoming < piece.total}<span class="muted">{` · ${t.rehearsalPlan.stillToCome(piece.upcoming)}`}</span>{/if}
@@ -86,6 +96,7 @@
 				</li>
 			{/each}
 		</ul>
+		{#if counts.some((piece) => piece.asks)}<p class="muted">{t.rehearsalAsks.explain}</p>{/if}
 	</section>
 
 	<ol class="rehearsals">
@@ -197,6 +208,20 @@
 		overflow-wrap: anywhere;
 	}
 
+	.asks {
+		display: grid;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+
+	.asks strong {
+		color: var(--accent);
+	}
+
+	.overview p {
+		margin: 0;
+	}
+
 	.overview .times {
 		flex: none;
 		font-weight: 600;
@@ -232,7 +257,7 @@
 	}
 
 	.rehearsal.past {
-		opacity: 0.7;
+		background: none;
 	}
 
 	.when {
@@ -334,7 +359,6 @@
 	}
 
 	.chip .hint {
-		opacity: 0.75;
 		font-size: var(--text-2xs);
 	}
 

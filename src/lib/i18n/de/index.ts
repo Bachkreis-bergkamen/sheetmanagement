@@ -34,6 +34,7 @@ export { feed } from './feed.ts';
 export { mcp } from './mcp.ts';
 export { check } from './check.ts';
 export { duration } from './duration.ts';
+export { rehearsalAsks } from './rehearsalAsks.ts';
 export { rehearsalPlan } from './rehearsalPlan.ts';
 export { naming } from './naming.ts';
 export { gaps } from './gaps.ts';

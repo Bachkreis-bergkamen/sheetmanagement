@@ -28,6 +28,7 @@ const TOUR = 'e2e/tour.spec.ts';
 const INSTALL = 'e2e/install.spec.ts';
 const ACCESS = 'e2e/access.spec.ts';
 const RECORDING = 'e2e/recording-loop.spec.ts';
+const ASKS = 'e2e/rehearsal-asks.spec.ts';
 const MEMORIES = 'e2e/start-memories.spec.ts';
 
 /** Files no spec looks at: docs, unit tests, housekeeping, and what only production runs. */
@@ -85,10 +86,10 @@ const SHARED = [
 const ROUTES = {
 	'': [PAGES, FLOWS, TOUR, INSTALL, ACCESS, MEMORIES], // the start page: greeting, the tour's first card, the install hint, a parent's data, what it remembers
 	ueben: [PRACTICE, RECORDING],
-	'meine-noten': [PRACTICE, PAGES, FLOWS, TOUR],
+	'meine-noten': [PRACTICE, PAGES, FLOWS, TOUR, ASKS],
 	install: [INSTALL, PAGES],
 	profil: [PAGES, FLOWS, TOUR, INSTALL],
-	kalender: [PAGES, FLOWS, TOUR, ACCESS],
+	kalender: [PAGES, FLOWS, TOUR, ACCESS, ASKS],
 	stuecke: [PAGES, FLOWS, TOUR, ACCESS],
 	'manifest.webmanifest': [INSTALL],
 	'pdfjs-wasm': [PRACTICE, PAGES, FLOWS] // the score viewer's PDF engine

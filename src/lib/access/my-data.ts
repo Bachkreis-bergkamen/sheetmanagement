@@ -146,6 +146,12 @@ export function storedData(
 /** The practice list (#603), a row per piece. */
 export const practiceListData = (titles: string[]): MyData => (titles.length ? { [t.practiceList.data]: titles.map((title) => ({ [t.practiceList.dataPiece]: title })) } : {});
 
+/** "Bitte proben" (#615), a row per piece. */
+export const rehearsalAskData = (asks: { concert: string; piece: string; passage: string; askedAt: string }[]): MyData =>
+	asks.length
+		? { [t.rehearsalAsks.data]: asks.map((ask) => ({ [t.rehearsalAsks.dataConcert]: ask.concert, [t.rehearsalAsks.dataPiece]: ask.piece, [t.rehearsalAsks.dataPassage]: ask.passage, [t.rehearsalAsks.dataAt]: ask.askedAt })) }
+		: {};
+
 /** The member's answers in date polls (#95), one row per date they answered. */
 export function pollData(answers: { poll: Poll; response: PollResponse }[]): MyData {
 	const rows = answers.flatMap(({ poll, response }) =>
