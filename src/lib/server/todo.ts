@@ -22,6 +22,7 @@ const ATTENDANCE_DAYS = 14;
 
 export interface OpenWork {
 	reports: number;
+	/** Ideas for the app. Piece wishes ask nothing of anyone until a programme is planned, so they're there instead (openWishes). */
 	wishes: number;
 	requests: number;
 	/** Rented music due within two weeks or overdue (#119). */
@@ -90,7 +91,7 @@ export interface OpenItem {
 }
 
 /**
- * Everything waiting for this person, one row each where the sheet names it (reports, wishes,
+ * Everything waiting for this person, one row each where the sheet names it (reports, ideas for the app,
  * access requests, rented music, rehearsals without attendance, date polls), and one row for
  * the parts to scan and the Kummerkasten. The same reads and the same rights as openWork.
  */
@@ -107,7 +108,7 @@ export async function openItems(locals: App.Locals): Promise<OpenItem[]> {
 			href: '/meldungen'
 		})),
 		...open.requests.map((request) => ({ kind: 'request' as const, title: request.name || request.email, detail: request.email, date: day(request.requestedAt), href: '/admin' })),
-		...open.wishes.map((wish) => ({ kind: 'wish' as const, title: wish.title, detail: wish.composer || undefined, date: day(wish.submittedAt), href: '/wuensche' })),
+		...open.wishes.map((wish) => ({ kind: 'wish' as const, title: wish.title, detail: wish.composer || undefined, date: day(wish.submittedAt), href: '/wuensche?art=funktion' })),
 		...open.loans.map((loan) => ({ kind: 'loan' as const, title: loan.pieceName, detail: loan.from || undefined, date: loan.dueAt, href: '/leihmaterial' })),
 		...open.instruments.map(({ loan, instrument }) => ({ kind: 'instrument' as const, title: instrumentName(instrument), detail: loan.wish ? t.lending.wish.short(loan.name, formatDay(loan.wish.due, config.locale)) : loan.name, date: loan.due, href: `/leihinstrumente/${instrument.id}` })),
 		...open.duties.map((one) => ({ kind: 'duty' as const, title: one.eventTitle, detail: t.duties.places(one.free, one.needed), date: one.eventDay, href: `/kalender/${encodeURIComponent(one.eventId)}/dienste` })),
@@ -176,7 +177,7 @@ async function read(locals: App.Locals) {
 	}
 	return {
 		reports: reports ? (feedback?.reports.filter((report) => report.status === 'open') ?? []) : [],
-		wishes: admin && on.wishes ? (feedback?.wishes.filter((wish) => wish.status === 'open') ?? []) : [],
+		wishes: admin && on.wishes ? (feedback?.wishes.filter((wish) => wish.kind === 'feature' && wish.status === 'open') ?? []) : [],
 		requests: admin ? (access?.requests ?? []) : [],
 		loans: loans ? urgentLoans(loans.loans, today) : [],
 		instruments,
