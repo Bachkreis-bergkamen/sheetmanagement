@@ -20,6 +20,10 @@ export const myParts = {
 	noConcert: 'Gerade steht kein Konzert mit Programm an.',
 	noProgram: 'Für dieses Konzert ist noch kein Programm eingetragen.',
 	shared: 'Gemeinsame Stimme',
+	/** A part of another instrument that plays the missing one's voice (#548). */
+	standIn: (instrument: string) => `Ersatz für ${instrument}`,
+	takeStandIns: 'Ersatzstimmen mitnehmen',
+	takeStandInsHint: 'In die PDF und den Auftrittsmodus. Schlüssel oder Stimmung können anders sein.',
 	/** The button that opens a part: what the tap does, not just the instrument (#223). */
 	open: (part: string) => `${part} öffnen`,
 	noPart: (instrument: string) => `Keine Stimme für ${instrument}`,
@@ -57,7 +61,8 @@ export const myParts = {
 		hint: 'Deine Stimmen in Programmfolge im Vollbild. Blättern mit Tippen oder Pedal geht gleich ins nächste Stück, der Bildschirm bleibt an.',
 		title: 'Auftrittsmodus',
 		piece: 'Stück',
-		night: 'Nacht'
+		night: 'Nacht',
+		failed: 'Der Auftrittsmodus ließ sich nicht laden. Bitte lade die Seite neu.'
 	},
 	merging: (done: number, total: number) => `Lade Stimme ${done} von ${total} …`,
 	mergeFailed: 'Die PDF konnte nicht erstellt werden. Die einzelnen Stimmen lassen sich weiter öffnen.',

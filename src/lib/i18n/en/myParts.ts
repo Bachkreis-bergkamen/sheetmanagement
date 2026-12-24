@@ -21,6 +21,9 @@ export const myParts: Texts['myParts'] = {
 	noConcert: 'There is no concert with a programme coming up right now.',
 	noProgram: 'No programme entered for this concert yet.',
 	shared: 'Shared part',
+	standIn: (instrument: string) => `Stand-in for ${instrument}`,
+	takeStandIns: 'Take stand-in parts along',
+	takeStandInsHint: 'Into the PDF and the concert mode. The clef or key may be different.',
 	open: (part: string) => `Open ${part}`,
 	noPart: (instrument: string) => `No part for ${instrument}`,
 	partMissing: (instrument: string) => `The ${instrument} part is missing from the library`,
@@ -50,7 +53,8 @@ export const myParts: Texts['myParts'] = {
 		hint: 'Your parts in programme order, full screen. Turning by tap or pedal goes straight on into the next piece, and the screen stays on.',
 		title: 'Concert mode',
 		piece: 'Piece',
-		night: 'Night'
+		night: 'Night',
+		failed: 'The concert mode couldn’t be loaded. Please reload the page.'
 	},
 	merging: (done: number, total: number) => `Loading part ${done} of ${total} …`,
 	mergeFailed: "The PDF couldn't be made. The single parts can still be opened.",

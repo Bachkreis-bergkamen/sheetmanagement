@@ -2,8 +2,8 @@
 	import { splitList } from '#lib/repertoire/lists.ts';
 	import { manyComposers, shortComposers } from '#lib/repertoire/contents.ts';
 	import { enhance } from '$app/forms';
-	import ConcertMode from '#lib/components/ConcertMode.svelte';
 	import { offlineParts, type OfflinePart } from '#lib/offline/parts.svelte.ts';
+	import { concertMode } from '#lib/practice/concert-mode.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import ConcertRow from '#lib/components/ConcertRow.svelte';
 	import Crumbs from '#lib/components/Crumbs.svelte';
@@ -192,14 +192,16 @@
 	}
 	let viewing = $state<OfflinePart | null>(null);
 	/** Offline, a saved part opens in the app's viewer: Drive and the practice page need a connection. */
-	function openKept(event: MouseEvent, part: { id: string; label: string }) {
+	async function openKept(event: MouseEvent, part: { id: string; label: string }) {
 		if (offlineParts.online || !offlineParts.has(part.id)) return;
 		event.preventDefault();
 		viewing = { id: part.id, label: part.label, piece: piece.title };
+		// Without the viewer, the kept copy still opens on its own.
+		if (!(await concertMode.load())) location.assign(offlineParts.offlineHref(part.id));
 	}
 </script>
 
-{#if viewing}<ConcertMode files={[viewing]} marks={{}} onclose={() => (viewing = null)} />{/if}
+{#if viewing && concertMode.view}<concertMode.view files={[viewing]} marks={{}} onclose={() => (viewing = null)} />{/if}
 
 <Title title={piece.title} />
 

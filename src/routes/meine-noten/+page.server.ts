@@ -32,7 +32,7 @@ import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib
 import { saveSignup, signupsIfOn } from '#lib/server/signups.ts';
 import { feedbackUser } from '#lib/server/feedback.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
-import { scoredFor } from '#lib/music/instrumentation.ts';
+import { scoredFor, standInParts } from '#lib/music/instrumentation.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Remembers the instrument in the browser too: for people not in "Mitglieder" and while sign-in is off. */
@@ -192,6 +192,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 				matches: chosen.map((choice) => {
 					const match = parts.length ? matchParts(parts, choice, music) : { own: [], shared: [] };
 					const show = (part: Part) => shown(part, locals.access.viaLink, viewer);
+					const standIns = standInParts(parts, choice, music, piece?.sheet?.instrumentation);
 					return {
 						label: formatInstrument(choice),
 						// For reporting the part as missing (#306).
@@ -200,9 +201,11 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 						assigned: !!choice.assigned,
 						// Without a part: whether the Besetzung has the instrument (#506). False: it doesn't play
 						// here, nothing is missing; true: the part is missing; undefined: nobody can tell.
-						scored: match.own.length || match.shared.length ? undefined : scoredFor(piece?.sheet?.instrumentation, choice.instrument, config),
+						scored: match.own.length || match.shared.length ? undefined : standIns.length > 0 || scoredFor(piece?.sheet?.instrumentation, choice.instrument, config),
 						own: match.own.map(show),
-						shared: match.shared.map(show)
+						shared: match.shared.map(show),
+						// Without a part of their own, those that can stand in (#548); the tag says for whom.
+						standIns: standIns.map((part) => ({ ...show(part), notes: part.notes.filter((note) => !part.replaces || !note.startsWith('für ')) }))
 					};
 				})
 			};

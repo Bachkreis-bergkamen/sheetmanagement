@@ -13,6 +13,8 @@ const { getLibrary } = await import('./library.ts');
 const { getAccessList, getMusicConfig, getPartAssignments, getRehearsalNotes } = await import('./repertoire.ts');
 const { getArchiveIndex } = await import('./archive-index.ts');
 const { lastNoteFor, pickConcerts, programFor, saidAt, upcomingParts } = await import('./my-concerts.ts');
+const { getCatalog } = await import('./catalog.ts');
+const { ownPart } = await import('./practice.ts');
 const { buildSignups } = await import('#lib/signups/signups.ts');
 const { LAYOUT } = await import('#lib/repertoire/sheet.ts');
 
@@ -48,6 +50,19 @@ describe('upcomingParts', () => {
 		// A third concert's pieces only where they're played in the first two as well.
 		const later = new Set(next.slice(2).flatMap((concert) => programFor(concert, member).map((item) => item.pieceId)));
 		for (const id of later) if (!pieces.has(id)) expect(parts.some((part) => part.pieceId === id)).toBe(false);
+	});
+
+	it('keeps the part that stands in where the member’s own is missing (#548)', async () => {
+		const [library, access, music, assignments, catalog] = await Promise.all([getLibrary(), getAccessList(), getMusicConfig(), getPartAssignments(), getCatalog()]);
+		const member = access!.membersByEmail.get(DEMO_MEMBER.email)!;
+		const oboist = { ...member, instrument: 'Oboe' };
+		const standIn = upcomingParts(library, oboist, music, assignments.assignments).find((part) => part.pieceId === 'demo-007')!;
+		expect(standIn.label).toBe('Klarinette II');
+		// It counts as theirs in the viewer, for practice time; not for someone it doesn't stand in for.
+		if (!catalog.ok) throw new Error('no catalog');
+		expect(ownPart(catalog.catalog, 'Oboe', music, standIn.id)?.part.label).toBe('Klarinette II');
+		expect(ownPart(catalog.catalog, 'Fagott', music, standIn.id)).toBeNull();
+		expect(upcomingParts(library, member, music, assignments.assignments).some((part) => part.id === standIn.id)).toBe(false);
 	});
 
 	it('keeps nothing for a member without an instrument', async () => {
