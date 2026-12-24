@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
 import { today } from '#lib/server/members.ts';
-import { arrangementOf, organisersOnly } from '#lib/server/trip-organising.ts';
+import { arrangementOf, organisersOnly, organising } from '#lib/server/trip-organising.ts';
 import { openTrip } from '#lib/server/trips.ts';
 import { costs, feesFromForm, paymentFromForm } from '#lib/trips/organising.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -23,25 +23,22 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 };
 
 export const actions: Actions = {
-	fees: async ({ locals, params, request }) => {
-		const opened = await openTrip(locals, params.id);
-		organisersOnly(opened);
-		const parsed = feesFromForm(await request.formData());
-		if ('problem' in parsed) return fail(400, { error: t.trips.organising.problems.fee, email: '' });
-		await opened.store.setOrganising(opened.trip.id, { fee: parsed.fee, feeReduced: parsed.feeReduced });
-		return { saved: true };
-	},
+	fees: (event) =>
+		organising(event, async (opened, form) => {
+			const parsed = feesFromForm(form);
+			if ('problem' in parsed) return fail(400, { error: t.trips.organising.problems.fee, email: '' });
+			await opened.store.setOrganising(opened.trip.id, { fee: parsed.fee, feeReduced: parsed.feeReduced });
+			return { saved: true };
+		}),
 
-	pay: async ({ locals, params, request }) => {
-		const opened = await openTrip(locals, params.id);
-		organisersOnly(opened);
-		const form = await request.formData();
-		const email = String(form.get('email') ?? '');
-		const arrangement = await arrangementOf(opened, email);
-		if (!arrangement) return fail(400, { error: t.trips.organising.problems.gone, email });
-		const parsed = paymentFromForm(form, opened.trip, today());
-		if ('problem' in parsed) return fail(400, { error: t.trips.organising.problems[parsed.problem], email });
-		await opened.store.saveArrangement({ ...arrangement, fee: parsed.fee, paidOn: parsed.paidOn });
-		return { saved: true };
-	}
+	pay: (event) =>
+		organising(event, async (opened, form) => {
+			const email = String(form.get('email') ?? '');
+			const arrangement = await arrangementOf(opened, email);
+			if (!arrangement) return fail(400, { error: t.trips.organising.problems.gone, email });
+			const parsed = paymentFromForm(form, opened.trip, today());
+			if ('problem' in parsed) return fail(400, { error: t.trips.organising.problems[parsed.problem], email });
+			await opened.store.changeArrangements(opened.trip.id, [{ email, change: { fee: parsed.fee, paidOn: parsed.paidOn } }]);
+			return { saved: true };
+		})
 };

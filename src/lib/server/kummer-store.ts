@@ -1,5 +1,6 @@
 import type { KummerMessage, KummerThread, NewKummer } from '#lib/kummer/kummer.ts';
 import type { D1 } from './db/sql.ts';
+import { tablesOnce } from './db/tables.ts';
 
 /**
  * Where the Kummerkasten is kept: in D1 with plain SQL on a deployment, in memory for the demo,
@@ -98,22 +99,14 @@ const toMessage = (row: MessageRow): KummerMessage => ({
 });
 
 const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+const MARK_READ = 'INSERT INTO kummer_reads (thread_id, reader, read_at) VALUES (?, ?, ?) ON CONFLICT (thread_id, reader) DO UPDATE SET read_at = excluded.read_at';
 const LATEST = 'ORDER BY COALESCE(MAX(last_author_at, COALESCE(last_leitung_at, \'\')), created_at) DESC';
 
 export class SqlKummerStore implements KummerStore {
-	#ready: Promise<void> | null = null;
+	private readonly ready: () => Promise<void>;
 
-	constructor(private readonly db: D1) {}
-
-	/** The tables are made on first use, so a new D1 database needs no setup step. */
-	private ready(): Promise<void> {
-		this.#ready ??= (async () => {
-			for (const statement of SCHEMA) await this.db.prepare(statement).run();
-		})().catch((cause) => {
-			this.#ready = null;
-			throw cause;
-		});
-		return this.#ready;
+	constructor(private readonly db: D1) {
+		this.ready = tablesOnce(db, SCHEMA);
 	}
 
 	async create(kummer: NewKummer, authorKey: string, now = new Date().toISOString()): Promise<KummerThread> {
@@ -126,15 +119,14 @@ export class SqlKummerStore implements KummerStore {
 			createdAt: now,
 			lastAuthorAt: now
 		};
-		await this.db
-			.prepare('INSERT INTO kummer_threads (id, subject, recipients, author_key, author_name, created_at, last_author_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-			.bind(thread.id, thread.subject, JSON.stringify(thread.recipients), authorKey, kummer.authorName ?? null, now, now)
-			.run();
-		await this.db
-			.prepare('INSERT INTO kummer_messages (id, thread_id, from_author, body, created_at) VALUES (?, ?, 1, ?, ?)')
-			.bind(newId(), thread.id, kummer.body, now)
-			.run();
-		await this.markRead(thread.id, `author:${authorKey}`, now);
+		// Together (#351): a thread never stands there without its message.
+		await this.db.batch([
+			this.db
+				.prepare('INSERT INTO kummer_threads (id, subject, recipients, author_key, author_name, created_at, last_author_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+				.bind(thread.id, thread.subject, JSON.stringify(thread.recipients), authorKey, kummer.authorName ?? null, now, now),
+			this.db.prepare('INSERT INTO kummer_messages (id, thread_id, from_author, body, created_at) VALUES (?, ?, 1, ?, ?)').bind(newId(), thread.id, kummer.body, now),
+			this.db.prepare(MARK_READ).bind(thread.id, `author:${authorKey}`, now)
+		]);
 		return thread;
 	}
 
@@ -163,11 +155,12 @@ export class SqlKummerStore implements KummerStore {
 
 	async reply(id: string, message: Omit<KummerMessage, 'id' | 'createdAt'>, now = new Date().toISOString()): Promise<void> {
 		await this.ready();
-		await this.db
-			.prepare('INSERT INTO kummer_messages (id, thread_id, from_author, sender_email, sender_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-			.bind(newId(), id, message.fromAuthor ? 1 : 0, message.fromAuthor ? null : (message.senderEmail ?? null), message.fromAuthor ? null : (message.senderName ?? null), message.body, now)
-			.run();
-		await this.db.prepare(`UPDATE kummer_threads SET ${message.fromAuthor ? 'last_author_at' : 'last_leitung_at'} = ? WHERE id = ?`).bind(now, id).run();
+		await this.db.batch([
+			this.db
+				.prepare('INSERT INTO kummer_messages (id, thread_id, from_author, sender_email, sender_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+				.bind(newId(), id, message.fromAuthor ? 1 : 0, message.fromAuthor ? null : (message.senderEmail ?? null), message.fromAuthor ? null : (message.senderName ?? null), message.body, now),
+			this.db.prepare(`UPDATE kummer_threads SET ${message.fromAuthor ? 'last_author_at' : 'last_leitung_at'} = ? WHERE id = ?`).bind(now, id)
+		]);
 	}
 
 	async answersBy(email: string): Promise<KummerMessage[]> {
@@ -187,7 +180,7 @@ export class SqlKummerStore implements KummerStore {
 	async markRead(id: string, reader: string, now = new Date().toISOString()): Promise<void> {
 		await this.ready();
 		await this.db
-			.prepare('INSERT INTO kummer_reads (thread_id, reader, read_at) VALUES (?, ?, ?) ON CONFLICT (thread_id, reader) DO UPDATE SET read_at = excluded.read_at')
+			.prepare(MARK_READ)
 			.bind(id, reader, now)
 			.run();
 	}

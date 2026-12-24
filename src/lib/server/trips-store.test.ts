@@ -154,6 +154,44 @@ describeStore('trips', { sql: (db) => new SqlTripStore(db), memory: () => new Me
 		expect(after?.places?.Haltern).toEqual(haltern);
 	});
 
+	it('keeps both when the form, the dates, the lookups and the rooms are saved at the same moment', async () => {
+		const store = make();
+		const { id } = await store.create({ ...weekend, note: 'Alt' }, 'vera@x.org');
+		await store.setOrganising(id, { fee: 80 });
+		await Promise.all([
+			store.update(id, { ...weekend, title: 'Neu', note: undefined, cap: 40 }),
+			store.setEvents(id, ['e1']),
+			store.setLookups(id, { flags: { Haltern: 'de' } }),
+			store.setOrganising(id, { fee: undefined, packing: [{ id: 'p1', text: 'Pult' }] })
+		]);
+		const trip = await store.get(id);
+		expect(trip).toMatchObject({ title: 'Neu', cap: 40, eventIds: ['e1'], flags: { Haltern: 'de' }, packing: [{ id: 'p1', text: 'Pult' }] });
+		expect(trip?.note).toBeUndefined();
+		expect(trip?.fee).toBeUndefined();
+	});
+
+	it('changes only the given fields of an arrangement, so ticks, rooms and payments at once all stay', async () => {
+		const store = make();
+		const { id } = await store.create(weekend, 'vera@x.org');
+		await store.saveArrangement({ tripId: id, email: 'mia@x.org', room: 'r1', packed: ['k1'] });
+		await Promise.all([
+			store.tick(id, 'mia@x.org', 'k2', true),
+			store.tick(id, 'mia@x.org', 'k3', true),
+			store.tick(id, 'mia@x.org', 'k1', false),
+			store.changeArrangements(id, [
+				{ email: 'mia@x.org', change: { paidOn: '2027-02-01', room: undefined } },
+				{ email: 'ben@x.org', change: { rides: { hin: 'v1' }, fee: undefined } }
+			]),
+			store.tick(id, 'kim@x.org', 'k1', false)
+		]);
+		expect(await store.arrangements(id)).toEqual([
+			{ tripId: id, email: 'ben@x.org', rides: { hin: 'v1' } },
+			{ tripId: id, email: 'kim@x.org', packed: [] },
+			{ tripId: id, email: 'mia@x.org', paidOn: '2027-02-01', packed: ['k2', 'k3'] }
+		]);
+		await store.changeArrangements(id, []);
+	});
+
 	it('keeps rooms, vehicles, packing list and fees apart from the trip’s form, and one arrangement per person (#334, step 3)', async () => {
 		const store = make();
 		const trip = await store.create(weekend, 'vera@x.org');

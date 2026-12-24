@@ -17,7 +17,6 @@ import {
 	roomFromForm,
 	vehicleFromForm,
 	wishedPeople,
-	withTick,
 	type Arrangement,
 	type Vehicle
 } from './organising.ts';
@@ -77,9 +76,6 @@ describe('the packing list', () => {
 			{ id: 'a', text: 'Noten' },
 			{ id: 'b', text: 'Schlafsack' }
 		];
-		expect(withTick(packing, { packed: ['gone', 'b'] }, 'a', true)).toEqual(['a', 'b']);
-		expect(withTick(packing, { packed: ['a', 'b'] }, 'a', false)).toEqual(['b']);
-		expect(withTick(packing, undefined, 'x', true)).toEqual([]);
 		expect(packedCount(packing, { packed: ['b', 'gone'] })).toEqual({ packed: 1, of: 2 });
 	});
 });

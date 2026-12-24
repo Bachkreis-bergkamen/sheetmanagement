@@ -1,5 +1,6 @@
 import type { InstrumentLoan, LendInstrument, LoanWish, NewInstrumentLoan, NewLendInstrument } from '#lib/lending/lending.ts';
 import type { D1 } from './db/sql.ts';
+import { tablesOnce } from './db/tables.ts';
 
 /**
  * Where the instruments the orchestra lends out are kept (#296): in D1 with plain SQL on a
@@ -108,19 +109,10 @@ const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 const LATEST = 'ORDER BY from_day DESC, created_at DESC';
 
 export class SqlLendingStore implements LendingStore {
-	#ready: Promise<void> | null = null;
+	private readonly ready: () => Promise<void>;
 
-	constructor(private readonly db: D1) {}
-
-	/** The tables are made on first use, so a new D1 database needs no setup step. */
-	private ready(): Promise<void> {
-		this.#ready ??= (async () => {
-			for (const statement of SCHEMA) await this.db.prepare(statement).run();
-		})().catch((cause) => {
-			this.#ready = null;
-			throw cause;
-		});
-		return this.#ready;
+	constructor(private readonly db: D1) {
+		this.ready = tablesOnce(db, SCHEMA);
 	}
 
 	async instruments(): Promise<LendInstrument[]> {

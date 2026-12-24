@@ -1,4 +1,5 @@
 import type { D1 } from './db/sql.ts';
+import { tablesOnce } from './db/tables.ts';
 import type { NewPoll, Poll, PollResponse } from '#lib/polls/polls.ts';
 
 /**
@@ -109,19 +110,10 @@ const toResponse = (row: ResponseRow): PollResponse => ({
 const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 
 export class SqlPollStore implements PollStore {
-	#ready: Promise<void> | null = null;
+	private readonly ready: () => Promise<void>;
 
-	constructor(private readonly db: D1) {}
-
-	/** The tables are made on first use, so a new D1 database needs no setup step. */
-	private ready(): Promise<void> {
-		this.#ready ??= (async () => {
-			for (const statement of SCHEMA) await this.db.prepare(statement).run();
-		})().catch((cause) => {
-			this.#ready = null;
-			throw cause;
-		});
-		return this.#ready;
+	constructor(private readonly db: D1) {
+		this.ready = tablesOnce(db, SCHEMA);
 	}
 
 	async list(): Promise<Poll[]> {
@@ -228,8 +220,10 @@ export class SqlPollStore implements PollStore {
 
 	async forget(email: string, stand: { email: string; name: string }): Promise<void> {
 		await this.ready();
-		await this.db.prepare('UPDATE poll_responses SET email = ?, name = ?, comment = NULL WHERE email = ?').bind(stand.email, stand.name, email).run();
-		await this.db.prepare('UPDATE polls SET created_by = ?, created_by_name = ? WHERE created_by = ?').bind(stand.email, stand.name, email).run();
+		await this.db.batch([
+			this.db.prepare('UPDATE poll_responses SET email = ?, name = ?, comment = NULL WHERE email = ?').bind(stand.email, stand.name, email),
+			this.db.prepare('UPDATE polls SET created_by = ?, created_by_name = ? WHERE created_by = ?').bind(stand.email, stand.name, email)
+		]);
 	}
 }
 

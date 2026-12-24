@@ -63,7 +63,20 @@ describe('sendReminders', () => {
 		await sendReminders(MORNING);
 		notify.mockClear();
 		await sendReminders(MORNING + 30 * 60_000);
-		expect(notify).toHaveBeenCalledTimes(1);
+		// Both of theirs: the one that failed, and the one that waited behind it.
+		expect(notify).toHaveBeenCalledTimes(2);
+	});
+
+	it('tries someone who can’t be reached once per run, and goes on to the others', async () => {
+		notify.mockImplementation(async (emails: Iterable<string>) => new Set([...emails].filter((email) => email !== 'anna@example.org')));
+		const run = await sendReminders(MORNING);
+		notify.mockImplementation(async (emails: Iterable<string>) => new Set(emails));
+		// Anna has two reminders due; the second one isn't tried while the first can't get through.
+		expect(notify.mock.calls.map(([emails]) => [...emails][0]).sort()).toEqual(['anna@example.org', 'ben@example.org']);
+		expect(run.ok).toBe(true);
+		notify.mockClear();
+		await sendReminders(MORNING + 30 * 60_000);
+		expect(notify).toHaveBeenCalledTimes(2);
 	});
 
 	it('only reminds people with a device', async () => {
