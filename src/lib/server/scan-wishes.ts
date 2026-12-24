@@ -1,0 +1,121 @@
+import { fail } from '@sveltejs/kit';
+import { normalizeEmail } from '#lib/access/access.ts';
+import { config } from '#lib/config/index.ts';
+import { isScanWish, submitterEmail, type Report } from '#lib/feedback/feedback.ts';
+import * as t from '#lib/i18n/texts.ts';
+import { commonInstruments, formatInstrument, PART_NUMBERS, playableInstruments } from '#lib/music/my-parts.ts';
+import type { Part } from '#lib/music/types.ts';
+import { shortDateLabel } from '#lib/repertoire/dates.ts';
+import { addScanWish, feedbackUser, formText } from './feedback.ts';
+import { getLibrary, type LibraryPiece } from './library.ts';
+import { notSaved } from './not-saved.ts';
+import { getFeedback } from './repertoire.ts';
+import { SheetLayoutError } from './sheet-writes.ts';
+
+/**
+ * Scan wishes (/scan-wunsch): a member asks for a part or a whole piece the archive lacks. A wish
+ * is a report that starts in "Zum Scannen", so it's on the scanning team's board (/meldungen) at
+ * once, and the member hears when it's scanned.
+ */
+
+/** The files that are there and in order, but for recordings. A gap (FEHLT, LEER …) can still be wished for. */
+const partsThere = (piece: LibraryPiece) => (piece.detail?.parts ?? []).filter((part) => part.status === 'ok' && part.kind !== 'audio');
+
+/** Whether a file is this instrument's own part: "Klarinette I & II in B" for Klarinette II, but not one that only stands in for another. */
+const isPartFor = (part: Part, instrument: string, number: number | undefined) =>
+	!part.replaces?.length &&
+	(part.voices.length
+		? part.voices.some((voice) => voice.instrument === instrument && (number ? voice.numbers.includes(number) : !voice.numbers.length))
+		: !number && part.instruments.includes(instrument));
+
+/** A piece without a single file, or only in the sheet: all of it is wanted, not one part. */
+const hasMusic = (piece: LibraryPiece) => !!piece.detail?.parts.length;
+
+export async function scanWishView(locals: App.Locals, url: URL) {
+	const user = feedbackUser(locals);
+	if (!user) return { state: 'sign-in' as const };
+	const [library, feedback] = await Promise.all([getLibrary(), getFeedback()]);
+	if (!feedback?.tables.reports) return { state: 'not-set-up' as const };
+
+	const piece = library.piecesById.get(url.searchParams.get('stueck') ?? '');
+	const instrument = url.searchParams.get('instrument') ?? '';
+	const instruments = playableInstruments(config);
+	const me = normalizeEmail(user.email);
+	return {
+		state: 'ready' as const,
+		/** The piece one of whose parts is missing, once chosen. */
+		piece: piece && {
+			id: piece.id,
+			title: piece.title,
+			composer: piece.composer,
+			hasMusic: hasMusic(piece),
+			present: [...new Set(partsThere(piece).map((part) => part.label))]
+		},
+		/** To find out while typing whether the archive has it. */
+		archive: piece ? [] : library.pieces.map(({ id, title, composer }) => ({ id, title, composer })),
+		title: formTitle(url),
+		instruments,
+		common: commonInstruments(config),
+		instrument: instruments.includes(instrument) ? instrument : '',
+		number: PART_NUMBERS.find((number) => String(number) === url.searchParams.get('nummer')) ?? null,
+		mine: feedback.reports
+			.filter((report) => isScanWish(report) && submitterEmail(report.reportedBy) === me)
+			.sort((a, b) => b.reportedAt.localeCompare(a.reportedAt) || b.row - a.row)
+			.slice(0, 20)
+			.map((report) => ownWish(report, library.today))
+	};
+}
+
+/** "?titel=…", what was searched for in the archive without finding it. */
+const formTitle = (url: URL) => (url.searchParams.get('titel') ?? '').trim().slice(0, 150);
+
+const ownWish = (report: Report, today: string) => ({
+	id: report.id,
+	pieceId: report.pieceId,
+	piece: report.pieceName,
+	part: report.part || t.reports.wholePiece,
+	status: report.status,
+	note: report.note,
+	date: shortDateLabel(report.reportedAt.slice(0, 10), today, config.locale)
+});
+
+/** Sends the form: a part of the piece `pieceId`, or the whole piece named by `title`. */
+export async function sendScanWish(locals: App.Locals, request: Request) {
+	const user = feedbackUser(locals);
+	if (!user) return fail(403, { message: t.scanWish.signInNeeded });
+	const data = await request.formData();
+	const wish = await readWish(data);
+	if (typeof wish === 'string') return fail(400, { message: wish });
+	try {
+		const added = await addScanWish(user, { ...wish, comment: formText(data, 'comment', 1000) });
+		return { wished: added ? ('new' as const) : ('already' as const) };
+	} catch (cause) {
+		if (cause instanceof SheetLayoutError) return fail(409, { message: t.reports.notSetUp });
+		const { status, message } = notSaved('Saving a scan wish', cause, t.scanWish.failed);
+		return fail(status, { message });
+	}
+}
+
+/** What is wished for, checked against the archive; a text says what's wrong. */
+async function readWish(data: FormData) {
+	const pieceId = formText(data, 'pieceId');
+	if (!pieceId) {
+		const title = formText(data, 'title', 150);
+		if (!title) return t.scanWish.titleMissing;
+		const composer = formText(data, 'composer', 100);
+		return { kind: 'newPiece' as const, pieceId: '', pieceName: [title, composer].filter(Boolean).join(' – '), part: '', fileId: '' };
+	}
+	const piece = (await getLibrary()).piecesById.get(pieceId);
+	if (!piece) return t.messages.noPiece;
+	const of = { pieceId: piece.id, pieceName: piece.title };
+	if (!hasMusic(piece)) return { ...of, kind: 'newPiece' as const, part: '', fileId: '' };
+
+	const instrument = formText(data, 'instrument');
+	if (!playableInstruments(config).includes(instrument)) return t.scanWish.partNeeded;
+	const number = PART_NUMBERS.find((each) => String(each) === data.get('number'));
+	const part = formatInstrument({ instrument, numbers: number ? [number] : [] });
+	// The archive may already say it's missing (a placeholder, an empty file): then the wish is about that file.
+	const gap = piece.detail!.parts.find((each) => each.status !== 'ok' && isPartFor(each, instrument, number));
+	if (!gap && partsThere(piece).some((there) => isPartFor(there, instrument, number))) return t.scanWish.hasPart(part);
+	return { ...of, kind: 'missing' as const, part, fileId: gap?.id ?? '' };
+}

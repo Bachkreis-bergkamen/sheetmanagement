@@ -1,6 +1,6 @@
 import { normalizeEmail, type User } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
-import { markedStatus, mayDeleteWish, readReportKind, newId, parseVotes, readWishKind, readWishStatus, toggleVote, type ReportKind, type ReportStatus, type WishKind, type WishStatus } from '#lib/feedback/feedback.ts';
+import { isActiveReport, isScanWish, markedStatus, mayDeleteWish, readReportKind, readReportStatus, newId, parseVotes, readWishKind, readWishStatus, toggleVote, type ReportKind, type ReportStatus, type WishKind, type WishStatus } from '#lib/feedback/feedback.ts';
 import type { Priority } from '#lib/repertoire/priority.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { withoutStatusWord, withStatusWord, type MarkableStatus } from '#lib/music/status-word.ts';
@@ -8,7 +8,7 @@ import { cleanLink } from '#lib/links.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
 import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
 import { parseRecordings, recordingsText } from '#lib/repertoire/recordings.ts';
-import type { SheetPiece } from '#lib/repertoire/sheet.ts';
+import { normalize, type SheetPiece } from '#lib/repertoire/sheet.ts';
 import { getArchiveIndex } from './archive-index.ts';
 import { runInBackground } from './env.ts';
 import { createComment, createGoogleDoc, getFile, renameFile, replyToComment } from './google/drive.ts';
@@ -94,6 +94,25 @@ export async function addReport(user: User, report: NewReport): Promise<DriveRes
 	const { id, drive } = await appendReport(report, who(user));
 	announceReport({ id, ...report }, user.email);
 	return drive;
+}
+
+/**
+ * A member's scan wish: a part or a whole piece the archive lacks, straight onto the scanning
+ * team's list, without a priority or a person yet. False when it's already being looked after.
+ */
+export async function addScanWish(user: User, wish: Omit<NewReport, 'link'> & { kind: 'missing' | 'newPiece' }): Promise<boolean> {
+	const { rows } = await readTab('reports');
+	const same = rows.some(
+		({ values: v }) =>
+			isScanWish({ kind: readReportKind(v.kind) }) &&
+			isActiveReport({ status: readReportStatus(v.status) }) &&
+			(v.pieceId ? v.pieceId === wish.pieceId : !wish.pieceId && normalize(v.piece) === normalize(wish.pieceName)) &&
+			normalize(v.part) === normalize(wish.part)
+	);
+	if (same) return false;
+	const { id } = await appendReport(wish, who(user), { assignee: '', task: '' });
+	announceReport({ id, ...wish }, user.email, { wish: true });
+	return true;
 }
 
 /**

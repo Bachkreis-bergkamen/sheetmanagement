@@ -1,6 +1,8 @@
 export const feedbackValues = {
 	reportKind: {
 		missing: 'Stimme fehlt',
+		/** Only as a scan wish: the archive doesn't have the piece's music at all. */
+		newPiece: 'Stück fehlt',
 		pages: 'Seiten fehlen',
 		cutoff: 'Noten abgeschnitten',
 		crooked: 'Schief oder verdreht',

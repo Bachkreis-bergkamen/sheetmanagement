@@ -104,7 +104,10 @@
 
 	/** Reporting a problem with a part, or a part that's missing, from here (#306); signed in only. */
 	const canReport = $derived(!!app.data.user);
-	let reporting = $state<{ pieceId: string; fileId?: string; part: string; piece?: string; missing?: { instrument: string; number?: number } } | null>(null);
+	/** A part that's missing: the scan wish, with piece and part already filled in. */
+	const wishHref = (pieceId: string, match: { instrument: string; number?: number }) =>
+		`/scan-wunsch?${new URLSearchParams({ stueck: pieceId, instrument: match.instrument, ...(match.number ? { nummer: String(match.number) } : {}) })}`;
+	let reporting = $state<{ pieceId: string; fileId: string; part: string; piece?: string } | null>(null);
 
 	/** The part played at this concert, of the member's own; "" for all of them. Saved with their answer. */
 	// Follows what's saved; a tap changes it at once, before the save comes back.
@@ -436,18 +439,7 @@
 											<span class="hint" class:warn={match.scored}
 												>{#if match.scored}<Icon name="alert" size={14} />{t.myParts.partMissing(match.label)}{:else}{t.myParts.noPart(match.label)}{/if}
 												{#if canReport && piece.pieceId}
-													<button
-														type="button"
-														class="link"
-														aria-label={t.reports.reportPartIn(match.label, piece.title)}
-														onclick={() =>
-															(reporting = {
-																pieceId: piece.pieceId!,
-																part: match.label,
-																piece: piece.title,
-																missing: { instrument: match.instrument, number: match.number }
-															})}>{t.reports.flag}</button
-													>
+													<a class="link" href={wishHref(piece.pieceId, match)} aria-label={t.scanWish.partIn(match.label, piece.title)}>{t.scanWish.button}</a>
 												{/if}
 											</span>
 										{/if}
