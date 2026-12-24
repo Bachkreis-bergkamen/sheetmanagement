@@ -182,11 +182,11 @@ A nearly neutral, slightly warm paper page with ink-dark text, and the orchestra
 - **Label** (650, 0.75rem, +0.07em, uppercase): small section labels above lists ("NÄCHSTE PROBE", "OKTOBER 2026").
 
 ### Named Rules
-**The Two Voices Rule.** The condensed face speaks only in page titles and the story card. Buttons, lists, labels and body text always use the system sans.
+**The Two Voices Rule.** The condensed face speaks only in page titles and the story card. Buttons, lists, labels and body text always use the system sans. The posters' script (`--font-script`) is for one thing: a concert's own title, on the black band of its page (`EventHead.svelte`, #628) and in print. Rehearsals, lists and cards never use it, so a concert stands out. The plain look has neither band nor script.
 
 **The Readable Floor Rule.** Everything is in rem so the text size setting reaches it. Nothing anyone reads is smaller than `--text-2xs` (0.75rem). The tab bar labels are the one place held at that floor (12px) at every text size, so five still fit side by side.
 
-**The One Scale Rule.** Every font size is a token from `src/app.css`, never a literal: `--text-2xs` 0.75, `--text-xs` 0.8125, `--text-sm` 0.875, `--text-md` 0.9375, `--text-base` 1, `--text-lg` 1.125, `--text-xl` 1.25, `--text-2xl` 1.5, `--text-3xl` 2, `--text-4xl` 2.25 (rem), plus the fluid `--text-display`, `--text-headline` and `--text-date` for the condensed face. Labels and meta use 2xs–sm, body and controls md–base, card titles lg–xl, big numbers 2xl–4xl. The only exceptions are SVG text drawn in a viewBox's own units and the print programme, which is set in pt.
+**The One Scale Rule.** Every font size is a token from `src/app.css`, never a literal: `--text-2xs` 0.75, `--text-xs` 0.8125, `--text-sm` 0.875, `--text-md` 0.9375, `--text-base` 1, `--text-lg` 1.125, `--text-xl` 1.25, `--text-2xl` 1.5, `--text-3xl` 2, `--text-4xl` 2.25 (rem), plus the fluid `--text-display`, `--text-headline` and `--text-date` for the condensed face and `--text-script` for a concert's title in script. Labels and meta use 2xs–sm, body and controls md–base, card titles lg–xl, big numbers 2xl–4xl. The only exceptions are SVG text drawn in a viewBox's own units and the print programme, which is set in pt.
 
 ## Layout
 

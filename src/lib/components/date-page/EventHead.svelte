@@ -6,7 +6,11 @@
 	import ShareButton from '../ShareButton.svelte';
 	import type { DateData } from './types.ts';
 
-	/** The head of a date's page: when at a glance, its name, and the one main action beside sharing. */
+	/**
+	 * The head of a date's page: when at a glance, its name, and the one main action beside sharing.
+	 * A concert's is its poster in small, as on the website (#628): black, the emblem behind, the
+	 * title in gold script. Rehearsals stay plain, so a concert stands out.
+	 */
 	let {
 		data,
 		title,
@@ -27,12 +31,16 @@
 	const invite = $derived(data.kind === 'event' ? data.invite : null);
 	let inviting = $state(false);
 
+	const poster = $derived(page.data.brand?.look === 'bold' && (data.kind === 'archive' || data.event.type === 'konzert'));
+
 	const [titleStart, titleEnd] = $derived(splitTrailingEmoji(title));
 </script>
 
-<header class="head {data.kind === 'event' ? data.event.type : 'konzert'}" class:past={data.kind === 'event' && data.event.past}>
+<header class:poster class="head {data.kind === 'event' ? data.event.type : 'konzert'}" class:past={data.kind === 'event' && data.event.past}>
 	<!-- When at a glance: the date as a tile, like in the calendar's list. -->
-	{#if data.kind === 'event'}
+	{#if poster}
+		<img class="emblem" src={page.data.logo} alt="" />
+	{:else if data.kind === 'event'}
 		<span class="tile" aria-hidden="true">
 			<span class="weekday">{data.event.date.weekday}</span>
 			<span class="day">{data.event.date.day}</span>
@@ -40,7 +48,7 @@
 		</span>
 	{/if}
 	<div class="head-text">
-		<h1>{titleStart}{#if titleEnd}<span class="keep">{titleEnd}</span>{/if}</h1>
+		<h1>{titleStart}{#if titleEnd}<span class="keep" class:plain={poster}>{titleEnd}</span>{/if}</h1>
 		<!-- The title leads; the type is said again only when the title doesn't say it. -->
 		{#if data.kind === 'event'}
 			{@const type = t.concerts.types[data.event.type]}
@@ -107,6 +115,73 @@
 		min-width: 0;
 	}
 
+	/* The poster: the same black band as the start page's story card, in both schemes. */
+	.poster::before {
+		content: '';
+		grid-area: text;
+		align-self: stretch;
+		border-radius: var(--radius-l);
+		background: var(--brand-ink);
+		/* On the dark page the band would melt into the background without an edge. */
+		box-shadow: inset 0 0 0 1px var(--hairline);
+	}
+
+	.head.poster {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: 'text' 'actions';
+	}
+
+	.poster .emblem {
+		grid-area: text;
+		align-self: center;
+		justify-self: end;
+		width: min(60%, 360px);
+		/* Taller than the band: it is cut off there, and never makes the band higher. */
+		height: 0;
+		min-height: 100%;
+		border-radius: var(--radius-l);
+		object-fit: cover;
+		/* Dimmer than on the start page: small text in the accent crosses it. */
+		opacity: 0.12;
+		pointer-events: none;
+	}
+
+	.poster .head-text {
+		position: relative;
+		gap: var(--space-2);
+		padding: var(--space-6) var(--space-6) var(--space-5);
+	}
+
+	.poster h1 {
+		color: var(--accent-dark, var(--brand));
+		font-family: var(--font-script);
+		font-size: var(--text-script);
+		font-weight: 400;
+		letter-spacing: 0;
+		line-height: 1.1;
+	}
+
+	/* An emoji at the end of the name, not in the script's size. */
+	.poster h1 .plain {
+		font-family: var(--font);
+		font-size: 0.6em;
+	}
+
+	.poster .when,
+	.poster .relative {
+		color: #f2eee4;
+	}
+
+	.head.poster .when .type,
+	.poster:not(.past) .relative {
+		color: var(--accent-dark, var(--brand));
+	}
+
+	.poster .tentative {
+		background: color-mix(in oklab, #f2eee4 16%, transparent);
+		color: #f2eee4;
+	}
+
 	/* An archive concert has no tile: its text takes the whole row. */
 	.head-text:first-child {
 		grid-column: 1 / -1;
@@ -163,6 +238,10 @@
 	}
 
 	@media (max-width: 480px) {
+		.poster .head-text {
+			padding: var(--space-5) var(--space-4) var(--space-4);
+		}
+
 		.tile {
 			width: 56px;
 		}
@@ -196,6 +275,7 @@
 	}
 
 	.relative {
+		white-space: nowrap;
 		color: var(--text);
 		font-weight: 600;
 	}
