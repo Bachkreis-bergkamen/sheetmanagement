@@ -80,7 +80,23 @@ export const practice = {
 		title: 'Hörbeispiel',
 		play: 'Hier abspielen',
 		open: 'Aufnahme öffnen',
-		hint: 'Lädt das Video von YouTube erst beim Abspielen.'
+		hint: 'Lädt das Video von YouTube erst beim Abspielen.',
+		// Slower, and one passage in a loop (#614).
+		practise: 'Langsamer und in Schleife üben',
+		speed: 'Geschwindigkeit',
+		start: 'Anfang hier',
+		startAt: (clock: string) => `Anfang ${clock}`,
+		end: 'Ende hier',
+		endAt: (clock: string) => `Ende ${clock}`,
+		waitingForEnd: 'Tippe auf „Ende hier“, wenn die Stelle vorbei ist.',
+		repeating: (passage: string) => `Wiederholt sich: ${passage}`,
+		clear: 'Schleife aus',
+		keep: 'Merken',
+		name: 'Name der Stelle',
+		nameHint: 'z. B. Buchstabe B',
+		save: 'Speichern',
+		passages: 'Gemerkte Stellen, nur auf diesem Gerät',
+		forget: (passage: string) => `${passage} löschen`
 	},
 	metronome: {
 		title: 'Metronom',

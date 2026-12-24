@@ -388,6 +388,8 @@ export function demoData(now: number): Map<TabKey, DemoRow[]> {
 				publisher: p.publisher ?? '',
 				// A Besetzung for the strings-only piece, so a flute player sees "spielt hier nicht mit" (#506).
 				...(p.id === 'demo-nachtmusik' ? { instrumentation: 'Geige 1 & 2, Bratsche, Cello, Kontrabass' } : {}),
+				// A Hörbeispiel to practise with, slower and in a loop (#614): Blender's free "Big Buck Bunny".
+				...(p.id === 'demo-sleigh' ? { recording: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' } : {}),
 				// Film music shows the film's logo on its banner (#312).
 				...(p.id === 'demo-007' ? { genre: 'Filmmusik' } : {}),
 				// Background for the Moderation and the Programmheft (#411), for two, so the gaps show.
