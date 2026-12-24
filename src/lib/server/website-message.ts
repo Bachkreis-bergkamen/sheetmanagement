@@ -2,6 +2,7 @@ import * as t from '#lib/i18n/texts.ts';
 import { buyer } from '#lib/tickets/tickets.ts';
 import { getStore } from './db/index.ts';
 import { appEnv } from './env.ts';
+import { recordError } from './errors.ts';
 import { mailAccount, sendMail } from './mail/index.ts';
 
 /**
@@ -69,7 +70,9 @@ export async function sendWebsiteMessage(body: Record<string, unknown>, caller: 
 	if ((await store.hit('website:all', 60)) > TOTAL_PER_HOUR) return refused(429, 'rate');
 
 	const to = await recipient(topic);
-	if (!to) return refused(503, 'unavailable');
-	const sent = await sendMail(to, t.websiteMessage.subject(subject), t.websiteMessage.body(person.name, person.email, text), { replyTo: person.email, attachment });
-	return sent ? { ok: true } : refused(503, 'unavailable');
+	const sent = !!to && (await sendMail(to, t.websiteMessage.subject(subject), t.websiteMessage.body(person.name, person.email, text), { replyTo: person.email, attachment }));
+	if (sent) return { ok: true };
+	// The visitor is told as well, but the maintainers should know that someone tried (#632): which form, not what was in it.
+	await recordError({ source: 'server', place: 'Website', message: t.websiteMessage.lost(topic) });
+	return refused(503, 'unavailable');
 }

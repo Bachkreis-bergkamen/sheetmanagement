@@ -1,6 +1,7 @@
 import { connectableAuth, connectedAccount } from '../connected-account.ts';
 import { getStore } from '../db/index.ts';
 import { orchestra } from '../env.ts';
+import { messageOf, recordError } from '../errors.ts';
 import { accessToken, MailError, sendGmail, type MailMessage } from './gmail.ts';
 
 /**
@@ -26,6 +27,8 @@ interface Stored extends MailAccount {
 const KEY = 'mail-account';
 /** The last sending failure, for /status; cleared by the next mail that goes out. */
 const ERROR_KEY = 'mail-error';
+/** Where the error log (#191) files mails that didn't go out. */
+export const MAIL_PLACE = 'mail';
 const account = connectedAccount<Stored>(KEY);
 let token: { refreshToken: string; token: string; expiresAt: number } | undefined;
 
@@ -55,9 +58,34 @@ export async function mailError(): Promise<string | null> {
 	return (await getStore().getState(ERROR_KEY).catch(() => null)) || null;
 }
 
+/** Whether Google still lets the connected account send (#632): null when it does, or none is connected; else why not. */
+export async function mailProblem(fetchImpl?: typeof fetch): Promise<string | null> {
+	const auth = connectableAuth();
+	const sender = await account.read();
+	if (!auth || !sender) return null;
+	try {
+		// Asked anew, not taken from memory: a token already here works for an hour after Google ended the connection.
+		token = { refreshToken: sender.refreshToken, ...(await accessToken(auth, sender.refreshToken, fetchImpl)) };
+		if ((await mailError()) === 'revoked') await keepError('');
+		return null;
+	} catch (cause) {
+		token = undefined;
+		const why = failure(cause);
+		// /status says so too, before the first mail fails.
+		if (why === 'revoked') await keepError(why);
+		return why;
+	}
+}
+
+const keepError = (message: string) =>
+	getStore()
+		.setState(ERROR_KEY, message)
+		.catch(() => {});
+const failure = (cause: unknown) => (cause instanceof MailError && cause.revoked ? 'revoked' : messageOf(cause));
+
 /**
  * Sends one plain-text mail from the connected account. Returns whether it went out; a
- * failure is logged and kept for /status, never thrown, so one bad address doesn't stop a job.
+ * failure is logged as an error and kept for /status, never thrown, so one bad address doesn't stop a job.
  */
 export async function sendMail(to: string, subject: string, text: string, { replyTo, attachment, fetchImpl }: Pick<MailMessage, 'replyTo' | 'attachment'> & { fetchImpl?: typeof fetch } = {}): Promise<boolean> {
 	const auth = connectableAuth();
@@ -73,10 +101,8 @@ export async function sendMail(to: string, subject: string, text: string, { repl
 	} catch (cause) {
 		console.error('Sending a mail failed:', cause);
 		token = undefined;
-		const message = cause instanceof MailError && cause.revoked ? 'revoked' : cause instanceof Error ? cause.message : String(cause);
-		await getStore()
-			.setState(ERROR_KEY, message)
-			.catch(() => {});
+		await recordError({ source: 'server', place: MAIL_PLACE, message: messageOf(cause) });
+		await keepError(failure(cause));
 		return false;
 	}
 }
