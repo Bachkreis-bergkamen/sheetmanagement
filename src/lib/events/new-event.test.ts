@@ -146,6 +146,17 @@ describe('changing a date on its page', () => {
 		expect(result).toMatchObject({ event: { summary: 'Probentag (A) (?)', extendedProperties: { shared: { orchester: 'A' } } } });
 	});
 
+	it('keeps a new title as typed, and the type on the event when the title no longer says it', () => {
+		const editing = { ...shared, editing: {} };
+		const concert = (title: string) => newEventFromForm(formData({ type: 'konzert', title, date: '2027-03-13' }), editing);
+		expect(concert('Fördervereinsfest')).toMatchObject({ event: { summary: 'Fördervereinsfest', extendedProperties: { shared: { art: 'konzert' } } } });
+		const said = concert('Konzert Fördervereinsfest');
+		expect(said).toMatchObject({ event: { summary: 'Konzert Fördervereinsfest' } });
+		expect('event' in said && said.event.extendedProperties).toBeUndefined();
+		// A word for another type would turn the rehearsal into a concert: its own goes in front.
+		expect(newEventFromForm(formData({ type: 'probe', title: 'Konzertreise', date: '2026-11-01' }), editing)).toMatchObject({ event: { summary: 'Probe Konzertreise' } });
+	});
+
 	it('names a newly chosen concert, and may lie before the shown range', () => {
 		const editing = { ...shared, range: { first: '2026-10-01', last: '2027-12-31' }, editing: { concertId: 'h' } };
 		expect(newEventFromForm(formData({ type: 'probe', title: 'Probentag', date: '2026-09-01', concert: 'w' }), editing)).toMatchObject({

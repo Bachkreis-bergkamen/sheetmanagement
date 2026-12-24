@@ -17,6 +17,12 @@ import { buildSchedule, classify, significantWords } from './schedule.ts';
 /** Where the app keeps a rehearsal's orchestras on the calendar event itself ("EO, A"). */
 export const ORCHESTRA_PROPERTY = 'orchester';
 
+/**
+ * Where the app keeps what an event is ("konzert") when its title alone doesn't say it: a concert
+ * may simply be called "Fördervereinsfest". A title that names a type goes first (see schedule.ts).
+ */
+export const TYPE_PROPERTY = 'art';
+
 export const NEW_EVENT_TYPES = ['konzert', 'probe', 'generalprobe'] as const;
 export type NewEventType = (typeof NEW_EVENT_TYPES)[number];
 
@@ -29,7 +35,7 @@ export interface NewEventBody {
 	description?: string;
 	start: { date: string } | { dateTime: string; timeZone: string };
 	end: { date: string } | { dateTime: string; timeZone: string };
-	/** A rehearsal of some of the orchestras keeps them on the event too (see google/calendar.ts). */
+	/** What the title doesn't say: a rehearsal's orchestras, a renamed event's type (see google/calendar.ts). */
 	extendedProperties?: { shared: Record<string, string> };
 }
 
@@ -37,7 +43,7 @@ export interface NewEventContext {
 	keywords: EventKeywords;
 	timeZone: string;
 	/** Concerts a rehearsal may prepare for: the upcoming ones from the calendar. */
-	concerts: Pick<CalendarEvent, 'id' | 'title' | 'start' | 'end' | 'allDay'>[];
+	concerts: Pick<CalendarEvent, 'id' | 'title' | 'start' | 'end' | 'allDay' | 'keptType'>[];
 	/** The orchestras sharing the calendar (config.orchestras). */
 	orchestras?: string[];
 	/** The first and last day the app loads from the calendar: a date outside would never show. */
@@ -45,7 +51,8 @@ export interface NewEventContext {
 	/**
 	 * Changing an event that's already there: it may lie before the range (a rehearsal last week
 	 * gets its time corrected), and the concert it already belongs to doesn't go into the title
-	 * again, so saving without changes keeps the title as it is.
+	 * again, so saving without changes keeps the title as it is. A title without "Konzert" or
+	 * "Probe" stays as typed too; the type is kept on the event.
 	 */
 	editing?: { concertId?: string };
 }
@@ -65,7 +72,7 @@ export function newEventTitle(
 	type: NewEventType,
 	title: string,
 	date: string,
-	{ keywords, concerts, orchestras = [] }: Pick<NewEventContext, 'keywords' | 'concerts' | 'orchestras'>,
+	{ keywords, concerts, orchestras = [], editing }: Pick<NewEventContext, 'keywords' | 'concerts' | 'orchestras' | 'editing'>,
 	concert?: NewEventContext['concerts'][number],
 	orchestra?: string
 ): string {
@@ -73,14 +80,15 @@ export function newEventTitle(
 	const word = keywords[type][0] ?? type;
 	const typeWord = word.charAt(0).toUpperCase() + word.slice(1);
 	let result = title || typeWord;
-	if (classify(result, keywords) !== type) result = `${typeWord} ${result}`;
+	const said = classify(result, keywords);
+	if (said !== type && !(editing && said === 'sonstiges')) result = `${typeWord} ${result}`;
 	if (concert && type !== 'konzert') {
 		// The title names the concert and the schedule links it there, among all concerts;
 		// otherwise the concert's name is added. Everyone reading the calendar sees what it's for.
 		const words = significantWords(concert.title, keywords);
 		const named = [...significantWords(result, keywords)].some((word) => words.has(word));
 		const linked =
-			buildSchedule([{ id: '', title: result, start: date, end: date, allDay: true }, ...concerts], keywords).find((event) => event.id === '')?.concertId ===
+			buildSchedule([{ id: '', title: result, start: date, end: date, allDay: true, keptType: type }, ...concerts], keywords).find((event) => event.id === '')?.concertId ===
 			concert.id;
 		if (!named || !linked) result = `${result} ${concert.title.replace(/\(\s*\?\s*\)/, '').replace(/\s+/g, ' ').trim()}`;
 	}
@@ -120,6 +128,10 @@ export function newEventFromForm(form: FormData, context: NewEventContext): { ev
 
 	const named = context.editing && concert?.id === context.editing.concertId ? undefined : concert;
 	const summary = newEventTitle(type, title, date, context, named, orchestra) + (form.get('tentative') ? ' (?)' : '');
+	const shared = {
+		...(orchestra && !sameOrchestra(orchestra, joinList(orchestras)) ? { [ORCHESTRA_PROPERTY]: orchestra } : {}),
+		...(classify(summary, context.keywords) !== type ? { [TYPE_PROPERTY]: type } : {})
+	};
 	const until = end || clock(Math.min(minutes(start) + DEFAULT_HOURS[type] * 60, 23 * 60 + 59));
 	return {
 		event: {
@@ -128,7 +140,7 @@ export function newEventFromForm(form: FormData, context: NewEventContext): { ev
 			...(description ? { description } : {}),
 			start: start ? { dateTime: `${date}T${start}:00`, timeZone: context.timeZone } : { date },
 			end: start ? { dateTime: `${date}T${until}:00`, timeZone: context.timeZone } : { date: nextDay(date) },
-			...(orchestra && !sameOrchestra(orchestra, joinList(orchestras)) ? { extendedProperties: { shared: { [ORCHESTRA_PROPERTY]: orchestra } } } : {})
+			...(Object.keys(shared).length ? { extendedProperties: { shared } } : {})
 		}
 	};
 }
