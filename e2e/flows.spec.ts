@@ -778,6 +778,18 @@ test('an organiser publishes a trip for the website, and withdraws it (#334)', a
 	expect((await feed()).upcoming).toEqual([]);
 });
 
+test("a planner isn't asked about another orchestra's rehearsal, but can answer", async ({ page }) => {
+	await resetDemo(page, 'verwaltung');
+	await open(page, '/kalender/demo-probe-a');
+	await expect(page.getByText('Dieser Termin ist für A.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Bist du dabei?' })).toHaveCount(0);
+	await expectAccessible(page);
+	await page.getByText('Trotzdem antworten').click();
+	await page.getByRole('button', { name: 'Ich komme' }).click();
+	await expect(page.getByRole('heading', { name: 'Bist du dabei?' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Ich komme' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test("an organiser isn't asked to come on another orchestra's trip, but can", async ({ page }) => {
 	await resetDemo(page, 'verwaltung');
 	await open(page, '/fahrten');

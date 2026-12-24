@@ -1,4 +1,4 @@
-import { accessFor, normalizeEmail, seesDate, type Access } from '#lib/access/access.ts';
+import { accessFor, normalizeEmail, playsIn, seesDate, type Access } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import type { OrchestraConfig } from '#lib/config/index.ts';
@@ -367,19 +367,21 @@ export async function accessForDate(access: Access, id: string): Promise<Access>
 export async function shownDates(library: Pick<Library, 'concertsById'>, locals: App.Locals): Promise<(event: ShownEvent) => boolean> {
 	const user = locals.access.user;
 	if (!user || locals.access.rights.has('termine.planen')) return () => true;
-	return askedDates(library, locals);
+	const member = await memberOf(user.email);
+	return (event) => seesDate(member, event, orchestraOf(library, event));
 }
 
 /**
- * Which dates wait for the viewer's answer: rehearsals only of their own orchestras, also for
- * those who plan dates and so see everyone's; concerts and other dates ask everybody.
+ * Which dates wait for the viewer's answer: rehearsals and concerts of their own orchestras, and
+ * dates for everyone. Seeing more isn't being asked: members see every concert, planners every rehearsal.
  */
 export async function askedDates(library: Pick<Library, 'concertsById'>, locals: App.Locals): Promise<(event: ShownEvent) => boolean> {
 	const user = locals.access.user;
-	if (!user) return () => true;
-	const member = (await getAccessList().catch(() => null))?.membersByEmail.get(normalizeEmail(user.email));
-	return (event) => seesDate(member, event, orchestraOf(library, event));
+	const member = user ? await memberOf(user.email) : undefined;
+	return (event) => !member || playsIn(member, orchestraOf(library, event));
 }
+
+const memberOf = async (email: string) => (await getAccessList().catch(() => null))?.membersByEmail.get(normalizeEmail(email));
 
 /** A piece named in another tab (e.g. "Proben") as the pages show it. */
 export function namedItem(library: Library, name: string, notes?: string): ProgramItem {

@@ -232,7 +232,7 @@ const listDates: Tool = {
 			from: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'First day, YYYY-MM-DD; default today.' },
 			days: { type: 'integer', minimum: 1, maximum: 365, default: 60, description: 'How many days from `from`.' },
 			type: { type: 'string', enum: [...TYPES], description: 'Only dates of this type.' },
-			unanswered: { type: 'boolean', description: 'Only dates waiting for the member’s answer: not answered yet, rehearsals only of their own orchestras.' }
+			unanswered: { type: 'boolean', description: 'Only dates waiting for the member’s answer: not answered yet, and only of their own orchestras.' }
 		},
 		additionalProperties: false
 	},
