@@ -75,6 +75,8 @@ export const album = {
 		unreadable: (name: string) => `„${name}“ ließ sich nicht öffnen und wird übersprungen.`,
 		sent: (n: number) => (n === 1 ? 'Foto hochgeladen. Es erscheint nach der Freigabe.' : `${n} Fotos hochgeladen. Sie erscheinen nach der Freigabe.`),
 		sentApproved: (n: number) => (n === 1 ? 'Foto hochgeladen.' : `${n} Fotos hochgeladen.`),
+		/** The connection to the storage broke off partway. */
+		partly: (sent: number, left: number) => `Nur ${sent} von ${sent + left} Fotos sind angekommen. ${left === 1 ? 'Das übrige ist' : 'Die übrigen sind'} noch ausgewählt: Bitte lade sie noch einmal hoch.`,
 		notOpen: 'Fotos können hinzugefügt werden, sobald der Termin begonnen hat.'
 	},
 

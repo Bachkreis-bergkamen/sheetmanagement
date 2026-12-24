@@ -38,6 +38,15 @@ export async function albumStorage(): Promise<{ store: AlbumStore; files: PhotoF
 	return { store: sql(db), files };
 }
 
+/**
+ * Deletes a photo with its images. The images go first: should that fail, the photo is still
+ * listed and can be removed again, instead of its images staying in the storage unseen.
+ */
+export async function deletePhoto(storage: { store: AlbumStore; files: PhotoFiles }, id: string): Promise<void> {
+	await storage.files.remove(id);
+	await storage.store.removePhoto(id);
+}
+
 /** Just the records, for counts and the data export; works without R2. */
 export async function albumStore(): Promise<AlbumStore | null> {
 	if (!features().album) return null;
