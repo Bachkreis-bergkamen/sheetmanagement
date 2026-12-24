@@ -435,12 +435,3 @@ export function packedCount(packing: PackItem[], arrangement?: Pick<Arrangement,
 	const ticked = new Set(arrangement?.packed ?? []);
 	return { packed: packing.filter((item) => ticked.has(item.id)).length, of: packing.length };
 }
-
-/** A person's ticks with one item ticked or not; only items on the list. */
-export function withTick(packing: PackItem[], arrangement: Pick<Arrangement, 'packed'> | undefined, id: string, ticked: boolean): string[] {
-	const ids = new Set((arrangement?.packed ?? []).filter((one) => packing.some((item) => item.id === one)));
-	if (!packing.some((item) => item.id === id)) return [...ids];
-	if (ticked) ids.add(id);
-	else ids.delete(id);
-	return packing.filter((item) => ids.has(item.id)).map((item) => item.id);
-}

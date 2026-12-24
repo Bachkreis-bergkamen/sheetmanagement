@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
-import { arrangementOf, organisersOnly, organisingReader, youngGoing } from '#lib/server/trip-organising.ts';
+import { arrangementOf, organising, organisingReader, youngGoing } from '#lib/server/trip-organising.ts';
+import type { OpenedTrip } from '#lib/server/trip-lists.ts';
 import { openTrip } from '#lib/server/trips.ts';
 import { newTripId } from '#lib/server/trips-store.ts';
 import { instrumentsOnTrip } from '#lib/trips/lists.ts';
@@ -33,71 +34,68 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 const legOf = (form: FormData): Leg => (form.get('leg') === 'rueck' ? 'rueck' : 'hin');
 
-export const actions: Actions = {
-	save: async ({ locals, params, request }) => {
-		const opened = await openTrip(locals, params.id);
-		organisersOnly(opened);
-		const form = await request.formData();
-		const parsed = vehicleFromForm(form);
-		const id = String(form.get('id') ?? '');
-		if ('problem' in parsed) return fail(400, { error: t.trips.organising.problems[parsed.problem], id });
-		const vehicles = opened.trip.vehicles ?? [];
-		if (!id && vehicles.length >= VEHICLES_MAX) return fail(400, { error: t.trips.organising.problems['too-many'], id });
-		const known = vehicles.some((vehicle) => vehicle.id === id);
-		const saved = known ? vehicles.map((vehicle) => (vehicle.id === id ? { ...parsed.vehicle, id } : vehicle)) : [...vehicles, { ...parsed.vehicle, id: newTripId() }];
-		await opened.store.setOrganising(opened.trip.id, { vehicles: saved });
-		// A way it no longer goes: those riding it that way have no seat now.
-		if (known)
-			for (const one of await opened.store.arrangements(opened.trip.id)) {
-				const dropped = LEGS.filter((leg) => one.rides?.[leg] === id && !parsed.vehicle.legs.includes(leg));
-				if (dropped.length) await opened.store.saveArrangement({ ...one, rides: Object.fromEntries(Object.entries(one.rides ?? {}).filter(([leg]) => !dropped.includes(leg as Leg))) });
-			}
-		return { saved: true };
-	},
+/** Takes everyone out of the seats this says are gone. */
+async function clearSeats({ store, trip }: OpenedTrip, gone: (vehicle: string, leg: Leg) => boolean) {
+	const changes = (await store.arrangements(trip.id)).flatMap(({ email, rides = {} }) => {
+		const kept = Object.fromEntries(LEGS.flatMap((leg) => (rides[leg] && !gone(rides[leg], leg) ? [[leg, rides[leg]]] : [])));
+		return Object.keys(kept).length < Object.keys(rides).length ? [{ email, change: { rides: kept } }] : [];
+	});
+	await store.changeArrangements(trip.id, changes);
+}
 
-	remove: async ({ locals, params, request }) => {
-		const opened = await openTrip(locals, params.id);
-		organisersOnly(opened);
-		const id = String((await request.formData()).get('id') ?? '');
-		await opened.store.setOrganising(opened.trip.id, { vehicles: (opened.trip.vehicles ?? []).filter((vehicle) => vehicle.id !== id) });
-		for (const one of await opened.store.arrangements(opened.trip.id))
-			if (LEGS.some((leg) => one.rides?.[leg] === id)) await opened.store.saveArrangement({ ...one, rides: Object.fromEntries(Object.entries(one.rides ?? {}).filter(([, vehicle]) => vehicle !== id)) });
-		return { saved: true };
-	},
+export const actions: Actions = {
+	save: (event) =>
+		organising(event, async (opened, form) => {
+			const parsed = vehicleFromForm(form);
+			const id = String(form.get('id') ?? '');
+			if ('problem' in parsed) return fail(400, { error: t.trips.organising.problems[parsed.problem], id });
+			const vehicles = opened.trip.vehicles ?? [];
+			if (!id && vehicles.length >= VEHICLES_MAX) return fail(400, { error: t.trips.organising.problems['too-many'], id });
+			const known = vehicles.some((vehicle) => vehicle.id === id);
+			const saved = known ? vehicles.map((vehicle) => (vehicle.id === id ? { ...parsed.vehicle, id } : vehicle)) : [...vehicles, { ...parsed.vehicle, id: newTripId() }];
+			await opened.store.setOrganising(opened.trip.id, { vehicles: saved });
+			// A way it no longer goes: those riding it that way have no seat now.
+			if (known) await clearSeats(opened, (vehicle, leg) => vehicle === id && !parsed.vehicle.legs.includes(leg));
+			return { saved: true };
+		}),
+
+	remove: (event) =>
+		organising(event, async (opened, form) => {
+			const id = String(form.get('id') ?? '');
+			await opened.store.setOrganising(opened.trip.id, { vehicles: (opened.trip.vehicles ?? []).filter((vehicle) => vehicle.id !== id) });
+			await clearSeats(opened, (vehicle) => vehicle === id);
+			return { saved: true };
+		}),
 
 	/**
 	 * Everyone without a seat this way into one vehicle: the usual case, the whole group in one
 	 * bus or plane. For the other way too where it goes both and they have nothing there yet.
 	 */
-	everyone: async ({ locals, params, request }) => {
-		const opened = await openTrip(locals, params.id);
-		organisersOnly(opened);
-		const form = await request.formData();
-		const leg = legOf(form);
-		const vehicle = (opened.trip.vehicles ?? []).find((one) => one.id === String(form.get('unit') ?? '') && one.legs.includes(leg));
-		if (!vehicle) return fail(400, { error: t.trips.organising.problems.gone, id: '' });
-		const known = new Set((opened.trip.vehicles ?? []).filter((one) => one.legs.includes(leg)).map((one) => one.id));
-		const arrangements = await opened.store.arrangements(opened.trip.id);
-		for (const participant of opened.participants.filter((p) => p.status === 'angemeldet')) {
-			const own = arrangements.find((one) => one.email === participant.email) ?? { tripId: opened.trip.id, email: participant.email };
-			const seat = own.rides?.[leg];
-			if (seat && known.has(seat)) continue;
-			await opened.store.saveArrangement({ ...own, rides: ridesWith(own, vehicle, leg) });
-		}
-		return { saved: true };
-	},
+	everyone: (event) =>
+		organising(event, async (opened, form) => {
+			const leg = legOf(form);
+			const vehicle = (opened.trip.vehicles ?? []).find((one) => one.id === String(form.get('unit') ?? '') && one.legs.includes(leg));
+			if (!vehicle) return fail(400, { error: t.trips.organising.problems.gone, id: '' });
+			const known = new Set((opened.trip.vehicles ?? []).filter((one) => one.legs.includes(leg)).map((one) => one.id));
+			const arrangements = await opened.store.arrangements(opened.trip.id);
+			const changes = opened.participants
+				.filter((p) => p.status === 'angemeldet')
+				.map(({ email }) => ({ email, own: arrangements.find((one) => one.email === email) }))
+				.filter(({ own }) => !own?.rides?.[leg] || !known.has(own.rides[leg]))
+				.map(({ email, own }) => ({ email, change: { rides: ridesWith(own, vehicle, leg) } }));
+			await opened.store.changeArrangements(opened.trip.id, changes);
+			return { saved: true };
+		}),
 
 	/** Someone into a vehicle for one way (and the other, when it goes both and they have none), or out. */
-	assign: async ({ locals, params, request }) => {
-		const opened = await openTrip(locals, params.id);
-		organisersOnly(opened);
-		const form = await request.formData();
-		const id = String(form.get('unit') ?? '');
-		const leg = legOf(form);
-		const vehicle = (opened.trip.vehicles ?? []).find((one) => one.id === id && one.legs.includes(leg));
-		const arrangement = await arrangementOf(opened, String(form.get('email') ?? ''));
-		if (!arrangement || (id && !vehicle)) return fail(400, { error: t.trips.organising.problems.gone, id: '' });
-		await opened.store.saveArrangement({ ...arrangement, rides: ridesWith(arrangement, vehicle, leg) });
-		return { saved: true };
-	}
+	assign: (event) =>
+		organising(event, async (opened, form) => {
+			const id = String(form.get('unit') ?? '');
+			const leg = legOf(form);
+			const vehicle = (opened.trip.vehicles ?? []).find((one) => one.id === id && one.legs.includes(leg));
+			const arrangement = await arrangementOf(opened, String(form.get('email') ?? ''));
+			if (!arrangement || (id && !vehicle)) return fail(400, { error: t.trips.organising.problems.gone, id: '' });
+			await opened.store.changeArrangements(opened.trip.id, [{ email: arrangement.email, change: { rides: ridesWith(arrangement, vehicle, leg) } }]);
+			return { saved: true };
+		})
 };

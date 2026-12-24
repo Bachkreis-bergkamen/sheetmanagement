@@ -62,6 +62,10 @@ export interface TripStore {
 	arrangements(tripId: string): Promise<Arrangement[]>;
 	/** One per person and trip: saving again replaces it. */
 	saveArrangement(arrangement: Arrangement): Promise<void>;
+	/** Changes only the given fields, for each of these people; undefined clears one. */
+	changeArrangements(tripId: string, changes: ArrangementChange[]): Promise<void>;
+	/** Ticks one item of the packing list, or unticks it; the other ticks stay. */
+	tick(tripId: string, email: string, item: string, packed: boolean): Promise<void>;
 	/** A person's arrangements on every trip; for their data export. */
 	arrangementsOf(email: string): Promise<Arrangement[]>;
 
@@ -74,6 +78,8 @@ export interface TripStore {
 	/** Deletes the person's sign-ups and puts a pseudonym where they organised or confirmed (#158). */
 	forget(email: string, stand: { email: string }): Promise<void>;
 }
+
+export type ArrangementChange = { email: string; change: Partial<Omit<Arrangement, 'tripId' | 'email'>> };
 
 /** What the app looks up itself for a trip, outside its form. */
 export interface Lookups {
@@ -270,11 +276,11 @@ const formData = (trip: NewTrip): Partial<TripData> => {
 };
 
 /**
- * The new value of a trip's `data` with only these fields changed; undefined removes one. The
+ * The new value of a row's `data` with only these fields changed; undefined removes one. The
  * database does it in the statement that saves, so two saves at once (the form, and what the app
  * looks up meanwhile) both stay, instead of the later one bringing back what it had read before.
  */
-function dataChange(change: Partial<TripData>): { sql: string; values: string[] } {
+function dataChange(change: Partial<TripData> | ArrangementChange['change']): { sql: string; values: string[] } {
 	const entries = Object.entries(change);
 	const set = entries.filter(([, value]) => value !== undefined);
 	const gone = entries.filter(([, value]) => value === undefined);
@@ -539,6 +545,33 @@ export class SqlTripStore implements TripStore {
 			.run();
 	}
 
+	async changeArrangements(tripId: string, changes: ArrangementChange[]): Promise<void> {
+		await this.ready();
+		const statements = changes
+			.filter(({ change }) => Object.keys(change).length)
+			.map(({ email, change }) => {
+				const { sql, values } = dataChange(change);
+				return this.db
+					.prepare(`INSERT INTO trip_arrangements (trip_id, email, data) VALUES (?, ?, ?) ON CONFLICT (trip_id, email) DO UPDATE SET data = ${sql}`)
+					.bind(tripId, email, JSON.stringify(change), ...values);
+			});
+		for (let i = 0; i < statements.length; i += 50) await this.db.batch(statements.slice(i, i + 50));
+	}
+
+	async tick(tripId: string, email: string, item: string, packed: boolean): Promise<void> {
+		await this.ready();
+		// One statement, so two quick ticks both count.
+		await this.db
+			.prepare(
+				`INSERT INTO trip_arrangements (trip_id, email, data) VALUES (?, ?, ?)
+				ON CONFLICT (trip_id, email) DO UPDATE SET data = json_set(data, '$.packed', json((
+					SELECT json_group_array(value) FROM (SELECT value FROM json_each(trip_arrangements.data, '$.packed') WHERE value <> ? UNION ALL SELECT ? WHERE ?)
+				)))`
+			)
+			.bind(tripId, email, JSON.stringify({ packed: packed ? [item] : [] }), item, item, packed ? 1 : 0)
+			.run();
+	}
+
 	async arrangementsOf(email: string): Promise<Arrangement[]> {
 		await this.ready();
 		const { results } = await this.db.prepare('SELECT * FROM trip_arrangements WHERE email = ? ORDER BY trip_id').bind(email).all<{ trip_id: string; email: string; data: string }>();
@@ -731,6 +764,18 @@ export class MemoryTripStore implements TripStore {
 
 	async saveArrangement(arrangement: Arrangement): Promise<void> {
 		this.#arrangements = [...this.#arrangements.filter((one) => !(one.tripId === arrangement.tripId && one.email === arrangement.email)), JSON.parse(JSON.stringify(arrangement))];
+	}
+
+	async changeArrangements(tripId: string, changes: ArrangementChange[]): Promise<void> {
+		for (const { email, change } of changes) {
+			const known = this.#arrangements.find((one) => one.tripId === tripId && one.email === email);
+			await this.saveArrangement({ ...known, ...change, tripId, email });
+		}
+	}
+
+	async tick(tripId: string, email: string, item: string, packed: boolean): Promise<void> {
+		const known = this.#arrangements.find((one) => one.tripId === tripId && one.email === email)?.packed ?? [];
+		await this.changeArrangements(tripId, [{ email, change: { packed: [...known.filter((one) => one !== item), ...(packed ? [item] : [])] } }]);
 	}
 
 	async arrangementsOf(email: string): Promise<Arrangement[]> {

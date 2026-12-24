@@ -1,9 +1,10 @@
 import { error, fail } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
+import { withSheetLock } from '#lib/server/sheet-lock.ts';
 import { listPerson } from '#lib/server/trip-lists.ts';
 import { openTrip } from '#lib/server/trips.ts';
 import { newTripId } from '#lib/server/trips-store.ts';
-import { PACKING_SUGGESTIONS, packedCount, packingFromText, withTick } from '#lib/trips/organising.ts';
+import { PACKING_SUGGESTIONS, packedCount, packingFromText } from '#lib/trips/organising.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -40,18 +41,22 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const person = listPerson(opened, url.searchParams.get('fuer'));
 		if (!person || person.participant.status !== 'angemeldet') error(403, t.messages.noRight);
-		const packing = opened.trip.packing ?? [];
-		const known = (await opened.store.arrangements(opened.trip.id)).find((one) => one.email === person.email) ?? { tripId: opened.trip.id, email: person.email };
-		await opened.store.saveArrangement({ ...known, packed: withTick(packing, known, String(form.get('item') ?? ''), form.get('packed') === 'on') });
+		const item = String(form.get('item') ?? '');
+		// An item the organisers took off the list meanwhile isn't ticked any more.
+		if (opened.trip.packing?.some((one) => one.id === item)) await opened.store.tick(opened.trip.id, person.email, item, form.get('packed') === 'on');
 		return { saved: true };
 	},
 
 	items: async ({ locals, params, request }) => {
-		const opened = await openTrip(locals, params.id);
-		if (!opened.organises) error(403, t.messages.noRight);
-		const packing = packingFromText(String((await request.formData()).get('items') ?? ''), opened.trip.packing ?? [], newTripId);
-		if (!packing) return fail(400, { error: t.trips.organising.problems['too-many'] });
-		await opened.store.setOrganising(opened.trip.id, { packing });
-		return { saved: true };
+		const items = String((await request.formData()).get('items') ?? '');
+		// In a turn: items that stay keep the id people ticked, so the list has to be the latest one.
+		return withSheetLock(async () => {
+			const opened = await openTrip(locals, params.id);
+			if (!opened.organises) error(403, t.messages.noRight);
+			const packing = packingFromText(items, opened.trip.packing ?? [], newTripId);
+			if (!packing) return fail(400, { error: t.trips.organising.problems['too-many'] });
+			await opened.store.setOrganising(opened.trip.id, { packing });
+			return { saved: true };
+		});
 	}
 };

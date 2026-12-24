@@ -2,8 +2,9 @@ import { error } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
 import { isCarer } from '#lib/trips/lists.ts';
 import type { Arrangement } from '#lib/trips/organising.ts';
+import { withSheetLock } from './sheet-lock.ts';
 import type { OpenedTrip } from './trip-lists.ts';
-import { youngOnTrips } from './trips.ts';
+import { openTrip, youngOnTrips } from './trips.ts';
 
 /**
  * Organising a trip on the server (#334, step 3): who sees the rooms and vehicles (the organisers,
@@ -21,6 +22,20 @@ export function organisingReader(opened: OpenedTrip) {
 export function organisersOnly(opened: OpenedTrip) {
 	organisingReader(opened);
 	if (!opened.organises) error(403, t.messages.noRight);
+}
+
+/**
+ * An organiser's change to the trip, in a turn of its own and from a fresh read: rooms and
+ * vehicles are kept as whole lists, so two organisers adding one each at the same moment would
+ * otherwise lose the first.
+ */
+export async function organising<T>(event: { locals: App.Locals; params: { id: string }; request: Request }, change: (opened: OpenedTrip, form: FormData) => Promise<T>): Promise<T> {
+	const form = await event.request.formData();
+	return withSheetLock(async () => {
+		const opened = await openTrip(event.locals, event.params.id);
+		organisersOnly(opened);
+		return change(opened, form);
+	});
 }
 
 /** The young players among those going, who shouldn't share a room with grown-ups alone. */
