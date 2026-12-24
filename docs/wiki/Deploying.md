@@ -14,7 +14,7 @@ For the English interface: `APP_LANGUAGE=en pnpm run deploy`, or `APP_LANGUAGE=e
 
 ## 2. Connect Google
 
-Follow [docs/setup-google.md](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/docs/setup-google.md) (about 15 minutes, free): a service account for Drive, Calendar and Sheets, and Google sign-in. Values are stored as Cloudflare secrets, e.g. `pnpm secret ORCHESTRA_NAME`. All of them are listed in [`.dev.vars.example`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/.dev.vars.example).
+Follow [docs/setup-google.md](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/docs/setup-google.md) (about 15 minutes, free): a service account for Drive and Calendar, and Google sign-in. Values are stored as Cloudflare secrets, e.g. `pnpm secret ORCHESTRA_NAME`. All of them are listed in [`.dev.vars.example`](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/.dev.vars.example).
 
 ## 3. Check and prepare
 

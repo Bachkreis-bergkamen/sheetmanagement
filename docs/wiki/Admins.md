@@ -1,0 +1,87 @@
+# Für Admins
+
+Für alle mit dem Recht „Mitglieder und Rechte verwalten“. Eine neue Installation aufsetzen: [[Deploying]].
+
+## Mitglieder
+
+Unter **Verwaltung → Mitglieder & Rechte** (`/admin`).
+
+| Weg | Wann |
+|---|---|
+| **Per Link einladen** | Am einfachsten: Die Person trägt alles selbst ein. Der Link gilt einmal und 14 Tage. |
+| **Zugangsanfragen** | Jemand hat sich angemeldet und wartet. **Freischalten** oder **Ablehnen**. |
+| **Mitglied hinzufügen** | Du kennst die E-Mail-Adresse schon. |
+| **Zugangslink erzeugen** | Für Mitglieder ohne Google-Konto. Der Link meldet ohne Passwort an und gilt, bis du ihn sperrst. |
+
+Meldet sich jemand mit einer zweiten Adresse an, trag sie unter **Weitere Adressen** ein.
+
+### Status
+
+| Status | Bedeutung |
+|---|---|
+| aktiv | Zählt bei der Besetzung mit |
+| pausiert | Vorübergehend weg; mit Datum danach von selbst wieder aktiv |
+| inaktiv | Behält den Zugang, zählt nicht mit |
+| nur Verwaltung | Spielt nicht mit; taucht bei Anmeldung und Anwesenheit nicht auf |
+| Eltern | Sieht nur den Elternbereich, keine Noten |
+
+**Inaktiv nimmt niemandem den Zugang.** Wer nicht mehr in die App soll, muss über **Entfernen** heraus.
+
+## Rollen und Rechte
+
+Eine Rolle ist eine Gruppe mit Rechten. Vergib möglichst Rollen statt einzelner Rechte. Diese gibt es als Vorlage:
+
+| Rolle | Darf |
+|---|---|
+| Dirigat | Programme planen, sehen, wer kommt, Anwesenheit erfassen, den Kummerkasten lesen, geteilten Übestand sehen |
+| Notenwart | Stücke, Noten und Archiv pflegen |
+| Instrumentenwart | Instrumente verleihen |
+| Fotos | Fotos freigeben, auch für die Website |
+| Dienstplanung | Dienste für Konzerte einteilen |
+| Orga | Termine und Fahrten planen, sehen, wer kommt, Anwesenheit erfassen, den Kummerkasten lesen |
+| Vorstand | Mitglieder und Rechte verwalten und fast alles andere, aber nicht den Kummerkasten lesen |
+
+- Eine Rolle lässt sich **nur für bestimmte Orchester** vergeben.
+- Die Rechte für Karten und für Mitteilungen an die Eltern sind in keiner Vorlage enthalten; vergib sie einzeln oder über eine eigene Rolle.
+- Wer in `BOOTSTRAP_ADMINS` steht, hat immer alle Rechte. So kommt ihr auch dann hinein, wenn in den Daten etwas schiefgeht.
+
+## Einstellungen
+
+- **Orchester:** Name, Logo, Farbe, Stil und welche Funktionen ihr nutzt. Ausgeschaltetes verschwindet, die Einträge bleiben erhalten.
+- **Daten:** fehlende Bereiche anlegen, alles herunterladen, eine Sicherung einspielen.
+- **Status:** ob alle Verbindungen stehen.
+
+## Einmal im Monat: der Status
+
+`/einstellungen/status` prüft jede Verbindung.
+
+- **Fehler** oder **Nicht eingerichtet**: Der Text daneben sagt, was zu tun ist.
+- **Hintergrundaufgaben:** wann jede zuletzt lief. Jede lässt sich dort von Hand starten.
+- **Fehlerprotokoll:** was in der App schiefging, ohne wen es traf. **Erledigt** leert die Liste.
+
+## Sicherung und Wiederherstellung
+
+| Womit | Wie weit zurück | Wie |
+|---|---|---|
+| Cloudflare D1 | 30 Tage, auf die Minute | [[Deploying]], „What gets created on Cloudflare“ |
+| Wöchentliche Datei in Drive | die letzten 8 | Braucht `DRIVE_BACKUP_FOLDER_ID` |
+| **Alles herunterladen (JSON)** | wann immer du es tust | **Einstellungen → Daten** |
+
+**Wiederherstellen** ersetzt alles in der Datenbank durch die Datei. Lade vorher den jetzigen Stand herunter, dann kannst du zurück. Die Noten selbst liegen in Google Drive und sind in keiner dieser Sicherungen.
+
+## Datenschutz
+
+- **Auskunft:** Jedes Mitglied lädt seine Daten im **Profil** selbst herunter.
+- **Löschung:** beim Mitglied **Alle Daten löschen …**. Die App zeigt vorher, was gelöscht wird und was ohne Namen stehen bleibt. Das lässt sich nicht rückgängig machen. In älteren Sicherungen stehen die Daten noch, bis diese ablaufen; spielst du eine davon ein, lösch noch einmal.
+- **Aufbewahrung:** Unter **Einstellungen** legst du fest, nach wie vielen Saisons die Namen bei Zu- und Absagen und Anwesenheit verschwinden. Ohne Angabe bleiben sie stehen.
+- **Fotoerlaubnis:** wer auf Bildern zu sehen sein darf.
+
+## Wenn etwas klemmt
+
+| Problem | Zuerst prüfen |
+|---|---|
+| Jemand kommt nicht hinein | Steht die Adresse in **Mitglieder**, auch unter **Weitere Adressen**? |
+| Ein Mitglied sieht keine Noten | Ist ein Instrument eingetragen? Erkennt die App den Dateinamen? |
+| Neue Noten fehlen | **Status → Archiv neu einlesen**; sonst dauert es bis zu zehn Minuten |
+| Ein Konzert fehlt | Erkennt die App den Kalendertitel als Konzert? Siehe [[Configuration]] |
+| Es kommen keine E-Mails | **Status:** Ist das E-Mail-Konto noch verbunden? |

@@ -4,7 +4,7 @@
 
 # Sheetmanagement
 
-**The sheet music library, rehearsals and concerts of an orchestra in one place, on top of the Google Drive, Calendar and Sheets you already use.**
+**The sheet music library, rehearsals and concerts of an orchestra in one place, on top of the Google Drive and Calendar you already use.**
 
 [![CI](https://github.com/Bachkreis-bergkamen/sheetmanagement/actions/workflows/ci.yml/badge.svg)](https://github.com/Bachkreis-bergkamen/sheetmanagement/actions/workflows/ci.yml)
 [![Deploy](https://github.com/Bachkreis-bergkamen/sheetmanagement/actions/workflows/deploy.yml/badge.svg)](https://github.com/Bachkreis-bergkamen/sheetmanagement/actions/workflows/deploy.yml)
@@ -101,7 +101,7 @@ Step by step, with automatic deploys from GitHub, reminders, email and backups: 
 
 | | |
 |---|---|
-| [Wiki](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki) | Features, deploying, configuration, the demo, FAQ |
+| [Wiki](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki) | Guides for members, organisers and admins (in German), features, deploying, configuration, the architecture, FAQ |
 | [HTTP API](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/API) · [docs/openapi.yaml](docs/openapi.yaml) | The public feeds for the orchestra's website, tickets, and every other endpoint |
 | [MCP server](https://github.com/Bachkreis-bergkamen/sheetmanagement/wiki/MCP) | Connecting AI assistants: setup, tools, OAuth, security |
 | [docs/setup-google.md](docs/setup-google.md) | Connecting Google Drive, Calendar and Gmail |

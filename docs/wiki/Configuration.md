@@ -37,7 +37,7 @@ Copy `presets/bachkreis.ts`, adjust it, and select your preset in `config/index.
 
 ## Language
 
-German by default; English with `APP_LANGUAGE=en` when building. One language per deployment: the texts are in `src/lib/i18n/de.ts` and `en.ts`, and the type checker makes sure both have every text. Tab and column names (in the download and in messages) follow the language too, so **don't switch the language of a deployment that already has data**. Instrument names come from the preset and can be renamed on /einstellungen.
+German by default; English with `APP_LANGUAGE=en` when building. One language per deployment: the texts are in `src/lib/i18n/de/` and `en/`, and the type checker makes sure both have every text. Tab and column names (in the download and in messages) follow the language too, so **don't switch the language of a deployment that already has data**. Instrument names come from the preset and can be renamed on /einstellungen.
 
 ## Optional data areas
 

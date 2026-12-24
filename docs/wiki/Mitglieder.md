@@ -1,0 +1,72 @@
+# Für Mitglieder
+
+Das Wichtigste auf einer Seite. Die Wörter in **fett** stehen so in der App. Nicht jedes Orchester nutzt alles: Was ausgeschaltet ist, fehlt im Menü.
+
+## Anmelden
+
+- **Mit Google:** auf „Mit Google anmelden“ tippen.
+- **Mit E-Mail und Passwort:** Über **Konto anlegen oder Passwort vergessen?** kommt ein Link per E-Mail, mit dem du ein Passwort festlegst. Er gilt eine Stunde.
+- **Mit einem Einladungslink:** Name, Instrument und Passwort eintragen, fertig. Der Link gilt einmal und 14 Tage.
+- **Mit einem persönlichen Zugangslink:** öffnen und **Anmelden**. Wer den Link hat, ist als du angemeldet, also nicht weitergeben.
+
+Steht dort **Zugang beantragen**, kennt die App deine Adresse noch nicht. Schick die Anfrage ab; die Verwaltung schaltet dich frei.
+
+## Aufs Handy legen
+
+Die Seite `/install` zeigt für dein Gerät, wie die App auf den Startbildschirm kommt. Auf dem iPhone klappt das am sichersten in Safari.
+
+## Zu- und absagen
+
+Auf der **Übersicht** oder im **Kalender** beim Termin: **Ich komme**, **Vielleicht** oder **Ich kann nicht**. Ändern geht jederzeit bis zum Termin. Spielst du ausnahmsweise etwas anderes oder kommst später, trag es unter **Instrument oder Kommentar ändern** ein.
+
+Ohne Empfang merkt sich das Gerät deine Antwort und schickt sie, sobald du wieder online bist.
+
+## Deine Noten
+
+**Meine Noten** zeigt deine Stimmen in der Reihenfolge des Programms. Welche das sind, richtet sich nach den Instrumenten in deinem **Profil**.
+
+| Knopf | Wofür |
+|---|---|
+| **Auftrittsmodus** | Alle Stimmen im Vollbild, zum Blättern am Pult |
+| **Als eine PDF** | Zum Drucken oder fürs Tablet |
+| **Offline speichern** | Für die Probe ohne Empfang |
+
+- **Du spielst nur eine von zwei Stimmen?** Wähl sie unter **Im Konzert spielst du**.
+- **Deine Stimme fehlt?** Gibt es eine passende andere, steht sie als **Ersatz** dabei. Mit **Ersatzstimmen mitnehmen** kommt sie in die PDF und den Auftrittsmodus.
+- **Mit der Stimme stimmt etwas nicht?** **Problem melden**: Dann kümmert sich jemand darum.
+
+## Erinnerungen
+
+Im **Profil** unter **Benachrichtigungen & Kalender**. Benachrichtigungen gelten nur für das Gerät, auf dem du sie erlaubst; beim Abmelden gehen sie dort aus.
+
+## Termine im eigenen Kalender
+
+Im **Profil** auf **Kalender-Link erzeugen** und dann **Im Kalender abonnieren**. Dort stehen alle Termine mit deiner Antwort und dem, was geprobt wird. Der Link ist persönlich. Ist er doch einmal in falsche Hände geraten: **Link sperren** oder **Neuen Link erzeugen**.
+
+## Üben
+
+- Neben jeder Stimme gibt es Metronom, Stimmgerät und Liegeton.
+- Im **Übebereich** warten kurze Übungen, etwa zu Notenlesen, Intervallen und Rhythmus. Deinen Fortschritt siehst nur du, außer du teilst ihn.
+
+## Mitmachen
+
+- **Wünsche:** Stücke und Ideen vorschlagen und die von anderen unterstützen.
+- **Terminumfragen:** ankreuzen, wann du kannst.
+- **Fahrten:** anmelden, Tagesplan und Packliste ansehen. Für junge Mitglieder bestätigen die Eltern die Anmeldung.
+- **Dienste:** beim Termin einen freien Platz übernehmen oder eine Fahrgemeinschaft anbieten.
+- **Fotos:** eigene Bilder hochladen. Sie erscheinen, sobald sie freigegeben sind.
+- **Kummerkasten:** anonym an die Leitung schreiben. Die Antwort siehst nur du.
+
+## Eine Pause machen
+
+Im **Profil** den Status auf **pausiert** stellen, auf Wunsch mit Datum. Danach bist du von selbst wieder aktiv. Deine Noten siehst du trotzdem.
+
+## Deine Daten
+
+**Meine Daten herunterladen** im **Profil** gibt dir alles, was die App über dich speichert, als Datei. Ändern oder löschen lassen kannst du es über die Verwaltung.
+
+## Etwas geht nicht
+
+- **Keine Noten unter „Meine Noten“:** Ist im Profil ein Instrument eingetragen? Hat das Konzert schon ein Programm?
+- **Ein Link gilt nicht mehr:** Lass dir von der Verwaltung einen neuen geben.
+- **Die App zeigt etwas Altes:** Ohne Verbindung siehst du den letzten gespeicherten Stand. Mit Verbindung die Seite neu laden.
