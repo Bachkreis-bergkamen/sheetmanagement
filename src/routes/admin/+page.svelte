@@ -336,6 +336,7 @@
 				</label>
 				<FilterPanel bind:value={chosen} items={searched} groups={filterGroups} label={t.pieces.filter} size="large" />
 				<label class="check"><input type="checkbox" bind:checked={showEmails} />{t.admin.showEmails}</label>
+				{#if data.orchestras.length > 1}<a class="btn ghost small" href="/admin/orchesterwechsel"><Icon name="users" size={14} />{t.orchestraSwitch.link}</a>{/if}
 				<span class="meta result">{t.admin.memberCount(members.length)}</span>
 			</div>
 		{/if}

@@ -24,6 +24,8 @@ vi.mock('./rehearsal-asks.ts', () => ({ rehearsalAskStore: async () => asks }));
 vi.mock('./album.ts', () => ({ albumStore: async () => null }));
 vi.mock('./duties.ts', () => ({ dutyStore: async () => null }));
 vi.mock('./kummer.ts', () => ({ kummerStore: () => null, authorKey: async () => null }));
+const forgetInSwitch = vi.fn(async (_email: string) => {});
+vi.mock('./admin/orchestra-switch.ts', () => ({ forgetInSwitch: (email: string) => forgetInSwitch(email) }));
 const forgetInviter = vi.fn(async (_email: string) => {});
 vi.mock('./auth/invites.ts', () => ({ forgetInviter: (email: string) => forgetInviter(email) }));
 
@@ -145,6 +147,7 @@ describe('eraseMember', () => {
 		expect(await practiceList.of(BEN)).toEqual(['egmont']);
 		expect((await asks.forConcert('k1')).map((ask) => ask.email)).toEqual([BEN]);
 		expect(forgetInviter).toHaveBeenCalledWith(MIA);
+		expect(forgetInSwitch).toHaveBeenCalledWith(MIA);
 
 		expect(await store.pushOf(BEN)).toHaveLength(1);
 		expect(await store.accountOf(BEN)).not.toBeNull();
