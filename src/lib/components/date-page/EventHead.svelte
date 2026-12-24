@@ -1,0 +1,198 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { splitTrailingEmoji } from '#lib/events/format.ts';
+	import * as t from '#lib/i18n/texts.ts';
+	import Icon from '../Icon.svelte';
+	import ShareButton from '../ShareButton.svelte';
+	import type { DateData } from './types.ts';
+
+	/** The head of a date's page: when at a glance, its name, and the one main action beside sharing. */
+	let {
+		data,
+		title,
+		partsUrl,
+		shareText,
+		edit
+	}: {
+		data: DateData;
+		title: string;
+		/** The member's parts for this date: the page's one main action. */
+		partsUrl: string | undefined;
+		shareText: string;
+		/** The form that changes this date, for those who may. */
+		edit: { open: boolean; toggle: () => void } | undefined;
+	} = $props();
+
+	const [titleStart, titleEnd] = $derived(splitTrailingEmoji(title));
+</script>
+
+<header class="head {data.kind === 'event' ? data.event.type : 'konzert'}" class:past={data.kind === 'event' && data.event.past}>
+	<!-- When at a glance: the date as a tile, like in the calendar's list. -->
+	{#if data.kind === 'event'}
+		<span class="tile" aria-hidden="true">
+			<span class="weekday">{data.event.date.weekday}</span>
+			<span class="day">{data.event.date.day}</span>
+			<span class="month">{data.event.date.month}</span>
+		</span>
+	{/if}
+	<div class="head-text">
+		<h1>{titleStart}{#if titleEnd}<span class="keep">{titleEnd}</span>{/if}</h1>
+		<!-- The title leads; the type is said again only when the title doesn't say it. -->
+		{#if data.kind === 'event'}
+			{@const type = t.concerts.types[data.event.type]}
+			<p class="when">
+				{#if !title.toLowerCase().includes(type.toLowerCase())}<span class="type">{type}</span>{' · '}{/if}
+				{data.event.date.long} · {data.event.date.time || t.concerts.allDay}
+				{#if !data.event.past}{' · '}<span class="relative">{t.concerts.relative(data.event.daysUntil)}</span>{/if}
+				{#if data.event.tentative}<span class="tentative">{t.concerts.tentative}</span>{/if}
+			</p>
+		{:else}
+			<p class="when"><span class="type">{t.concert.archive}</span></p>
+		{/if}
+	</div>
+	<div class="head-actions">
+		{#if partsUrl}
+			<a class="btn" href={partsUrl}><Icon name="parts" size={18} />{t.nav.myParts}</a>
+		{/if}
+		<div class="ui-actions">
+			{#if edit}
+				<button type="button" aria-expanded={edit.open} onclick={edit.toggle}><Icon name="edit" size={16} />{t.calendar.edit.open}</button>
+			{/if}
+			<ShareButton {title} text={shareText} url={page.url.pathname} />
+			<!-- Where it came from: a quiet way out, beside sharing rather than among the facts. -->
+			{#if data.kind === 'event' && data.event.url}
+				<a href={data.event.url} target="_blank" rel="noopener noreferrer"><Icon name="calendar" size={16} />{t.concert.openInCalendar}</a>
+			{/if}
+		</div>
+	</div>
+</header>
+
+<style>
+	.head {
+		--tone: color-mix(in oklab, var(--ok) 80%, var(--text));
+		display: grid;
+		grid-template-columns: auto 1fr;
+		grid-template-areas: 'tile text' 'actions actions';
+		align-items: center;
+		gap: var(--space-2) var(--space-4);
+		margin-bottom: var(--space-5);
+	}
+
+	.head.konzert {
+		--tone: var(--accent);
+	}
+
+	.head.generalprobe {
+		--tone: var(--warn);
+	}
+
+	.head-text {
+		grid-area: text;
+		display: grid;
+		justify-items: start;
+		gap: var(--space-1);
+		min-width: 0;
+	}
+
+	/* An archive concert has no tile: its text takes the whole row. */
+	.head-text:first-child {
+		grid-column: 1 / -1;
+	}
+
+	.head h1 {
+		overflow-wrap: anywhere;
+		text-wrap: balance;
+	}
+
+	.head h1 .keep {
+		white-space: nowrap;
+	}
+
+	.when {
+		color: var(--text-muted);
+		font-size: var(--text-md);
+	}
+
+	.tile {
+		grid-area: tile;
+		display: grid;
+		justify-items: center;
+		align-self: start;
+		width: 68px;
+		padding: var(--space-2) 0;
+		border-radius: var(--radius-m);
+		background: color-mix(in oklab, var(--tone) 12%, transparent);
+		color: var(--tone);
+		line-height: 1.1;
+	}
+
+	.head.konzert:not(.past) .tile {
+		background: var(--accent);
+		color: var(--accent-contrast);
+	}
+
+	/* Over: a quieter tile, still readable. */
+	.head.past {
+		--tone: var(--text-muted);
+	}
+
+	.tile .weekday,
+	.tile .month {
+		font-size: var(--text-2xs);
+		font-weight: 650;
+		text-transform: uppercase;
+	}
+
+	.tile .day {
+		font-family: var(--font-display);
+		font-size: var(--text-3xl);
+		font-weight: 600;
+	}
+
+	@media (max-width: 480px) {
+		.tile {
+			width: 56px;
+		}
+
+		.tile .day {
+			font-size: var(--text-2xl);
+		}
+	}
+
+	.when .type {
+		font-weight: 600;
+	}
+
+	.head.konzert .when .type {
+		color: var(--accent);
+	}
+
+	.head.generalprobe .when .type {
+		color: var(--warn);
+	}
+
+	.tentative {
+		display: inline-block;
+		margin-left: var(--space-2);
+		padding: 0 8px;
+		border-radius: var(--radius-pill);
+		background: color-mix(in oklab, var(--warn) 14%, transparent);
+		color: var(--warn);
+		font-size: var(--text-xs);
+		font-weight: 600;
+	}
+
+	.relative {
+		color: var(--text);
+		font-weight: 600;
+	}
+
+	.head-actions {
+		grid-area: actions;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-5);
+		margin-top: var(--space-2);
+	}
+</style>
