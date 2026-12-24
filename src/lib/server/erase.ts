@@ -5,6 +5,7 @@ import { LAYOUT, type Table, type TabKey } from '#lib/repertoire/sheet.ts';
 import { getStore } from './db/index.ts';
 import { pollStore } from './polls.ts';
 import { getAccessList } from './repertoire.ts';
+import { forgetInSwitch } from './admin/orchestra-switch.ts';
 import { forgetInviter } from './auth/invites.ts';
 import { dropJoins } from './auth/joins.ts';
 import { looksLikeEmail } from './mail/sign-in.ts';
@@ -165,6 +166,7 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		// What they gave others stays, without their address (#465).
 		store.replaceGrantor(email, stand.email),
 		forgetInviter(email),
+		forgetInSwitch(email),
 		dropJoins([email]),
 		store.setDrillProgress(email, null),
 		store.setPhotoConsent(email, null, ''),

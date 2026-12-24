@@ -77,6 +77,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/profil': 'The member’s own profile: name, instruments, notifications, practice time, data. (Passwords, access links and app connections stay in the browser.)',
 	'/verwaltung': 'The organisers’ area: every organiser page this member may open, with open work.',
 	'/admin': 'Members, roles, rights, access requests and invitations.',
+	'/admin/orchesterwechsel': 'Moving many members to another orchestra at once, or to inactive, with undo.',
 	'/einstellungen': 'Orchestra settings: name, look, links, which parts of the app are on, instruments.',
 	'/einstellungen/status': 'Status: caches, connected Google accounts, error log, background jobs.',
 	'/einstellungen/daten': 'The orchestra’s data: which tabs exist, the download and the restore from a backup.'

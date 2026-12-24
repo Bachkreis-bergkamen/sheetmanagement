@@ -172,6 +172,7 @@ export const PAGES = {
 	// The error page `handle` renders for a refused Seite; parents may be refused too.
 	'/verweigert/[status]': { parents: 'open', apps: false },
 	'/admin': { rights: ADMIN, closedToApps: ['link', 'invite', 'inviteGroup', 'inviteRevoke', 'addMember', 'approve'], nav: [{ group: 'mitglieder', label: t.nav.admin, icon: 'shield', when: 'signedIn' }] },
+	'/admin/orchesterwechsel': { rights: ADMIN },
 	// Notices to the parents, shown in their area.
 	'/eltern/mitteilungen': { feature: 'parents', parents: 'open', rights: ['eltern.informieren'], nav: [{ group: 'mitglieder', label: t.nav.parentNotices, icon: 'bell', when: 'signedIn' }] },
 	// The instruments the orchestra lends to members (#296).
