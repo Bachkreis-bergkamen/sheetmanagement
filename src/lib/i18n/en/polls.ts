@@ -36,6 +36,7 @@ export const polls: Texts['polls'] = {
 	until: (date: string) => `Answers until ${date}`,
 	answers: (count: number) => (count === 1 ? '1 answer' : `${count} answers`),
 	answer: { yes: 'Yes', maybe: 'Maybe', no: 'No' },
+	answeredByYou: 'You have answered',
 	you: 'You',
 	comment: 'Comment (optional)',
 	save: 'Save answer',
@@ -49,6 +50,29 @@ export const polls: Texts['polls'] = {
 	removeConfirm: 'Delete this poll with all its answers?',
 	toCalendar: 'Add to Google Calendar',
 	waiting: 'No answer yet from',
+	links: {
+		title: 'Links to answer with',
+		lead: 'Each link belongs to one person, who answers with it without signing in. Send it only to them: whoever has it answers in their name.',
+		progress: (done: number, of: number) => `${done} of ${of} have answered`,
+		copy: 'Copy link',
+		for: (name: string) => `for ${name}`,
+		answered: 'Answered',
+		open: 'No answer yet',
+		message: (firstName: string, title: string) => `Hello ${firstName}, when can you make it? Date poll “${title}”:`
+	},
+	byLink: {
+		lead: (firstName: string) => `${firstName}, when can you make it?`,
+		progress: (done: number, of: number) => `${done} of ${of} dates answered`,
+		allYes: 'Yes to all',
+		thanks: (firstName: string) => `Thank you, ${firstName}! Your answer is saved.`,
+		change: 'You can change it with this link while the poll is running.',
+		edit: 'Change answer',
+		noAnswer: 'Open',
+		over: 'This poll is closed.',
+		decided: (n: number) => (n === 1 ? 'The date is set.' : 'The dates are set.'),
+		invalid: 'This link no longer works: the poll was deleted or is no longer meant for you.',
+		toApp: 'View in the app'
+	},
 	noAccess: 'This poll isn’t for you.',
 	failed: 'Saving didn’t work. Please try again in a moment.'
 };

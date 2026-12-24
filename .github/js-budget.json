@@ -6,6 +6,7 @@
 		"/admin": 175,
 		"/anmelden": 140,
 		"/antwort/[token]": 140,
+		"/antwort/umfrage/[token]": 140,
 		"/auth/einladung/[token]": 150,
 		"/auth/link/[token]": 135,
 		"/auth/passwort": 140,

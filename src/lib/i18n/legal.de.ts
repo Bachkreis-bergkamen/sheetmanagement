@@ -197,7 +197,7 @@ export const legal = {
 				paragraphs: [
 					'Die App läuft bei Cloudflare (Cloudflare, Inc., USA, mit Rechenzentren weltweit). Bei jedem Aufruf werden technisch deine IP-Adresse, der Zeitpunkt und die aufgerufene Adresse verarbeitet, um die Seite auszuliefern und vor Angriffen zu schützen (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert.',
 					'Auch die Datenbank der App (Cloudflare D1) liegt dort. In ihr steht alles, was die App über dich speichert, wenn in diesen Abschnitten nichts anderes genannt ist.',
-					'Terminumfragen (falls das Orchester sie nutzt): Umfragen und Antworten – dein Name, deine E-Mail-Adresse, deine Antworten und dein Kommentar – speichert die App in der Datenbank. Sie sind nur für die Gruppen sichtbar, an die sich die Umfrage richtet, und verschwinden, wenn die Umfrage gelöscht wird.'
+					'Terminumfragen (falls das Orchester sie nutzt): Umfragen und Antworten – dein Name, deine E-Mail-Adresse, deine Antworten und dein Kommentar – speichert die App in der Datenbank. Sie sind nur für die Gruppen sichtbar, an die sich die Umfrage richtet, und verschwinden, wenn die Umfrage gelöscht wird. Wer eine Umfrage leitet, kann dir einen persönlichen Link schicken, mit dem du ohne Anmeldung antwortest; er enthält deine E-Mail-Adresse und gilt nur für diese Umfrage.'
 				]
 			},
 			{

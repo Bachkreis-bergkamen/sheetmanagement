@@ -58,7 +58,7 @@ Im **Profil** auf **Kalender-Link erzeugen** und dann **Im Kalender abonnieren**
 ## Mitmachen
 
 - **Wünsche:** Stücke und Ideen vorschlagen und die von anderen unterstützen.
-- **Terminumfragen:** ankreuzen, wann du kannst.
+- **Terminumfragen:** ankreuzen, wann du kannst. Hast du dafür einen persönlichen Link bekommen, geht das auch ohne Anmeldung.
 - **Fahrten:** anmelden, Tagesplan und Packliste ansehen. Für junge Mitglieder bestätigen die Eltern die Anmeldung.
 - **Dienste:** beim Termin einen freien Platz übernehmen oder eine Fahrgemeinschaft anbieten.
 - **Fotos:** eigene Bilder hochladen. Sie erscheinen, sobald sie freigegeben sind.

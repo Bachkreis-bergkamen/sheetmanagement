@@ -325,6 +325,39 @@ test('a date poll from start to calendar (#95)', async ({ page }) => {
 	await expect(links.nth(1)).toHaveAttribute('href', /dates=20270710T180000/);
 });
 
+test('a date poll answered from a personal link, without signing in', async ({ page }) => {
+	await open(page, '/termine');
+	await page.getByRole('link', { name: /Probenwochenende/ }).click();
+	await expect(page.getByRole('heading', { name: 'Links zum Antworten' })).toBeVisible();
+	const poll = page.url();
+	await page.evaluate(() => {
+		navigator.clipboard.writeText = async (text) => void (document.documentElement.dataset.copied = text);
+	});
+	await page.getByRole('button', { name: 'Link kopieren für Tim Trompeter' }).click();
+	const link = (await page.locator('html').getAttribute('data-copied'))!;
+
+	// Mia isn't asked, so the poll itself is closed to her; Tim's link opens it all the same.
+	await switchRole(page, 'mitglied');
+	expect((await page.goto(poll))?.status()).toBe(404);
+	await open(page, link);
+	await expect(page.getByText('Danke, Tim!')).toBeVisible();
+	await expect(page.getByRole('navigation')).toHaveCount(0);
+	await expect(page.getByText('David Dirigent')).toHaveCount(0);
+	await expectAccessible(page);
+	await page.getByRole('link', { name: 'Antwort ändern' }).click();
+	await expect(page.getByText('Tim, wann kannst du?')).toBeVisible();
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Alle auf Ja' }).click();
+	await page.getByLabel('Kommentar (optional)').fill('Jetzt doch');
+	await page.getByRole('button', { name: 'Antwort speichern' }).click();
+	await expect(page.getByText('Danke, Tim!')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Antwort ändern' })).toBeVisible();
+
+	await switchRole(page, 'verwaltung');
+	await open(page, poll);
+	await expect(page.getByRole('row', { name: /Tim Trompeter/ })).toContainText('Jetzt doch');
+});
+
 test('a note on a piece reaches the section’s Meine Noten (#125)', async ({ page }) => {
 	await open(page, '/stuecke/demo-morgenstimmung');
 	await page.getByText('Hinweis hinzufügen').click();
