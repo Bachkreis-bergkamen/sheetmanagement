@@ -538,11 +538,17 @@
 
 	.picks label {
 		display: grid;
-		grid-template-columns: auto 7.5em 1fr auto;
+		grid-template-columns: auto 7.5em 1fr;
 		align-items: center;
-		gap: var(--space-2);
+		gap: 2px var(--space-2);
 		min-height: var(--tap);
 		cursor: pointer;
+	}
+
+	/* The source under the value, as in the list below: a long line-up needs the width. */
+	.picks .from {
+		grid-column: 3;
+		justify-self: start;
 	}
 
 	.picks .sources {
@@ -655,7 +661,8 @@
 			grid-template-columns: auto 1fr;
 		}
 
-		.picks .value {
+		.picks .value,
+		.picks .from {
 			grid-column: 2;
 		}
 	}

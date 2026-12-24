@@ -22,6 +22,7 @@
 	let stopping = false;
 	let ocr = $state(true);
 	let recheck = $state(false);
+	let ocrFailed = $state(false);
 	let stats = $state({ withText: 0, scans: 0, byOcr: 0, found: 0, failed: 0 });
 
 	const open = $derived(scores.filter((score) => !score.entered));
@@ -37,7 +38,16 @@
 		stats = { withText: 0, scans: 0, byOcr: 0, found: 0, failed: 0 };
 		const { openScore, readVoices, createTextRecognition } = await import('#lib/music/score-reader.ts');
 		let recognition: TextRecognition | undefined;
-		const recognise = async () => (recognition ??= await createTextRecognition());
+		// Offline or blocked: the scans stay unread, the printed scores are read all the same.
+		ocrFailed = false;
+		const recognise = async () => {
+			try {
+				return (recognition ??= await createTextRecognition());
+			} catch (error) {
+				ocrFailed = true;
+				throw error;
+			}
+		};
 		try {
 			for (const { pieceId, title, fileId, entered, fromParts } of queue) {
 				if (stopping) break;
@@ -45,7 +55,7 @@
 				try {
 					const score = await openScore(fileId);
 					try {
-						const { voices, printed, recognised } = await readVoices(score, config, ocr ? recognise : undefined);
+						const { voices, printed, recognised } = await readVoices(score, config, ocr && !ocrFailed ? recognise : undefined);
 						if (printed) stats.withText++;
 						else stats.scans++;
 						if (recognised) stats.byOcr++;
@@ -60,8 +70,9 @@
 						await score.destroy();
 					}
 				} catch {
-					result.kind = 'failed';
-					stats.failed++;
+					result.kind = ocrFailed ? 'scan' : 'failed';
+					if (ocrFailed) stats.scans++;
+					else stats.failed++;
 				}
 				results.push(result);
 			}
@@ -89,6 +100,8 @@
 		{/if}
 		{#if results.length}<span class="muted" role="status">{t.gaps.scores.progress(results.length, queue.length)}</span>{/if}
 	</div>
+
+	{#if ocrFailed}<p class="msg info" role="status">{t.suggest.ocrFailed}</p>{/if}
 
 	{#if results.length}
 		<ul class="stats">

@@ -171,6 +171,13 @@ export interface ReadVoices {
 	recognised: boolean;
 }
 
+/** Whether a page is a picture, to recognise text in: a scan, also one with a printed note at the edge. */
+async function isPicture({ doc }: OpenScore, number: number): Promise<boolean> {
+	const { OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+	const { fnArray } = await (await doc.getPage(number)).getOperatorList();
+	return fnArray.some((fn: number) => fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject || fn === OPS.paintImageMaskXObject);
+}
+
 /**
  * The Besetzung a score names on its first pages (#249): from the printed text, else by text
  * recognition when it's given. First page by page the names beside the staves, quick to
@@ -187,12 +194,14 @@ export async function readVoices(score: OpenScore, config: OrchestraConfig, reco
 	}
 	if (!recognition) return { voices: [], printed, recognised: false };
 
-	const reader = await recognition();
+	let reader: TextRecognition | undefined;
 	for (let number = 1; number <= pages; number++) {
+		if (!(await isPicture(score, number))) continue;
+		reader ??= await recognition();
 		const staves = voicesFromPage(await reader.words(score, number, true), config);
 		if (staves?.kind === 'staves') return { voices: staves.voices, printed, recognised: true };
 		const list = number <= LIST_PAGES ? voicesFromPage(await reader.words(score, number, false), config) : undefined;
 		if (list) return { voices: list.voices, printed, recognised: true };
 	}
-	return { voices: [], printed, recognised: true };
+	return { voices: [], printed, recognised: !!reader };
 }

@@ -52,6 +52,25 @@ describe('the list of parts on a cover', () => {
 	});
 });
 
+describe('a list whose numbers of copies were not recognised', () => {
+	const names = [
+		...column(327, ['Conductor', '1st Flute', '2nd Flute', 'Oboe', '1st Bb Clarinet', '2nd Bb Clarinet', 'Bassoon', 'F Horn']),
+		...column(842, ['1st Bb Trumpet', '2nd Bb Trumpet', 'Trombone', 'Tuba', 'Percussion (Snare Drum,', 'Bass Drum)']),
+		...column(1375, ['1st Violin', '2nd Violin', '3rd Violin (Viola T.C.)', 'Viola', 'Cello', 'String Bass'])
+	];
+
+	it('is still read as a list, in all its columns', () => {
+		expect(read(page(names))).toEqual({
+			kind: 'list',
+			text: 'Flöte 1 & 2; Oboe; Klarinette 1 & 2; Fagott; Horn; Trompete 1 & 2; Posaune; Tuba; Percussion: Snare Drum & Bass Drum; Geige 1 & 2; Bratsche (auch Geige 3); Cello; Kontrabass'
+		});
+	});
+
+	it('is no row of staves when only its left column is seen', () => {
+		expect(read(page(column(200, ['Conductor', 'Flute', 'Oboe', 'Clarinet', 'Bassoon', 'Horn'])))).toBeUndefined();
+	});
+});
+
 describe('the names beside the first staves', () => {
 	it('takes the numbers above and below a name', () => {
 		const score = page(
@@ -127,6 +146,11 @@ describe('completeFromParts', () => {
 
 	it('adds an instrument with a part that the score leaves out', () => {
 		expect(complete('Flöte; Geige 1 & 2', 'Flöte; Alt-Saxophon; Geige 1 & 2')).toBe('Flöte; Geige 1 & 2; Alt-Saxophon');
+	});
+
+	it('adds the timpani to a percussion that says what else it plays', () => {
+		const score = readInstrumentation('Flöte; Percussion: Snare Drum & Bass Drum', config);
+		expect(writeVoices(completeFromParts(score, 'Flöte; Pauke', config))).toBe('Flöte; Percussion: Snare Drum & Bass Drum; Pauke');
 	});
 
 	it('doesn’t add what stands in or is there already under a general name', () => {

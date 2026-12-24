@@ -42,6 +42,7 @@ interface Cell extends Word {
 }
 
 const middle = (box: Word) => (box.y0 + box.y1) / 2;
+const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
 
 /** The page's words as cells, top to bottom and left to right. A gap wider than about two letters starts a new cell. */
 export function toCells(page: ScorePage): Cell[] {
@@ -79,6 +80,10 @@ export function toCells(page: ScorePage): Cell[] {
 const COPIES = /^["'“”([]*(?:\d{1,2}(?!\d|st|nd|rd|th)|[Il|](?![\p{L}|]))\s*[-–.~+]*\s*(?=\p{L}|\d)/iu;
 /** A list on the cover has at least this many counted parts; fewer is a sentence with a number in it. */
 const LIST_MIN = 5;
+/** Without the numbers, which text recognition often misses, it takes this many names close below each other. */
+const NAMES_MIN = 8;
+/** Lines of a list are closer than this many letter heights; staves keep their names further apart. */
+const LINES_APART = 2.6;
 
 const openBracket = (text: string) => text.lastIndexOf('(') > text.lastIndexOf(')');
 
@@ -96,14 +101,30 @@ function withCopies(cells: Cell[]): Cell[] {
 
 const isCounted = (cell: Cell, named: NamedInstruments) => COPIES.test(cell.text) && named(cell.text.replace(COPIES, '')).length > 0;
 
+/** Names in columns, line below line, whose numbers of copies weren't recognised. */
+function stackedNames(cells: Cell[], named: NamedInstruments): Cell[] {
+	// A name, not a sentence with an instrument in it.
+	const names = cells.filter((cell) => cell.text.split(' ').length <= 6 && named(cell.text.replace(COPIES, '')).length > 0);
+	const line = median(names.map((cell) => cell.y1 - cell.y0));
+	const stacked = names.filter((cell) =>
+		names.some((other) => {
+			const apart = Math.abs(middle(other) - middle(cell));
+			return other !== cell && apart > line * 0.8 && apart < line * LINES_APART && Math.abs(other.x0 - cell.x0) < line * 4;
+		})
+	);
+	return stacked.length >= NAMES_MIN ? stacked : [];
+}
+
 function readList(cells: Cell[], named: NamedInstruments): string[] | undefined {
 	const joined = withCopies(cells);
-	const counted = joined.filter((cell) => isCounted(cell, named));
+	const withNumber = joined.filter((cell) => isCounted(cell, named));
+	const stacked = stackedNames(joined, named);
+	const counted = stacked.length > withNumber.length ? stacked : withNumber;
 	if (counted.length < LIST_MIN) return undefined;
 
 	const top = Math.min(...counted.map((cell) => cell.y0));
 	const bottom = Math.max(...counted.map((cell) => cell.y1));
-	const line = counted.map((cell) => cell.height).sort((a, b) => a - b)[counted.length >> 1];
+	const line = median(counted.map((cell) => cell.height));
 	// Columns by where their entries start, left to right.
 	const columns: { x: number; cells: Cell[] }[] = [];
 	for (const cell of [...counted].sort((a, b) => a.x0 - b.x0)) {
@@ -119,7 +140,7 @@ function readList(cells: Cell[], named: NamedInstruments): string[] | undefined 
 			.sort((a, b) => middle(a) - middle(b));
 		for (const cell of column) {
 			const last = entries.at(-1);
-			const near = last && middle(cell) - last.y < line * 2.6;
+			const near = last && middle(cell) - last.y < line * LINES_APART;
 			if (last && near && !isCounted(cell, named) && (openBracket(last.text) || cell.text.startsWith('('))) {
 				// "Percussion", then below it "(Suspended Cymbal," and "Tambourine)".
 				last.text += ` ${cell.text}`;
@@ -171,10 +192,13 @@ function readStaves(cells: Cell[], page: ScorePage, named: NamedInstruments): st
 	// The cover's list has names at the left too, each after its number of copies.
 	if (withCopies(cells).filter((cell) => cell.x0 < page.width * STAVES_LEFT && isCounted(cell, named)).length >= STAVES_MIN) return undefined;
 
+	// Also when recognition missed the numbers: a list's lines follow close on each other.
+	const size = median(names.map((name) => name.height));
+	if (median(names.slice(1).map((name, i) => middle(name) - middle(names[i]))) < size * LINES_APART) return undefined;
+
 	// Each number to the name it stands nearest to, right beside it. The digits of a time signature
 	// stand there too: larger than the names, and the same beside most staves.
 	const numbers = new Map<Cell, string[]>();
-	const size = names.map((name) => name.height).sort((a, b) => a - b)[names.length >> 1];
 	const beside = cells.filter((cell) => STAFF_NUMBER.test(cell.text) && cell.height < size * 1.4);
 	for (const cell of beside) {
 		const same = beside.filter((each) => each.text === cell.text && Math.abs(each.x0 - cell.x0) < size);

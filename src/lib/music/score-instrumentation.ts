@@ -158,10 +158,12 @@ export function completeFromParts(score: ScoredVoice[], fromParts: string, confi
 	const holds = (instrument: string) => byName.get(instrument)?.holds ?? [];
 	const inScore = new Set(score.flatMap((voice) => [voice.instrument, ...(voice.holds ?? [])]));
 	const generic = [...inScore].filter((instrument) => holds(instrument).length);
+	// "Percussion: Snare Drum" says what it plays: a part for the timpani is one more.
+	const spelled = new Set(score.filter((voice) => voice.holds?.length).map((voice) => voice.instrument));
 	const known = (instrument: string) =>
 		inScore.has(instrument) ||
 		// "Triangel" beside the score's "Percussion", and the other way round.
-		generic.some((name) => holds(name).includes(instrument) || holds(name).some((held) => holds(instrument).includes(held))) ||
+		generic.some((name) => (!spelled.has(name) && holds(name).includes(instrument)) || holds(name).some((held) => holds(instrument).includes(held))) ||
 		holds(instrument).some((held) => inScore.has(held));
 
 	const extra = parts.filter((voice) => !known(voice.instrument) || (voice.solo && !score.some((each) => each.solo && each.instrument === voice.instrument)));

@@ -214,7 +214,7 @@ test('the Besetzung read from the score flags an instrument without a part (#249
 	// Only the Besetzung is taken over; whatever else was found is unticked.
 	for (const box of await picks.locator('label').filter({ hasNotText: 'Piccolo' }).getByRole('checkbox').all()) await box.uncheck();
 	await picks.getByRole('button', { name: '1 übernehmen' }).click();
-	await expect(page.getByText('Vorschlag (aus den Noten) – stimmt das?')).toBeVisible();
+	await expect(page.getByText('Vorschlag (aus Partitur und Stimmen) – stimmt das?')).toBeVisible();
 	// Taken over into the instrument picker, one chip per instrument.
 	const besetzung = page.getByRole('group', { name: 'Besetzung' });
 	await expect(besetzung).toContainText('Piccolo');
