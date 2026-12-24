@@ -7,7 +7,7 @@ export interface ShownChronicleConcert extends ChronicleConcert {
 }
 
 /** A concert as the Chronik counts it: the programme with each piece's composer. */
-function chronicleConcert(library: Library, concert: LibraryConcert): ShownChronicleConcert {
+export function chronicleConcert(library: Library, concert: LibraryConcert): ShownChronicleConcert {
 	return {
 		id: concert.id,
 		title: concert.title,

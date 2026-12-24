@@ -274,7 +274,7 @@
 	<!-- Below the next date, not above it: on phones, until the app is on the home screen or the member said no (#279). -->
 	<InstallHint name={data.orchestraShortName} logo={data.logo} />
 
-	{#if later.length || todoCount || data.help.length || data.news.pieces.length}
+	{#if later.length || todoCount || data.help.length || data.news.pieces.length || data.lookBack}
 		<div class="side">
 			{#if later.length}
 				<section aria-labelledby="later-title">
@@ -307,6 +307,20 @@
 						</article>
 					{/each}
 				</section>
+			{/if}
+
+			{#if data.lookBack}
+				<!-- Around New Year only: the member's own year (#592). -->
+				<div class="news">
+					<a class="summary" href="/rueckblick?jahr={data.lookBack}">
+						<Icon name="sparkle" size={18} />
+						<span class="help-body">
+							<span class="help-what">{t.myYear.title(data.lookBack)}</span>
+							<small>{t.myYear.cardHint}</small>
+						</span>
+						<span class="chevron"><Icon name="chevron" size={16} /></span>
+					</a>
+				</div>
 			{/if}
 
 			{#if data.news.pieces.length}

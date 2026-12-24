@@ -95,6 +95,8 @@ export const PAGES = {
 	'/ueben': { feature: 'drills', nav: [{ group: 'musik', label: t.nav.drills, icon: 'note' }] },
 	'/ueben/[id]': {},
 	'/ueben/[id]/werkzeuge': {},
+	// A member's own look back at the year (#592); from the profile, and from the start page around New Year.
+	'/rueckblick': {},
 	'/chronik': { feature: 'chronicle', nav: [{ group: 'musik', label: t.nav.chronicle, icon: 'history' }] },
 	'/chronik/saison': { feature: 'chronicle', rights: ADMIN },
 

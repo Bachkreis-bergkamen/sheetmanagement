@@ -28,6 +28,10 @@ Mehrere Termine auf einmal: im **Kalender** oben auf **Mehrere beantworten** (od
 
 Ohne Empfang merkt sich das Gerät deine Antwort und schickt sie, sobald du wieder online bist.
 
+## Dein Jahr
+
+Im **Profil** auf **Rückblick ansehen**: deine Konzerte, Proben und Stücke, Jahr für Jahr, und deine Übezeit, falls du sie eingeschaltet hast. Von Mitte Dezember bis Ende Januar steht der Rückblick auch auf der **Übersicht**. Gezählt wird die Anwesenheitsliste; wo keine geführt wurde, zählt deine Zusage. Nur du siehst diese Seite. **Teilen** schickt die Zahlen ohne deine Übezeit weiter.
+
 ## Deine Noten
 
 **Meine Noten** zeigt deine Stimmen in der Reihenfolge des Programms. Solange das nächste Konzert noch kein Programm hat, bleiben dort die Noten vom letzten. Welche das sind, richtet sich nach den Instrumenten in deinem **Profil**.

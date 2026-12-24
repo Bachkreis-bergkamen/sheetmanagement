@@ -536,6 +536,8 @@ export function demoData(now: number): Map<TabKey, DemoRow[]> {
 		]),
 		tab('missingParts', []),
 		tab('signups', [
+			// She played last concert, so her look back at the year (#592) has one.
+			{ event: `${sommer} · ${at(-60)}`, who: DEMO_MEMBER.email, name: DEMO_MEMBER.name, answer: t.signups.answerValues.yes, comment: '', answeredAt: at(-70), eventId: 'demo-sommerkonzert' },
 			...[
 				['jonas@example.org', 'Jonas Geiger', 'yes'],
 				['lea@example.org', 'Lea Lang', 'yes'],
