@@ -15,6 +15,8 @@ import {
 	returnFromForm,
 	type LendInstrument
 } from '#lib/lending/lending.ts';
+import { checkIsDue, serviceFromForm, totalCents } from '#lib/lending/service.ts';
+import { euro } from '#lib/tickets/tickets.ts';
 import { borrowers, lendingStore } from '#lib/server/lending.ts';
 import { answerWish, tellBorrower } from '#lib/server/lending-wishes.ts';
 import type { LendingStore } from '#lib/server/lending-store.ts';
@@ -28,7 +30,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	if (!store) error(404, t.lending.notSetUp);
 	const instrument = await store.instrument(params.id);
 	if (!instrument) error(404, t.lending.gone);
-	const [loans, list] = await Promise.all([store.loans(), getAccessList().catch(() => null)]);
+	const [loans, services, list] = await Promise.all([store.loans(), store.services(instrument.id), getAccessList().catch(() => null)]);
 	const mine = loans.filter((loan) => loan.instrumentId === instrument.id);
 	const open = openLoanOf(mine, instrument.id);
 	const day = today();
@@ -45,6 +47,7 @@ export const load: PageServerLoad = async ({ params }) => {
 			due: open.due ? date(open.due) : undefined,
 			dueDay: open.due,
 			handover: open.handover,
+			confirmed: open.confirmed && date(open.confirmed),
 			wish: open.wish && { due: open.wish.due, dueText: date(open.wish.due), note: open.wish.note },
 			urgency: loanUrgency(open, day),
 			days: loanDays(open, day)
@@ -52,6 +55,10 @@ export const load: PageServerLoad = async ({ params }) => {
 		history: mine
 			.filter((loan) => loan.returned)
 			.map((loan) => ({ id: loan.id, who: loan.name, from: date(loan.from), returned: date(loan.returned!), handover: loan.handover, returnNote: loan.returnNote })),
+		// Repairs and care, with what they cost together; and the next check (service.ts).
+		services: services.map((entry) => ({ id: entry.id, kind: entry.kind, day: date(entry.day), what: entry.what, workshop: entry.workshop, cost: entry.cents === undefined ? undefined : euro(entry.cents, config.locale) })),
+		serviceTotal: totalCents(services) ? euro(totalCents(services), config.locale) : undefined,
+		check: instrument.checkDue ? { day: date(instrument.checkDue), due: checkIsDue(instrument, day) } : undefined,
 		people: borrowers(list),
 		today: day
 	};
@@ -137,6 +144,32 @@ export const actions: Actions = {
 			return failed('Taking an instrument back', cause);
 		}
 		return { saved: t.lending.returned };
+	},
+
+	addService: async ({ request, locals, params }) => {
+		const found = await opened(params.id);
+		if ('message' in found) return fail(found.status, { message: found.message });
+		const checked = serviceFromForm(await request.formData(), today());
+		if ('problem' in checked) return fail(400, { serviceMessage: t.lending.service.problems[checked.problem] });
+		try {
+			await found.store.addService({ ...checked.values, instrumentId: params.id, by: normalizeEmail(locals.access.user?.email ?? '') }, checked.next);
+		} catch (cause) {
+			console.error('Adding a repair of an instrument failed:', cause);
+			return fail(503, { serviceMessage: t.lending.failed });
+		}
+		return { serviceSaved: t.lending.service.saved };
+	},
+
+	removeService: async ({ request, params }) => {
+		const found = await opened(params.id);
+		if ('message' in found) return fail(found.status, { message: found.message });
+		try {
+			await found.store.removeService(String((await request.formData()).get('entry') ?? ''), params.id);
+		} catch (cause) {
+			console.error('Deleting a repair of an instrument failed:', cause);
+			return fail(503, { serviceMessage: t.lending.failed });
+		}
+		return { serviceSaved: t.lending.service.removed };
 	},
 
 	remove: async ({ params }) => {

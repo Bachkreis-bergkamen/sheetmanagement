@@ -117,7 +117,7 @@ export const legal = {
 			{
 				heading: 'Leihinstrumente',
 				paragraphs: [
-					'Leihst du ein Instrument des Orchesters, speichert die App deinen Namen, deine E-Mail-Adresse, welches Instrument du hast, wann du es bekommen hast, bis wann es zurück soll, wann es zurückkam und in welchem Zustand es bei Ausgabe und Rückgabe war.',
+					'Leihst du ein Instrument des Orchesters, speichert die App deinen Namen, deine E-Mail-Adresse, welches Instrument du hast, wann du es bekommen hast, bis wann es zurück soll, wann es zurückkam in welchem Zustand es bei Ausgabe und Rückgabe war und wann du den Empfang bestätigt hast.',
 					'Das sehen nur du selbst und die Personen, die Leihinstrumente verwalten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (die Leihe). Nach der Rückgabe bleibt der Eintrag als Geschichte des Instruments stehen; werden deine Daten gelöscht, verliert er deinen Namen.'
 				]
 			},

@@ -60,7 +60,7 @@ export const lending = {
 	statusWhileOut: 'While it is on loan, it stays "On loan".',
 	remove: 'Delete instrument',
 	removeQuestion: "Delete this instrument? This can't be undone.",
-	removeHint: 'Only an instrument that was never lent out can be deleted. Retire the others, so their loans stay on record.',
+	removeHint: 'Only an instrument without loans and without repair or check entries can be deleted. Retire the others, so their history stays on record.',
 	gone: 'This instrument no longer exists.',
 	failed: "That didn't work. Please try again.",
 	problems: {
@@ -102,7 +102,37 @@ export const lending = {
 			declinedBody: (wished: string, due?: string, note?: string) => [`Sorry, keeping it until ${wished} isn't possible.`, due && `Please return it by ${due}.`, note].filter(Boolean).join(' ')
 		}
 	},
+	service: {
+		title: 'Repairs and care',
+		none: 'Nothing entered yet.',
+		total: (sum: string) => `${sum} in total so far`,
+		add: 'Add a repair or check',
+		kinds: { repair: 'Repair', check: 'Care or check-up' } as Record<string, string>,
+		kind: 'Kind',
+		what: 'What was done?',
+		whatHint: 'e.g. bow rehaired, new bridge',
+		day: 'On',
+		workshop: 'Workshop',
+		cost: 'Cost in euros',
+		costHint: 'e.g. 65.50',
+		next: 'Next check-up',
+		nextHint: 'A reminder comes two weeks before.',
+		saved: 'Added.',
+		remove: 'Delete entry',
+		removeQuestion: 'Delete this entry?',
+		removed: 'Entry deleted.',
+		due: 'Check-up due',
+		problems: { 'what-missing': 'What was done?', 'bad-date': "The date can't be read or is in the future.", 'bad-cost': 'Please enter the cost as a number, e.g. 65.50.', 'next-not-later': 'The next check-up has to be after this day.' }
+	},
+	receipt: {
+		ask: 'Did you get the instrument like this? If something is wrong, please tell the person who gave it to you first.',
+		state: (note: string) => `Noted when it was handed over: ${note}`,
+		confirm: 'Yes, I got it like this',
+		saved: 'Thank you, noted.',
+		confirmed: (day: string) => `Receipt confirmed on ${day}`,
+		open: 'Receipt not confirmed yet'
+	},
 	/** In the data export and "Mitglied löschen". */
-	exported: { instrument: 'Instrument', from: 'Handed over', due: 'Due back', returned: 'Returned on', handover: 'State on handover', returnNote: 'State on return', wish: 'Asked to keep until', wishNote: 'Reason', declined: 'Declined until', declineNote: 'Answer' },
+	exported: { confirmed: 'Receipt confirmed', instrument: 'Instrument', from: 'Handed over', due: 'Due back', returned: 'Returned on', handover: 'State on handover', returnNote: 'State on return', wish: 'Asked to keep until', wishNote: 'Reason', declined: 'Declined until', declineNote: 'Answer' },
 	erased: 'Instrument loans (the loans stay, without the name)'
 } as const;

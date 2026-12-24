@@ -36,6 +36,43 @@ describeStore('lending', { sql: (db) => new SqlLendingStore(db), memory: () => n
 		expect((await store.loansOf('mia@example.org')).map((one) => one.id)).toEqual([loan!.id]);
 	});
 
+	it('keeps repairs and checks, and when the next check is due (#296)', async () => {
+		const store = make();
+		const violin = await store.addInstrument({ kind: 'Violine', maker: 'Gliga', status: 'available' });
+		const checkDue = async () => (await store.instrument(violin.id))?.checkDue;
+		await store.addService({ instrumentId: violin.id, kind: 'check', day: '2026-01-10', what: 'Durchgesehen', by }, '2027-01-10');
+		expect(await checkDue()).toBe('2027-01-10');
+		const repair = await store.addService({ instrumentId: violin.id, kind: 'repair', day: '2026-05-02', what: 'Steg', workshop: 'Geigenbau', cents: 6500, by });
+		// A repair in between leaves the yearly check where it is; the check itself settles it.
+		expect(await checkDue()).toBe('2027-01-10');
+		expect((await store.services(violin.id)).map((entry) => [entry.kind, entry.day, entry.workshop, entry.cents])).toEqual([
+			['repair', '2026-05-02', 'Geigenbau', 6500],
+			['check', '2026-01-10', undefined, undefined]
+		]);
+		await store.addService({ instrumentId: violin.id, kind: 'check', day: '2027-01-08', what: 'Durchgesehen', by });
+		expect(await store.instrument(violin.id)).toMatchObject({ kind: 'Violine', maker: 'Gliga' });
+		expect(await checkDue()).toBeUndefined();
+		// With entries it stays on record; an entry goes only from its own instrument.
+		expect(await store.removeInstrument(violin.id)).toBe(false);
+		await store.removeService(repair.id, 'other');
+		expect(await store.services(violin.id)).toHaveLength(3);
+		await store.removeService(repair.id, violin.id);
+		expect(await store.services(violin.id)).toHaveLength(2);
+	});
+
+	it('lets only the borrower confirm, and keeps the first day', async () => {
+		const store = make();
+		const viola = await store.addInstrument({ kind: 'Viola', status: 'available' });
+		const loan = (await store.lend({ instrumentId: viola.id, email: 'mia@example.org', name: 'Mia', from: '2026-09-01', handover: 'Neue Saiten', by }))!;
+		expect(await store.confirm(loan.id, 'paul@example.org', '2026-09-02')).toBe(false);
+		expect(await store.confirm(loan.id, 'mia@example.org', '2026-09-02')).toBe(true);
+		expect(await store.confirm(loan.id, 'mia@example.org', '2026-09-09')).toBe(true);
+		expect((await store.loans())[0]).toMatchObject({ confirmed: '2026-09-02', handover: 'Neue Saiten' });
+		await store.giveBack(loan.id, '2027-07-01');
+		expect((await store.loans())[0].confirmed).toBe('2026-09-02');
+		expect(await store.confirm(loan.id, 'mia@example.org', '2027-07-02')).toBe(false);
+	});
+
 	it('changes the return date while it is out', async () => {
 		const store = make();
 		const horn = await store.addInstrument({ kind: 'Horn', status: 'available' });

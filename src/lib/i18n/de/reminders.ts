@@ -16,6 +16,8 @@ export const reminders = {
 	instrumentDueTitle: (instrument: string) => `${instrument} bald zurückgeben`,
 	instrumentOverdueTitle: (instrument: string) => `${instrument} ist überfällig`,
 	instrumentOwnBody: (due: string) => `Dein Leihinstrument, Rückgabe bis ${due}. Brauchst du es länger, frag im Profil an.`,
+	instrumentCheckTitle: (name: string) => `${name}: Durchsicht fällig`,
+	instrumentCheckBody: (due: string) => `Eingetragen für den ${due}.`,
 	instrumentKeeperBody: (who: string, due: string) => `Verliehen an ${who}, Rückgabe bis ${due}.`,
 	checkOk: 'Archiv und Kalender erreichbar.',
 	checkFailed: (names: string) => `Nicht erreichbar: ${names}.`,

@@ -56,7 +56,7 @@ export async function myInstrumentLoans(email: string) {
 
 export const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
-/** A violin out with the demo member, one due back soon, one in repair, one free. */
+/** A violin out with the demo member, one due back soon, one in repair, one free whose yearly check is due. */
 async function demoLending(): Promise<MemoryLendingStore> {
 	const store = new MemoryLendingStore();
 	const day = today();
@@ -64,7 +64,9 @@ async function demoLending(): Promise<MemoryLendingStore> {
 	const violin = await store.addInstrument({ kind: 'Violine', size: '3/4', maker: 'Gliga Gems II', serial: 'BK-V-07', accessories: 'Koffer, Bogen, Kolophonium', value: '450 €, über den Verein versichert', status: 'available' });
 	const cello = await store.addInstrument({ kind: 'Violoncello', size: '1/2', maker: 'Höfner AS-060', serial: 'BK-C-02', accessories: 'Hülle, Bogen, Stachelhalter', status: 'available' });
 	await store.addInstrument({ kind: 'Klarinette in B', maker: 'Yamaha YCL-255', serial: 'BK-K-01', accessories: 'Koffer, Mundstück, Blattschraube', status: 'repair', notes: 'Polster der Es-Klappe undicht, beim Holzblasinstrumentenbauer.' });
-	await store.addInstrument({ kind: 'Viola', size: '15"', serial: 'BK-VA-03', accessories: 'Koffer, Bogen', status: 'available' });
+	const viola = await store.addInstrument({ kind: 'Viola', size: '15"', serial: 'BK-VA-03', accessories: 'Koffer, Bogen', status: 'available' });
+	await store.addService({ instrumentId: viola.id, kind: 'repair', day: addDays(day, -500), what: 'Wirbel gangbar gemacht', workshop: 'Geigenbau Beispiel', cents: 3500, by });
+	await store.addService({ instrumentId: viola.id, kind: 'check', day: addDays(day, -370), what: 'Bogen neu bezogen, neue Saiten', workshop: 'Geigenbau Beispiel', cents: 11_850, by }, addDays(day, -5));
 	await store.lend({ instrumentId: violin.id, email: DEMO_MEMBER.email, name: DEMO_MEMBER.name, from: addDays(day, -120), due: addDays(day, 200), handover: 'Neue Saiten, kleiner Kratzer an der Zarge.', by });
 	const celloLoan = await store.lend({ instrumentId: cello.id, email: DEMO_DESK_PARTNER.email, name: DEMO_DESK_PARTNER.name, from: addDays(day, -300), due: addDays(day, 9), by });
 	await store.setWish(celloLoan!.id, DEMO_DESK_PARTNER.email, { due: addDays(day, 190), note: 'Bis zum Sommerkonzert, dann habe ich ein eigenes.', at: `${day}T08:00:00Z` });
