@@ -22,6 +22,7 @@
 	const feeds = new FormState();
 	const mails = new FormState();
 	const photoSave = new FormState();
+	const wishSave = new FormState();
 	const passwords = new FormState();
 	const links = new FormState();
 	const apps = new FormState();
@@ -117,12 +118,33 @@
 				<section class="ui-card feed" id="leihinstrumente">
 					<h3><Icon name="loan" size={18} />{t.lending.mine}</h3>
 					<p class="muted">{t.lending.mineLead}</p>
+					{#if form?.wishMessage}<p class="msg error" role="alert">{form.wishMessage}</p>{/if}
+					{#if form?.wishSaved}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.lending.wish.sent}</p>{/if}
 					<ul class="lent">
 						{#each data.lent as loan (loan.id)}
 							<li>
 								<strong>{loan.name}</strong>
 								{#if loan.details.length}<span class="muted small">{loan.details.join(' · ')}</span>{/if}
 								<span class="muted small">{[t.lending.since(loan.from), loan.due ? t.loans.dueAt(loan.due) : t.lending.noDue, loan.accessories].filter(Boolean).join(' · ')}</span>
+								{#if loan.wish}<span>{t.lending.wish.waiting(loan.wish)}</span>{/if}
+								{#if loan.declined}<span>{[t.lending.wish.refused(loan.declined.due), loan.declined.note].filter(Boolean).join(' ')}</span>{/if}
+								{#if loan.wishFrom}
+									<details class="longer">
+										<summary>{loan.wish || loan.declined ? t.lending.wish.askAgain : t.lending.wish.ask}</summary>
+										<form method="POST" action="?/keepLonger" use:enhance={wishSave.submit({ reset: true })}>
+											<input type="hidden" name="loan" value={loan.id} />
+											<label class="field">
+												{t.lending.wish.until}
+												<input name="due" type="date" min={loan.wishFrom} required />
+											</label>
+											<label class="field">
+												{t.lending.wish.note}
+												<input name="wishNote" maxlength="300" />
+											</label>
+											<button class="btn secondary" disabled={wishSave.busy}>{t.lending.wish.send}</button>
+										</form>
+									</details>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -484,6 +506,22 @@
 	.lent li {
 		display: grid;
 		gap: 2px;
+	}
+
+	.longer summary {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		color: var(--accent);
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.longer form {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-3);
+		margin-top: var(--space-2);
 	}
 
 	.group :global(section.ui-card) {

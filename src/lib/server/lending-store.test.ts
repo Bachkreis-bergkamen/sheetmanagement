@@ -49,6 +49,49 @@ describeStore('lending', { sql: (db) => new SqlLendingStore(db), memory: () => n
 		expect(await store.setDue('nope', '2027-07-15')).toBe(false);
 	});
 
+	it('keeps the borrower’s wish until it is answered (#549)', async () => {
+		const store = make();
+		const horn = await store.addInstrument({ kind: 'Horn', status: 'available' });
+		const loan = (await store.lend({ instrumentId: horn.id, email: 'mia@example.org', name: 'Mia', from: '2026-09-01', due: '2026-12-01', handover: 'Delle', by }))!;
+		const wish = { due: '2027-07-15', note: 'Konzert', at: '2026-11-20T10:00:00Z' };
+		// Only whoever has it can ask.
+		expect(await store.setWish(loan.id, 'paul@example.org', wish)).toBe(false);
+		expect(await store.setWish(loan.id, 'mia@example.org', wish)).toBe(true);
+		expect((await store.loans())[0]).toMatchObject({ due: '2026-12-01', handover: 'Delle', wish });
+
+		// An answer to another date than the one asked for now changes nothing.
+		expect(await store.declineWish(loan.id, { due: '2027-01-01' })).toBe(false);
+		expect(await store.declineWish(loan.id, { due: '2027-07-15', note: 'Schon versprochen' })).toBe(true);
+		const declined = (await store.loans())[0];
+		expect(declined.declined).toEqual({ due: '2027-07-15', note: 'Schon versprochen' });
+		expect(declined).not.toHaveProperty('wish');
+
+		// Asking again forgets the refusal, and a new date answers the wish.
+		await store.setWish(loan.id, 'mia@example.org', { due: '2027-03-01', at: '2026-11-21T10:00:00Z' });
+		expect((await store.loans())[0]).not.toHaveProperty('declined');
+		expect(await store.setDue(loan.id, '2027-03-01')).toBe(true);
+		const agreed = (await store.loans())[0];
+		expect(agreed).toMatchObject({ due: '2027-03-01', handover: 'Delle', by });
+		expect(agreed).not.toHaveProperty('wish');
+	});
+
+	it('drops the wish with the return, and with a deleted member', async () => {
+		const store = make();
+		const wish = { due: '2027-07-15', note: 'privat', at: '2026-11-20T10:00:00Z' };
+		const lend = async (kind: string) => {
+			const instrument = await store.addInstrument({ kind, status: 'available' });
+			const loan = (await store.lend({ instrumentId: instrument.id, email: 'mia@example.org', name: 'Mia', from: '2026-09-01', due: '2026-12-01', by }))!;
+			await store.setWish(loan.id, 'mia@example.org', wish);
+			return loan;
+		};
+		const back = await lend('Horn');
+		await store.giveBack(back.id, '2026-11-25', 'Ok');
+		expect(await store.setWish(back.id, 'mia@example.org', wish)).toBe(false);
+		await lend('Oboe');
+		await store.forget('mia@example.org', { email: 'geloescht-1@invalid', name: 'Ehemaliges Mitglied' });
+		for (const loan of await store.loans()) expect(loan).not.toHaveProperty('wish');
+	});
+
 	it('lends nothing in repair, retired or unknown', async () => {
 		const store = make();
 		const clarinet = await store.addInstrument({ kind: 'Klarinette', status: 'repair' });

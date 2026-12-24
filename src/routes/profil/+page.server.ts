@@ -5,8 +5,9 @@ import * as t from '#lib/i18n/texts.ts';
 import { commonInstruments, parseInstruments, playableInstruments } from '#lib/music/my-parts.ts';
 import { formatDay } from '#lib/events/format.ts';
 import { instrumentDetails, instrumentName } from '#lib/lending/lending.ts';
-import { myInstrumentLoans } from '#lib/server/lending.ts';
+import { addDays, myInstrumentLoans } from '#lib/server/lending.ts';
 import { jobTime } from '#lib/duties/duties.ts';
+import { askLonger } from '#lib/server/lending-wishes.ts';
 import { myDuties } from '#lib/server/duties.ts';
 import { answerPhotos, photoConsents } from '#lib/server/photos.ts';
 import { answerOf, parentsOf } from '#lib/parents/photos.ts';
@@ -109,7 +110,18 @@ async function lent(email: string) {
 	const date = (day: string) => formatDay(day, config.locale);
 	return (await myInstrumentLoans(email))
 		.filter(({ loan }) => !loan.returned)
-		.map(({ loan, instrument }) => ({ id: loan.id, name: instrumentName(instrument), details: instrumentDetails(instrument), accessories: instrument.accessories, from: date(loan.from), due: loan.due ? date(loan.due) : undefined }));
+		.map(({ loan, instrument }) => ({
+			id: loan.id,
+			name: instrumentName(instrument),
+			details: instrumentDetails(instrument),
+			accessories: instrument.accessories,
+			from: date(loan.from),
+			due: loan.due ? date(loan.due) : undefined,
+			// Only a loan with a return date can be asked to go on longer (#549).
+			wishFrom: loan.due && addDays(loan.due > today() ? loan.due : today(), 1),
+			wish: loan.wish && date(loan.wish.due),
+			declined: loan.declined && { due: date(loan.declined.due), note: loan.declined.note }
+		}));
 }
 
 /** The accounts kept on this device for switching (saved.ts), without their tokens; null in the demo. */
@@ -286,6 +298,12 @@ export const actions: Actions = {
 			console.error('Disconnecting an app failed:', error);
 			return fail(503, { appMessage: t.mcp.profile.failed });
 		}
+	},
+
+	/** Asks to keep a lent instrument longer (#549). */
+	keepLonger: ({ locals, request }) => {
+		if (locals.auth === 'off' || !locals.access.user) redirect(303, '/anmelden');
+		return askLonger(locals, request);
 	},
 
 	/** Turns reminders by email off or on again; kept in the store, not the sheet. */

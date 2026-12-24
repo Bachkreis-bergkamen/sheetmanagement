@@ -51,12 +51,24 @@ export interface InstrumentLoan {
 	returnNote?: string;
 	/** Who entered the loan. */
 	by: string;
+	/** The borrower asks to keep it longer (#549); gone once it's answered or the instrument is back. */
+	wish?: LoanWish;
+	/** The last wish that was declined, until they ask again or the date changes. */
+	declined?: { due: string; note?: string };
 	createdAt: string;
+}
+
+export interface LoanWish {
+	/** "2027-12-31": how long they'd like to keep it. */
+	due: string;
+	note?: string;
+	/** When they asked. */
+	at: string;
 }
 
 export type NewInstrumentLoan = Pick<InstrumentLoan, 'instrumentId' | 'email' | 'name' | 'from' | 'due' | 'handover' | 'by'>;
 
-const LIMITS = { kind: 100, maker: 200, serial: 100, size: 40, accessories: 500, value: 200, notes: 1000, handover: 1000, returnNote: 1000 } as const;
+const LIMITS = { kind: 100, maker: 200, serial: 100, size: 40, accessories: 500, value: 200, notes: 1000, handover: 1000, returnNote: 1000, wishNote: 300, declineNote: 300 } as const;
 
 const text = (data: FormData, key: keyof typeof LIMITS) => String(data.get(key) ?? '').trim().slice(0, LIMITS[key]) || undefined;
 
@@ -105,6 +117,20 @@ export function dueFromForm(data: FormData, loan: Pick<InstrumentLoan, 'from'>):
 	return { due };
 }
 
+export type WishProblem = 'bad-date' | 'not-later';
+
+/** The borrower's form to keep it longer (#549): a day after the agreed one and still to come, and why. */
+export function wishFromForm(data: FormData, loan: Pick<InstrumentLoan, 'due'>, today: string): { values: Omit<LoanWish, 'at'> } | { problem: WishProblem } {
+	const due = parseDay(String(data.get('due') ?? '').trim());
+	if (!due) return { problem: 'bad-date' };
+	if (due <= today || (loan.due && due <= loan.due)) return { problem: 'not-later' };
+	const note = text(data, 'wishNote');
+	return { values: { due, ...(note ? { note } : {}) } };
+}
+
+/** Why a wish is declined, as the keeper wrote it. */
+export const declineNoteFromForm = (data: FormData) => text(data, 'declineNote');
+
 export type ReturnProblem = 'bad-date' | 'before-from';
 
 /** The return form: when it came back (today unless given) and in what state. */
@@ -133,6 +159,12 @@ export const loanDays = (loan: Pick<InstrumentLoan, 'due'>, today: string) => da
 /** Open loans that need a look: overdue or due soon. */
 export const urgentInstrumentLoans = <L extends Pick<InstrumentLoan, 'returned' | 'due'>>(loans: L[], today: string) =>
 	loans.filter((loan) => ['overdue', 'due-soon'].includes(loanUrgency(loan, today)));
+
+/** Open loans waiting for the keepers: a wish to keep it longer, overdue or due soon. */
+export const loansToLookAt = <L extends Pick<InstrumentLoan, 'returned' | 'due' | 'wish'>>(loans: L[], today: string) => {
+	const urgent = new Set(urgentInstrumentLoans(loans, today));
+	return loans.filter((loan) => urgent.has(loan) || (!loan.returned && !!loan.wish));
+};
 
 /** "Violine 1/2", the instrument's name in lists; the maker and number come after it. */
 export const instrumentName = (instrument: Pick<LendInstrument, 'kind' | 'size'>) => [instrument.kind, instrument.size].filter(Boolean).join(' ');

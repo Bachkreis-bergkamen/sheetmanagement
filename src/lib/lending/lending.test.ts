@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formData } from '#lib/testing/form.ts';
-import { dueFromForm, instrumentFromForm, instrumentName, instrumentState, loanFromForm, loanUrgency, openLoanOf, returnFromForm, sortInstrumentLoans, sortInstruments, urgentInstrumentLoans } from './lending.ts';
+import { declineNoteFromForm, dueFromForm, instrumentFromForm, instrumentName, instrumentState, loanFromForm, loansToLookAt, loanUrgency, openLoanOf, returnFromForm, sortInstrumentLoans, sortInstruments, urgentInstrumentLoans, wishFromForm } from './lending.ts';
 
 const people = [
 	{ email: 'mia@example.org', name: 'Mia Beispiel' },
@@ -48,6 +48,38 @@ describe('lending one out', () => {
 	it('comes back today unless another day is given, never before it went out', () => {
 		expect(returnFromForm(formData({ returnNote: ' Riss im Koffer ' }), { from: '2026-09-01' }, '2026-11-21')).toEqual({ values: { returned: '2026-11-21', returnNote: 'Riss im Koffer' } });
 		expect(returnFromForm(formData({ returned: '2026-08-01' }), { from: '2026-09-01' }, '2026-11-21')).toEqual({ problem: 'before-from' });
+	});
+});
+
+describe('keeping one longer (#549)', () => {
+	const today = '2026-11-21';
+
+	it('takes a day after the agreed one, with a reason if given', () => {
+		expect(wishFromForm(formData({ due: '2027-07-15', wishNote: ' Konzert im Juli ' }), { due: '2026-12-01' }, today)).toEqual({ values: { due: '2027-07-15', note: 'Konzert im Juli' } });
+		expect(wishFromForm(formData({ due: '15.07.2027' }), { due: '2026-12-01' }, today)).toEqual({ values: { due: '2027-07-15' } });
+	});
+
+	it('refuses no date, one that changes nothing, and one already past for an overdue loan', () => {
+		expect(wishFromForm(formData({}), { due: '2026-12-01' }, today)).toEqual({ problem: 'bad-date' });
+		expect(wishFromForm(formData({ due: '2026-12-01' }), { due: '2026-12-01' }, today)).toEqual({ problem: 'not-later' });
+		expect(wishFromForm(formData({ due: '2026-11-15' }), { due: '2026-11-10' }, today)).toEqual({ problem: 'not-later' });
+	});
+
+	it('keeps the reason for declining, or none', () => {
+		expect(declineNoteFromForm(formData({ declineNote: ' Schon versprochen. ' }))).toBe('Schon versprochen.');
+		expect(declineNoteFromForm(formData({ declineNote: ' ' }))).toBeUndefined();
+	});
+
+	it('waits for the keepers whatever the date, and only while it is out', () => {
+		const wish = { due: '2028-01-01', at: '2026-11-20T10:00:00Z' };
+		const loans = [
+			{ id: 'later', due: '2027-07-15', wish },
+			{ id: 'back', due: '2027-07-15', returned: '2026-11-01', wish },
+			{ id: 'soon', due: '2026-11-25' },
+			{ id: 'both', due: '2026-11-10', wish },
+			{ id: 'quiet', due: '2027-07-15' }
+		];
+		expect(loansToLookAt(loans, today).map((loan) => loan.id)).toEqual(['later', 'soon', 'both']);
 	});
 });
 

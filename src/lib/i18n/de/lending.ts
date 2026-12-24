@@ -75,7 +75,34 @@ export const lending = {
 	/** On /profil, for the member who has one. */
 	mine: 'Geliehene Instrumente',
 	mineLead: 'Instrumente des Orchesters, die du gerade hast. Bei Fragen oder einem Schaden melde dich bei der Person, die sie verleiht.',
+	/** "Länger behalten" (#549): the borrower asks, the keepers answer. */
+	wish: {
+		ask: 'Länger behalten',
+		askAgain: 'Anderes Datum wünschen',
+		until: 'Behalten bis',
+		note: 'Warum? (freiwillig)',
+		send: 'Anfragen',
+		sent: 'Angefragt. Du bekommst Bescheid, sobald jemand antwortet.',
+		waiting: (due: string) => `Angefragt bis ${due}, noch keine Antwort.`,
+		refused: (due: string) => `Bis ${due} geht es leider nicht.`,
+		title: (name: string, due: string) => `${name} möchte es bis ${due} behalten.`,
+		short: (name: string, due: string) => `${name} möchte es länger behalten, bis ${due}`,
+		agree: 'Einverstanden',
+		decline: 'Ablehnen',
+		declineNote: 'Kurze Begründung (freiwillig)',
+		agreed: (due: string) => `Neues Rückgabedatum: ${due}.`,
+		declined: 'Abgelehnt.',
+		changed: 'Die Anfrage hat sich geändert oder ist schon beantwortet. Lade die Seite neu.',
+		problems: { 'bad-date': 'Bis wann möchtest du es behalten?', 'not-later': 'Das Datum muss nach dem jetzigen Rückgabedatum liegen.' },
+		notice: {
+			agreedTitle: (instrument: string) => `${instrument}: Rückgabedatum geändert`,
+			agreedBody: (due: string) => `Du kannst das Instrument bis ${due} behalten.`,
+			openBody: 'Du kannst das Instrument behalten, ein Rückgabedatum gibt es vorerst nicht.',
+			declinedTitle: (instrument: string) => `${instrument}: Verlängerung nicht möglich`,
+			declinedBody: (wished: string, due?: string, note?: string) => [`Bis ${wished} geht es leider nicht.`, due && `Bitte gib es bis ${due} zurück.`, note].filter(Boolean).join(' ')
+		}
+	},
 	/** In the data export and "Mitglied löschen". */
-	exported: { instrument: 'Instrument', from: 'Ausgegeben', due: 'Zurück bis', returned: 'Zurück am', handover: 'Zustand bei der Ausgabe', returnNote: 'Zustand bei der Rückgabe' },
+	exported: { instrument: 'Instrument', from: 'Ausgegeben', due: 'Zurück bis', returned: 'Zurück am', handover: 'Zustand bei der Ausgabe', returnNote: 'Zustand bei der Rückgabe', wish: 'Länger gewünscht bis', wishNote: 'Begründung', declined: 'Abgelehnt bis', declineNote: 'Antwort' },
 	erased: 'Leihinstrumente (der Verleih bleibt ohne Namen stehen)'
 } as const;

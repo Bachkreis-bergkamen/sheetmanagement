@@ -1,8 +1,9 @@
 import { config } from '#lib/config/index.ts';
 import { reportSubject } from '#lib/feedback/feedback.ts';
+import { formatDay } from '#lib/events/format.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { urgentDuties } from '#lib/duties/duties.ts';
-import { instrumentName, urgentInstrumentLoans } from '#lib/lending/lending.ts';
+import { instrumentName, loansToLookAt } from '#lib/lending/lending.ts';
 import { urgentLoans } from '#lib/loans/loans.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
 import { mayFor, normalizeEmail } from '#lib/access/access.ts';
@@ -25,7 +26,7 @@ export interface OpenWork {
 	requests: number;
 	/** Rented music due within two weeks or overdue (#119). */
 	loans: number;
-	/** The orchestra's instruments due back within two weeks or overdue (#296). */
+	/** The orchestra's instruments due back within two weeks, overdue, or with a wish to keep it longer (#296, #549). */
 	instruments: number;
 	/** Dates within two weeks with duties nobody took yet (#298). */
 	duties: number;
@@ -108,7 +109,7 @@ export async function openItems(locals: App.Locals): Promise<OpenItem[]> {
 		...open.requests.map((request) => ({ kind: 'request' as const, title: request.name || request.email, detail: request.email, date: day(request.requestedAt), href: '/admin' })),
 		...open.wishes.map((wish) => ({ kind: 'wish' as const, title: wish.title, detail: wish.composer || undefined, date: day(wish.submittedAt), href: '/wuensche' })),
 		...open.loans.map((loan) => ({ kind: 'loan' as const, title: loan.pieceName, detail: loan.from || undefined, date: loan.dueAt, href: '/leihmaterial' })),
-		...open.instruments.map(({ loan, instrument }) => ({ kind: 'instrument' as const, title: instrumentName(instrument), detail: loan.name, date: loan.due, href: `/leihinstrumente/${instrument.id}` })),
+		...open.instruments.map(({ loan, instrument }) => ({ kind: 'instrument' as const, title: instrumentName(instrument), detail: loan.wish ? t.lending.wish.short(loan.name, formatDay(loan.wish.due, config.locale)) : loan.name, date: loan.due, href: `/leihinstrumente/${instrument.id}` })),
 		...open.duties.map((one) => ({ kind: 'duty' as const, title: one.eventTitle, detail: t.duties.places(one.free, one.needed), date: one.eventDay, href: `/kalender/${encodeURIComponent(one.eventId)}/dienste` })),
 		...(open.photos ? [{ kind: 'photo' as const, title: t.album.waiting(open.photos), count: open.photos, href: '/fotos/freigabe' }] : []),
 		...open.untaken.map((event) => ({ kind: 'attendance' as const, title: event.displayTitle, date: day(event.start), href: attendanceUrl(event.id) })),
@@ -190,14 +191,14 @@ async function read(locals: App.Locals) {
 	};
 }
 
-/** Lent instruments that are overdue or due soon, with the instrument; none without the store. */
+/** Lent instruments that are overdue, due soon or that someone wants to keep longer (#549), with the instrument; none without the store. */
 async function dueInstruments(today: string) {
 	try {
 		const store = await lendingStore();
 		if (!store) return [];
 		const [loans, instruments] = await Promise.all([store.loans(), store.instruments()]);
 		const byId = new Map(instruments.map((instrument) => [instrument.id, instrument]));
-		return urgentInstrumentLoans(loans, today).flatMap((loan) => {
+		return loansToLookAt(loans, today).flatMap((loan) => {
 			const instrument = byId.get(loan.instrumentId);
 			return instrument ? [{ loan, instrument }] : [];
 		});

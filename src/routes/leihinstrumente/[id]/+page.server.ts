@@ -16,6 +16,7 @@ import {
 	type LendInstrument
 } from '#lib/lending/lending.ts';
 import { borrowers, lendingStore } from '#lib/server/lending.ts';
+import { answerWish, tellBorrower } from '#lib/server/lending-wishes.ts';
 import type { LendingStore } from '#lib/server/lending-store.ts';
 import { today } from '#lib/server/members.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
@@ -44,6 +45,7 @@ export const load: PageServerLoad = async ({ params }) => {
 			due: open.due ? date(open.due) : undefined,
 			dueDay: open.due,
 			handover: open.handover,
+			wish: open.wish && { due: open.wish.due, dueText: date(open.wish.due), note: open.wish.note },
 			urgency: loanUrgency(open, day),
 			days: loanDays(open, day)
 		},
@@ -111,11 +113,15 @@ export const actions: Actions = {
 			const checked = dueFromForm(data, loan);
 			if ('problem' in checked) return fail(400, { message: t.lending.problems[checked.problem] });
 			if (!(await found.store.setDue(loan.id, checked.due))) return fail(409, { message: t.lending.loanGone });
+			// A date set by hand answers their wish too.
+			if (loan.wish) await tellBorrower(loan, { due: checked.due });
 		} catch (cause) {
 			return failed('Changing the return date of an instrument', cause);
 		}
 		return { saved: t.lending.dueSaved };
 	},
+
+	wish: ({ request, params }) => answerWish(params.id, request),
 
 	giveBack: async ({ request, params }) => {
 		const found = await opened(params.id);

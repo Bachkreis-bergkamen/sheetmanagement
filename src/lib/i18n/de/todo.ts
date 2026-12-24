@@ -10,7 +10,7 @@ export const todo = {
 		request: 'Zugangsanfragen',
 		wish: 'Wünsche',
 		loan: 'Leihmaterial zurückgeben',
-		instrument: 'Leihinstrumente zurücknehmen',
+		instrument: 'Leihinstrumente',
 		duty: 'Dienste besetzen',
 		photo: 'Fotos und Aufnahmen freigeben',
 		attendance: 'Anwesenheit eintragen',

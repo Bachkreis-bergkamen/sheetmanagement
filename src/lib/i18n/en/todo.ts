@@ -12,7 +12,7 @@ export const todo: Texts['todo'] = {
 		request: 'Access requests',
 		wish: 'Wishes',
 		loan: 'Rented music to return',
-		instrument: 'Take instruments back',
+		instrument: 'Lent instruments',
 		duty: 'Fill duties',
 		photo: 'Approve photos and recordings',
 		attendance: 'Take attendance',

@@ -54,7 +54,7 @@ export async function myInstrumentLoans(email: string) {
 	}
 }
 
-const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+export const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** A violin out with the demo member, one due back soon, one in repair, one free. */
 async function demoLending(): Promise<MemoryLendingStore> {
@@ -66,6 +66,7 @@ async function demoLending(): Promise<MemoryLendingStore> {
 	await store.addInstrument({ kind: 'Klarinette in B', maker: 'Yamaha YCL-255', serial: 'BK-K-01', accessories: 'Koffer, Mundstück, Blattschraube', status: 'repair', notes: 'Polster der Es-Klappe undicht, beim Holzblasinstrumentenbauer.' });
 	await store.addInstrument({ kind: 'Viola', size: '15"', serial: 'BK-VA-03', accessories: 'Koffer, Bogen', status: 'available' });
 	await store.lend({ instrumentId: violin.id, email: DEMO_MEMBER.email, name: DEMO_MEMBER.name, from: addDays(day, -120), due: addDays(day, 200), handover: 'Neue Saiten, kleiner Kratzer an der Zarge.', by });
-	await store.lend({ instrumentId: cello.id, email: DEMO_DESK_PARTNER.email, name: DEMO_DESK_PARTNER.name, from: addDays(day, -300), due: addDays(day, 9), by });
+	const celloLoan = await store.lend({ instrumentId: cello.id, email: DEMO_DESK_PARTNER.email, name: DEMO_DESK_PARTNER.name, from: addDays(day, -300), due: addDays(day, 9), by });
+	await store.setWish(celloLoan!.id, DEMO_DESK_PARTNER.email, { due: addDays(day, 190), note: 'Bis zum Sommerkonzert, dann habe ich ein eigenes.', at: `${day}T08:00:00Z` });
 	return store;
 }

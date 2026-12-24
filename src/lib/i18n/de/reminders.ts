@@ -15,7 +15,7 @@ export const reminders = {
 	loanBody: (from: string, due: string) => `Leihmaterial${from ? ` von ${from}` : ''}, Rückgabe bis ${due}.`,
 	instrumentDueTitle: (instrument: string) => `${instrument} bald zurückgeben`,
 	instrumentOverdueTitle: (instrument: string) => `${instrument} ist überfällig`,
-	instrumentOwnBody: (due: string) => `Dein Leihinstrument, Rückgabe bis ${due}. Brauchst du es länger, sag kurz Bescheid.`,
+	instrumentOwnBody: (due: string) => `Dein Leihinstrument, Rückgabe bis ${due}. Brauchst du es länger, frag im Profil an.`,
 	instrumentKeeperBody: (who: string, due: string) => `Verliehen an ${who}, Rückgabe bis ${due}.`,
 	checkOk: 'Archiv und Kalender erreichbar.',
 	checkFailed: (names: string) => `Nicht erreichbar: ${names}.`,

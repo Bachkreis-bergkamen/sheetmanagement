@@ -1,4 +1,4 @@
-import type { InstrumentLoan, LendInstrument, NewInstrumentLoan, NewLendInstrument } from '#lib/lending/lending.ts';
+import type { InstrumentLoan, LendInstrument, LoanWish, NewInstrumentLoan, NewLendInstrument } from '#lib/lending/lending.ts';
 import type { D1 } from './db/sql.ts';
 
 /**
@@ -21,8 +21,12 @@ export interface LendingStore {
 	loansOf(email: string): Promise<InstrumentLoan[]>;
 	/** Lends it out, unless it's already out or not available; null then. */
 	lend(loan: NewInstrumentLoan, now?: string): Promise<InstrumentLoan | null>;
-	/** Another return date for an open loan, or none; false when it's back already. */
+	/** Another return date for an open loan, or none; false when it's back already. Answers the borrower's wish, if there is one. */
 	setDue(loanId: string, due: string | undefined): Promise<boolean>;
+	/** The borrower's wish to keep it longer (#549), instead of an earlier one; false unless it's their open loan. */
+	setWish(loanId: string, email: string, wish: LoanWish): Promise<boolean>;
+	/** Declines the wish the keeper saw, by its date; false when it's another by now or gone. */
+	declineWish(loanId: string, declined: { due: string; note?: string }): Promise<boolean>;
 	/** Marks an open loan returned; false when it was returned already. */
 	giveBack(loanId: string, returned: string, returnNote?: string): Promise<boolean>;
 
@@ -77,7 +81,7 @@ interface LoanRow {
 
 /** What isn't a column of its own goes into `data`. */
 type InstrumentData = Omit<NewLendInstrument, 'kind' | 'status'>;
-type LoanData = Pick<InstrumentLoan, 'handover' | 'returnNote' | 'by'>;
+type LoanData = Pick<InstrumentLoan, 'handover' | 'returnNote' | 'by' | 'wish' | 'declined'>;
 
 const toInstrument = (row: InstrumentRow): LendInstrument => ({
 	id: row.id,
@@ -187,7 +191,26 @@ export class SqlLendingStore implements LendingStore {
 
 	async setDue(loanId: string, due: string | undefined): Promise<boolean> {
 		await this.ready();
-		const row = await this.db.prepare('UPDATE lending_loans SET due_day = ? WHERE id = ? AND returned_day IS NULL RETURNING id').bind(due ?? null, loanId).first<{ id: string }>();
+		const row = await this.db.prepare("UPDATE lending_loans SET due_day = ?, data = json_remove(data, '$.wish', '$.declined') WHERE id = ? AND returned_day IS NULL RETURNING id").bind(due ?? null, loanId).first<{ id: string }>();
+		return !!row;
+	}
+
+	// One statement each, so a wish and its answer at the same moment can't overwrite each other.
+	async setWish(loanId: string, email: string, wish: LoanWish): Promise<boolean> {
+		await this.ready();
+		const row = await this.db
+			.prepare("UPDATE lending_loans SET data = json_set(json_remove(data, '$.declined'), '$.wish', json(?)) WHERE id = ? AND email = ? AND returned_day IS NULL RETURNING id")
+			.bind(JSON.stringify(wish), loanId, email)
+			.first<{ id: string }>();
+		return !!row;
+	}
+
+	async declineWish(loanId: string, declined: { due: string; note?: string }): Promise<boolean> {
+		await this.ready();
+		const row = await this.db
+			.prepare("UPDATE lending_loans SET data = json_set(json_remove(data, '$.wish'), '$.declined', json(?)) WHERE id = ? AND returned_day IS NULL AND json_extract(data, '$.wish.due') = ? RETURNING id")
+			.bind(JSON.stringify(declined), loanId, declined.due)
+			.first<{ id: string }>();
 		return !!row;
 	}
 
@@ -195,7 +218,8 @@ export class SqlLendingStore implements LendingStore {
 		await this.ready();
 		const row = await this.db.prepare('SELECT * FROM lending_loans WHERE id = ? AND returned_day IS NULL').bind(loanId).first<LoanRow>();
 		if (!row) return false;
-		const data: LoanData = { ...JSON.parse(row.data), ...(returnNote ? { returnNote } : {}) };
+		const { wish: _, declined: __, ...kept } = JSON.parse(row.data) as LoanData;
+		const data: LoanData = { ...kept, ...(returnNote ? { returnNote } : {}) };
 		await this.db.prepare('UPDATE lending_loans SET returned_day = ?, data = ? WHERE id = ? AND returned_day IS NULL').bind(returned, JSON.stringify(data), loanId).run();
 		return true;
 	}
@@ -208,7 +232,7 @@ export class SqlLendingStore implements LendingStore {
 
 	async forget(email: string, stand: { email: string; name: string }): Promise<void> {
 		await this.ready();
-		await this.db.prepare('UPDATE lending_loans SET email = ?, name = ? WHERE email = ?').bind(stand.email, stand.name, email).run();
+		await this.db.prepare("UPDATE lending_loans SET email = ?, name = ?, data = json_remove(data, '$.wish', '$.declined') WHERE email = ?").bind(stand.email, stand.name, email).run();
 	}
 }
 
@@ -268,6 +292,24 @@ export class MemoryLendingStore implements LendingStore {
 		if (!loan) return false;
 		if (due) loan.due = due;
 		else delete loan.due;
+		delete loan.wish;
+		delete loan.declined;
+		return true;
+	}
+
+	async setWish(loanId: string, email: string, wish: LoanWish) {
+		const loan = this.lent.find((one) => one.id === loanId && one.email === email && !one.returned);
+		if (!loan) return false;
+		loan.wish = structuredClone(wish);
+		delete loan.declined;
+		return true;
+	}
+
+	async declineWish(loanId: string, declined: { due: string; note?: string }) {
+		const loan = this.lent.find((one) => one.id === loanId && !one.returned && one.wish?.due === declined.due);
+		if (!loan) return false;
+		loan.declined = structuredClone(declined);
+		delete loan.wish;
 		return true;
 	}
 
@@ -275,6 +317,8 @@ export class MemoryLendingStore implements LendingStore {
 		const loan = this.lent.find((one) => one.id === loanId && !one.returned);
 		if (!loan) return false;
 		Object.assign(loan, { returned, ...(returnNote ? { returnNote } : {}) });
+		delete loan.wish;
+		delete loan.declined;
 		return true;
 	}
 
@@ -283,6 +327,11 @@ export class MemoryLendingStore implements LendingStore {
 	}
 
 	async forget(email: string, stand: { email: string; name: string }) {
-		for (const loan of this.lent) if (loan.email === email) Object.assign(loan, stand);
+		for (const loan of this.lent) {
+			if (loan.email !== email) continue;
+			Object.assign(loan, stand);
+			delete loan.wish;
+			delete loan.declined;
+		}
 	}
 }
