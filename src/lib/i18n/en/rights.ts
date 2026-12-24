@@ -17,5 +17,6 @@ export const rights: Texts['rights'] = {
 	'instrumente.verwalten': 'Manage the instruments on loan: inventory, lending and returns',
 	'dienste.verwalten': 'Organise concert duties: set-up, box office, cake stand and who takes them',
 	'fotos.freigeben': 'Approve the photos members upload, and decide which may go on the website',
+	'website.bearbeiten': 'Change the texts of the website; they are public straight away',
 	'mitglieder.verwalten': 'Manage members and rights'
 };

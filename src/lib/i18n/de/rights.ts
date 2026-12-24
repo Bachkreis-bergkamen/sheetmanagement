@@ -15,5 +15,6 @@ export const rights = {
 	'instrumente.verwalten': 'Leihinstrumente verwalten: Bestand, Verleih und Rückgabe',
 	'dienste.verwalten': 'Dienste für Konzerte einteilen: Aufbau, Kasse, Kuchen und wer sie übernimmt',
 	'fotos.freigeben': 'Fotos freigeben, die Mitglieder hochladen, und entscheiden, welche auf die Website dürfen',
+	'website.bearbeiten': 'Texte der Website ändern; sie sind sofort öffentlich',
 	'mitglieder.verwalten': 'Mitglieder und Rechte verwalten'
 } as const;

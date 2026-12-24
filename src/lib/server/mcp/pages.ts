@@ -42,6 +42,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/namen': 'File and folder names in the Drive archive that break the naming rules.',
 	'/leihmaterial': 'Rented or borrowed sheet music: what is out, due dates, returned.',
 	'/ensembles': 'Choirs and orchestras concerts are given with.',
+	'/website': 'The texts of the orchestra’s public website, German and English; a save is public within minutes.',
 	'/ueben': 'The Übebereich: drills and the member’s practice progress.',
 	'/ueben/stand': 'What members share from the Übebereich with conductor and teachers.',
 	'/chronik': 'The orchestra’s history: concerts by year.',

@@ -52,6 +52,7 @@ export const home: Texts['home'] = {
 		'/admin': 'Members, roles and requests.',
 		'/einstellungen': 'The orchestra, the data, the status.',
 		'/termine': 'Agree on dates with the orga team.',
-		'/ensembles': 'Choirs and orchestras we perform with.'
+		'/ensembles': 'Choirs and orchestras we perform with.',
+		'/website': 'Change the texts of our website.'
 	} as Record<string, string>
 };

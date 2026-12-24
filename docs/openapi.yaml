@@ -96,6 +96,33 @@ paths:
           content:
             image/*: { schema: { type: string, format: binary } }
         '404': { description: Unknown, not public, or the feature is off }
+  /api/website-texte:
+    get:
+      tags: [Website]
+      summary: Changed texts of the website
+      description: Only the texts an editor changed, by key. Cached 1 minute.
+      operationId: getWebsiteTexts
+      responses:
+        '200':
+          description: The texts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebsiteTexts' }
+    put:
+      tags: [Website]
+      summary: Say which texts the website has
+      description: Only from Worker to Worker through a service binding; 403 from the internet.
+      operationId: putWebsiteOutline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebsiteOutline' }
+      responses:
+        '204': { description: Saved }
+        '400': { description: Not an outline }
+        '403': { description: Sent from the internet }
+        '413': { description: Too large }
   /api/karten/{concert}:
     parameters:
       - { name: concert, in: path, required: true, description: The concert id from /api/konzerte, schema: { type: string } }
@@ -139,6 +166,35 @@ paths:
         '404': { $ref: '#/components/responses/TicketProblem' }
         '409': { $ref: '#/components/responses/TicketProblem' }
         '429': { $ref: '#/components/responses/TicketProblem' }
+  /api/nachricht:
+    post:
+      tags: [Website]
+      summary: A message from the website's forms
+      description: Mailed to the orchestra and never stored. No CORS headers, so call it from the website's server.
+      operationId: sendWebsiteMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, subject, message]
+              properties:
+                topic: { type: string, enum: [kontakt, mitgliedschaft], default: kontakt }
+                name: { type: string, minLength: 2, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 200 }
+                subject: { type: string, maxLength: 150 }
+                message: { type: string, maxLength: 5000 }
+                pdf: { type: string, contentEncoding: base64, maxLength: 200000, description: 'A password-locked PDF; only with topic mitgliedschaft and only through the service binding' }
+      responses:
+        '200':
+          description: Mailed
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { const: true } } }
+        '400': { $ref: '#/components/responses/MessageProblem' }
+        '429': { $ref: '#/components/responses/MessageProblem' }
+        '503': { $ref: '#/components/responses/MessageProblem' }
   /api/health:
     get:
       tags: [Operations]
@@ -429,6 +485,16 @@ components:
             properties:
               error: { type: string, examples: [invalid_grant, invalid_redirect_uri, slow_down] }
               error_description: { type: string }
+    MessageProblem:
+      description: Not sent
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ok: { const: false }
+              problem: { type: string, enum: [name, email, message, file, rate, unavailable] }
+              message: { type: string, description: Ready to show, in the deployment's language }
     TicketProblem:
       description: Not reserved
       content:
@@ -494,6 +560,37 @@ components:
         ticketUrl: { type: string }
         ticketNote: { $ref: '#/components/schemas/Bilingual' }
         tickets: { type: boolean, description: 'Reserve through /api/karten/{id}' }
+    WebsiteTexts:
+      type: object
+      required: [version, outline, texts]
+      properties:
+        version: { type: integer, const: 1 }
+        outline: { type: [string, 'null'], description: The revision of the last outline the website sent }
+        texts:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/Bilingual' }
+    WebsiteOutline:
+      type: object
+      required: [revision, pages]
+      properties:
+        revision: { type: string, maxLength: 100 }
+        pages:
+          type: array
+          items:
+            type: object
+            required: [id, title, texts]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              texts:
+                type: array
+                items:
+                  type: object
+                  required: [key, de, en]
+                  properties:
+                    key: { type: string }
+                    de: { type: string, maxLength: 3000 }
+                    en: { type: string, maxLength: 3000 }
     PhotoFeed:
       type: object
       required: [version, orchestra, photos]

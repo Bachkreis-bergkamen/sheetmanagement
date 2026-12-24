@@ -95,6 +95,22 @@ Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), n
 
 `size` is `klein` (thumbnail) or `gross`. Anyone can load a photo approved for the website. Other photos load only for members who can see them in the album. Everything else answers 404, so nobody can learn which ids exist.
 
+### `GET`, `PUT /api/website-texte`: the website's texts
+
+`GET` returns the texts someone changed on **Website** (right *website.bearbeiten*); everything else stays as the website has it. Cached for 1 minute.
+
+```json
+{ "version": 1, "outline": "3f9a…", "texts": { "orchester.pathLead": { "de": "…", "en": "…" } } }
+```
+
+`outline` is the `revision` of the last outline the website sent, `null` before the first. When it differs from the website's own, the website sends its texts with `PUT`, so editors see them:
+
+```json
+{ "revision": "3f9a…", "pages": [{ "id": "orchester", "title": "Orchester", "texts": [{ "key": "orchester.pathLead", "de": "…", "en": "…" }] }] }
+```
+
+`PUT` works only from Worker to Worker, through a service binding in the same Cloudflare account; from the internet it answers 403.
+
 ### `GET`, `POST /api/karten/{concert}`: concert tickets
 
 Feature *tickets* (opt-in, see `docs/tickets-plan.md`). 404 while off, or when the concert has no open sale.
@@ -127,6 +143,25 @@ Feature *tickets* (opt-in, see `docs/tickets-plan.md`). 404 while off, or when t
 | `400 { ok: false, problem, message }` | `problem` is `empty`, `tooMany`, `unknownType`, `name`, `email` or `count`. `message` is ready to show |
 | `404` / `409` | No sale, or `closed`, `ended`, `soldout`, `full` |
 | `429` | Too many orders from one address, buyer or concert in an hour |
+
+### `POST /api/nachricht`: a message from the website
+
+For the forms on the orchestra's website. The app mails the message to the orchestra, with the visitor's address as the reply address, and stores nothing. The recipient is set in the app (`CONTACT_EMAIL`, `MEMBERSHIP_EMAIL`), never by the caller. The visitor gets no copy, so the form can't be used to mail strangers. Needs a connected mail account. Call it from the website's server; there are no CORS headers.
+
+```json
+{ "topic": "kontakt", "name": "Erika Mustermann", "email": "erika@example.org", "subject": "Austausch", "message": "Hallo …" }
+```
+
+`topic` is `kontakt` (default) or `mitgliedschaft`. The subject takes up to 150 characters, the message up to 5000. Never write bank details into the message.
+
+`pdf` (optional, base64, up to 200,000 characters) is a membership application with bank details, locked with a password by the website. It's only taken with `mitgliedschaft`, only through a service binding (Worker to Worker, never from the internet), and only if the PDF is encrypted.
+
+| Answer | |
+|---|---|
+| `200 { ok: true }` | Mailed |
+| `400 { ok: false, problem, message }` | `problem` is `name`, `email`, `message` or `file` |
+| `429` | `rate`: more than 6 an hour from one address or sender, or 60 in all |
+| `503` | `unavailable`: no mail account connected, or sending failed. Show the visitor an email address instead |
 
 ### `GET /kalender/{token}.ics`: a member's personal calendar
 
