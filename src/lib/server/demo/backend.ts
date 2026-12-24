@@ -107,7 +107,7 @@ function upload(url: URL, body: Record<string, unknown> | undefined, origin: str
 
 /**
  * The upload's content arrived: the file is in the folder, a sample PDF standing in for it. A
- * straightened scan stays the same sample, now lying straight; its original, coming back, is known by its bytes.
+ * straightened scan stays the same sample, now straight and clean; its original, coming back, is known by its bytes.
  */
 export function finishDemoUpload(sessionId: string, content: Uint8Array = new Uint8Array()): { id: string; name: string } | undefined {
 	const current = load();
@@ -121,7 +121,7 @@ export function finishDemoUpload(sessionId: string, content: Uint8Array = new Ui
 	file.createdTime ??= file.modifiedTime;
 	const before = current.kept.get(file.appProperties?.[ORIGINAL] ?? '');
 	const straightened = !!session.appProperties?.[ORIGINAL];
-	if (straightened && file.pdf) file.pdf = { ...file.pdf, tilts: undefined };
+	if (straightened && file.pdf) file.pdf = { ...file.pdf, tilts: undefined, specks: undefined };
 	else if (before && sameBytes(samplePdf(before), content)) file.pdf = before;
 	else file.pdf = { title: file.name.replace(/\.pdf$/i, ''), part: '' };
 	const notes = Object.entries({ ...file.appProperties, ...session.appProperties }).filter((entry): entry is [string, string] => entry[1] !== null);

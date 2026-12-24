@@ -1,5 +1,6 @@
-import { openScore, pageSize, renderPage, type OpenScore } from './score-reader.ts';
+import { openScore, pageSize, pictureShare, renderPage, type OpenScore } from './score-reader.ts';
 import { fixPdf, suggestFix, wrongPages, type PageFix, type PagePlan, type Size } from './scan-fix.ts';
+import type { CleanedPage, Cleaner } from './scan-cleaner.ts';
 import { contentBox, inkOf, lookAt, type Ink, type PageLook } from './scan-look.ts';
 
 /** Drawn this wide a staff line is still one or two pixels thick, and a page is measured in a blink. */
@@ -9,16 +10,41 @@ const PREVIEW_WIDTH = 480;
 /** And where a whole piece is shown at once. */
 const THUMB_WIDTH = 320;
 
+/** The short side a page is cleaned at: 300 dots per inch on A4, which most scans have. */
+const CLEAN_WIDTH = 2480;
+/** Phones leave a canvas of more than 16 million pixels blank. */
+const CLEAN_PIXELS = 12_000_000;
+/** A page is a scan when a picture fills this much of it; other PDFs are as clean as can be. */
+const SCAN_SHARE = 0.5;
+
 export interface ScannedPage {
 	/** As shown, in points. */
 	size: Size;
 	ink: Ink;
 	look: PageLook;
 	picture: HTMLCanvasElement;
+	/** Null where there is nothing to clean: no scan, no staves, or in colour. */
+	clean: CleanedPage | null;
+}
+
+/** The page cleaned, if it is a scan. Goes without when that fails: straightening still works. */
+async function cleanPage(score: OpenScore, number: number, { width, height }: Size, cleaner: Cleaner, pictureWidth: number): Promise<CleanedPage | null> {
+	try {
+		if ((await pictureShare(score, number)) < SCAN_SHARE) return null;
+		const canvas = document.createElement('canvas');
+		await renderPage(score, number, canvas, (CLEAN_WIDTH * Math.max(1, width / height)) / (window.devicePixelRatio || 1), CLEAN_PIXELS);
+		const { data } = canvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height);
+		const size = [canvas.width, canvas.height] as const;
+		canvas.width = canvas.height = 0;
+		return await cleaner.clean(data, ...size, pictureWidth);
+	} catch (error) {
+		console.error('Cleaning a page failed:', error);
+		return null;
+	}
 }
 
 /** Draws one page (from 1) and finds out how it lies. */
-export async function scanPage(score: OpenScore, number: number, pictureWidth = PREVIEW_WIDTH): Promise<ScannedPage> {
+export async function scanPage(score: OpenScore, number: number, cleaner: Cleaner, pictureWidth = PREVIEW_WIDTH): Promise<ScannedPage> {
 	const size = await pageSize(score, number);
 	const canvas = document.createElement('canvas');
 	await renderPage(score, number, canvas, LOOK_WIDTH / (window.devicePixelRatio || 1));
@@ -33,7 +59,8 @@ export async function scanPage(score: OpenScore, number: number, pictureWidth = 
 	small.drawImage(canvas, 0, 0, picture.width, picture.height);
 	// iOS counts every canvas against a small budget until it is empty.
 	canvas.width = canvas.height = 0;
-	return { size, ink, look: lookAt(ink), picture };
+	const look = lookAt(ink);
+	return { size, ink, look, picture, clean: look.staves ? await cleanPage(score, number, size, cleaner, pictureWidth) : null };
 }
 
 /** A file looked through: what the app suggests for its pages, and them small, to show the result. */
@@ -41,30 +68,38 @@ export interface ScannedFile {
 	sizes: Size[];
 	fixes: PageFix[];
 	pictures: HTMLCanvasElement[];
+	cleans: (CleanedPage | null)[];
 	/** The pages (from 1) that lie wrong. */
 	wrong: number[];
+	/** Whether a page needs cleaning; then all are suggested to be, so a part looks the same throughout. */
+	dirty: boolean;
 }
 
 /**
- * Looks at every page of a file. Of one that lies right nothing but that is kept, and of the others
+ * Looks at every page of a file. Of one with nothing to do only that is kept, and of the others
  * only small pictures: a whole piece can have hundreds of pages. Null when `stopped` says so.
  */
-export async function scanFile(fileId: string, stopped: () => boolean = () => false): Promise<ScannedFile | null> {
+export async function scanFile(fileId: string, cleaner: Cleaner, stopped: () => boolean = () => false): Promise<ScannedFile | null> {
 	const score = await openScore(fileId);
 	try {
 		const looks: PageLook[] = [];
-		const found: ScannedFile = { sizes: [], fixes: [], pictures: [], wrong: [] };
+		const found: ScannedFile = { sizes: [], fixes: [], pictures: [], cleans: [], wrong: [], dirty: false };
 		for (let number = 1; number <= score.doc.numPages; number++) {
 			if (stopped()) return null;
-			const { size, ink, look, picture } = await scanPage(score, number, THUMB_WIDTH);
+			const { size, ink, look, picture, clean } = await scanPage(score, number, cleaner, THUMB_WIDTH);
 			const fix = suggestFix(look);
 			looks.push(look);
 			found.sizes.push(size);
 			found.fixes.push({ ...fix, box: contentBox(ink, fix.turn, fix.angle) });
 			found.pictures.push(picture);
+			found.cleans.push(clean);
 		}
 		found.wrong = wrongPages(looks);
-		if (!found.wrong.length) for (const picture of found.pictures.splice(0)) picture.width = picture.height = 0;
+		found.dirty = found.cleans.some((clean) => clean?.dirty);
+		if (found.dirty) found.fixes = found.fixes.map((fix, i) => ({ ...fix, clean: found.cleans[i] }));
+		else if (!found.wrong.length) {
+			for (const picture of [...found.pictures.splice(0), ...found.cleans.splice(0).map((clean) => clean?.picture)]) if (picture) picture.width = picture.height = 0;
+		}
 		return found;
 	} finally {
 		await score.destroy();
@@ -85,7 +120,7 @@ export function drawPlan(canvas: HTMLCanvasElement, picture: HTMLCanvasElement, 
 	context.drawImage(picture, 0, 0);
 }
 
-/** The straightened PDF. `data`: the very bytes that were measured, where they are still at hand. */
+/** The straightened and cleaned PDF. `data`: the very bytes that were measured, where they are still at hand. */
 export async function straightPdf(fileId: string, plans: PagePlan[], data?: Uint8Array): Promise<Blob> {
 	let bytes: Uint8Array | ArrayBuffer | undefined = data;
 	if (!bytes) {

@@ -1,12 +1,20 @@
-import type { PDFDocument } from '@cantoo/pdf-lib';
+import type { PDFDocument, PDFPage } from '@cantoo/pdf-lib';
 import { pdfPoint } from '#lib/practice/marks-pdf.ts';
 import { MIN_ANGLE, type Box, type PageLook, type Turn } from './scan-look.ts';
 
 /**
  * Straightening a scan (#455): what to do with each page, as one movement for the preview and for
  * the PDF. The scanned picture itself is only placed differently in the new PDF, not drawn again,
- * so it stays as sharp as it was.
+ * so it stays as sharp as it was; unless the page is cleaned too (scan-clean.ts), then the clean
+ * picture takes its place.
  */
+
+/** A cleaned page as shown, before any turning: one bit per pixel, 1 is white, packed as a PDF's Flate stream. */
+export interface CleanImage {
+	width: number;
+	height: number;
+	data: Uint8Array;
+}
 
 /** What a librarian chose for a page, or the app suggests. */
 export interface PageFix {
@@ -15,6 +23,8 @@ export interface PageFix {
 	angle: number;
 	/** Where the music is on the page turned like this; only needed for even margins. */
 	box?: Box | null;
+	/** Put in place of the scan. */
+	clean?: CleanImage | null;
 }
 
 /** x' = a·x + c·y + e, y' = b·x + d·y + f; as in SVG, canvas and PDF. */
@@ -25,8 +35,9 @@ export interface PagePlan {
 	width: number;
 	height: number;
 	matrix: Matrix;
-	/** Whether the page moves at all; one that doesn't is copied as it is. */
+	/** Whether the page changes at all; one that doesn't is copied as it is. */
 	changed: boolean;
+	clean?: CleanImage | null;
 }
 
 export interface Size {
@@ -90,7 +101,7 @@ export function planPages(sizes: Size[], fixes: PageFix[], even: boolean): PageP
 			moved = Math.abs(scale - 1) > 0.005 || Math.abs(across) > 1 || Math.abs(down) > 1;
 			if (moved) matrix = combine(matrix, [scale, 0, 0, scale, across, down]);
 		}
-		return { width, height, matrix, changed: moved || fix.turn !== 0 || fix.angle !== 0 };
+		return { width, height, matrix, changed: moved || fix.turn !== 0 || fix.angle !== 0 || !!fix.clean, clean: fix.clean };
 	});
 }
 
@@ -123,23 +134,41 @@ export function pdfMatrix({ matrix, height }: PagePlan, box: Size & { x: number;
 	return combine(combine(toShown, matrix), [1, 0, 0, -1, 0, height]);
 }
 
+/** Draws a cleaned page where the scan would lie. What else was on the page, such as recognised text, is not kept. */
+async function drawClean(page: PDFPage, { width, height, data }: CleanImage, { matrix, height: to }: PagePlan, shown: Size) {
+	const { concatTransformationMatrix, drawObject, popGraphicsState, pushGraphicsState } = await import('@cantoo/pdf-lib');
+	const { context } = page.doc;
+	const image = context.stream(data, { Type: 'XObject', Subtype: 'Image', Width: width, Height: height, ColorSpace: 'DeviceGray', BitsPerComponent: 1, Filter: 'FlateDecode' });
+	const name = page.node.newXObject('Scan', context.register(image));
+	// A PDF's pictures are one by one with y up.
+	const place = combine(combine([shown.width, 0, 0, -shown.height, 0, shown.height], matrix), [1, 0, 0, -1, 0, to]);
+	page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...place), drawObject(name), popGraphicsState());
+}
+
 /** The new PDF. Pages that stay as they are are copied; the others are placed on new pages, cut at the edges of the old one. */
 export async function fixPdf(source: PDFDocument, plans: PagePlan[]): Promise<Uint8Array> {
 	const { PDFDocument: Pdf } = await import('@cantoo/pdf-lib');
 	const doc = await Pdf.create();
 	const pages = source.getPages();
-	const moving = plans.flatMap((plan, i) => (plan.changed ? [i] : []));
+	const moving = plans.flatMap((plan, i) => (plan.changed && !plan.clean ? [i] : []));
 	const staying = plans.flatMap((plan, i) => (plan.changed ? [] : [i]));
 	const boxes = pages.map((page) => page.getCropBox());
+	const rotation = (i: number) => ((pages[i].getRotation().angle % 360) + 360) % 360;
 	const placed = await doc.embedPages(
 		moving.map((i) => pages[i]),
 		moving.map((i) => ({ left: boxes[i].x, bottom: boxes[i].y, right: boxes[i].x + boxes[i].width, top: boxes[i].y + boxes[i].height })),
-		moving.map((i) => pdfMatrix(plans[i], boxes[i], (((pages[i].getRotation().angle % 360) + 360) % 360)))
+		moving.map((i) => pdfMatrix(plans[i], boxes[i], rotation(i)))
 	);
 	const copied = await doc.copyPages(source, staying);
-	plans.forEach((plan, i) => {
-		if (!plan.changed) return void doc.addPage(copied[staying.indexOf(i)]);
-		doc.addPage([plan.width, plan.height]).drawPage(placed[moving.indexOf(i)], { x: 0, y: 0, xScale: 1, yScale: 1 });
-	});
+	for (const [i, plan] of plans.entries()) {
+		if (!plan.changed) {
+			doc.addPage(copied[staying.indexOf(i)]);
+			continue;
+		}
+		const page = doc.addPage([plan.width, plan.height]);
+		const { width, height } = boxes[i];
+		if (plan.clean) await drawClean(page, plan.clean, plan, rotation(i) % 180 ? { width: height, height: width } : { width, height });
+		else page.drawPage(placed[moving.indexOf(i)], { x: 0, y: 0, xScale: 1, yScale: 1 });
+	}
 	return doc.save();
 }

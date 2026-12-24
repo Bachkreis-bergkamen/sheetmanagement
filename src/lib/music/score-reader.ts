@@ -105,18 +105,43 @@ export async function pageSize({ doc }: OpenScore, number: number): Promise<{ wi
  * Draws one page into a canvas, scaled to the given CSS width and sharp on high-density
  * screens. For looking at scans the reader can't read (#manual entry).
  */
-export async function renderPage({ doc }: OpenScore, number: number, canvas: HTMLCanvasElement, width: number): Promise<void> {
+export async function renderPage({ doc }: OpenScore, number: number, canvas: HTMLCanvasElement, width: number, most = MAX_PIXELS): Promise<void> {
 	const page = await doc.getPage(number);
 	const base = page.getViewport({ scale: 1 });
 	// Sharp on high-density screens, but not past what phones draw: iOS leaves a canvas over
 	// about 16 million pixels (or too many large ones together) blank.
 	const height = (width * base.height) / base.width;
-	const ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / (width * height)));
+	const ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt(most / (width * height)));
 	const viewport = page.getViewport({ scale: (width / base.width) * ratio });
 	canvas.width = Math.floor(viewport.width);
 	canvas.height = Math.floor(viewport.height);
 	canvas.style.width = `${width}px`;
 	await page.render({ canvas, viewport }).promise;
+}
+
+/** How much of a page its pictures cover, by the PDF's own drawing commands: a scan is one picture as large as the page. */
+export async function pictureShare({ doc }: OpenScore, number: number): Promise<number> {
+	const { OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+	const page = await doc.getPage(number);
+	const { fnArray, argsArray } = await page.getOperatorList();
+	const [left, bottom, right, top] = page.view;
+	// Only how large things get matters, so of each movement its scale in area is enough.
+	let scale = 1;
+	const saved: number[] = [];
+	let covered = 0;
+	const by = (matrix?: ArrayLike<number> | null) => {
+		if (matrix) scale *= Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2]);
+	};
+	fnArray.forEach((operator, i) => {
+		if (operator === OPS.save) saved.push(scale);
+		else if (operator === OPS.restore || operator === OPS.paintFormXObjectEnd) scale = saved.pop() ?? 1;
+		else if (operator === OPS.transform) by(argsArray[i]);
+		else if (operator === OPS.paintFormXObjectBegin) {
+			saved.push(scale);
+			by(argsArray[i][0]);
+		} else if (operator === OPS.paintImageXObject || operator === OPS.paintImageMaskXObject || operator === OPS.paintInlineImageXObject) covered += scale;
+	});
+	return covered / ((right - left) * (top - bottom));
 }
 
 /** A page is drawn this high for text recognition: about 240 dpi on A4. */

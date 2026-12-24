@@ -2,12 +2,13 @@
 	import { onMount } from 'svelte';
 	import * as t from '#lib/i18n/texts.ts';
 	import { planPages, type PagePlan } from '#lib/music/scan-fix.ts';
+	import { openCleaner } from '#lib/music/scan-cleaner.ts';
 	import { drawPlan, scanFile, type ScannedFile } from '#lib/music/scan-reader.ts';
 	import ScanFix from './ScanFix.svelte';
 
 	/**
-	 * Straightens a whole piece (#455): looks through all its PDFs one after the other and lists
-	 * those with crooked or turned pages as they will look, to tick, adjust and save together.
+	 * Straightens and cleans a whole piece (#455): looks through all its PDFs one after the other and
+	 * lists those with crooked, turned or dirty pages as they will look, to tick, adjust and save together.
 	 * `onlooked` hears of every file's crooked pages, `onsave` gets the ticked files with their plans.
 	 */
 	interface ScanRef {
@@ -44,8 +45,11 @@
 
 	const rows = $derived(found.map((item) => ({ item, plans: planPages(item.sizes, item.fixes, item.even) })));
 	const chosen = $derived(rows.filter(({ item, plans }) => item.chosen && plans.some((plan) => plan.changed)));
+	const cleanable = $derived(found.filter((item) => item.cleans.some(Boolean)));
 	const looking = $derived(looked < total);
 	const change = (which: (item: Found) => boolean, to: Partial<Found>) => (found = found.map((item) => (which(item) ? { ...item, ...to } : item)));
+
+	const cleanFiles = (on: boolean) => (found = found.map((item) => ({ ...item, fixes: item.fixes.map((fix, i) => ({ ...fix, clean: on ? item.cleans[i] : null })) })));
 
 	onMount(() => {
 		dialog.showModal();
@@ -59,19 +63,21 @@
 		// The board may read its files again meanwhile; what was there at the start is looked through.
 		const all = [...files];
 		total = all.length;
+		const cleaner = openCleaner();
 		for (const file of all) {
 			try {
-				const scan = await scanFile(file.id, () => closed);
-				if (closed || !scan) return;
+				const scan = await scanFile(file.id, cleaner, () => closed);
+				if (closed || !scan) break;
 				onlooked(file.id, scan.wrong);
-				if (scan.wrong.length) found = [...found, { ...scan, file, even: false, chosen: true }];
+				if (scan.wrong.length || scan.dirty) found = [...found, { ...scan, file, even: false, chosen: true }];
 			} catch (error) {
-				if (closed) return;
+				if (closed) break;
 				console.error('Reading a scan failed:', error);
 				unread.push(file.fileName);
 			}
 			looked++;
 		}
+		cleaner.close();
 	}
 </script>
 
@@ -105,12 +111,15 @@
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 					<div class="pages" role="group" aria-label={s.pagesOf(item.file.fileName)} tabindex="0">
 						{#each plans as plan, i (i)}
-							<canvas aria-hidden="true" class:changed={plan.changed} {@attach (canvas) => drawPlan(canvas, item.pictures[i], item.sizes[i], plan)}></canvas>
+							<canvas aria-hidden="true" class:changed={plan.changed} {@attach (canvas) => drawPlan(canvas, (plan.clean && item.cleans[i]?.picture) || item.pictures[i], item.sizes[i], plan)}></canvas>
 						{/each}
 					</div>
 				</li>
 			{/each}
 		</ul>
+		{#if cleanable.length}
+			<label class="check"><input type="checkbox" checked={cleanable.every((item) => item.fixes.some((fix) => fix.clean))} onchange={(event) => cleanFiles(event.currentTarget.checked)} />{s.cleanAll}</label>
+		{/if}
 		<label class="check"><input type="checkbox" checked={found.every((item) => item.even)} onchange={(event) => change(() => true, { even: event.currentTarget.checked })} />{s.even}</label>
 		<p class="muted small">{s.keepsOld} {s.marksShift}</p>
 	{/if}
