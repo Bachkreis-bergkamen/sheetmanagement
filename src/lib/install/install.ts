@@ -63,13 +63,6 @@ export function detectDevice({ userAgent, maxTouchPoints = 0 }: { userAgent: str
 	return { platform: 'desktop', browser, safariMenu: false };
 }
 
-/** Whether this browser can put the app on the home screen or desktop at all. */
-export function canInstall(device: Device): boolean {
-	if (device.platform === 'ios') return device.browser !== 'other';
-	if (device.platform === 'android') return device.browser !== 'other';
-	return device.browser === 'chrome' || device.browser === 'edge' || device.browser === 'safari';
-}
-
 /** Where the start page's hint keeps "Später" and "Nicht mehr fragen"; where "installed" is kept. */
 export const INSTALL_HINT_KEY = 'install-hint';
 export const INSTALLED_KEY = 'installed';

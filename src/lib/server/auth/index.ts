@@ -190,10 +190,3 @@ export function requireRight(locals: App.Locals, right: Right) {
 	}
 }
 
-/**
- * Setup and status pages: open while sign-in is off (that's how a new deployment is
- * set up), afterwards for admins only.
- */
-export function requireAdminWhenSignInIsOn(locals: App.Locals) {
-	if (locals.auth === 'on') requireRight(locals, 'mitglieder.verwalten');
-}

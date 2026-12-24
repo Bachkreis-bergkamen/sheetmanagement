@@ -22,7 +22,6 @@ export const signups = {
 	queued: 'Auf dem Gerät gemerkt. Wird gesendet, sobald du wieder online bist.',
 	gone: 'Diesen Termin gibt es nicht (mehr) oder er ist vorbei.',
 	coverage: 'Besetzung',
-	coverageLead: 'Zusagen je Stimme.',
 	byPart: 'Nach Stimmen getrennt',
 	summary: (yes: number, maybe: number, no: number, open: number) =>
 		[`${yes} ${yes === 1 ? 'Zusage' : 'Zusagen'}`, maybe && `${maybe} vielleicht`, no && `${no} ${no === 1 ? 'Absage' : 'Absagen'}`, open && `${open} offen`]

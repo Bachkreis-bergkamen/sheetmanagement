@@ -15,7 +15,6 @@ export const naming = {
 	renamedIn: (n: number, folder: string) => `${n === 1 ? '1 Datei' : `${n} Dateien`} in „${folder}“ umbenannt.`,
 	all: 'Alle auswählen',
 	none: 'Alle Dateinamen folgen der Konvention.',
-	onlyUnclear: 'Nur noch Unklares',
 	noDriveWrite: 'Umbenennen ist aus: Die App darf Drive nur lesen (DRIVE_WRITE ist nicht gesetzt).',
 	progress: (done: number, total: number) => `Benenne um: ${done} von ${total} …`,
 	gone: 'Diesen Ordner gibt es nicht mehr. Bitte die Seite neu laden.',

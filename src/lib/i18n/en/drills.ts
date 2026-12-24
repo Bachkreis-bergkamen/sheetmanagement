@@ -339,7 +339,6 @@ export const drills: Texts['drills'] = {
 	doneHeard: (count: number) => (count === 1 ? '1 only after hearing it: half a point' : `${count} only after hearing them: half a point each`),
 	doneTime: (seconds: string) => `usually ${seconds} s per answer`,
 	doneNew: (count: number) => (count === 1 ? '1 new item learnt' : `${count} new items learnt`),
-	doneMastered: (count: number) => `${count} secure`,
 	noPlay: 'There’s no playing exercise for this instrument yet.',
 	how: 'How it works',
 	howItems: [
@@ -369,7 +368,6 @@ export const drills: Texts['drills'] = {
 	ladder: 'Clefs step by step',
 	clefLocked: (clef: string, before: string, have: number, need: number) => `${clef}: comes when ${need} notes in the ${before} are secure (now ${have}).`,
 	newClef: (clef: string) => `Unlocked: ${clef}!`,
-	treeOn: 'Your time in these rounds also counts for your practice tree.',
 	treeLink: 'Your practice tree in your profile',
 	whichMelody: 'Which melody did you hear?',
 	melodyLabel: (n: number) => `Melody ${n}`,

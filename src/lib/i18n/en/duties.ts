@@ -129,7 +129,6 @@ export const duties = {
 	show: 'Show',
 	/** On the start page and in the parents' area: jobs within two weeks where help is wanted. */
 	helpTitle: 'Help wanted',
-	helpLead: 'These dates still have duties free.',
 	helpFree: (free: number) => `${free} ${free === 1 ? 'place' : 'places'} free`,
 	helpOffered: (n: number) => `${n} to take over`,
 	/** Reminders (#298): the day before a job, and the organisers' nudge. */

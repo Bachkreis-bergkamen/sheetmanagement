@@ -88,15 +88,6 @@ export interface Note {
 	cents: number;
 }
 
-/** The nearest note to a frequency, with A4 at `a4` Hz. */
-export function nearestNote(frequency: number, a4 = 440): Note {
-	const semitones = 12 * Math.log2(frequency / a4);
-	const nearest = Math.round(semitones);
-	// MIDI numbering: A4 is 69, C4 is 60.
-	const midi = 69 + nearest;
-	return { pitchClass: ((midi % 12) + 12) % 12, octave: Math.floor(midi / 12) - 1, cents: Math.round((semitones - nearest) * 100) };
-}
-
 /**
  * The tempo markings of a metronome's scale (as on a Wittner), with the tempo each one jumps
  * to; the name shown is the one whose range holds the beats per minute.

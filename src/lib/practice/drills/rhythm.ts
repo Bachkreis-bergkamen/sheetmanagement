@@ -19,9 +19,6 @@ export interface RhythmEvent {
 	at: number;
 }
 
-/** Sixteenths in a bar of 4/4, the meter of a pattern without one. */
-export const BAR = 16;
-
 /**
  * The patterns in the order they're learnt: quarters and halves, then eighths, rests, dotted
  * notes, sixteenths, syncopation. Each new one adds a single thing to what came before.

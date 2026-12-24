@@ -392,10 +392,6 @@ export function signupFromForm(
 	};
 }
 
-/** Whether a participant is there on a day, going by their arrival and departure. */
-export const presentOn = (participant: Pick<Participant, 'arrival' | 'departure'>, day: string) =>
-	(!participant.arrival || participant.arrival <= day) && (!participant.departure || day <= participant.departure);
-
 export type PlanProblem = 'title' | 'kind' | 'day' | 'time' | 'end' | 'too-long';
 
 /** An item of the plan from its form; the day must be one of the trip's. */

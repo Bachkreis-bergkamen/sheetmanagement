@@ -10,7 +10,6 @@ export const loans = {
 	dueUnknown: 'ohne Rückgabedatum',
 	due: (days: number) =>
 		days < -1 ? `seit ${-days} Tagen überfällig` : days === -1 ? 'seit gestern überfällig' : days === 0 ? 'heute fällig' : days === 1 ? 'morgen fällig' : `in ${days} Tagen fällig`,
-	returnedAt: 'zurückgegeben',
 	markReturned: 'Zurückgegeben',
 	reopen: 'Doch noch da',
 	add: 'Leihmaterial eintragen',

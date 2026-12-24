@@ -92,14 +92,6 @@ export interface Arrangement {
 	packed?: string[];
 }
 
-export const organisingOf = (trip: Partial<Organising>): Organising => ({
-	rooms: trip.rooms ?? [],
-	vehicles: trip.vehicles ?? [],
-	packing: trip.packing ?? [],
-	...(trip.fee !== undefined ? { fee: trip.fee } : {}),
-	...(trip.feeReduced !== undefined ? { feeReduced: trip.feeReduced } : {})
-});
-
 export const ROOMS_MAX = 200;
 export const VEHICLES_MAX = 50;
 export const PICKUPS_MAX = 10;

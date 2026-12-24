@@ -104,6 +104,5 @@ export const reports: Texts['reports'] = {
 	suggested: 'Suggestion',
 	useSuggestion: 'Use the suggestion',
 	useSuggestionHint: "Enters the link as the piece's recording and closes the report.",
-	suggestionUsed: 'Taken over as the recording.',
-	reportRecording: 'Report the recording'
+	suggestionUsed: 'Taken over as the recording.'
 };

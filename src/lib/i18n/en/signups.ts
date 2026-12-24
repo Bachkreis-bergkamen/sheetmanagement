@@ -23,7 +23,6 @@ export const signups: Texts['signups'] = {
 	queued: "Kept on this device. It's sent as soon as you're back online.",
 	gone: "This date doesn't exist (any more) or is over.",
 	coverage: 'Instrumentation',
-	coverageLead: 'Yeses per part.',
 	byPart: 'Split by part',
 	summary: (yes: number, maybe: number, no: number, open: number) =>
 		[`${yes} yes`, maybe && `${maybe} maybe`, no && `${no} no`, open && `${open} open`].filter(Boolean).join(' · '),

@@ -27,7 +27,6 @@ import { diatonic, fromDiatonic, LANDMARK, midiOf, pitchAt, type Clef, type Pitc
  */
 
 export type DrillKind = 'notes' | 'keys' | 'play' | 'ear' | 'chord' | 'dict' | 'trans' | 'rhythm' | 'pulse' | 'scale' | 'tune';
-export const DRILL_KINDS: readonly DrillKind[] = ['notes', 'keys', 'play', 'ear', 'chord', 'dict', 'trans', 'rhythm', 'pulse', 'scale', 'tune'];
 
 /**
  * Answers up to this fast count as fluent: the item moves up and can be mastered. For rhythm

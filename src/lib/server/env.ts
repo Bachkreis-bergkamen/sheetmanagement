@@ -1,4 +1,3 @@
-import { error } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
 import { brandColours, brandStyle, DEFAULT_LOGO, lookStyle, parseColour } from '#lib/branding.ts';
 import { config } from '#lib/config/index.ts';
@@ -6,7 +5,6 @@ import { ALL_ON, OPT_IN, resolveFeatures, type Feature, type Features } from '#l
 import { parseLinks } from '#lib/links.ts';
 import { validLogo, type StoredSettings } from '#lib/settings.ts';
 import type { KvStore } from './cache.ts';
-import * as t from '#lib/i18n/texts.ts';
 import type { LockNamespace } from './sheet-lock.ts';
 import type { D1 } from './db/sql.ts';
 import { switchedOn } from '#lib/text.ts';
@@ -171,11 +169,6 @@ export function unknownFeatures(): string[] {
 }
 
 export const isOn = (feature: Feature) => features()[feature];
-
-/** For the pages of a feature: they don't exist while it's off. */
-export function requireFeature(feature: Feature) {
-	if (!isOn(feature)) error(404, t.error.notFound);
-}
 
 /** Demo mode: invented sample data in memory instead of Google, no real accounts. */
 export function isDemo(): boolean {

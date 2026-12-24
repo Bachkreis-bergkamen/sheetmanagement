@@ -17,7 +17,6 @@ export const naming: Texts['naming'] = {
 	renamedIn: (n: number, folder: string) => `${n === 1 ? '1 file' : `${n} files`} renamed in “${folder}”.`,
 	all: 'Select all',
 	none: 'Every file name follows the convention.',
-	onlyUnclear: 'Only unclear ones left',
 	noDriveWrite: 'Renaming is off: the app may only read Drive (DRIVE_WRITE is not set).',
 	progress: (done: number, total: number) => `Renaming: ${done} of ${total} …`,
 	gone: 'This folder no longer exists. Please reload the page.',

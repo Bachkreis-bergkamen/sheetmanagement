@@ -48,12 +48,6 @@ describe('features', () => {
 		env.useStoredSettings({ featuresOff: ['tickets'] });
 		expect(env.isOn('tickets')).toBe(false);
 	});
-
-	it('hide their pages while off', () => {
-		vars.FEATURES_OFF = 'loans';
-		expect(() => env.requireFeature('loans')).toThrow(expect.objectContaining({ status: 404 }));
-		expect(() => env.requireFeature('signups')).not.toThrow();
-	});
 });
 
 describe('orchestra', () => {
