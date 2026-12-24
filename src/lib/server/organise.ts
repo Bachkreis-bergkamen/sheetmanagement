@@ -6,6 +6,7 @@ import type { Answer } from '#lib/signups/signups.ts';
 import { countTodo, firstTodo } from '#lib/todo.ts';
 import { DUTY_RIGHT } from './duties.ts';
 import { features } from './env.ts';
+import { openWishes } from './event-page/check.ts';
 import { getLibrary, orchestraOf, shownDates } from './library.ts';
 import { today } from './members.ts';
 import { signupsIfOn } from './signups.ts';
@@ -49,6 +50,13 @@ async function nextDates(locals: App.Locals) {
 	const [shown, signups] = await Promise.all([shownDates(library, locals), signupsIfOn()]);
 	const ahead = library.schedule.events.filter((event) => !event.past && shown(event));
 	const next = [ahead.find((event) => event.type === 'konzert'), ahead.find((event) => event.type === 'probe' || event.type === 'generalprobe')];
+	const concert = library.concerts.find((one) => one.id === next[0]?.id);
+	const wishes = concert?.sheet
+		? await openWishes(concert.sheet.ref).catch((cause) => {
+				console.error('Reading the piece wishes for the dashboard failed:', cause);
+				return 0;
+			})
+		: 0;
 	return next
 		.filter((event): event is ShownEvent => !!event)
 		.sort((a, b) => a.start.localeCompare(b.start))
@@ -57,18 +65,22 @@ async function nextDates(locals: App.Locals) {
 			const { rights } = accessFor(locals.access, orchestraOf(library, event));
 			const answers = signups && rights.has('anmeldungen.sehen') ? (signups.byEvent.get(event.id) ?? []) : null;
 			const count = (answer: Answer) => answers?.filter((signup) => signup.answer === answer).length ?? 0;
-			return { event, answers: answers?.length ? { yes: count('yes'), maybe: count('maybe'), no: count('no') } : null, tools: dateTools(event, rights) };
+			return { event, answers: answers?.length ? { yes: count('yes'), maybe: count('maybe'), no: count('no') } : null, tools: dateTools(event, rights, event.type === 'konzert' ? wishes : 0) };
 		});
 }
 
-/** What an organiser does for this date, one tap each; the same rights as the pages behind them (#lib/pages.ts). */
-export function dateTools(event: Pick<ShownEvent, 'id' | 'type' | 'daysUntil' | 'concertId' | 'rehearsalIds'>, rights: ReadonlySet<Right>): OrganiseLink[] {
+/**
+ * What an organiser does for this date, one tap each; the same rights as the pages behind them
+ * (#lib/pages.ts). A concert's open piece wishes sit beside its programme, where they're used.
+ */
+export function dateTools(event: Pick<ShownEvent, 'id' | 'type' | 'daysUntil' | 'concertId' | 'rehearsalIds'>, rights: ReadonlySet<Right>, wishes = 0): OrganiseLink[] {
 	const on = features();
 	const at = (id: string, page: string) => `/kalender/${encodeURIComponent(id)}/${page}`;
 	const concert = event.type === 'konzert';
 	const label = t.organise.tools;
 	const tools: OrganiseLink[] = [];
 	if (concert && rights.has('programme.bearbeiten')) tools.push({ href: at(event.id, 'programm'), label: label.programme, icon: 'edit' });
+	if (concert && wishes && rights.has('programme.bearbeiten')) tools.push({ href: `${at(event.id, 'programm')}#vorschlaege`, label: t.organise.wishes(wishes), icon: 'bulb' });
 	// The plan is kept per concert, for all its rehearsals.
 	const planned = concert ? (event.rehearsalIds.length ? event.id : undefined) : event.concertId;
 	if (planned && rights.has('programme.bearbeiten')) tools.push({ href: at(planned, 'probenplan'), label: label.rehearsalPlan, icon: 'calendar' });

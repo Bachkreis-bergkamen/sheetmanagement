@@ -84,7 +84,7 @@ describe('who looks after the music', () => {
 	beforeEach(() => {
 		data.feedback = {
 			reports: [report('open'), report('done'), report('scan', { assignee: 'mia@example.org' }), report('scan', { assignee: 'ben@example.org' })],
-			wishes: [{ status: 'open', title: 'Finlandia', submittedAt: '2026-12-02' }]
+			wishes: [{ kind: 'feature', status: 'open', title: 'Finlandia', submittedAt: '2026-12-02' }]
 		};
 		data.loans = { loans: [{ pieceName: 'Moldau', from: 'Verlag', dueAt: '2026-12-22', returned: false }, { pieceName: 'Bolero', from: 'Verlag', dueAt: '2027-06-01', returned: false }] };
 		data.scans = new Map([['f1', { assignee: 'mia@example.org', done: false }], ['f2', { assignee: 'mia@example.org', done: true }], ['f3', { assignee: 'ben@example.org', done: false }]]);
@@ -115,11 +115,17 @@ describe('who looks after the music', () => {
 	});
 });
 
-it('shows wishes and access requests to admins only', async () => {
-	data.feedback = { reports: [report('open')], wishes: [{ status: 'open', title: 'Finlandia', submittedAt: '2026-12-02' }] };
+it('shows ideas for the app and access requests to admins only, and leaves piece wishes to the planning', async () => {
+	data.feedback = {
+		reports: [report('open')],
+		wishes: [
+			{ kind: 'piece', status: 'open', title: 'Finlandia', submittedAt: '2026-12-02' },
+			{ kind: 'feature', status: 'open', title: 'Metronom', submittedAt: '2026-12-02' }
+		]
+	};
 	data.access = { requests: [{ email: 'neu@example.org', name: '', requestedAt: '2026-12-03' }] };
 	expect(await openWork(member(['mitglieder.verwalten']))).toMatchObject({ wishes: 1, requests: 1, reports: 0 });
-	expect((await openItems(member(['mitglieder.verwalten']))).map((item) => item.title)).toEqual(['neu@example.org', 'Finlandia']);
+	expect((await openItems(member(['mitglieder.verwalten']))).map((item) => item.title)).toEqual(['neu@example.org', 'Metronom']);
 });
 
 describe('attendance', () => {
