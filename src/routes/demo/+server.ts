@@ -44,14 +44,14 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
 		resetDemoAlbum();
 		resetDemoDuties();
 		resetDemoParentNotices();
-		// Both demo users are new again: the tour is offered once more, and their practice time and
-		// notes are the sample ones.
+		// Both demo users are new again: the tour is offered once more, their practice time and
+		// notes are the sample ones, and the Übebereich starts from the beginning.
 		const store = getStore();
 		await seedDemoData(store);
 		forgetDataState();
 		await Promise.all(
 			[DEMO_ADMIN, DEMO_MEMBER].map((user) =>
-				Promise.all([store.setTour(user.email, null), store.setPracticeOn(user.email, false), store.deletePractice(user.email), store.deleteMarks(user.email)])
+				Promise.all([store.setTour(user.email, null), store.setPracticeOn(user.email, false), store.deletePractice(user.email), store.deleteMarks(user.email), store.setDrillProgress(user.email, null)])
 			)
 		);
 		// The completeness check starts again too, with no hint dismissed (#93).
