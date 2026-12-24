@@ -37,7 +37,7 @@ it('reminds the borrower and those who look after the instruments, when due soon
 		['instrument-due', 'mia@example.org', 'Violine 3/4 bald zurückgeben'],
 		['instrument-due', 'wart@example.org', 'Violine 3/4 bald zurückgeben']
 	]);
-	expect(due.find((one) => one.recipient === 'mia@example.org')).toMatchObject({ subject: `${violin.id}|2026-11-25`, notice: { url: '/profil#leihinstrumente' } });
+	expect(due.find((one) => one.recipient === 'mia@example.org')).toMatchObject({ subject: `${violin.id}|2026-11-25`, notice: { url: '/profil/leihinstrumente' } });
 	expect(due.find((one) => one.about === due[0].about && one.recipient === 'wart@example.org')?.notice.body).toContain('Verliehen an');
 });
 

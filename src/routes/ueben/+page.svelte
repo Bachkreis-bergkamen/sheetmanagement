@@ -10,6 +10,7 @@
 	import DailyCard from '#lib/components/practice-hub/DailyCard.svelte';
 	import PracticeList from '#lib/components/practice-hub/PracticeList.svelte';
 	import DrillCard from '#lib/components/practice-hub/DrillCard.svelte';
+	import LockedDrill from '#lib/components/practice-hub/LockedDrill.svelte';
 	import HubOffers from '#lib/components/practice-hub/HubOffers.svelte';
 	import HubRound from '#lib/components/practice-hub/HubRound.svelte';
 	import RandomCard from '#lib/components/practice-hub/RandomCard.svelte';
@@ -469,23 +470,29 @@
 						<span class="step">{number + 1}</span>{tx.stages[number]}
 						<small>{tx.stageOpen(openCount, shown.length)}</small>
 					</h2>
-					<ul class="kinds">
-						{#each shown as { kind, icon } (kind)}
-							{@const stand = standing(orders[kind])}
-							<DrillCard
-								{kind}
-								{icon}
-								card={cards[kind]}
-								{stand}
-								level={levels[kind]}
-								fresh={number > 0 && !stand.seen && !((kind === 'sight' || kind === 'entry') && drills.settings[kind]?.[instrument])}
-								clef={clefs[0]}
-								melody={kind === 'sight' ? sightPreview : kind === 'entry' ? entryPreview : null}
-								{ready}
-								onstart={() => start(kind)}
-							/>
-						{/each}
-					</ul>
+					{#if openCount}
+						<ul class="kinds">
+							{#each shown.filter(({ kind }) => cards[kind].open) as { kind, icon } (kind)}
+								{@const stand = standing(orders[kind])}
+								<DrillCard
+									{kind}
+									{icon}
+									{stand}
+									level={levels[kind]}
+									fresh={number > 0 && !stand.seen && !((kind === 'sight' || kind === 'entry') && drills.settings[kind]?.[instrument])}
+									clef={clefs[0]}
+									melody={kind === 'sight' ? sightPreview : kind === 'entry' ? entryPreview : null}
+									{ready}
+									onstart={() => start(kind)}
+								/>
+							{/each}
+						</ul>
+					{/if}
+					{#if openCount < shown.length}
+						<ul class="ui-list">
+							{#each shown.filter(({ kind }) => !cards[kind].open) as { kind } (kind)}<LockedDrill {kind} card={cards[kind]} />{/each}
+						</ul>
+					{/if}
 				</section>
 			{/if}
 		{/each}

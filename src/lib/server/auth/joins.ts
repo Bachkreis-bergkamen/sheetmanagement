@@ -109,9 +109,12 @@ export async function dropJoinPassword(email: string): Promise<boolean> {
 export async function announceApproval(joins: Join[], origin: string): Promise<void> {
 	if (!(await mailReady())) return;
 	const name = orchestra().name;
+	const url = `${origin}/anmelden`;
 	for (let i = 0; i < joins.length; i += 5) {
 		await Promise.all(
-			joins.slice(i, i + 5).map(({ email, values }) => sendMail(email, t.invite.approvedSubject(name), t.invite.approvedBody((values.name ?? '').split(/\s+/)[0], name, `${origin}/anmelden`)))
+			joins
+				.slice(i, i + 5)
+				.map(({ email, values }) => sendMail(email, t.invite.approvedSubject(name), t.invite.approvedBody((values.name ?? '').split(/\s+/)[0], name, url), { button: { label: t.email.toSignIn, url } }))
 		);
 	}
 }

@@ -242,7 +242,7 @@
 {#if data.subscribeUrl && !data.error}
 	<div class="ui-actions subscribe">
 		<!-- Signed in: the personal feed with own answers and the plan first (#122); the shared calendar stays. -->
-		{#if page.data.user}<a href="/profil#kalender"><Icon name="calendar" size={16} />{t.concerts.ownCalendar}</a>{/if}
+		{#if page.data.user}<a href="/profil/hinweise#kalender"><Icon name="calendar" size={16} />{t.concerts.ownCalendar}</a>{/if}
 		<a href={data.subscribeUrl} target="_blank" rel="noopener noreferrer"><Icon name="external" size={16} />{t.concerts.subscribe}</a>
 		{#if data.plans}<a href="/termine"><Icon name="poll" size={16} />{t.calendar.polls.new}</a>{/if}
 	</div>

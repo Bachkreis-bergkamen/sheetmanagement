@@ -43,7 +43,7 @@ export function mailText(notice: Notice, origin: string, { name = '', lines = []
 		`${origin}${notice.url}`,
 		'',
 		'-- ',
-		t.email.footer(orchestra().name, `${origin}/profil#email`)
+		t.email.footer(orchestra().name, `${origin}/profil/hinweise#email`)
 	].join('\n');
 }
 
@@ -59,7 +59,7 @@ export async function deliver(
 		if (reached.size) return 'push';
 	}
 	if (ch.mail && !ch.optOut.has(email)) {
-		if (await sendMail(email, notice.title, mailText(notice, ch.mail.origin, mail))) return 'mail';
+		if (await sendMail(email, notice.title, mailText(notice, ch.mail.origin, mail), { button: { label: t.email.openButton, url: `${ch.mail.origin}${notice.url}`, lead: t.email.openInApp } })) return 'mail';
 	}
 	return null;
 }
