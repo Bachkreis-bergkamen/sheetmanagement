@@ -20,6 +20,13 @@ import type { Part, PieceDetail } from './types.ts';
 const SCORE_WORDS: [RegExp, string][] = (
 	[
 		['clarinett[oi] bass[oi]|clarinette basse|bass clarinets?', 'Bassklarinette'],
+		['(?:e[b♭]|e[- ]flat|es) clarinets?|clarinett[oi] piccol[oi]', 'Es-Klarinette'],
+		['saxophones? soprano|sax(?:ofono|ofoni)? soprano', 'Sopran-Saxophon'],
+		['saxophones? alto|sax(?:ofono|ofoni)? (?:contr)?alto', 'Alt-Saxophon'],
+		['saxophones? ténor|sax(?:ofono|ofoni)? tenore', 'Tenor-Saxophon'],
+		['saxophones? baryton|sax(?:ofono|ofoni)? baritono', 'Bariton-Saxophon'],
+		['alto flutes?|flaut[oi] (?:contr)?alt[oi]', 'Altflöte'],
+		['flaut[oi] piccol[oi]|piccolo flutes?|flute piccolo', 'Piccolo'],
 		['clarinett[oi] (contr)?alt[oi]|clarinette alto|alto clarinets?', 'Altklarinette'],
 		['corno inglese|cor anglais|english horn', 'Englischhorn'],
 		['contrabbass[oi]|contrebasses?|double bass(es)?|contrabass(es)?', 'Kontrabass'],
@@ -34,11 +41,13 @@ const SCORE_WORDS: [RegExp, string][] = (
 		['trombon[ei]|trombones?', 'Posaune'],
 		['timpani|timbales|timpano', 'Pauke'],
 		['violin[oi]|violons?|violins?', 'Geige'],
-		['viol[ae]|altos?', 'Viola'],
+		// French scores call the violas "Altos"; "Alto" alone is the singer or starts "Alto Saxophone".
+		['viol[ae]|altos|alti', 'Viola'],
 		['bass[oi]', 'Kontrabass'],
-		['pianoforte|piano', 'Klavier'],
+		['pianoforte|piano(?! (?:reduction|score|conductor))', 'Klavier'],
 		['arpa|harpe|harp', 'Harfe'],
 		['organo|orgue|organ', 'Orgel'],
+		['batterie', 'Drumset'],
 		['cembalo|clavecin|harpsichord', 'Cembalo']
 	] as const
 ).map(([words, name]) => [new RegExp(`(?<![\\p{L}])(?:${words})(?![\\p{L}])`, 'giu'), name]);
@@ -48,6 +57,10 @@ const JOINER = /\s+(?:e|et|and|und)\s+/gi;
 
 /** "a 2" (two players from one staff) as the part numbers it means. */
 const PLAYERS = /\ba\s*([2-4])\b/gi;
+
+/** Keys as French and Italian scores name them: "Cor en Fa", "Clarinetto in Si♭". */
+const SOLFEGE = /(?<!\p{L})(?:en|in)\s+(do|ut|ré|re|mi|fa|sol|la|si)(?!\p{L})(\s*(?:♭|b(?!\p{L})|bémol|bemolle))?/giu;
+const SOLFEGE_KEYS: Record<string, string> = { do: 'C', ut: 'C', ré: 'D', re: 'D', mi: 'E', mib: 'Es', fa: 'F', la: 'A', sib: 'B' };
 
 /** An instrument that can play a voice instead: "Bratsche (auch Geige 3)", "Horn (auch Trompete, T. 111–144)" (#457). */
 export interface Substitute {
@@ -95,6 +108,10 @@ function plain(label: string, config: OrchestraConfig): string {
 	const known = new Set(config.instruments.map((instrument) => instrument.name));
 	let text = label.replace(PLAYERS, (_, count: string) => Array.from({ length: Number(count) }, (_, i) => i + 1).join(' & '));
 	for (const [words, name] of SCORE_WORDS) if (known.has(name)) text = text.replace(words, name);
+	text = text.replace(SOLFEGE, (written, tone: string, flat?: string) => {
+		const key = SOLFEGE_KEYS[tone.toLowerCase() + (flat ? 'b' : '')];
+		return key ? `in ${key}` : written;
+	});
 	return text.replace(JOINER, ' & ');
 }
 
@@ -136,7 +153,7 @@ function readMarks(label: string, config: OrchestraConfig): { name: string; mark
 }
 
 /** The voices one name stands for: "Flauto I, II" → Flöte 1 and 2. Scores and reductions aren't voices. */
-function voicesOf(label: string, config: OrchestraConfig): ScoredVoice[] {
+export function voicesOf(label: string, config: OrchestraConfig): ScoredVoice[] {
 	const { name, marks } = readMarks(label, config);
 	const parsed = parse(name, config);
 	if (parsed.kind === 'partitur') return [];
@@ -191,7 +208,7 @@ function joinReplaced(voices: ScoredVoice[]): ScoredVoice[] {
  * A generic part naming its instruments stays apart, its instruments merged instead:
  * "Percussion 1: Triangel" and "Percussion 1: Becken" → Percussion 1: Triangel & Becken.
  */
-function merge(voices: ScoredVoice[]): ScoredVoice[] {
+export function merge(voices: ScoredVoice[]): ScoredVoice[] {
 	const merged = new Map<string, ScoredVoice>();
 	for (const { instrument, numbers, holds, solo, key: written, subs, optional } of voices) {
 		// The soloist stays apart from the section of the same instrument, a part in another key too,
@@ -211,6 +228,18 @@ function merge(voices: ScoredVoice[]): ScoredVoice[] {
 		merged.set(key, known);
 	}
 	return joinReplaced([...merged.values()].map((voice) => ({ ...voice, numbers: voice.numbers.sort((a, b) => a - b) })));
+}
+
+/**
+ * The instruments a text on a page names, empty when it is something else: a sentence that
+ * mentions one ("not available, you may wish to assign the snare part …") has other words too.
+ */
+export function namedInstruments(text: string, config: OrchestraConfig): string[] {
+	if (text.length > 80) return [];
+	// What is in brackets explains the name ("Timpani (G, C, D)"), and a list may go on in the next line.
+	const parsed = parse(text.replace(/\([^)]*(?:\)|$)/g, ' '), config);
+	const other = parsed.unrecognized.filter((word) => /\p{L}{2}/u.test(word)).length;
+	return parsed.kind === 'partitur' || other > 1 || (other && text.length > 40) ? [] : parsed.instruments;
 }
 
 /** The Besetzung as written in the piece's row; names that aren't instruments are left out. */
@@ -346,16 +375,6 @@ export function scoredVoices(picked: PickedVoice[]): ScoredVoice[] {
 			...(plain.length ? byKey(plain) : [])
 		] as ScoredVoice[]).sort((a, b) => Number(!a.solo) - Number(!b.solo) || (a.numbers[0] ?? 0) - (b.numbers[0] ?? 0));
 	});
-}
-
-/**
- * The Besetzung from the names at the left of a score's first system: tempo words, titles and
- * other text there don't name an instrument and drop out. Empty when no name was found.
- */
-export function instrumentationFromScore(labels: string[], config: OrchestraConfig): string {
-	return merge(labels.flatMap((label) => voicesOf(label, config)))
-		.map(voiceText)
-		.join('; ');
 }
 
 /**

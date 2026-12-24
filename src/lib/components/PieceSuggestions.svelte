@@ -2,7 +2,9 @@
 	import { tick } from 'svelte';
 	import * as t from '#lib/i18n/texts.ts';
 	import { readScoreText } from '#lib/music/score-text.ts';
-	import { instrumentationFromScore } from '#lib/music/instrumentation.ts';
+	import { completeFromParts, writeVoices } from '#lib/music/score-instrumentation.ts';
+	import type { ScoredVoice } from '#lib/music/instrumentation.ts';
+	import type { TextRecognition } from '#lib/music/score-reader.ts';
 	import { config } from '#lib/config/index.ts';
 	import { composerAsUsual, searchWorks, suggestGenre, WikidataBusyError, workDetails, type WorkCandidate } from '#lib/music/wikidata.ts';
 	import type { NamingRules } from '#lib/config/index.ts';
@@ -38,7 +40,7 @@
 		/** Into the form; the source is named next to the field until someone checks it. */
 		apply: (field: Field, value: string, source: string) => void;
 		/** PDFs to read from: the score first. */
-		files: { id: string; label: string }[];
+		files: { id: string; label: string; score: boolean }[];
 		/** Reading needs a signed-in member: the PDF comes through the app. */
 		canRead: boolean;
 		/** The deployment can ask YouTube for a video's length. */
@@ -54,12 +56,12 @@
 	interface Suggestion {
 		field: Field;
 		value: string;
-		source: 'score' | 'parts' | 'wikidata' | 'archive' | 'youtube';
+		source: 'score' | 'both' | 'parts' | 'wikidata' | 'archive' | 'youtube';
 	}
 
 	let suggestions = $state<Suggestion[]>([]);
 	let busy = $state<'score' | 'ocr' | 'wikidata' | 'video' | null>(null);
-	/** The file read last is a scan: its instruments can still be read by text recognition (#249). */
+	/** The file read last names its instruments only as a picture: text recognition can still read them (#249). */
 	let scanned = $state(false);
 	/** What the sources said: nothing found, a scan, offline. Several after "Automatisch ausfüllen". */
 	let messages = $state<string[]>([]);
@@ -110,8 +112,8 @@
 	const PREFER: Partial<Record<Field, Suggestion['source'][]>> = {
 		// The recording's length is the orchestra's piece; Wikidata's is the original work's.
 		duration: ['youtube', 'wikidata'],
-		// The score names the instruments as written; the parts only those that have a file.
-		instrumentation: ['score', 'parts']
+		// The score names every instrument, the parts how many voices each has; alone, each may miss some.
+		instrumentation: ['both', 'score', 'parts']
 	};
 	const rank = (s: Suggestion) => {
 		const order = PREFER[s.field];
@@ -170,58 +172,85 @@
 		await tick();
 	}
 
+	/** The score's Besetzung, completed from the parts there are, and as the score alone has it. */
+	function besetzungOf(voices: ScoredVoice[]): Suggestion[] {
+		if (!voices.length) return [];
+		return [
+			{ field: 'instrumentation', value: writeVoices(completeFromParts(voices, fromParts, config)), source: fromParts ? 'both' : 'score' },
+			{ field: 'instrumentation', value: writeVoices(voices), source: 'score' }
+		];
+	}
+
 	async function fromScore() {
 		busy = 'score';
+		scanned = false;
+		let recognition: TextRecognition | undefined;
 		try {
-			const { readScorePages } = await import('#lib/music/score-reader.ts');
-			const { lines, labels } = await readScorePages(file);
-			if (!lines.length) {
-				say(t.suggest.scanOnly);
-				scanned = true;
-				viewing = true;
-				return;
+			const { openScore, readScoreLines, readVoices, createTextRecognition } = await import('#lib/music/score-reader.ts');
+			const score = await openScore(file);
+			try {
+				const lines = await readScoreLines(score);
+				const found = readScoreText(lines, naming);
+				const list: Suggestion[] = [];
+				if (found.composer) {
+					list.push({ field: 'composer', value: composerAsUsual(found.composer, knownComposers), source: 'score' });
+					list.push({ field: 'composer', value: found.composer, source: 'score' });
+					// The full name for the GEMA list (#146), when the score gives more than a surname.
+					if (/\s/.test(found.composer.trim())) list.push({ field: 'composerFull', value: found.composer, source: 'score' });
+				}
+				if (found.arranger) list.push({ field: 'arranger', value: found.arranger, source: 'score' });
+				if (found.catalogue) list.push({ field: 'catalogue', value: found.catalogue, source: 'score' });
+				add(list);
+				// The instruments the score is written for (#249). Most scores are scans: text recognition
+				// goes along without being asked, unless the Besetzung is there already.
+				const isScore = files.some((each) => each.id === file && each.score);
+				const recognise = async () => {
+					busy = 'ocr';
+					if (auto) auto = t.suggest.steps.ocr;
+					return (recognition ??= await createTextRecognition());
+				};
+				let voices: ScoredVoice[] = [];
+				let recognised = false;
+				try {
+					({ voices, recognised } = await readVoices(score, config, isScore && !valueOf('instrumentation') ? recognise : undefined));
+				} catch {
+					say(t.suggest.ocrFailed);
+				}
+				add(besetzungOf(voices));
+				scanned = isScore && !voices.length && !recognised;
+				if (!list.length && !voices.length) {
+					say(lines.length ? t.suggest.nothingInScore : t.suggest.scanOnly);
+					viewing = true;
+				}
+			} finally {
+				await score.destroy();
 			}
-			const found = readScoreText(lines, naming);
-			const list: Suggestion[] = [];
-			if (found.composer) {
-				list.push({ field: 'composer', value: composerAsUsual(found.composer, knownComposers), source: 'score' });
-				list.push({ field: 'composer', value: found.composer, source: 'score' });
-				// The full name for the GEMA list (#146), when the score gives more than a surname.
-				if (/\s/.test(found.composer.trim())) list.push({ field: 'composerFull', value: found.composer, source: 'score' });
-			}
-			if (found.arranger) list.push({ field: 'arranger', value: found.arranger, source: 'score' });
-			if (found.catalogue) list.push({ field: 'catalogue', value: found.catalogue, source: 'score' });
-			// The names at the left of the first system: the instruments the score is written for (#249).
-			const instrumentation = instrumentationFromScore(labels, config);
-			if (instrumentation) list.push({ field: 'instrumentation', value: instrumentation, source: 'score' });
-			if (!list.length) {
-				say(t.suggest.nothingInScore);
-				viewing = true;
-			}
-			add(list);
 		} catch (error) {
 			say((error as { reason?: string }).reason === 'download' ? t.suggest.downloadFailed : t.suggest.unreadable);
 		} finally {
+			await recognition?.close();
 			busy = null;
 		}
 	}
 
-	/** The Besetzung of a scan, by text recognition of the names left of the first system. */
+	/** The Besetzung of a scan on its own, by text recognition: for a piece that has one already. */
 	async function fromScan() {
 		busy = 'ocr';
+		let recognition: TextRecognition | undefined;
 		try {
-			const { createLabelReader } = await import('#lib/music/score-reader.ts');
-			const reader = await createLabelReader();
+			const { openScore, readVoices, createTextRecognition } = await import('#lib/music/score-reader.ts');
+			const score = await openScore(file);
 			try {
-				const instrumentation = instrumentationFromScore(await reader.labels(file), config);
-				if (instrumentation) add([{ field: 'instrumentation', value: instrumentation, source: 'score' }]);
+				const { voices } = await readVoices(score, config, async () => (recognition = await createTextRecognition()));
+				if (voices.length) add(besetzungOf(voices));
 				else say(t.suggest.nothingInScan);
 			} finally {
-				await reader.close();
+				await score.destroy();
 			}
 		} catch {
 			say(t.suggest.ocrFailed);
 		} finally {
+			await recognition?.close();
 			busy = null;
 		}
 	}

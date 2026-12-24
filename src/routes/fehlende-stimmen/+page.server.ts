@@ -8,7 +8,7 @@ import { getLibrary } from '#lib/server/library.ts';
 import { confirmPartHint, dismissPartHint, getPartHints } from '#lib/server/part-checks.ts';
 import { driveWriteEnabled } from '#lib/server/services.ts';
 import { isGap, priorityRank, reportedGaps } from '#lib/repertoire/missing-parts.ts';
-import { missingVoices, readInstrumentation, voiceText } from '#lib/music/instrumentation.ts';
+import { instrumentationFromParts, missingVoices, readInstrumentation, voiceText } from '#lib/music/instrumentation.ts';
 import { playedParts } from '#lib/music/my-parts.ts';
 import { mayBeOnImslp } from '#lib/music/imslp.ts';
 import { getFeedback, getMissingPartsDone, getMusicConfig, getScanTasks } from '#lib/server/repertoire.ts';
@@ -122,11 +122,21 @@ export const load: PageServerLoad = async ({ locals }) => {
 			unscored: pieces.reduce((sum, piece) => sum + piece.unscored.length, 0)
 		},
 		check: check ? { checked: check.checked, total: check.total } : undefined,
-		// Scores of pieces without a Besetzung yet, to read in the browser in one run (#249).
+		// Scores to read the Besetzung from in the browser in one run (#249): of pieces without one
+		// yet, and with the one entered, to check it.
 		scores: canMark
 			? library.pieces.flatMap((piece) => {
-					const score = piece.sheet && !piece.sheet.instrumentation && piece.detail ? scoreOf(piece.detail.parts) : undefined;
-					return score ? [{ pieceId: piece.id, title: piece.title, fileId: score.id }] : [];
+					const score = piece.sheet && piece.detail ? scoreOf(piece.detail.parts) : undefined;
+					if (!score) return [];
+					return [
+						{
+							pieceId: piece.id,
+							title: piece.title,
+							fileId: score.id,
+							entered: piece.sheet?.instrumentation?.trim() ?? '',
+							fromParts: instrumentationFromParts(playedParts(piece.detail!), music)
+						}
+					];
 				})
 			: [],
 		canMark,
@@ -164,14 +174,14 @@ export const actions: Actions = {
 	},
 	/** Plans scans: a priority and who scans, for one gap or every gap of a piece. */
 	planScan: ({ locals, request }) => planScans(locals, request),
-	/** The Besetzung read from many scores at once; only where none is entered, so a hand-set one wins. */
+	/** The Besetzung read from many scores at once; only where the sheet still has what the person saw, so one entered meanwhile wins. */
 	instrumentation: async ({ locals, request }) => {
 		requireRight(locals, RIGHT);
-		let entries: { id: string; text: string }[];
+		let entries: { id: string; text: string; entered: string }[];
 		try {
-			entries = (JSON.parse(String((await request.formData()).get('entries') ?? '[]')) as { id: unknown; text: unknown }[])
+			entries = (JSON.parse(String((await request.formData()).get('entries') ?? '[]')) as { id: unknown; text: unknown; entered?: unknown }[])
 				.filter((entry) => typeof entry.id === 'string' && typeof entry.text === 'string' && entry.text.trim())
-				.map((entry) => ({ id: (entry.id as string).slice(0, 200), text: (entry.text as string).trim().slice(0, 1000) }))
+				.map((entry) => ({ id: (entry.id as string).slice(0, 200), text: (entry.text as string).trim().slice(0, 1000), entered: String(entry.entered ?? '').trim() }))
 				.slice(0, 500);
 		} catch {
 			return fail(400, { message: t.gaps.scoresBad });
@@ -179,10 +189,10 @@ export const actions: Actions = {
 		const library = await getLibrary();
 		try {
 			const table = await readTab('pieces');
-			const updates = entries.flatMap(({ id, text }) => {
+			const updates = entries.flatMap(({ id, text, entered }) => {
 				const sheet = library.piecesById.get(id)?.sheet;
 				const row = sheet && findPieceRow(table, sheet);
-				return row && !row.values.instrumentation?.trim() ? [{ row: row.row, values: { instrumentation: text } }] : [];
+				return row && (row.values.instrumentation ?? '').trim() === entered ? [{ row: row.row, values: { instrumentation: text } }] : [];
 			});
 			await updateRecords('pieces', table, updates);
 			await refreshAfterWrite();

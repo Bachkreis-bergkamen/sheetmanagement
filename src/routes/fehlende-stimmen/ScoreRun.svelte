@@ -2,52 +2,62 @@
 	import { enhance } from '$app/forms';
 	import { config } from '#lib/config/index.ts';
 	import * as t from '#lib/i18n/texts.ts';
-	import { instrumentationFromScore } from '#lib/music/instrumentation.ts';
+	import { readInstrumentation, writeInstrumentation } from '#lib/music/instrumentation.ts';
+	import { completeFromParts, writeVoices } from '#lib/music/score-instrumentation.ts';
+	import type { TextRecognition } from '#lib/music/score-reader.ts';
 	import Icon from '#lib/components/Icon.svelte';
 
 	/**
 	 * The Besetzung of every score at once (#249), read in the browser: the Worker may not read
-	 * PDFs on the free plan's CPU budget. Scans without text go to text recognition when asked.
-	 * Counts how many scores have a text layer, which says how far reading alone gets.
+	 * PDFs on the free plan's CPU budget. Scans without text go to text recognition unless told
+	 * otherwise. Pieces that have a Besetzung can be checked too; one that differs is shown beside
+	 * the one entered and only replaces it when ticked.
 	 */
-	let { scores, saved }: { scores: { pieceId: string; title: string; fileId: string }[]; saved?: number } = $props();
+	type Score = { pieceId: string; title: string; fileId: string; entered: string; fromParts: string };
+	let { scores, saved }: { scores: Score[]; saved?: number } = $props();
 
-	type Result = { pieceId: string; title: string; text: string; kind: 'found' | 'nothing' | 'scan' | 'failed'; byOcr: boolean; take: boolean };
+	type Result = { pieceId: string; title: string; text: string; entered: string; kind: 'found' | 'same' | 'nothing' | 'scan' | 'failed'; byOcr: boolean; take: boolean };
 	let results = $state<Result[]>([]);
 	let running = $state(false);
 	let stopping = false;
-	let ocr = $state(false);
+	let ocr = $state(true);
+	let recheck = $state(false);
 	let stats = $state({ withText: 0, scans: 0, byOcr: 0, found: 0, failed: 0 });
+
+	const open = $derived(scores.filter((score) => !score.entered));
+	const entered = $derived(scores.length - open.length);
+	const queue = $derived(recheck ? [...open, ...scores.filter((score) => score.entered)] : open);
+	/** The Besetzung the same way round, however it was typed: "Violine 1, Violine 2" is "Geige 1 & 2". */
+	const normal = (text: string) => writeInstrumentation(readInstrumentation(text, config)).split('; ').sort().join('; ');
 
 	async function run() {
 		running = true;
 		stopping = false;
 		results = [];
 		stats = { withText: 0, scans: 0, byOcr: 0, found: 0, failed: 0 };
-		const { readScorePages, createLabelReader } = await import('#lib/music/score-reader.ts');
-		let reader: Awaited<ReturnType<typeof createLabelReader>> | undefined;
+		const { openScore, readVoices, createTextRecognition } = await import('#lib/music/score-reader.ts');
+		let recognition: TextRecognition | undefined;
+		const recognise = async () => (recognition ??= await createTextRecognition());
 		try {
-			for (const score of scores) {
+			for (const { pieceId, title, fileId, entered, fromParts } of queue) {
 				if (stopping) break;
-				const result: Result = { pieceId: score.pieceId, title: score.title, text: '', kind: 'nothing', byOcr: false, take: false };
+				const result: Result = { pieceId, title, text: '', entered, kind: 'nothing', byOcr: false, take: false };
 				try {
-					const { lines, labels } = await readScorePages(score.fileId, 1);
-					let found = labels;
-					if (lines.length) stats.withText++;
-					else {
-						stats.scans++;
-						if (ocr) {
-							reader ??= await createLabelReader();
-							found = await reader.labels(score.fileId);
-							result.byOcr = true;
-							stats.byOcr++;
-						} else result.kind = 'scan';
-					}
-					result.text = instrumentationFromScore(found, config);
-					if (result.text) {
-						result.kind = 'found';
-						result.take = true;
-						stats.found++;
+					const score = await openScore(fileId);
+					try {
+						const { voices, printed, recognised } = await readVoices(score, config, ocr ? recognise : undefined);
+						if (printed) stats.withText++;
+						else stats.scans++;
+						if (recognised) stats.byOcr++;
+						result.byOcr = recognised;
+						if (voices.length) {
+							result.text = writeVoices(completeFromParts(voices, fromParts, config));
+							result.kind = entered && normal(entered) === normal(result.text) ? 'same' : 'found';
+							result.take = !entered;
+							stats.found++;
+						} else if (!printed && !recognised) result.kind = 'scan';
+					} finally {
+						await score.destroy();
 					}
 				} catch {
 					result.kind = 'failed';
@@ -56,7 +66,7 @@
 				results.push(result);
 			}
 		} finally {
-			await reader?.close();
+			await recognition?.close();
 			running = false;
 		}
 	}
@@ -66,17 +76,18 @@
 
 <section class="run" aria-labelledby="score-run-title">
 	<h2 id="score-run-title"><Icon name="music" size={18} />{t.gaps.scores.title}</h2>
-	<p class="muted">{t.gaps.scores.lead(scores.length)}</p>
+	<p class="muted">{t.gaps.scores.lead(open.length)}</p>
 	{#if saved !== undefined}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.gaps.scores.saved(saved)}</p>{/if}
 
 	<label class="check"><input type="checkbox" bind:checked={ocr} disabled={running} />{t.gaps.scores.ocr}</label>
+	{#if entered}<label class="check"><input type="checkbox" bind:checked={recheck} disabled={running} />{t.gaps.scores.recheck(entered)}</label>{/if}
 	<div class="actions">
 		{#if running}
 			<button class="btn ghost" type="button" onclick={() => (stopping = true)}>{t.gaps.scores.stop}</button>
 		{:else}
-			<button class="btn" type="button" onclick={run} disabled={!scores.length}>{t.gaps.scores.start}</button>
+			<button class="btn" type="button" onclick={run} disabled={!queue.length}>{t.gaps.scores.start}</button>
 		{/if}
-		{#if results.length}<span class="muted" role="status">{t.gaps.scores.progress(results.length, scores.length)}</span>{/if}
+		{#if results.length}<span class="muted" role="status">{t.gaps.scores.progress(results.length, queue.length)}</span>{/if}
 	</div>
 
 	{#if results.length}
@@ -89,18 +100,18 @@
 		</ul>
 
 		<form method="POST" action="?/instrumentation" use:enhance={() => async ({ update }) => { await update(); results = []; }}>
-			<input type="hidden" name="entries" value={JSON.stringify(taken.map((result) => ({ id: result.pieceId, text: result.text })))} />
+			<input type="hidden" name="entries" value={JSON.stringify(taken.map((result) => ({ id: result.pieceId, text: result.text, entered: result.entered })))} />
 			<ul class="results">
 				{#each results as result (result.pieceId)}
 					<li class={result.kind}>
 						{#if result.kind === 'found'}
 							<label class="check">
 								<input type="checkbox" bind:checked={result.take} />
-								<span><strong>{result.title}</strong>{result.byOcr ? ' (OCR)' : ''}: <input class="text" bind:value={result.text} aria-label={result.title} /></span>
+								<span><strong>{result.title}</strong>{result.byOcr ? ' (OCR)' : ''}: <input class="text" bind:value={result.text} aria-label={result.title} />{#if result.entered}<small class="muted before">{t.gaps.scores.before}: {result.entered}</small>{/if}</span>
 							</label>
 						{:else}
 							<strong>{result.title}</strong>
-							<span class="muted">{result.kind === 'scan' ? t.gaps.scores.scan : result.kind === 'failed' ? t.gaps.scores.failed : t.gaps.scores.nothing}</span>
+							<span class="muted">{result.kind === 'same' ? t.gaps.scores.same : result.kind === 'scan' ? t.gaps.scores.scan : result.kind === 'failed' ? t.gaps.scores.failed : t.gaps.scores.nothing}</span>
 						{/if}
 					</li>
 				{/each}
@@ -174,6 +185,12 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		align-items: baseline;
+	}
+
+	.before {
+		display: block;
+		margin-top: var(--space-1);
+		overflow-wrap: anywhere;
 	}
 
 	.results .text {
