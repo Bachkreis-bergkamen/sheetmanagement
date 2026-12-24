@@ -105,7 +105,7 @@ export const legal = {
 			{
 				heading: 'Instrument loans',
 				paragraphs: [
-					'When you borrow one of the orchestra’s instruments, the app saves your name, your email address, which instrument you have, when you got it, when it is due back, when it came back, and its condition at handover and return.',
+					'When you borrow one of the orchestra’s instruments, the app saves your name, your email address, which instrument you have, when you got it, when it is due back, when it came back, its condition at handover and return, and when you confirmed that you received it.',
 					'Only you and the people who manage the instruments see this. The legal basis is Art. 6(1)(b) GDPR (the loan). After the return, the entry stays as part of the instrument’s history; when your data is deleted, it loses your name.'
 				]
 			},

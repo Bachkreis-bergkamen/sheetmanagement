@@ -27,6 +27,8 @@ export interface LendInstrument {
 	/** What it's worth and how it's insured, as written. */
 	value?: string;
 	notes?: string;
+	/** "2028-01-10": the next check is due (service.ts). */
+	checkDue?: string;
 	status: InstrumentStatus;
 	createdAt: string;
 }
@@ -49,6 +51,8 @@ export interface InstrumentLoan {
 	returned?: string;
 	/** Its state on return, damage included. */
 	returnNote?: string;
+	/** "2026-09-02": the borrower confirmed that they have it, in the state noted. */
+	confirmed?: string;
 	/** Who entered the loan. */
 	by: string;
 	/** The borrower asks to keep it longer (#549); gone once it's answered or the instrument is back. */
@@ -72,7 +76,7 @@ const LIMITS = { kind: 100, maker: 200, serial: 100, size: 40, accessories: 500,
 
 const text = (data: FormData, key: keyof typeof LIMITS) => String(data.get(key) ?? '').trim().slice(0, LIMITS[key]) || undefined;
 
-export type InstrumentProblem = 'kind-missing' | 'bad-status';
+export type InstrumentProblem = 'kind-missing' | 'bad-status' | 'bad-date';
 
 /** The instrument form; an instrument on loan keeps its status until it's back. */
 export function instrumentFromForm(data: FormData): { values: NewLendInstrument } | { problem: InstrumentProblem } {
@@ -85,6 +89,10 @@ export function instrumentFromForm(data: FormData): { values: NewLendInstrument 
 		const value = text(data, key);
 		if (value) values[key] = value;
 	}
+	const checkText = String(data.get('checkDue') ?? '').trim();
+	const checkDue = checkText ? parseDay(checkText) : undefined;
+	if (checkText && !checkDue) return { problem: 'bad-date' };
+	if (checkDue) values.checkDue = checkDue;
 	return { values };
 }
 

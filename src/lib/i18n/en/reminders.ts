@@ -18,6 +18,8 @@ export const reminders: Texts['reminders'] = {
 	instrumentDueTitle: (instrument: string) => `Return ${instrument} soon`,
 	instrumentOverdueTitle: (instrument: string) => `${instrument} is overdue`,
 	instrumentOwnBody: (due: string) => `The instrument you borrowed, due back by ${due}. If you need it longer, ask in your profile.`,
+	instrumentCheckTitle: (name: string) => `${name}: check-up due`,
+	instrumentCheckBody: (due: string) => `Planned for ${due}.`,
 	instrumentKeeperBody: (who: string, due: string) => `Lent to ${who}, due back by ${due}.`,
 	checkOk: 'Archive and calendar reachable.',
 	checkFailed: (names: string) => `Not reachable: ${names}.`,

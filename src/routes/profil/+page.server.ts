@@ -7,7 +7,7 @@ import { formatDay } from '#lib/events/format.ts';
 import { instrumentDetails, instrumentName } from '#lib/lending/lending.ts';
 import { addDays, myInstrumentLoans } from '#lib/server/lending.ts';
 import { jobTime } from '#lib/duties/duties.ts';
-import { askLonger } from '#lib/server/lending-wishes.ts';
+import { askLonger, confirmReceipt } from '#lib/server/lending-wishes.ts';
 import { myDuties } from '#lib/server/duties.ts';
 import { answerPhotos, photoConsents } from '#lib/server/photos.ts';
 import { answerOf, parentsOf } from '#lib/parents/photos.ts';
@@ -120,6 +120,8 @@ async function lent(email: string) {
 			due: loan.due ? date(loan.due) : undefined,
 			// Only a loan with a return date can be asked to go on longer (#549).
 			wishFrom: loan.due && addDays(loan.due > today() ? loan.due : today(), 1),
+			handover: loan.handover,
+			confirmed: loan.confirmed && date(loan.confirmed),
 			wish: loan.wish && date(loan.wish.due),
 			declined: loan.declined && { due: date(loan.declined.due), note: loan.declined.note }
 		}));
@@ -302,6 +304,8 @@ export const actions: Actions = {
 	},
 
 	/** Asks to keep a lent instrument longer (#549). */
+	/** The borrower has the instrument, in the state noted (#296). */
+	confirmLoan: ({ locals, request }) => confirmReceipt(locals, request),
 	keepLonger: ({ locals, request }) => {
 		if (locals.auth === 'off' || !locals.access.user) redirect(303, '/anmelden');
 		return askLonger(locals, request);

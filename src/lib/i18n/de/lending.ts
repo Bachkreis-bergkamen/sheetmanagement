@@ -60,7 +60,7 @@ export const lending = {
 	statusWhileOut: 'Solange es verliehen ist, bleibt es „Verliehen“.',
 	remove: 'Instrument löschen',
 	removeQuestion: 'Dieses Instrument löschen? Das lässt sich nicht rückgängig machen.',
-	removeHint: 'Nur ein Instrument, das nie verliehen war, lässt sich löschen. Die anderen musterst du aus, damit ihr Verleih nachvollziehbar bleibt.',
+	removeHint: 'Nur ein Instrument ohne Verleih und ohne Einträge bei „Reparatur und Pflege“ lässt sich löschen. Die anderen musterst du aus, damit ihre Geschichte nachvollziehbar bleibt.',
 	gone: 'Dieses Instrument gibt es nicht mehr.',
 	failed: 'Das hat nicht geklappt. Bitte noch einmal versuchen.',
 	problems: {
@@ -102,7 +102,39 @@ export const lending = {
 			declinedBody: (wished: string, due?: string, note?: string) => [`Bis ${wished} geht es leider nicht.`, due && `Bitte gib es bis ${due} zurück.`, note].filter(Boolean).join(' ')
 		}
 	},
+	/** Repairs and regular care, on the instrument's page (service.ts). */
+	service: {
+		title: 'Reparatur und Pflege',
+		none: 'Noch nichts eingetragen.',
+		total: (sum: string) => `Bisher zusammen ${sum}`,
+		add: 'Reparatur oder Pflege eintragen',
+		kinds: { repair: 'Reparatur', check: 'Pflege oder Durchsicht' } as Record<string, string>,
+		kind: 'Art',
+		what: 'Was wurde gemacht?',
+		whatHint: 'z. B. Bogen neu bezogen, Steg erneuert',
+		day: 'Am',
+		workshop: 'Werkstatt',
+		cost: 'Kosten in Euro',
+		costHint: 'z. B. 65,50',
+		next: 'Nächste Durchsicht',
+		nextHint: 'Zwei Wochen vorher kommt eine Erinnerung.',
+		saved: 'Eingetragen.',
+		remove: 'Eintrag löschen',
+		removeQuestion: 'Diesen Eintrag löschen?',
+		removed: 'Eintrag gelöscht.',
+		due: 'Durchsicht fällig',
+		problems: { 'what-missing': 'Was wurde gemacht?', 'bad-date': 'Das Datum ist nicht lesbar oder liegt in der Zukunft.', 'bad-cost': 'Bitte die Kosten als Zahl angeben, z. B. 65,50.', 'next-not-later': 'Die nächste Durchsicht muss nach diesem Tag liegen.' }
+	},
+	/** The borrower confirms the handover on /profil. */
+	receipt: {
+		ask: 'Hast du das Instrument so bekommen? Stimmt etwas nicht, sag es bitte vorher der Person, die es dir gegeben hat.',
+		state: (note: string) => `Notiert bei der Ausgabe: ${note}`,
+		confirm: 'Ja, ich habe es so bekommen',
+		saved: 'Danke, das ist notiert.',
+		confirmed: (day: string) => `Empfang bestätigt am ${day}`,
+		open: 'Empfang noch nicht bestätigt'
+	},
 	/** In the data export and "Mitglied löschen". */
-	exported: { instrument: 'Instrument', from: 'Ausgegeben', due: 'Zurück bis', returned: 'Zurück am', handover: 'Zustand bei der Ausgabe', returnNote: 'Zustand bei der Rückgabe', wish: 'Länger gewünscht bis', wishNote: 'Begründung', declined: 'Abgelehnt bis', declineNote: 'Antwort' },
+	exported: { confirmed: 'Empfang bestätigt', instrument: 'Instrument', from: 'Ausgegeben', due: 'Zurück bis', returned: 'Zurück am', handover: 'Zustand bei der Ausgabe', returnNote: 'Zustand bei der Rückgabe', wish: 'Länger gewünscht bis', wishNote: 'Begründung', declined: 'Abgelehnt bis', declineNote: 'Antwort' },
 	erased: 'Leihinstrumente (der Verleih bleibt ohne Namen stehen)'
 } as const;

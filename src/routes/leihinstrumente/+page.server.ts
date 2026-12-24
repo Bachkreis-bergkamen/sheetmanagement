@@ -3,6 +3,7 @@ import { config } from '#lib/config/index.ts';
 import { formatDay } from '#lib/events/format.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { instrumentDetails, instrumentFromForm, instrumentName, instrumentState, loanDays, loanUrgency, openLoanOf, sortInstrumentLoans, sortInstruments } from '#lib/lending/lending.ts';
+import { checkIsDue } from '#lib/lending/service.ts';
 import { lendingStore } from '#lib/server/lending.ts';
 import { today } from '#lib/server/members.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -22,7 +23,8 @@ export const load: PageServerLoad = async () => {
 			name: instrumentName(instrument),
 			details: instrumentDetails(instrument),
 			state: instrumentState(instrument, loan),
-			with: loan?.name
+			with: loan?.name,
+			checkDue: checkIsDue(instrument, day)
 		};
 	});
 	const out = sortInstrumentLoans(loans.filter((loan) => !loan.returned)).flatMap((loan) => {

@@ -119,6 +119,7 @@
 					<h3><Icon name="loan" size={18} />{t.lending.mine}</h3>
 					<p class="muted">{t.lending.mineLead}</p>
 					{#if form?.wishMessage}<p class="msg error" role="alert">{form.wishMessage}</p>{/if}
+					{#if form?.loanConfirmed}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.lending.receipt.saved}</p>{/if}
 					{#if form?.wishSaved}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.lending.wish.sent}</p>{/if}
 					<ul class="lent">
 						{#each data.lent as loan (loan.id)}
@@ -126,6 +127,17 @@
 								<strong>{loan.name}</strong>
 								{#if loan.details.length}<span class="muted small">{loan.details.join(' · ')}</span>{/if}
 								<span class="muted small">{[t.lending.since(loan.from), loan.due ? t.loans.dueAt(loan.due) : t.lending.noDue, loan.accessories].filter(Boolean).join(' · ')}</span>
+								{#if loan.confirmed}
+									<span class="muted small">{t.lending.receipt.confirmed(loan.confirmed)}</span>
+								{:else}
+									<!-- The handover, confirmed once by the borrower (#296). -->
+									<form class="receipt" method="POST" action="?/confirmLoan" use:enhance={wishSave.submit()}>
+										<input type="hidden" name="loan" value={loan.id} />
+										{#if loan.handover}<p>{t.lending.receipt.state(loan.handover)}</p>{/if}
+										<p class="muted small">{t.lending.receipt.ask}</p>
+										<button class="btn secondary" disabled={wishSave.busy}><Icon name="check" size={16} />{t.lending.receipt.confirm}</button>
+									</form>
+								{/if}
 								{#if loan.wish}<span>{t.lending.wish.waiting(loan.wish)}</span>{/if}
 								{#if loan.declined}<span>{[t.lending.wish.refused(loan.declined.due), loan.declined.note].filter(Boolean).join(' ')}</span>{/if}
 								{#if loan.wishFrom}
@@ -442,6 +454,13 @@
 </div>
 
 <style>
+	.receipt {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+		margin: var(--space-2) 0;
+	}
+
 	.stack {
 		display: grid;
 		gap: var(--space-6);

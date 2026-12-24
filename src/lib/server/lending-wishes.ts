@@ -36,6 +36,21 @@ export async function askLonger(locals: App.Locals, request: Request) {
 	return { wishSaved: true };
 }
 
+/** The borrower confirms that they have the instrument in the state noted at the handover (#296). */
+export async function confirmReceipt(locals: App.Locals, request: Request) {
+	const email = normalizeEmail(locals.access.user?.email ?? '');
+	const store = await lendingStore();
+	if (!store || !email) return fail(404, { wishMessage: t.lending.gone });
+	const id = String((await request.formData()).get('loan') ?? '');
+	try {
+		if (!(await store.confirm(id, email, today()))) return fail(409, { wishMessage: t.lending.loanGone });
+	} catch (cause) {
+		console.error('Confirming a lent instrument failed:', cause);
+		return fail(503, { wishMessage: t.lending.failed });
+	}
+	return { loanConfirmed: true };
+}
+
 /** The keeper's answer to the wish they saw: "yes" sets its date, anything else declines it. */
 export async function answerWish(instrumentId: string, request: Request) {
 	const store = await lendingStore();

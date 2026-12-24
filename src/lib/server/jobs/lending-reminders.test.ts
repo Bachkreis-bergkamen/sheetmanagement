@@ -40,3 +40,11 @@ it('reminds the borrower and those who look after the instruments, when due soon
 	expect(due.find((one) => one.recipient === 'mia@example.org')).toMatchObject({ subject: `${violin.id}|2026-11-25`, notice: { url: '/profil#leihinstrumente' } });
 	expect(due.find((one) => one.about === due[0].about && one.recipient === 'wart@example.org')?.notice.body).toContain('Verliehen an');
 });
+
+it('tells only those who look after the instruments that a check is due, once per date', async () => {
+	const flute = await store.addInstrument({ kind: 'Querflöte', status: 'available', checkDue: '2025-02-10' });
+	await store.addInstrument({ kind: 'Fagott', status: 'retired', checkDue: '2025-02-10' });
+	const checks = (await lendingReminders('2025-02-01', access, [], (day) => day)).filter((one) => one.kind === 'instrument-check');
+	expect(checks.map((one) => [one.recipient, one.subject, one.notice.title])).toEqual([['wart@example.org', `${flute.id}|2025-02-10`, 'Querflöte: Durchsicht fällig']]);
+	expect((await lendingReminders('2025-01-20', access, [], (day) => day)).some((one) => one.kind === 'instrument-check')).toBe(false);
+});

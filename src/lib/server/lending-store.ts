@@ -1,4 +1,5 @@
 import type { InstrumentLoan, LendInstrument, LoanWish, NewInstrumentLoan, NewLendInstrument } from '#lib/lending/lending.ts';
+import type { NewServiceEntry, ServiceEntry } from '#lib/lending/service.ts';
 import type { D1 } from './db/sql.ts';
 import { tablesOnce } from './db/tables.ts';
 
@@ -13,7 +14,7 @@ export interface LendingStore {
 	instrument(id: string): Promise<LendInstrument | null>;
 	addInstrument(instrument: NewLendInstrument, now?: string): Promise<LendInstrument>;
 	updateInstrument(id: string, instrument: NewLendInstrument): Promise<void>;
-	/** Only one that was never lent out; the others are retired, so their history stays. */
+	/** Only one that was never lent out nor repaired; the others are retired, so their history stays. */
 	removeInstrument(id: string): Promise<boolean>;
 
 	/** Every loan, the latest handover first. */
@@ -28,8 +29,16 @@ export interface LendingStore {
 	setWish(loanId: string, email: string, wish: LoanWish): Promise<boolean>;
 	/** Declines the wish the keeper saw, by its date; false when it's another by now or gone. */
 	declineWish(loanId: string, declined: { due: string; note?: string }): Promise<boolean>;
+	/** The borrower confirms they have it (once); false unless it's their open loan. */
+	confirm(loanId: string, email: string, day: string): Promise<boolean>;
 	/** Marks an open loan returned; false when it was returned already. */
 	giveBack(loanId: string, returned: string, returnNote?: string): Promise<boolean>;
+
+	/** Repairs and checks of one instrument, the latest first. */
+	services(instrumentId: string): Promise<ServiceEntry[]>;
+	/** Adds an entry; `next` also sets when the instrument's next check is due. A check without it settles the one that was due. */
+	addService(entry: NewServiceEntry, next?: string, now?: string): Promise<ServiceEntry>;
+	removeService(id: string, instrumentId: string): Promise<void>;
 
 	/** How many loans carry this address; for "Mitglied löschen" (#158). */
 	countBy(email: string): Promise<number>;
@@ -56,6 +65,14 @@ export const SCHEMA = [
 		data TEXT NOT NULL,
 		created_at TEXT NOT NULL
 	)`,
+	`CREATE TABLE IF NOT EXISTS lending_services (
+		id TEXT PRIMARY KEY,
+		instrument_id TEXT NOT NULL,
+		day TEXT NOT NULL,
+		data TEXT NOT NULL,
+		created_at TEXT NOT NULL
+	)`,
+	`CREATE INDEX IF NOT EXISTS lending_services_instrument ON lending_services (instrument_id)`,
 	`CREATE INDEX IF NOT EXISTS lending_loans_instrument ON lending_loans (instrument_id)`,
 	`CREATE INDEX IF NOT EXISTS lending_loans_email ON lending_loans (email)`
 ];
@@ -82,7 +99,10 @@ interface LoanRow {
 
 /** What isn't a column of its own goes into `data`. */
 type InstrumentData = Omit<NewLendInstrument, 'kind' | 'status'>;
-type LoanData = Pick<InstrumentLoan, 'handover' | 'returnNote' | 'by' | 'wish' | 'declined'>;
+type LoanData = Pick<InstrumentLoan, 'handover' | 'returnNote' | 'by' | 'wish' | 'declined' | 'confirmed'>;
+type ServiceData = Pick<ServiceEntry, 'kind' | 'what' | 'workshop' | 'cents' | 'by'>;
+
+const serviceData = ({ kind, what, workshop, cents, by }: NewServiceEntry): ServiceData => ({ kind, what, ...(workshop ? { workshop } : {}), ...(cents !== undefined ? { cents } : {}), by });
 
 const toInstrument = (row: InstrumentRow): LendInstrument => ({
 	id: row.id,
@@ -147,7 +167,7 @@ export class SqlLendingStore implements LendingStore {
 
 	async removeInstrument(id: string): Promise<boolean> {
 		await this.ready();
-		await this.db.prepare('DELETE FROM lending_instruments WHERE id = ? AND NOT EXISTS (SELECT 1 FROM lending_loans WHERE instrument_id = ?)').bind(id, id).run();
+		await this.db.prepare('DELETE FROM lending_instruments WHERE id = ? AND NOT EXISTS (SELECT 1 FROM lending_loans WHERE instrument_id = ?) AND NOT EXISTS (SELECT 1 FROM lending_services WHERE instrument_id = ?)').bind(id, id, id).run();
 		return !(await this.instrument(id));
 	}
 
@@ -206,6 +226,43 @@ export class SqlLendingStore implements LendingStore {
 		return !!row;
 	}
 
+	async confirm(loanId: string, email: string, day: string): Promise<boolean> {
+		await this.ready();
+		const row = await this.db
+			.prepare("UPDATE lending_loans SET data = json_set(data, '$.confirmed', COALESCE(json_extract(data, '$.confirmed'), ?)) WHERE id = ? AND email = ? AND returned_day IS NULL RETURNING id")
+			.bind(day, loanId, email)
+			.first<{ id: string }>();
+		return !!row;
+	}
+
+	async services(instrumentId: string): Promise<ServiceEntry[]> {
+		await this.ready();
+		const { results } = await this.db
+			.prepare('SELECT * FROM lending_services WHERE instrument_id = ? ORDER BY day DESC, created_at DESC')
+			.bind(instrumentId)
+			.all<{ id: string; instrument_id: string; day: string; data: string; created_at: string }>();
+		return results.map((row) => ({ id: row.id, instrumentId: row.instrument_id, day: row.day, ...(JSON.parse(row.data) as ServiceData), createdAt: row.created_at }));
+	}
+
+	async addService(entry: NewServiceEntry, next?: string, now = new Date().toISOString()): Promise<ServiceEntry> {
+		await this.ready();
+		const id = newId();
+		const statements = [
+			this.db
+				.prepare('INSERT INTO lending_services (id, instrument_id, day, data, created_at) VALUES (?, ?, ?, ?, ?)')
+				.bind(id, entry.instrumentId, entry.day, JSON.stringify(serviceData(entry)), now)
+		];
+		if (next) statements.push(this.db.prepare("UPDATE lending_instruments SET data = json_set(data, '$.checkDue', ?) WHERE id = ?").bind(next, entry.instrumentId));
+		else if (entry.kind === 'check') statements.push(this.db.prepare("UPDATE lending_instruments SET data = json_remove(data, '$.checkDue') WHERE id = ?").bind(entry.instrumentId));
+		await this.db.batch(statements);
+		return { ...entry, id, createdAt: now };
+	}
+
+	async removeService(id: string, instrumentId: string): Promise<void> {
+		await this.ready();
+		await this.db.prepare('DELETE FROM lending_services WHERE id = ? AND instrument_id = ?').bind(id, instrumentId).run();
+	}
+
 	async giveBack(loanId: string, returned: string, returnNote?: string): Promise<boolean> {
 		await this.ready();
 		const row = await this.db.prepare('SELECT * FROM lending_loans WHERE id = ? AND returned_day IS NULL').bind(loanId).first<LoanRow>();
@@ -231,6 +288,7 @@ export class SqlLendingStore implements LendingStore {
 export class MemoryLendingStore implements LendingStore {
 	private kept = new Map<string, LendInstrument>();
 	private lent: InstrumentLoan[] = [];
+	private serviced: ServiceEntry[] = [];
 
 	private latest(loans: InstrumentLoan[]) {
 		return loans.map((loan) => structuredClone(loan)).sort((a, b) => b.from.localeCompare(a.from) || b.createdAt.localeCompare(a.createdAt));
@@ -257,7 +315,7 @@ export class MemoryLendingStore implements LendingStore {
 	}
 
 	async removeInstrument(id: string) {
-		if (this.lent.some((loan) => loan.instrumentId === id)) return !this.kept.has(id);
+		if (this.lent.some((loan) => loan.instrumentId === id) || this.serviced.some((entry) => entry.instrumentId === id)) return !this.kept.has(id);
 		this.kept.delete(id);
 		return true;
 	}
@@ -303,6 +361,32 @@ export class MemoryLendingStore implements LendingStore {
 		loan.declined = structuredClone(declined);
 		delete loan.wish;
 		return true;
+	}
+
+	async confirm(loanId: string, email: string, day: string) {
+		const loan = this.lent.find((one) => one.id === loanId && one.email === email && !one.returned);
+		if (loan) loan.confirmed ??= day;
+		return !!loan;
+	}
+
+	async services(instrumentId: string) {
+		return this.serviced
+			.filter((entry) => entry.instrumentId === instrumentId)
+			.map((entry) => structuredClone(entry))
+			.sort((a, b) => b.day.localeCompare(a.day) || b.createdAt.localeCompare(a.createdAt));
+	}
+
+	async addService(entry: NewServiceEntry, next?: string, now = new Date().toISOString()) {
+		const added = { ...structuredClone(entry), id: newId(), createdAt: now };
+		this.serviced.push(added);
+		const instrument = this.kept.get(entry.instrumentId);
+		if (instrument && next) instrument.checkDue = next;
+		else if (instrument && entry.kind === 'check') delete instrument.checkDue;
+		return structuredClone(added);
+	}
+
+	async removeService(id: string, instrumentId: string) {
+		this.serviced = this.serviced.filter((entry) => entry.id !== id || entry.instrumentId !== instrumentId);
 	}
 
 	async giveBack(loanId: string, returned: string, returnNote?: string) {

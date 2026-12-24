@@ -404,6 +404,32 @@ test('a borrower asks to keep an instrument longer, and hears yes (#549)', async
 	await expect(mine.getByText('noch keine Antwort')).toBeHidden();
 });
 
+test('a borrower confirms the instrument, and a check is entered with its cost (#296)', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/profil');
+	const mine = page.locator('#leihinstrumente');
+	await expect(mine).toContainText('kleiner Kratzer an der Zarge');
+	await mine.locator('form.receipt').getByRole('button').click();
+	await expect(mine.locator('form.receipt')).toBeHidden();
+	await expectAccessible(page);
+
+	await switchRole(page, 'verwaltung');
+	await open(page, '/leihinstrumente');
+	await expect(page.locator('.chip.due-soon', { hasText: 'Durchsicht fällig' })).toHaveCount(1);
+	await page.getByRole('link', { name: /Viola/ }).click();
+	const care = page.getByRole('region', { name: 'Reparatur und Pflege' });
+	await expect(care).toContainText('153,50');
+	await care.locator('summary').click();
+	await care.locator('input[name=what]').fill('Steg gerichtet');
+	await care.locator('select[name=kind]').selectOption('check');
+	await care.locator('input[name=cost]').fill('46,50');
+	await care.locator('form.grid button').click();
+	await expect(care).toContainText('200,00');
+	// The check that was due is done.
+	await expect(page.locator('.chip.due-soon', { hasText: 'Durchsicht fällig' })).toHaveCount(0);
+	await expectAccessible(page);
+});
+
 test('an editor changes a text of the website, and takes it back', async ({ page }) => {
 	const outline = { revision: 'e2e', pages: [{ id: 'orchester', title: 'Orchester', texts: [{ key: 'orchester.lead', de: 'Viele fangen klein an.', en: 'Many start small.' }] }] };
 	// The website sends its texts itself, from Worker to Worker.
