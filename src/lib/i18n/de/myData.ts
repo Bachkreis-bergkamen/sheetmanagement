@@ -46,7 +46,7 @@ export const myData = {
 	reminderKind: 'Art',
 	reminderAbout: 'Wofür',
 	sentAt: 'Verschickt (UTC)',
-	reminderKinds: { signup: 'Zu- oder Absage fehlt', 'loan-due': 'Leihmaterial bald fällig', 'loan-overdue': 'Leihmaterial überfällig', duty: 'Dienst steht an', 'duty-nudge': 'Hilfe bei Diensten gesucht', 'instrument-due': 'Leihinstrument bald fällig', 'instrument-overdue': 'Leihinstrument überfällig' } as Record<string, string>,
+	reminderKinds: { signup: 'Zu- oder Absage fehlt', 'loan-due': 'Leihmaterial bald fällig', 'loan-overdue': 'Leihmaterial überfällig', duty: 'Dienst steht an', 'duty-nudge': 'Hilfe bei Diensten gesucht', 'instrument-due': 'Leihinstrument bald fällig', 'instrument-overdue': 'Leihinstrument überfällig', 'instrument-check': 'Durchsicht eines Leihinstruments' } as Record<string, string>,
 	myVote: 'Mein +1',
 	yes: 'ja',
 	no: 'nein'

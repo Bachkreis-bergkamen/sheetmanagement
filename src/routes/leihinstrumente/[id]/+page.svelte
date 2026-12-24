@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
+	import { SERVICE_KINDS } from '#lib/lending/service.ts';
 	import { INSTRUMENT_STATUSES } from '#lib/lending/lending.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -9,7 +10,10 @@
 
 	let { data, form } = $props();
 	const saving = new FormState();
+	const servicing = new FormState();
+	let serviceOpen = $state(false);
 	const f = t.lending.fields;
+	const s = t.lending.service;
 	const instrument = $derived(data.instrument);
 	// Lending it out needs it free; the details are behind a disclosure once it exists.
 	let editOpen = $state(false);
@@ -19,7 +23,8 @@
 			[f.serial, instrument.serial],
 			[f.accessories, instrument.accessories],
 			[f.value, instrument.value],
-			[f.notes, instrument.notes]
+			[f.notes, instrument.notes],
+			[s.next, data.check?.day]
 		].filter((fact): fact is [string, string] => !!fact[1])
 	);
 </script>
@@ -34,6 +39,7 @@
 <p class="state">
 	<span class="chip {data.state}">{t.lending.statuses[data.state]}</span>
 	{#if data.open}<span>{t.lending.with(data.open.who)}</span>{/if}
+	{#if data.check?.due}<span class="chip due-soon"><Icon name="clock" size={12} />{s.due}</span>{/if}
 </p>
 
 {#if facts.length}
@@ -54,6 +60,7 @@
 			{/if}
 		</p>
 		{#if data.open.handover}<p class="note"><span class="muted">{t.lending.handedOver}:</span> {data.open.handover}</p>{/if}
+		<p class="note muted">{data.open.confirmed ? t.lending.receipt.confirmed(data.open.confirmed) : t.lending.receipt.open}</p>
 		<!-- The borrower asks to keep it longer (#549): one tap agrees, or decline with a sentence. -->
 		{#if data.open.wish}
 			<form method="POST" action="?/wish" class="wish" use:enhance={saving.submit({ reset: true })}>
@@ -164,6 +171,10 @@
 			<textarea name="notes" rows="2" maxlength="1000">{instrument.notes ?? ''}</textarea>
 		</label>
 		<label class="field">
+			{s.next}
+			<input name="checkDue" type="date" value={instrument.checkDue ?? ''} />
+		</label>
+		<label class="field">
 			{f.status}
 			{#if data.open}
 				<input type="hidden" name="status" value={instrument.status} />
@@ -179,6 +190,63 @@
 		</div>
 	</form>
 </details>
+
+<!-- Repairs and regular care (service.ts): what was done, where, what it cost, and when the next check is due. -->
+<section class="section" aria-labelledby="service-title">
+	<h2 id="service-title" class="ui-label">{s.title}</h2>
+	{#if form && 'serviceSaved' in form}<p class="msg ok" role="status"><Icon name="check" size={16} />{form.serviceSaved}</p>{/if}
+	{#if data.services.length}
+		<ul class="ui-list">
+			{#each data.services as entry (entry.id)}
+				<li class="past service">
+					<strong>{entry.what}</strong>
+					<span class="muted">{[s.kinds[entry.kind], entry.day, entry.workshop, entry.cost].filter(Boolean).join(' · ')}</span>
+					<form method="POST" action="?/removeService" use:enhance={servicing.submit()} onsubmit={(event) => confirm(s.removeQuestion) || event.preventDefault()}>
+						<input type="hidden" name="entry" value={entry.id} />
+						<button class="btn small ghost" disabled={servicing.busy} aria-label="{s.remove}: {entry.what}"><Icon name="trash" size={14} /></button>
+					</form>
+				</li>
+			{/each}
+		</ul>
+		{#if data.serviceTotal}<p class="muted">{s.total(data.serviceTotal)}</p>{/if}
+	{:else}
+		<p class="muted">{s.none}</p>
+	{/if}
+	<details class="ui-card section edit add-service" bind:open={serviceOpen}>
+		<summary><Icon name="plus" size={16} />{s.add}</summary>
+		{#if form && 'serviceMessage' in form && form.serviceMessage}<p class="msg error" role="alert">{form.serviceMessage}</p>{/if}
+		<form method="POST" action="?/addService" class="grid" use:enhance={servicing.submit({ reset: true, onSuccess: () => (serviceOpen = false) })}>
+			<label class="field wide">
+				{s.what}
+				<input name="what" required maxlength="500" placeholder={s.whatHint} />
+			</label>
+			<label class="field">
+				{s.kind}
+				<select name="kind">{#each SERVICE_KINDS as kind (kind)}<option value={kind}>{s.kinds[kind]}</option>{/each}</select>
+			</label>
+			<label class="field">
+				{s.day}
+				<input name="day" type="date" max={data.today} value={data.today} />
+			</label>
+			<label class="field">
+				{s.workshop}
+				<input name="workshop" maxlength="200" />
+			</label>
+			<label class="field">
+				{s.cost}
+				<input name="cost" inputmode="decimal" maxlength="20" placeholder={s.costHint} />
+			</label>
+			<label class="field wide">
+				{s.next}
+				<input name="next" type="date" min={data.today} aria-describedby="next-hint" />
+				<span id="next-hint" class="hint">{s.nextHint}</span>
+			</label>
+			<div class="wide">
+				<button class="btn secondary" disabled={servicing.busy}><Icon name="check" size={16} />{t.lending.save}</button>
+			</div>
+		</form>
+	</details>
+</section>
 
 <section class="section" aria-labelledby="history-title">
 	<h2 id="history-title" class="ui-label">{t.lending.history}</h2>
@@ -198,13 +266,29 @@
 	{/if}
 </section>
 
-{#if !data.open && !data.history.length}
+{#if !data.open && !data.history.length && !data.services.length}
 	<form method="POST" action="?/remove" class="remove" use:enhance={saving.submit()} onsubmit={(event) => confirm(t.lending.removeQuestion) || event.preventDefault()}>
 		<button class="btn small ghost danger" disabled={saving.busy}><Icon name="trash" size={14} />{t.lending.remove}</button>
 	</form>
 {/if}
 
 <style>
+	.past.service {
+		position: relative;
+		padding-right: calc(var(--tap) + var(--space-4));
+	}
+
+	.service form {
+		position: absolute;
+		top: 50%;
+		right: var(--space-3);
+		transform: translateY(-50%);
+	}
+
+	.add-service {
+		margin-top: var(--space-3);
+	}
+
 	.back {
 		display: inline-flex;
 		align-items: center;
@@ -236,23 +320,23 @@
 
 	.chip.overdue {
 		background: color-mix(in oklab, var(--danger) 12%, transparent);
-		color: var(--danger);
+		color: color-mix(in oklab, var(--danger) 80%, var(--text));
 	}
 
 	.chip.due-soon,
 	.chip.repair {
 		background: color-mix(in oklab, var(--warn) 12%, transparent);
-		color: var(--warn);
+		color: color-mix(in oklab, var(--warn) 80%, var(--text));
 	}
 
 	.chip.available {
 		background: color-mix(in oklab, var(--ok) 12%, transparent);
-		color: var(--ok);
+		color: color-mix(in oklab, var(--ok) 80%, var(--text));
 	}
 
 	.chip.on-loan {
 		background: color-mix(in oklab, var(--accent) 12%, transparent);
-		color: var(--accent);
+		color: color-mix(in oklab, var(--accent) 80%, var(--text));
 	}
 
 	.chip.retired {

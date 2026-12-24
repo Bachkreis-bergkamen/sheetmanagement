@@ -43,7 +43,7 @@ Hochladen und Umbenennen gehen nur, wenn die App in Drive schreiben darf. Sonst 
 
 ### Leihmaterial
 
-Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vorher erinnert die App daran. Instrumente, die das Orchester verleiht, stehen getrennt davon unter **Leihinstrumente**.
+Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vorher erinnert die App daran. Instrumente, die das Orchester verleiht, stehen getrennt davon unter **Leihinstrumente**. Dort trägst du auch Reparaturen und Pflege mit Werkstatt und Kosten ein. Gibst du an, wann die nächste Durchsicht fällig ist, erinnert die App daran. Wer ein Instrument leiht, bestätigt im Profil, dass es angekommen ist.
 
 ## Ein Konzert von Anfang bis Ende
 

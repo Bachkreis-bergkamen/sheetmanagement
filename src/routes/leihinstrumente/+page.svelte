@@ -56,6 +56,7 @@
 				<span class="head">
 					<span class="title">{instrument.name}</span>
 					<span class="chip state {instrument.state}">{t.lending.statuses[instrument.state]}</span>
+					{#if instrument.checkDue}<span class="chip due-soon"><Icon name="clock" size={12} />{t.lending.service.due}</span>{/if}
 				</span>
 				{#if instrument.details.length || instrument.with}
 					<span class="muted">{[...instrument.details, instrument.with && t.lending.with(instrument.with)].filter(Boolean).join(' · ')}</span>
@@ -181,23 +182,23 @@
 
 	.chip.overdue {
 		background: color-mix(in oklab, var(--danger) 12%, transparent);
-		color: var(--danger);
+		color: color-mix(in oklab, var(--danger) 80%, var(--text));
 	}
 
 	.chip.due-soon,
 	.chip.repair {
 		background: color-mix(in oklab, var(--warn) 12%, transparent);
-		color: var(--warn);
+		color: color-mix(in oklab, var(--warn) 80%, var(--text));
 	}
 
 	.chip.available {
 		background: color-mix(in oklab, var(--ok) 12%, transparent);
-		color: var(--ok);
+		color: color-mix(in oklab, var(--ok) 80%, var(--text));
 	}
 
 	.chip.on-loan {
 		background: color-mix(in oklab, var(--accent) 12%, transparent);
-		color: var(--accent);
+		color: color-mix(in oklab, var(--accent) 80%, var(--text));
 	}
 
 	.chip.retired {

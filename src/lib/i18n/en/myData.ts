@@ -48,7 +48,7 @@ export const myData: Texts['myData'] = {
 	reminderKind: 'Kind',
 	reminderAbout: 'About',
 	sentAt: 'Sent (UTC)',
-	reminderKinds: { signup: 'No answer yet', 'loan-due': 'Rented music due soon', 'loan-overdue': 'Rented music overdue', duty: 'Your duty is coming up', 'duty-nudge': 'Help wanted with duties', 'instrument-due': 'Borrowed instrument due soon', 'instrument-overdue': 'Borrowed instrument overdue' } as Record<string, string>,
+	reminderKinds: { signup: 'No answer yet', 'loan-due': 'Rented music due soon', 'loan-overdue': 'Rented music overdue', duty: 'Your duty is coming up', 'duty-nudge': 'Help wanted with duties', 'instrument-due': 'Borrowed instrument due soon', 'instrument-overdue': 'Borrowed instrument overdue', 'instrument-check': 'Check-up of a lent instrument' } as Record<string, string>,
 	myVote: 'My +1',
 	yes: 'yes',
 	no: 'no'
