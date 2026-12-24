@@ -19,6 +19,7 @@ export const myParts: Texts['myParts'] = {
 	change: 'Change',
 	show: 'Show',
 	noConcert: 'There is no concert with a programme coming up right now.',
+	lastConcert: 'The next concert has no programme yet. These are your parts from the last one.',
 	noProgram: 'No programme entered for this concert yet.',
 	shared: 'Shared part',
 	standIn: (instrument: string) => `Stand-in for ${instrument}`,

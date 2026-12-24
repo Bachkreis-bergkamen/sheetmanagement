@@ -33,6 +33,17 @@ export function pickConcerts(concerts: LibraryConcert[], today: string, wanted: 
 }
 
 /**
+ * The member's last concert with a programme for them, for the weeks between two seasons: until
+ * the next one has a programme, "Meine Noten" keeps showing these parts instead of nothing.
+ */
+export function lastConcert(concerts: LibraryConcert[], today: string, member: Member | undefined): LibraryConcert | undefined {
+	// Newest first, as the library keeps them; one without a date sorts last and may be anything.
+	return concerts.find(
+		(concert) => !!concert.date && isPastConcert(concert, today) && (!member || playsIn(member, concert.orchestra)) && programFor(concert, member).length > 0
+	);
+}
+
+/**
  * The part a member gave with their answer to a date ("Geige II"), from the first of these
  * dates that has one: a rehearsal's own answer, then its concert's. None: what they play anyway.
  */

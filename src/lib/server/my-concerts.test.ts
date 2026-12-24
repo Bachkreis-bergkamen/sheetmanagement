@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./env.ts', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./env.ts')>()),
 	appEnv: () => ({ DEMO: 'true' }),
 	isDemo: () => true,
+	isOn: () => true,
 	runInBackground: (promise: Promise<unknown>) => void promise.catch(() => {})
 }));
 
@@ -12,8 +13,9 @@ const { DEMO_MEMBER } = await import('./demo/data.ts');
 const { getLibrary } = await import('./library.ts');
 const { getAccessList, getMusicConfig, getPartAssignments, getRehearsalNotes } = await import('./repertoire.ts');
 const { getArchiveIndex } = await import('./archive-index.ts');
-const { lastNoteFor, pickConcerts, programFor, saidAt, upcomingParts } = await import('./my-concerts.ts');
+const { lastConcert, lastNoteFor, pickConcerts, programFor, saidAt, upcomingParts } = await import('./my-concerts.ts');
 const { getCatalog } = await import('./catalog.ts');
+const { myPartsView } = await import('./my-parts-page/view.ts');
 const { ownPart } = await import('./practice.ts');
 const { buildSignups } = await import('#lib/signups/signups.ts');
 const { LAYOUT } = await import('#lib/repertoire/sheet.ts');
@@ -121,5 +123,54 @@ describe('the last rehearsal’s note in the concert mode (#251)', () => {
 		expect(lastNoteFor(library, undefined, byEvent, member)).toBeNull();
 		// What was rehearsed alone doesn't help anyone on stage.
 		expect(lastNoteFor(library, rehearsal.concertId, new Map([[note.eventId, { ...note, practise: '', next: '' }]]), member)).toBeNull();
+	});
+});
+
+describe('lastConcert', () => {
+	const one = (id: string, date: string | null, orchestra: string, pieces = 1) =>
+		({ id, date: date ? { text: date } : null, dateKey: date ?? '', orchestra, orchestras: [orchestra], program: Array(pieces).fill({ title: 'Egmont' }) }) as unknown as Parameters<typeof lastConcert>[0][number];
+	const member = { email: 'a@x.org', orchestras: ['A'] } as unknown as Parameters<typeof lastConcert>[2];
+
+	it('is the newest past one of the member’s orchestras with a programme', () => {
+		const concerts = [one('ahead', '2027-05-01', 'A'), one('other', '2026-12-21', 'B'), one('empty', '2026-12-18', 'A', 0), one('right', '2026-11-15', 'A'), one('older', '2026-05-01', 'A')];
+		expect(lastConcert(concerts, '2026-12-24', member)?.id).toBe('right');
+		expect(lastConcert(concerts, '2026-12-24', undefined)?.id).toBe('other');
+	});
+
+	it('is none without a dated past concert', () => {
+		expect(lastConcert([one('ahead', '2027-05-01', 'A'), one('undated', null, 'A')], '2026-12-24', member)).toBeUndefined();
+	});
+});
+
+describe('between two seasons', () => {
+	const locals = { auth: 'on', access: { user: { email: DEMO_MEMBER.email, name: '' }, member: true, rights: new Set() } } as unknown as App.Locals;
+	const view = (query = '') => myPartsView(locals, new URL(`http://app/meine-noten${query}`), undefined);
+	afterEach(() => void vi.useRealTimers());
+
+	it('is not there while a concert ahead has a programme', async () => {
+		const { last, concerts, focus } = await view();
+		expect(last).toBeNull();
+		expect(concerts.some((concert) => concert.id === focus)).toBe(true);
+	});
+
+	it('keeps the member’s last concert with its parts once everything is over', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 400 * 86_400_000 });
+		const library = await getLibrary();
+		const member = (await getAccessList())!.membersByEmail.get(DEMO_MEMBER.email)!;
+		expect(pickConcerts(library.concerts, library.today, null, member).shown).toEqual([]);
+
+		const { last, concerts, focus } = await view();
+		expect(concerts).toHaveLength(1);
+		expect(focus).toBe(last);
+		expect(last).toBe(lastConcert(library.concerts, library.today, member)!.id);
+		expect(concerts[0].pieces.some((piece) => piece.matches.some((match) => match.own.length))).toBe(true);
+	});
+
+	it('leaves a past concert asked for in the address alone', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 400 * 86_400_000 });
+		const { last } = await view();
+		const asked = await view(`?konzert=${encodeURIComponent(last!)}`);
+		expect(asked.last).toBeNull();
+		expect(asked.concerts.map((concert) => concert.id)).toEqual([last]);
 	});
 });

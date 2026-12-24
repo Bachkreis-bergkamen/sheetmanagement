@@ -255,7 +255,10 @@
 			<div class="ui-card empty">
 				<span class="empty-icon"><Icon name="calendar" size={22} /></span>
 				<p>{data.calendar === 'ok' ? t.home.noNextConcert : t.home.nextConcertEmpty}</p>
-				<a class="btn ghost" href="/kalender">{t.home.allDates}</a>
+				<div class="empty-actions">
+					{#if data.user}<a class="btn" href="/meine-noten"><Icon name="parts" size={18} />{partsLabel}</a>{/if}
+					<a class="btn ghost" href="/kalender">{t.home.allDates}</a>
+				</div>
 			</div>
 		{/if}
 	</section>
@@ -919,6 +922,12 @@
 		justify-items: start;
 		gap: var(--space-3);
 		color: var(--text-muted);
+	}
+
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 
 	.empty-icon {
