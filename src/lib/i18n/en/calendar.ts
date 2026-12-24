@@ -63,7 +63,8 @@ export const calendar: Texts['calendar'] = {
 			'read-only':
 				'Adding dates is off: the app may only read the calendar. Set CALENDAR_WRITE="true" and share the calendar with the service account with “Make changes to events”.',
 			refused: 'Google refused: the service account may not change events in this calendar. Please share it with “Make changes to events”.',
-			failed: "The date couldn't be added just now. Please try again in a moment."
+			rejected: (detail: string) => `Google Calendar didn't accept this, so nothing was changed. Its answer: “${detail}”`,
+			failed: "Google Calendar isn't answering just now, so the date wasn't saved. Please try again in a moment."
 		}
 	}
 };
