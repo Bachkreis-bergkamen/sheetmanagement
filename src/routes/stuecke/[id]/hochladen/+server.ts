@@ -11,7 +11,7 @@ import type { RequestHandler } from './$types';
  * upload per file (the browser then sends the file to Drive itself), `done` reads the
  * folder again so the new parts show up. The Stimmen board adds: `start` with a `part` (the
  * file gets that part's name), `assign` (a file of the folder onto a row: renamed, swapped or
- * replacing), `bin` (the originals after splitting or merging) and `besetzung` (a voice added).
+ * replacing), `start` with `revise` (a straightened scan as a new revision of its file), `bin` (the originals after splitting or merging) and `besetzung` (a voice added).
  * Each step that changes the folder answers with the board as Drive has it now (`board`).
  */
 export const POST: RequestHandler = async ({ params, request, locals, url }) => {
@@ -24,7 +24,7 @@ export const POST: RequestHandler = async ({ params, request, locals, url }) => 
 		}
 		if (body?.step === 'start' && typeof body.name === 'string' && typeof body.size === 'number') {
 			const replace = Array.isArray(body.replace) ? body.replace.filter((id): id is string => typeof id === 'string').slice(0, 20) : undefined;
-			return json(await beginUpload(locals, params.id, { name: body.name, size: body.size, part: text('part'), replace }, url.origin));
+			return json(await beginUpload(locals, params.id, { name: body.name, size: body.size, part: text('part'), replace, revise: text('revise') }, url.origin));
 		}
 		if (body?.step === 'assign' && text('fileId') && text('part')) {
 			const then = body.then === 'swap' || body.then === 'replace' ? body.then : undefined;

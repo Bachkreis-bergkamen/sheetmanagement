@@ -27,6 +27,7 @@
 	} = $props();
 
 	const b = t.pieceFolder.board;
+	const s = t.scanFix;
 	const endpoint = $derived(`/stuecke/${encodeURIComponent(pieceId)}/hochladen`);
 	/** The drag of a file already in the folder, as opposed to files from the computer. */
 	const DRAG = 'application/x-board-file';
@@ -99,10 +100,11 @@
 
 	/** Uploads a PDF under a part's convention name; the browser sends it to Drive itself. */
 	/** `replace`: the files it may take the place of; another file already on the row is refused. */
-	async function send(blob: Blob, part: string, fileName: string, replace: string[] = []): Promise<string | undefined> {
+	/** `revise`: the file this is a new version of; it keeps its name. */
+	async function send(blob: Blob, part: string, fileName: string, replace: string[] = [], revise?: string): Promise<string | undefined> {
 		if (!(blob.size > 0) || blob.size > maxBytes) throw new Error(t.pieceFolder.tooLarge);
 		// No part yet (a name the app couldn't read): the server names it from the file's own name.
-		const { url, replacedId } = await post<{ url: string; replacedId?: string }>({ step: 'start', name: fileName, size: blob.size, part: part.trim() || undefined, replace });
+		const { url, replacedId } = await post<{ url: string; replacedId?: string }>({ step: 'start', name: fileName, size: blob.size, part: part.trim() || undefined, replace, revise });
 		const sent = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/pdf' }, body: blob });
 		if (!sent.ok) {
 			const answer = (await sent.json().catch(() => null)) as { error?: { message?: string; errors?: { reason?: string }[] } } | null;
@@ -226,6 +228,59 @@
 			await post({ step: 'besetzung', voices });
 			return b.voiceAdded(voices);
 		});
+	}
+
+	/** The scan being straightened (#455). */
+	let fixing = $state<BoardFile | null>(null);
+	/** The pages found crooked or on their side, per file, once "Scans prüfen" looked. */
+	let crooked = $state<Record<string, number[]>>({});
+	let checking = $state(false);
+	const scans = $derived([...allFiles.values()].filter((file) => file.status !== 'missing' && file.mimeType === 'application/pdf'));
+
+	function saveStraight(file: BoardFile, pdf: Blob) {
+		fixing = null;
+		run(s.saving, async () => {
+			await send(pdf, '', file.fileName, [], file.id);
+			delete crooked[file.id];
+			await post({ step: 'done' });
+			// The browser keeps a part for ten minutes; whoever opens it now should see the new one.
+			await fetch(`/api/noten/${encodeURIComponent(file.id)}`, { cache: 'reload' }).catch(() => null);
+			return s.saved(file.fileName);
+		});
+	}
+
+	async function checkScans() {
+		const files = scans;
+		checking = true;
+		message = null;
+		crooked = {};
+		const unread: string[] = [];
+		let done = 0;
+		try {
+			const { checkScan } = await import('#lib/music/scan-reader.ts');
+			for (const file of files) {
+				if (!checking) break;
+				busy = s.checking(done + 1, files.length);
+				try {
+					const pages = await checkScan(file.id);
+					if (pages.length) crooked[file.id] = pages;
+				} catch (error) {
+					console.error('Checking a scan failed:', error);
+					unread.push(file.fileName);
+				}
+				done++;
+			}
+			const wrong = Object.keys(crooked).length;
+			const found = wrong ? s.checkedWrong(wrong) : s.checkedFine(done - unread.length);
+			if (wrong || done > unread.length) message = { ok: !unread.length, text: unread.length ? `${found} ${s.unreadable(unread.join(', '))}` : found };
+			else if (unread.length) message = { ok: false, text: s.unreadable(unread.join(', ')) };
+		} catch (error) {
+			console.error(error);
+			message = { ok: false, text: t.pieceFolder.failed };
+		} finally {
+			checking = false;
+			busy = '';
+		}
 	}
 
 	function toggle(fileId: string) {
@@ -428,6 +483,7 @@
 		{/if}
 		<span class="name">{file.fileName}</span>
 		{#if file.status === 'missing'}<span class="tag missing">{b.markedMissing}</span>{/if}
+		{#if crooked[file.id]}<span class="tag warn">{s.wrong(crooked[file.id].join(', '), crooked[file.id].length)}</span>{/if}
 		<span class="file-actions">
 			<select
 				aria-label={b.moveTo(file.fileName)}
@@ -445,6 +501,7 @@
 			</select>
 			{#if file.status !== 'missing' && file.mimeType === 'application/pdf'}
 				<button class="btn ghost small" type="button" disabled={!!busy} onclick={() => openSplit(file)} title={b.splitTitle(file.fileName)}>{b.splitButton}</button>
+				<button class="btn ghost small" type="button" disabled={!!busy} onclick={() => (fixing = file)} title={s.title(file.fileName)}>{s.button}</button>
 			{/if}
 		</span>
 	</li>
@@ -467,6 +524,7 @@
 				}}
 			/>
 		</label>
+		{#if scans.length}<button class="btn" type="button" disabled={!!busy} title={s.checkTitle} onclick={checkScans}><Icon name="search" size={16} />{s.check}</button>{/if}
 	</div>
 
 	{#if shown.fromFiles}
@@ -476,7 +534,7 @@
 		</p>
 	{/if}
 
-	{#if busy}<p class="msg info" role="status">{busy}</p>{/if}
+	{#if busy}<p class="msg info" role="status">{busy} {#if checking}<button class="btn ghost small" type="button" onclick={() => (checking = false)}>{s.stop}</button>{/if}</p>{/if}
 	{#if message}<p class="msg {message.ok ? 'ok' : 'error'}" role={message.ok ? 'status' : 'alert'}>{#if message.ok}<Icon name="check" size={16} />{/if}{message.text}</p>{/if}
 
 	{#if conflict}
@@ -606,6 +664,15 @@
 		</div>
 	{/if}
 </div>
+
+{#if fixing}
+	{@const file = fixing}
+	{#await import('./ScanFix.svelte') then { default: ScanFix }}
+		<ScanFix {file} onsave={(pdf) => saveStraight(file, pdf)} onclose={() => (fixing = null)} />
+	{:catch}
+		<p class="msg error" role="alert">{b.cantRead(file.fileName)}</p>
+	{/await}
+{/if}
 
 <dialog
 	bind:this={dialog}
