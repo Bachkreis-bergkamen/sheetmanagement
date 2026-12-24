@@ -1,6 +1,9 @@
 export const signups = {
 	title: 'Anmeldung',
 	question: 'Bist du dabei?',
+	/** On the page of another orchestra's concert or rehearsal, instead of the question. */
+	notAsked: (orchestra: string) => `Dieser Termin ist für ${orchestra}. Du wirst nicht gefragt, kannst aber antworten, z. B. wenn du aushilfst.`,
+	answerAnyway: 'Trotzdem antworten',
 	answers: { yes: 'Ich komme', maybe: 'Vielleicht', no: 'Ich kann nicht' } as Record<string, string>,
 	answerValues: { yes: 'Zusage', maybe: 'Vielleicht', no: 'Absage' } as Record<string, string>,
 	yourAnswer: 'Deine Antwort',

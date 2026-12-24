@@ -104,7 +104,7 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 		adding,
 		// The member's own answers, so the list shows which dates still wait for one.
 		answers,
-		// Rehearsals of other orchestras, shown to those who plan dates: they don't wait for an answer.
+		// Concerts of other orchestras, and for planners their rehearsals: they don't wait for an answer.
 		notAsked: shown.filter((event) => !event.past && !asked(event)).map((event) => event.id)
 	};
 };

@@ -3,6 +3,8 @@ import type { Texts } from '../types.ts';
 export const signups: Texts['signups'] = {
 	title: 'Sign-up',
 	question: 'Are you coming?',
+	notAsked: (orchestra: string) => `This date is for ${orchestra}. You are not being asked, but you can answer, e.g. when you help out.`,
+	answerAnyway: 'Answer anyway',
 	answers: { yes: "I'm coming", maybe: 'Maybe', no: "I can't" } as Record<string, string>,
 	answerValues: { yes: 'Yes', maybe: 'Maybe', no: 'No' } as Record<string, string>,
 	yourAnswer: 'Your answer',

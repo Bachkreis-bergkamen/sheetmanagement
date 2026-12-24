@@ -9,17 +9,17 @@ vi.mock('./repertoire.ts', () => ({ getAccessList: async () => ({ membersByEmail
 
 const { askedDates, shownDates } = await import('./library.ts');
 
-const library = { concertsById: new Map() };
+const library = { concertsById: new Map([['konzert-A', { orchestra: 'A' }], ['konzert-B', { orchestra: 'B' }], ['konzert-EO, B', { orchestra: 'EO, B' }]]) } as unknown as Parameters<typeof askedDates>[0];
 const as = (email: string, ...rights: Right[]) => ({ access: { user: { email, name: '' }, rights: new Set(rights) } }) as unknown as App.Locals;
 const date = (type: string, orchestra?: string) => ({ id: `${type}-${orchestra}`, type, orchestra, title: '', displayTitle: '' }) as unknown as ShownEvent;
-const dates = [date('probe', 'A'), date('probe', 'B'), date('generalprobe', 'B'), date('probe'), date('konzert', 'B')];
+const dates = [date('probe', 'A'), date('probe', 'B'), date('generalprobe', 'B'), date('probe'), date('konzert', 'A'), date('konzert', 'B'), date('konzert', 'EO, B'), date('konzert')];
 const ids = (test: (event: ShownEvent) => boolean) => dates.filter(test).map((event) => event.id);
 
 describe('dates that wait for an answer', () => {
-	const own = ['probe-A', 'probe-undefined', 'konzert-B'];
+	const own = ['probe-A', 'probe-undefined', 'konzert-A', 'konzert-EO, B', 'konzert-undefined'];
 
-	it('are the ones a member sees', async () => {
-		expect(ids(await shownDates(library, as('leo@x.org')))).toEqual(own);
+	it('leave out the concerts of other orchestras, which every member sees', async () => {
+		expect(ids(await shownDates(library, as('leo@x.org')))).toEqual(['probe-A', 'probe-undefined', 'konzert-A', 'konzert-B', 'konzert-EO, B', 'konzert-undefined']);
 		expect(ids(await askedDates(library, as('leo@x.org')))).toEqual(own);
 	});
 

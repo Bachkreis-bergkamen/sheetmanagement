@@ -24,6 +24,7 @@
 	const submit = saving.submit();
 	const KINDS = ['yes', 'maybe', 'no', 'open'] as const;
 	const mine = $derived(signups.mine);
+	const asked = $derived(!signups.notAskedFor || !!mine);
 	const otherSections = $derived(signups.instruments.filter((name) => !signups.ownSections.includes(name)));
 
 	// Each instrument as one line by default; part by part on request, remembered on this device.
@@ -39,9 +40,17 @@
 </script>
 
 <section class="signups" id="anmeldung" aria-labelledby="signups-title">
-	<h2 class="ui-label" id="signups-title">{t.signups.question}</h2>
+	<h2 class="ui-label" id="signups-title">{asked ? t.signups.question : t.signups.title}</h2>
 	<div class="ui-card card">
-		<SignupAnswers action="?/answer" answer={signups.mine?.answer} label={t.signups.question} />
+		{#if asked}
+			<SignupAnswers action="?/answer" answer={signups.mine?.answer} label={t.signups.question} />
+		{:else}
+			<p class="muted">{t.signups.notAsked(signups.notAskedFor ?? '')}</p>
+			<details class="details">
+				<summary>{t.signups.answerAnyway}</summary>
+				<SignupAnswers action="?/answer" answer={undefined} label={t.signups.question} />
+			</details>
+		{/if}
 		{#if result?.signupError}<p class="msg error" role="alert">{result.signupError}</p>{/if}
 
 		{#if mine}

@@ -97,11 +97,13 @@
 	const first = $derived(upNext[0]);
 	const later = $derived(upNext.slice(1));
 	const answerOf = (event: ShownEvent) => data.answers?.[event.id];
+	/** Whether a card has the answer: where the member is asked, or answered anyway. */
+	const asks = (event: ShownEvent) => !!data.answers && (event.type !== 'konzert' || data.concertAsks || !!answerOf(event));
 	const ANSWER_ICONS = { yes: 'check', maybe: 'minus', no: 'x', open: 'bell' } as const;
 	/** "Meine Noten · Geige": the button says whose parts it opens. */
 	const partsLabel = $derived(data.user?.instrument ? `${t.nav.myParts} · ${instrumentLabel(data.user.instrument)}` : t.nav.myParts);
 	/** The dock holds what a member does with the next date: answer it and open their parts. */
-	const hasDock = $derived(!!first && (!!data.answers || !!first.partsUrl));
+	const hasDock = $derived(!!first && (asks(first.event) || !!first.partsUrl));
 
 	// On phones the dock is fixed above the tab bar; toasts and the update notice rise above it
 	// instead of covering the answers.
@@ -266,7 +268,7 @@
 					<!-- Answered, the whole dock wears the answer's colour; "ändern" brings the buttons back. -->
 					{@const settled = changing.has(first.event.id) ? undefined : answerOf(first.event)}
 					<div class="dock {settled ?? ''}" class:settled={!!settled} class:away={!dockShown} bind:clientHeight={dockHeight}>
-						{#if data.answers}{@render answers(first.event, t.home.areYouIn(dayName(first.event)))}{/if}
+						{#if asks(first.event)}{@render answers(first.event, t.home.areYouIn(dayName(first.event)))}{/if}
 						{#if first.partsUrl}
 							<a class="btn parts" href={first.partsUrl}><Icon name="parts" size={18} />{partsLabel}</a>
 						{/if}
@@ -312,7 +314,7 @@
 								<span class="chevron"><Icon name="chevron" size={16} /></span>
 							</a>
 							{@render pieces(card)}
-							{#if data.answers}
+							{#if asks(card.event)}
 								<!-- One line, not a second set of buttons: only the next date is answered here. -->
 								{@const answer = answerOf(card.event) ?? 'open'}
 								<a class="answer-line" href={eventUrl(card.event)}>
