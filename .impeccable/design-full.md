@@ -306,6 +306,15 @@ The places of a trip in their order down a dotted line (2px dotted Pencil Line),
 ### Folding lists
 A page of several forms to fill in once (a trip's lists) folds each into a card: a 64px summary row with a 36px status circle (amber tint for still to do, soft gold for taken over from last time, solid OK with a tick for done), the title, a one-line status and the drawn chevron. Only the first unfinished one is open; saving one closes it to a tick and opens the next. A progress bar with "2 von 6 ausgefüllt" sits under the page title.
 
+### Small shared pieces
+These come from `src/app.css`, so a page never styles its own:
+- **The way back:** `<a class="back"><Icon name="back" size={18} />…</a>` above the page title. Pages inside a longer path use `Crumbs.svelte`, which looks the same on phones.
+- **A fold outside any card:** `<details class="ui-card ui-disclosure">`, a slim card with the turning chevron. Inside a card, `ui-disclosure` alone.
+- **A choice outside a form field:** a bare `<select>` already looks like one in `.field`.
+- **A small button:** `btn small`, with `ghost` or `secondary`; no home-made pill.
+- **Hints in a field:** `small`, `.hint`, `.meta` or `.ui-hint` inside `.field` are regular weight, never bold like the label.
+- **Dates in lists:** `shortDateLabel` ("19. Dez."), never the stored "2026-12-19".
+
 ### Calendar month (signature)
 The month view is a velvet board with paper stickers for rehearsals, the Generalprobe and concerts, each carrying the logo. It's the app's one skeuomorphic moment and stays inside the calendar.
 

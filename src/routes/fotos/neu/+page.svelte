@@ -115,7 +115,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
-		padding: var(--space-3) 0;
+		padding: var(--space-3) var(--space-4);
 		color: var(--text);
 		text-decoration: none;
 	}

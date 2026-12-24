@@ -712,6 +712,7 @@
 
 	.body {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 2px;
 		flex: 1;
 		min-width: 0;

@@ -454,6 +454,24 @@ a.ui-card:active {
 	resize: vertical;
 }
 
+.field :is(small, .hint, .meta, .ui-hint) {
+	font-weight: 400;
+}
+
+/* A choice outside a form field looks like one inside it; components may still set their own. */
+:where(select) {
+	min-width: 0;
+	max-width: 100%;
+	min-height: 36px;
+	padding: 6px var(--space-3);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-control);
+	background: var(--bg);
+	color: var(--text);
+	font: inherit;
+	font-size: max(var(--control-min), var(--text-sm));
+}
+
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
@@ -491,6 +509,18 @@ a.ui-card:active {
 	box-shadow: var(--shadow);
 }
 
+/* The way back above a page's title, the same everywhere; Crumbs.svelte shows it on phones. */
+a.back {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	width: fit-content;
+	min-height: 36px;
+	margin: 0 0 var(--space-2) -6px;
+	color: var(--accent);
+	font-weight: 500;
+}
+
 .ui-label {
 	margin: 0 0 var(--space-2) var(--space-1);
 	color: var(--text-muted);
@@ -523,6 +553,11 @@ a.ui-card:active {
 .ui-hint {
 	color: var(--text-muted);
 	font-size: var(--text-sm);
+}
+
+/* An icon beside long text keeps its size. */
+:where(svg) {
+	flex-shrink: 0;
 }
 
 /* A row of quiet text actions under a heading ("Drucken · Bearbeiten"). */
@@ -574,7 +609,7 @@ a.ui-card:active {
 	content: '';
 	width: 8px;
 	height: 8px;
-	margin-left: auto;
+	margin: 0 2px 0 auto;
 	border-right: 2px solid var(--text-muted);
 	border-bottom: 2px solid var(--text-muted);
 	transform: rotate(-45deg);
@@ -583,6 +618,15 @@ a.ui-card:active {
 
 .ui-disclosure[open] > summary::after {
 	transform: rotate(45deg);
+}
+
+/* Folded on its own, outside any card: a slim card, so it doesn't float between the others. */
+.ui-card:where(.ui-disclosure) {
+	padding: var(--space-1) var(--space-5);
+}
+
+.ui-card:where(.ui-disclosure[open]) {
+	padding-bottom: var(--space-5);
 }
 
 /* Printing (e.g. a concert programme): only the page's content, black on white. */

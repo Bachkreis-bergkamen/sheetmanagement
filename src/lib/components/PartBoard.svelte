@@ -852,7 +852,7 @@
 	}
 	.row {
 		display: grid;
-		grid-template-columns: minmax(6rem, 9rem) 1fr auto;
+		grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) auto;
 		align-items: center;
 		gap: var(--space-2);
 		padding: var(--space-2) var(--space-3);
@@ -897,8 +897,9 @@
 		min-width: 0;
 	}
 	.file-actions {
-		display: flex;
+		display: inline-flex;
 		flex-wrap: wrap;
+		justify-content: end;
 		gap: 0.35rem;
 		margin-left: auto;
 	}
@@ -1175,7 +1176,7 @@
 	}
 	@media (max-width: 40rem) {
 		.row {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
 		.row-actions {
 			justify-content: start;

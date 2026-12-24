@@ -65,6 +65,8 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 6. **Konzert-Check:** zeigt beim Konzert, was steht und was fehlt.
 7. **Musikfolge (GEMA):** beim Drucken eines Konzerts, auch als CSV. Sie braucht volle Komponistennamen; **Online nachschlagen** beim Stück ergänzt sie.
 
+**Fahrt auf der Website:** Auf der Seite der Fahrt unten unter „Website“ einen Text schreiben und veröffentlichen. Die Website bekommt Name, Tage, Orchester, den Text und bei Konzertfahrten die veröffentlichten Konzerte, nie Teilnehmende, Plan oder Listen. Die Orte kommen nur mit, wenn du es ankreuzt, am besten erst nach der Fahrt.
+
 **Gut zu wissen:** Beim Termin auf „Treffzeit, Kleidung und Mitbringen eintragen“. Mitglieder sehen es dort, für den nächsten Termin auf der Übersicht und in ihrem Kalender, Eltern im Elternbereich. Auf die Website kommt es nicht.
 
 ## Nach einer Probe

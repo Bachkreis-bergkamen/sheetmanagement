@@ -99,6 +99,11 @@
 		margin: 0;
 	}
 
+	p a {
+		color: var(--accent);
+		font-weight: 600;
+	}
+
 	fieldset {
 		margin: 0;
 		padding: 0;

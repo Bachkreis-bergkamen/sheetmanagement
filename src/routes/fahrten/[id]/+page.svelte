@@ -10,6 +10,7 @@
 	import Title from '#lib/components/Title.svelte';
 	import TripForm from '#lib/components/TripForm.svelte';
 	import TripGlobe from '#lib/components/TripGlobe.svelte';
+	import TripWebsite from '#lib/components/TripWebsite.svelte';
 	import TripHero from '#lib/components/TripHero.svelte';
 
 	let { data, form } = $props();
@@ -55,7 +56,7 @@
 
 <Title title={trip.title} />
 
-<a class="back" href="/fahrten"><Icon name="back" size={16} />{t.trips.all}</a>
+<a class="back" href="/fahrten"><Icon name="back" size={18} />{t.trips.all}</a>
 
 {#snippet heading()}
 	<h1>{trip.title}</h1>
@@ -84,7 +85,7 @@
 
 <div class="layout">
 	<!-- The facts at a glance: until when to answer, how many places, who's behind it. -->
-	<dl class="facts ui-card">
+	<div class="facts ui-card">
 		<!-- How long until it starts, or which day of the trip it is; nothing once it's over. -->
 		{#if countdown}
 			<p class="countdown">
@@ -92,40 +93,42 @@
 				<span>{countdown.label}</span>
 			</p>
 		{/if}
-		{#if trip.signupUntil || !data.open}
+		<dl>
+			{#if trip.signupUntil || !data.open}
+				<div>
+					<dt>{t.trips.facts.signup}</dt>
+					{#if data.open && trip.signupUntil}
+						{@const left = daysBetween(data.today, trip.signupUntil)}
+						<dd>{shortDay(trip.signupUntil)}</dd>
+						<dd class="sub" class:soon={left <= 3}>{t.trips.facts.closes(left)}</dd>
+					{:else}
+						<dd>{t.trips.facts.closed}</dd>
+					{/if}
+				</div>
+			{/if}
 			<div>
-				<dt>{t.trips.facts.signup}</dt>
-				{#if data.open && trip.signupUntil}
-					{@const left = daysBetween(data.today, trip.signupUntil)}
-					<dd>{shortDay(trip.signupUntil)}</dd>
-					<dd class="sub" class:soon={left <= 3}>{t.trips.facts.closes(left)}</dd>
+				<dt>{t.trips.facts.seats}</dt>
+				{#if trip.cap}
+					<dd>{data.count} / {trip.cap}</dd>
+					<dd class="sub">{t.trips.facts.left(trip.cap - data.count)}</dd>
+					<dd class="bar" aria-hidden="true"><span style:width="{Math.min(100, (data.count / trip.cap) * 100)}%"></span></dd>
 				{:else}
-					<dd>{t.trips.facts.closed}</dd>
+					<dd>{t.trips.signedUp(data.count)}</dd>
 				{/if}
 			</div>
-		{/if}
-		<div>
-			<dt>{t.trips.facts.seats}</dt>
-			{#if trip.cap}
-				<dd>{data.count} / {trip.cap}</dd>
-				<dd class="sub">{t.trips.facts.left(trip.cap - data.count)}</dd>
-				<dd class="bar" aria-hidden="true"><span style:width="{Math.min(100, (data.count / trip.cap) * 100)}%"></span></dd>
-			{:else}
-				<dd>{t.trips.signedUp(data.count)}</dd>
+			{#if trip.organiserNames.length}
+				<div>
+					<dt>{t.trips.organisedBy}</dt>
+					<dd>{trip.organiserNames.join(', ')}</dd>
+				</div>
 			{/if}
-		</div>
-		{#if trip.organiserNames.length}
 			<div>
-				<dt>{t.trips.organisedBy}</dt>
-				<dd>{trip.organiserNames.join(', ')}</dd>
+				<dt>{t.trips.forOrchestras}</dt>
+				<dd>{trip.orchestras.length ? trip.orchestras.join(', ') : t.trips.allOrchestras}</dd>
 			</div>
-		{/if}
-		<div>
-			<dt>{t.trips.forOrchestras}</dt>
-			<dd>{trip.orchestras.length ? trip.orchestras.join(', ') : t.trips.allOrchestras}</dd>
-		</div>
+		</dl>
 		{#if trip.note}<p class="note">{trip.note}</p>{/if}
-	</dl>
+	</div>
 
 	{#if trip.where.length}
 		<!-- Where the trip goes: the earth with a pin in each place, and the places in their order. -->
@@ -554,30 +557,23 @@
 	</div>
 
 	{#if data.organises}
-		<details class="ui-card ui-disclosure edit" open={!!form?.editError}>
-			<summary><Icon name="edit" size={16} />{t.trips.edit.open}</summary>
-			<div class="edit-body">
-				{#if form?.edited}<p class="msg ok" role="status">{t.trips.edit.saved}</p>{/if}
-				<TripForm {trip} orchestras={data.orchestras} action="?/update" submit={t.trips.edit.save} error={form?.editError} />
-				<form method="POST" action="?/remove" class="danger" onsubmit={confirm(t.trips.edit.removeConfirm(trip.title))}>
-					<button class="btn ghost danger-btn"><Icon name="trash" size={16} />{t.trips.edit.remove}</button>
-				</form>
-			</div>
-		</details>
+		<div class="edit">
+			{#if data.website}<TripWebsite {...data.website} saved={form?.websiteSaved} />{/if}
+			<details class="ui-card ui-disclosure" open={!!form?.editError}>
+				<summary><Icon name="edit" size={16} />{t.trips.edit.open}</summary>
+				<div class="edit-body">
+					{#if form?.edited}<p class="msg ok" role="status">{t.trips.edit.saved}</p>{/if}
+					<TripForm {trip} orchestras={data.orchestras} action="?/update" submit={t.trips.edit.save} error={form?.editError} />
+					<form method="POST" action="?/remove" class="danger" onsubmit={confirm(t.trips.edit.removeConfirm(trip.title))}>
+						<button class="btn ghost danger-btn"><Icon name="trash" size={16} />{t.trips.edit.remove}</button>
+					</form>
+				</div>
+			</details>
+		</div>
 	{/if}
 </div>
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		min-height: 32px;
-		margin-bottom: var(--space-2);
-		color: var(--accent);
-		font-weight: 600;
-	}
-
 	.head {
 		margin-bottom: var(--space-5);
 	}
@@ -670,13 +666,18 @@
 	/* The facts: a label over each value, two side by side on a phone. */
 	.facts {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-4);
-		margin: 0;
 		padding: var(--space-4) var(--space-5);
 	}
 
-	.facts > div {
+	.facts dl {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-4);
+		margin: 0;
+	}
+
+	.facts dl > div {
 		display: grid;
 		align-content: start;
 		gap: 2px;
@@ -1376,10 +1377,12 @@
 
 	.edit {
 		grid-area: edit;
-		padding: var(--space-2) var(--space-5);
+		display: grid;
+		gap: var(--space-3);
+		min-width: 0;
 	}
 
-	.edit > summary {
+	.edit :global(> details > summary) {
 		color: var(--accent);
 	}
 

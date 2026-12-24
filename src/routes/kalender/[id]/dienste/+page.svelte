@@ -25,7 +25,7 @@
 </script>
 
 <Title {title} />
-<a class="back" href={data.back}><Icon name="back" size={16} />{data.event.title}</a>
+<a class="back" href={data.back}><Icon name="back" size={18} />{data.event.title}</a>
 <PageHeader title={t.duties.title} lead={`${data.event.title} · ${data.event.dateText}`} />
 
 <p class="lead">{data.manage ? t.duties.leadManage : t.duties.lead}</p>
@@ -267,16 +267,6 @@
 {/if}
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		min-height: 32px;
-		margin-bottom: var(--space-2);
-		color: var(--accent);
-		font-weight: 600;
-	}
-
 	.lead {
 		margin: 0 0 var(--space-4);
 		color: var(--text-muted);

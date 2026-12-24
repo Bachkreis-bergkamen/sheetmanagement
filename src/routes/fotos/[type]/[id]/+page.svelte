@@ -101,7 +101,7 @@
 		<span class="kind">{t.album.kind[data.album.kind]}{data.album.when ? ` · ${data.album.when}` : ''}</span>
 		<h1>{data.album.title}</h1>
 		{#if data.album.back}
-			<a class="back" href={data.album.back}><Icon name="back" size={14} />{data.album.type === 'fahrt' ? t.album.page.toTrip : t.album.page.toEvent}</a>
+			<a class="back" href={data.album.back}><Icon name="back" size={18} />{data.album.type === 'fahrt' ? t.album.page.toTrip : t.album.page.toEvent}</a>
 		{/if}
 	</header>
 
@@ -316,14 +316,6 @@
 	.kind,
 	.muted {
 		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
-
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		width: fit-content;
 		font-size: var(--text-sm);
 	}
 

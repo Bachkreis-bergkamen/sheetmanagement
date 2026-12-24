@@ -4,7 +4,9 @@
 	import { replaceState } from '$app/navigation';
 	import { FormState, showToast } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
+	import { config } from '#lib/config/index.ts';
 	import type { Priority } from '#lib/repertoire/priority.ts';
+	import { shortDateLabel } from '#lib/repertoire/dates.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
@@ -44,6 +46,7 @@
 		scan: data.scan.reduce((sum, group) => sum + group.jobs.length, 0),
 		done: data.done.length
 	});
+	const day = (date: string) => shortDateLabel(date.slice(0, 10), new Date().toISOString(), config.locale);
 	const subject = (report: { kind: string; part: string }) => (report.kind === 'recording' ? t.reports.recording : report.part || t.reports.wholePiece);
 	const wordOf = (status: string | undefined) => data.statusWords.find((s) => s.status === status)?.word ?? '';
 </script>
@@ -107,7 +110,7 @@
 				<article class="card">
 					<div class="meta">
 						<a class="piece" href="/stuecke/{encodeURIComponent(report.pieceId)}">{report.pieceName || t.reports.toPiece}</a>
-						<span>{t.reports.by(report.reportedBy, report.reportedAt)}</span>
+						<span>{t.reports.by(report.reportedBy, day(report.reportedAt))}</span>
 					</div>
 					<p class="what"><strong>{subject(report)}</strong><span class="kind">{t.feedbackValues.reportKind[report.kind]}</span></p>
 					{#if report.comment}<p class="comment">{t.common.quote(report.comment)}</p>{/if}
@@ -160,7 +163,7 @@
 						<form method="POST" use:enhance={submit} class="triage">
 							<input type="hidden" name="id" value={report.id} />
 							{#if report.link && report.recording !== null && report.recording !== report.link}
-								<button class="btn secondary small" formaction="?/useSuggestion" disabled={saving.busy} title={t.reports.useSuggestionHint}><Icon name="headphones" size={14} />{t.reports.useSuggestion}</button>
+								<button class="btn secondary small wide" formaction="?/useSuggestion" disabled={saving.busy} title={t.reports.useSuggestionHint}><Icon name="headphones" size={14} />{t.reports.useSuggestion}</button>
 							{/if}
 							<button class="btn small ghost" formaction="?/close" disabled={saving.busy}><Icon name="check" size={14} />{t.reports.close}</button>
 							<button class="btn small ghost" formaction="?/dismiss" disabled={saving.busy} title={t.reports.dismissHint}>{t.reports.dismiss}</button>

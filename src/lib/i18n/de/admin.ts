@@ -11,7 +11,7 @@ export const admin = {
 	drillUnlockNoMember: 'Dieses Mitglied gibt es nicht.',
 	drillUnlockCurrent: 'Schon freigeschaltet',
 	setupSections: 'Einrichtung',
-	title: 'Verwaltung',
+	title: 'Mitglieder & Rechte',
 	lead: 'Mitglieder freischalten und Rechte vergeben.',
 	notSetUp: 'In den Daten fehlen noch die Bereiche für Mitglieder und Rechte.',
 	runSetup: 'Daten einrichten',

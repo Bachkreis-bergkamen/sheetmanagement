@@ -38,6 +38,7 @@
 
 <div
 	class="segmented"
+	class:tight={options.length > 4 || (options.length > 2 && options.some((option) => option.label.length > 10))}
 	role="radiogroup"
 	aria-label={label}
 	tabindex="-1"
@@ -150,6 +151,18 @@
 	/* Pressing gives way slightly before the thumb moves. */
 	.segmented:active .thumb {
 		scale: 0.97;
+	}
+
+	/* Many or long choices on a phone: the words matter more than icons and air. */
+	@media (max-width: 480px) {
+		.tight button {
+			padding: 0 2px;
+			font-size: var(--text-xs);
+		}
+
+		.tight button:not(.icon-only) :global(svg) {
+			display: none;
+		}
 	}
 
 	/* The touch minimum from DESIGN.md (#509). */

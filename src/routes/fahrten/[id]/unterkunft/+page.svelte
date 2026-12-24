@@ -31,7 +31,7 @@
 
 <Title title={s.pageTitle(data.trip.title)} />
 
-<a class="back" href="/fahrten/{data.trip.id}"><Icon name="back" size={16} />{data.trip.title}</a>
+<a class="back" href="/fahrten/{data.trip.id}"><Icon name="back" size={18} />{data.trip.title}</a>
 
 <header class="head">
 	<h1>{s.title}</h1>
@@ -103,16 +103,6 @@
 {/if}
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		min-height: 32px;
-		margin-bottom: var(--space-2);
-		color: var(--accent);
-		font-weight: 600;
-	}
-
 	.head {
 		display: grid;
 		gap: var(--space-1);

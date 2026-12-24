@@ -3,6 +3,7 @@ import { config } from '#lib/config/index.ts';
 import { runInBackground } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { notify } from '#lib/server/push/index.ts';
+import { setPublicTrip } from '#lib/server/public-trips.ts';
 import { withSheetLock } from '#lib/server/sheet-lock.ts';
 import { ensureLookups } from '#lib/server/trip-geo.ts';
 import { eventsInWindow, openTrip } from '#lib/server/trips.ts';
@@ -73,6 +74,7 @@ export function removeParticipant(locals: App.Locals, id: string, request: Reque
 export async function removeTrip(locals: App.Locals, id: string) {
 	const { store, trip, organises } = await openTrip(locals, id);
 	if (!organises) error(403, t.messages.noRight);
+	await setPublicTrip(trip.id, null);
 	await store.remove(trip.id);
 	redirect(303, '/fahrten');
 }

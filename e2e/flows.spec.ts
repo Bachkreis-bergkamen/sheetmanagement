@@ -601,3 +601,24 @@ test('what to know on the concert day: written once, seen by members (#570)', as
 	await expect(card).toContainText('Schwarz mit rotem Schal');
 	await expect(card.getByText('Ändern')).toHaveCount(0);
 });
+
+test('an organiser publishes a trip for the website, and withdraws it (#334)', async ({ page }) => {
+	await resetDemo(page, 'verwaltung');
+	const feed = async () => (await page.request.get('/api/fahrten')).json();
+	expect((await feed()).upcoming).toEqual([]);
+	await open(page, '/fahrten');
+	await page.getByRole('link', { name: /Probenwochenende Haltern/ }).click();
+	const box = page.locator('details.website');
+	await box.locator('summary').click();
+	await box.getByLabel('Text (deutsch)').fill('Drei Tage voller Musik.');
+	await box.getByRole('button', { name: 'Veröffentlichen' }).click();
+	await expect(box.getByRole('status')).toBeVisible();
+	await expectAccessible(page);
+	const [trip] = (await feed()).upcoming;
+	expect(trip).toMatchObject({ title: 'Probenwochenende Haltern', kind: 'probenfahrt', text: { de: 'Drei Tage voller Musik.' }, concerts: [] });
+	// Where the young players stay isn't told unless the organiser ticks it.
+	expect(JSON.stringify(trip)).not.toContain('Jugendherberge');
+	await box.getByRole('button', { name: 'Zurückziehen' }).click();
+	await expect(box).toContainText('nicht veröffentlicht');
+	expect((await feed()).upcoming).toEqual([]);
+});

@@ -84,7 +84,7 @@
 
 <Title title="{t.partSet.title} · {data.title}" />
 
-<a class="back" href={data.back.href}><Icon name="back" size={16} />{data.back.label}</a>
+<a class="back" href={data.back.href}><Icon name="back" size={18} />{data.back.label}</a>
 
 <header class="head">
 	<h1>{t.partSet.title}{#if data.pieces.length === 1}: {data.title}{/if}</h1>
@@ -147,15 +147,6 @@
 </div>
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		margin-bottom: var(--space-3);
-		color: var(--accent);
-		font-weight: 600;
-	}
-
 	.head {
 		display: grid;
 		gap: var(--space-2);

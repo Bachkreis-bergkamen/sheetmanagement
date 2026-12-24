@@ -103,7 +103,7 @@
 	</details>
 
 	{#if data.returned.length}
-		<details class="block ui-disclosure returned">
+		<details class="block ui-card ui-disclosure returned">
 			<summary>{t.loans.pastReturned(data.returned.length)}</summary>
 			<ul class="ui-list">
 				{#each data.returned as loan (loan.row)}{@render row(loan)}{/each}

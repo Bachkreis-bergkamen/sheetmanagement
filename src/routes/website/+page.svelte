@@ -33,13 +33,13 @@
 
 	<h2>{data.page.title}</h2>
 	{#if data.page.photos.length}
-		<h3 class="photos-title">{t.website.photos}</h3>
+		<h3 class="ui-label photos-title">{t.website.photos}</h3>
 		<ul class="texts">
 			{#each data.page.photos as place (place.key)}
 				<WebsitePhoto {place} choices={data.choices} max={data.descriptionMax} page={data.page.id} {saving} result={form?.key === place.key ? form : null} />
 			{/each}
 		</ul>
-		<h3 class="texts-title">{t.website.texts}</h3>
+		<h3 class="ui-label texts-title">{t.website.texts}</h3>
 	{/if}
 	<ul class="texts">
 		{#each data.page.texts as text (text.key)}
@@ -61,8 +61,8 @@
 						</div>
 					</form>
 				{:else}
-					<p lang="de">{text.now.de}</p>
-					<p class="muted" lang="en">{text.now.en}</p>
+					<p><span class="lang" title={languages[0].label}>DE</span><span lang="de">{text.now.de}</span></p>
+					<p class="muted"><span class="lang" title={languages[1].label}>EN</span><span lang="en">{text.now.en}</span></p>
 					{#if text.check}<p class="msg info">{text.check === 'en' ? t.website.checkEnglish : t.website.checkGerman}</p>{/if}
 					{#if form?.key === text.key}
 						{#if 'message' in form}<p class="msg error" role="alert">{form.message}</p>{:else}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.website.saved}</p>{/if}
@@ -100,7 +100,10 @@
 		padding: 0 var(--space-4);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-pill);
+		background: var(--surface);
 		color: var(--text);
+		font-size: var(--text-sm);
+		font-weight: 600;
 		text-decoration: none;
 	}
 
@@ -138,6 +141,18 @@
 
 	.texts li {
 		padding: var(--space-4) var(--space-5);
+	}
+
+	.texts li > p:not(.msg) {
+		display: grid;
+		grid-template-columns: 1.75rem minmax(0, 1fr);
+		align-items: baseline;
+	}
+
+	.lang {
+		color: var(--text-muted);
+		font-size: var(--text-2xs);
+		font-weight: 650;
 	}
 
 	.texts p {

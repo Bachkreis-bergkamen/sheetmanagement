@@ -48,7 +48,7 @@
 							<a href={item.href} class="row">
 								<span class="row-icon"><Icon name={group.icon} size={18} /></span>
 								<span class="row-body">
-									<strong>{#if item.count}{item.count} {/if}{item.title}</strong>
+									<strong>{#if item.count && item.kind !== 'photo'}{item.count} {/if}{item.title}</strong>
 									{#if item.detail || item.date}
 										<span>{[item.detail, when(item)].filter(Boolean).join(' · ')}</span>
 									{/if}

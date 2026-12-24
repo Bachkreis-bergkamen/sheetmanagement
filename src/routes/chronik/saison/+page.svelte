@@ -135,17 +135,7 @@
 	}
 
 	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
 		justify-self: start;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-		font-weight: 500;
-	}
-
-	.back:hover {
-		color: var(--accent);
 	}
 
 	.lead {

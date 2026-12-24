@@ -238,6 +238,7 @@ export const PAGES = {
 	// Published concerts and photos for the orchestra's website (#197, #66): only what was made public.
 	'/api/konzerte': { public: true, endpoint: true },
 	'/api/konzerte.ics': { public: true, endpoint: true },
+	'/api/fahrten': { feature: 'trips', public: true, endpoint: true },
 	// The website's texts: read by anyone, sent only by the website itself (checked there).
 	'/api/website-texte': { public: true, endpoint: true },
 	'/api/fotos': { feature: 'album', public: true, endpoint: true },
