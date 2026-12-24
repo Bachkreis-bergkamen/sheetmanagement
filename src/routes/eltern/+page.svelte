@@ -59,7 +59,7 @@
 			<ul class="ui-list dates">
 				{#each data.dates as date (date.id)}
 					<li class="date">
-						<div class="when" aria-hidden="true">
+						<div class="when" class:concert={date.type === 'konzert'} aria-hidden="true">
 							<span class="weekday">{date.date.weekday}</span>
 							<span class="day">{date.date.day}</span>
 							<span class="month">{date.date.month}</span>
@@ -353,7 +353,7 @@
 	.when {
 		display: grid;
 		justify-items: center;
-		align-content: start;
+		align-self: start;
 		padding: var(--space-2) 0;
 		border-radius: var(--radius-m);
 		background: var(--surface-2);
@@ -371,6 +371,16 @@
 	.day {
 		font-size: var(--text-xl);
 		font-weight: 700;
+	}
+
+	/* A concert's date is filled, as in the calendar. */
+	.when.concert,
+	.when.concert span {
+		color: var(--accent-contrast);
+	}
+
+	.when.concert {
+		background: var(--accent);
 	}
 
 	.what {

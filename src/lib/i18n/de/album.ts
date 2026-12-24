@@ -127,7 +127,7 @@ export const album = {
 		approved: 'Freigegeben.',
 		rejected: 'Abgelehnt und gelöscht.',
 		notShown: (names: string) => `Ohne Fotoerlaubnis: ${names}. Fotos mit ihnen nicht auf die Website.`,
-		consentHint: 'Vor der Website: Haben alle, die zu sehen sind, zugestimmt? Wer zugestimmt hat, steht unter Fotoerlaubnis.',
+		consentHint: 'Vor der Website: Haben alle, die zu sehen sind, zugestimmt? Das steht hier:',
 		videos: 'Aufnahmen',
 		storage: (used: string, budget: string) => `Speicher für Fotos: ${used} von ${budget} belegt`,
 		storageHint: 'Cloudflare R2 ist bis 10 GB kostenlos. Das Album nimmt nur bis zu dieser Grenze Fotos an, damit keine Kosten entstehen.',

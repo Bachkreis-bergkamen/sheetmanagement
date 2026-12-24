@@ -26,8 +26,8 @@
 </script>
 
 {#if !answer}
-	<button class="mini ghost" type="button" title={t.imslp.searchHint} disabled={busy} onclick={look}>
-		<Icon name="search" size={12} />{busy ? t.imslp.searching : t.imslp.search}
+	<button class="btn small ghost" type="button" title={t.imslp.searchHint} disabled={busy} onclick={look}>
+		<Icon name="search" size={14} />{busy ? t.imslp.searching : t.imslp.search}
 	</button>
 {:else}
 	<div class="imslp" role="status">

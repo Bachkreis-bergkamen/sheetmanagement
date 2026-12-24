@@ -23,7 +23,7 @@
 
 <Title title="{l.evaluate} · {data.trip.title}" />
 
-<a class="back" href="/fahrten/{data.trip.id}"><Icon name="back" size={16} />{data.trip.title}</a>
+<a class="back" href="/fahrten/{data.trip.id}"><Icon name="back" size={18} />{data.trip.title}</a>
 
 <header class="head">
 	<h1>{l.evaluate}</h1>
@@ -186,15 +186,6 @@
 </section>
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		margin-bottom: var(--space-3);
-		color: var(--accent);
-		font-weight: 600;
-	}
-
 	.head {
 		display: grid;
 		gap: var(--space-2);

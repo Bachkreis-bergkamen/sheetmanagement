@@ -191,16 +191,6 @@
 {/if}
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		min-height: 32px;
-		margin-bottom: var(--space-2);
-		color: var(--accent);
-		font-weight: 600;
-	}
-
 	.head {
 		margin-bottom: var(--space-4);
 	}

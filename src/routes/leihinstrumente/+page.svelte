@@ -40,7 +40,7 @@
 								{/if}
 							</span>
 							{#if loan.details.length}<span class="muted">{loan.details.join(' · ')}</span>{/if}
-							<span class="who"><Icon name="user" size={14} />{loan.who} · {t.lending.since(loan.from)} · {loan.due ? t.loans.dueAt(loan.due) : t.lending.noDue}</span>
+							<span class="who"><Icon name="user" size={14} /><span>{loan.who} · {t.lending.since(loan.from)} · {loan.due ? t.loans.dueAt(loan.due) : t.lending.noDue}</span></span>
 						</a>
 					</li>
 				{/each}
@@ -116,7 +116,7 @@
 	</details>
 
 	{#if data.retired.length}
-		<details class="block ui-disclosure retired">
+		<details class="block ui-card ui-disclosure retired">
 			<summary>{t.lending.retired(data.retired.length)}</summary>
 			<ul class="ui-list">
 				{#each data.retired as instrument (instrument.id)}{@render instrumentRow(instrument)}{/each}
@@ -213,9 +213,8 @@
 	}
 
 	.who {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-items: center;
+		display: flex;
+		align-items: baseline;
 		gap: var(--space-1);
 		color: var(--text-muted);
 		font-size: var(--text-sm);

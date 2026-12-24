@@ -27,7 +27,7 @@
 		</dl>
 	{/if}
 	{#if canEdit}
-		<details class="ui-disclosure" bind:open={editing}>
+		<details class="ui-card ui-disclosure edit" bind:open={editing}>
 			<summary>{lines.length ? t.dateInfo.change : t.dateInfo.add}</summary>
 			<form method="POST" action="?/dateInfo" use:enhance={saving.submit({ onSuccess: () => (editing = false) })}>
 				<p class="hint">{t.dateInfo.lead}</p>
@@ -49,6 +49,10 @@
 <style>
 	.date-info {
 		margin-bottom: var(--space-5);
+	}
+
+	.edit {
+		margin-top: var(--space-3);
 	}
 
 	dl {

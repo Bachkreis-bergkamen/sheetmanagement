@@ -30,7 +30,7 @@
 </script>
 
 <Title title={data.name} />
-<a class="back" href="/leihinstrumente"><Icon name="back" size={16} />{t.lending.back}</a>
+<a class="back" href="/leihinstrumente"><Icon name="back" size={18} />{t.lending.back}</a>
 <PageHeader title={data.name} />
 
 {#if form?.message}<p class="msg error" role="alert">{form.message}</p>{/if}
@@ -287,16 +287,6 @@
 
 	.add-service {
 		margin-top: var(--space-3);
-	}
-
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		min-height: 32px;
-		margin-bottom: var(--space-2);
-		color: var(--accent);
-		font-weight: 600;
 	}
 
 	.state {

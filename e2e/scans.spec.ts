@@ -12,6 +12,8 @@ test('straightening a crooked scan', async ({ page }) => {
 	await page.evaluate(() => document.querySelectorAll('details').forEach((each) => (each.open = true)));
 	const board = page.getByRole('region', { name: 'Stimmen und Besetzung' });
 	const straighten = board.getByTitle(`„${name}“ begradigen`);
+	// Drive's files load after the page.
+	await expect(straighten).toBeVisible();
 	const files = await board.getByRole('button', { name: 'Begradigen' }).count();
 	await straighten.click();
 	const dialog = page.getByRole('dialog', { name: `„${name}“ begradigen` });

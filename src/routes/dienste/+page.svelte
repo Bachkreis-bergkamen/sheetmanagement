@@ -83,7 +83,7 @@
 			<p class="msg info">{t.duties.noCounts}</p>
 		{/if}
 		{#if data.none.length}
-			<details class="none">
+			<details class="none ui-card ui-disclosure">
 				<summary>{t.duties.noneYet(data.none.length)}</summary>
 				<p>{data.none.join(', ')}</p>
 			</details>
@@ -192,12 +192,6 @@
 
 	.none {
 		margin-top: var(--space-3);
-	}
-
-	.none summary {
-		color: var(--accent);
-		font-weight: 600;
-		cursor: pointer;
 	}
 
 	.none p {

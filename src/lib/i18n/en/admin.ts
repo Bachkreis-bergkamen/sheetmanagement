@@ -13,7 +13,7 @@ export const admin: Texts['admin'] = {
 	drillUnlockNoMember: 'There is no such member.',
 	drillUnlockCurrent: 'Already unlocked',
 	setupSections: 'Setup',
-	title: 'Admin',
+	title: 'Members & rights',
 	lead: 'Approve members and give rights.',
 	notSetUp: 'The data has no areas for members and rights yet.',
 	runSetup: 'Set up data',
