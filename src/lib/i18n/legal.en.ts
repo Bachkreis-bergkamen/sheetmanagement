@@ -54,7 +54,7 @@ export const legal = {
 			{
 				heading: 'Notifications',
 				paragraphs: [
-					"On your profile you can allow notifications for a device. The app then reminds you of rehearsals and concerts in the next few days that you haven't answered yet, of your duties and of returning an instrument you borrowed. People who look after rented music or lent instruments are reminded of return dates, people who deal with reports or wishes hear of new ones, and people who run the app hear of problems. Nothing is sent at night.",
+					"On your profile you can allow notifications for a device. The app then reminds you of rehearsals and concerts in the next few days that you haven't answered yet, of a concert you said yes to on the day before, of your duties and of returning an instrument you borrowed. People who look after rented music or lent instruments are reminded of return dates, people who deal with reports or wishes hear of new ones, and people who run the app hear of problems. Nothing is sent at night.",
 					"For this the app stores the address your browser assigns for notifications, two keys for encryption and your email address, plus which reminder went to whom, so nobody gets one twice. The messages are delivered encrypted through your browser's service (Google for Chrome and Android, Apple for Safari and iPhone, Mozilla for Firefox), which can't read them.",
 					'The legal basis is your consent (Art. 6(1)(a) GDPR). “Turn off” or signing out deletes the device at once; records of sent reminders are deleted after a year.'
 				]

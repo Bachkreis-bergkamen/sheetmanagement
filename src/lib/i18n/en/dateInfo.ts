@@ -9,7 +9,7 @@ export const dateInfo: Texts['dateInfo'] = {
 	note: 'Also',
 	add: 'Add arrival time, clothes and what to bring',
 	change: 'Change',
-	lead: "Seen by everyone invited to the date, and by parents. It doesn't appear on the website.",
+	lead: "Seen by everyone invited to the date, and by parents. The afternoon before a concert, the app sends it to everyone who said yes. It doesn't appear on the website.",
 	arriveField: 'Be there by',
 	meetField: 'Meeting point',
 	meetHint: 'e.g. stage door, courtyard side',

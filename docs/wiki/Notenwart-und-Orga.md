@@ -57,7 +57,7 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 
 **Fahrt auf der Website:** Auf der Seite der Fahrt unten unter „Website“ einen Text schreiben und veröffentlichen. Die Website bekommt Name, Tage, Orchester, den Text und bei Konzertfahrten die veröffentlichten Konzerte, nie Teilnehmende, Plan oder Listen. Die Orte kommen nur mit, wenn du es ankreuzt, am besten erst nach der Fahrt.
 
-**Gut zu wissen:** Beim Termin auf „Treffzeit, Kleidung und Mitbringen eintragen“. Mitglieder sehen es dort, für den nächsten Termin auf der Übersicht und in ihrem Kalender, Eltern im Elternbereich. Auf die Website kommt es nicht.
+**Gut zu wissen:** Beim Termin auf „Treffzeit, Kleidung und Mitbringen eintragen“. Mitglieder sehen es dort, für den nächsten Termin auf der Übersicht und in ihrem Kalender, Eltern im Elternbereich. Vor einem Konzert geht es am Nachmittag davor (ab 15 Uhr) als Nachricht an alle, die zugesagt haben, also bis dahin eintragen. Auf die Website kommt es nicht.
 
 ## Nach einer Probe
 

@@ -8,7 +8,7 @@ export const dateInfo = {
 	note: 'Außerdem',
 	add: 'Treffzeit, Kleidung und Mitbringen eintragen',
 	change: 'Ändern',
-	lead: 'Sehen alle, die zum Termin eingeladen sind, und Eltern. Auf der Website erscheint es nicht.',
+	lead: 'Sehen alle, die zum Termin eingeladen sind, und Eltern. Vor einem Konzert schickt die App es am Nachmittag davor an alle, die zugesagt haben. Auf der Website erscheint es nicht.',
 	arriveField: 'Da sein bis',
 	meetField: 'Treffpunkt',
 	meetHint: 'z. B. Bühneneingang, Hofseite',

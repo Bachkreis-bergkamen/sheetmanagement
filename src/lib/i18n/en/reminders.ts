@@ -12,6 +12,8 @@ export const reminders: Texts['reminders'] = {
 	sent: (n: number, left: number) => `${n === 1 ? '1 reminder' : `${n} reminders`} sent${left ? `, ${left} next time` : ''}.`,
 	signupTitle: (event: string) => `${event}: are you coming?`,
 	signupBody: (when: string) => `${when}. You haven't answered yet.`,
+	/** The afternoon before a concert (#578). */
+	eveTitle: (event: string) => `Tomorrow: ${event}`,
 	loanDueTitle: (piece: string) => `Return ${piece} soon`,
 	loanOverdueTitle: (piece: string) => `${piece} is overdue`,
 	loanBody: (from: string, due: string) => `Rented music${from ? ` from ${from}` : ''}, due back by ${due}.`,
