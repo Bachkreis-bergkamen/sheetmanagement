@@ -38,9 +38,7 @@
 
 <header class:poster class="head {data.kind === 'event' ? data.event.type : 'konzert'}" class:past={data.kind === 'event' && data.event.past}>
 	<!-- When at a glance: the date as a tile, like in the calendar's list. -->
-	{#if poster}
-		<img class="emblem" src={page.data.logo} alt="" />
-	{:else if data.kind === 'event'}
+	{#if !poster && data.kind === 'event'}
 		<span class="tile" aria-hidden="true">
 			<span class="weekday">{data.event.date.weekday}</span>
 			<span class="day">{data.event.date.day}</span>
@@ -48,6 +46,7 @@
 		</span>
 	{/if}
 	<div class="head-text">
+		{#if poster}<img class="emblem" src={page.data.logo} alt="" />{/if}
 		<h1>{titleStart}{#if titleEnd}<span class="keep" class:plain={poster}>{titleEnd}</span>{/if}</h1>
 		<!-- The title leads; the type is said again only when the title doesn't say it. -->
 		{#if data.kind === 'event'}
@@ -115,41 +114,39 @@
 		min-width: 0;
 	}
 
+	.head.poster {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: 'text' 'actions';
+	}
+
 	/* The poster: the same black band as the start page's story card, in both schemes. */
-	.poster::before {
-		content: '';
-		grid-area: text;
-		align-self: stretch;
+	.poster .head-text {
+		position: relative;
+		overflow: clip;
+		gap: var(--space-2);
+		padding: var(--space-6) var(--space-6) var(--space-5);
 		border-radius: var(--radius-l);
 		background: var(--brand-ink);
 		/* On the dark page the band would melt into the background without an edge. */
 		box-shadow: inset 0 0 0 1px var(--hairline);
 	}
 
-	.head.poster {
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-areas: 'text' 'actions';
-	}
-
+	/* Behind the text and cut off by the band, so it never makes the band higher. */
 	.poster .emblem {
-		grid-area: text;
-		align-self: center;
-		justify-self: end;
+		position: absolute;
+		inset-block: 0;
+		right: 0;
 		width: min(60%, 360px);
-		/* Taller than the band: it is cut off there, and never makes the band higher. */
-		height: 0;
-		min-height: 100%;
-		border-radius: var(--radius-l);
+		height: 100%;
 		object-fit: cover;
 		/* Dimmer than on the start page: small text in the accent crosses it. */
 		opacity: 0.12;
 		pointer-events: none;
 	}
 
-	.poster .head-text {
+	.poster h1,
+	.poster .when {
 		position: relative;
-		gap: var(--space-2);
-		padding: var(--space-6) var(--space-6) var(--space-5);
 	}
 
 	.poster h1 {
