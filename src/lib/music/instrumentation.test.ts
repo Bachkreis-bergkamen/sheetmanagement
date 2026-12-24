@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '#lib/config/index.ts';
-import { instrumentationFromParts, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, tidyRecognised, unreadEntries, voiceCount, voiceText, writeInstrumentation } from './instrumentation.ts';
+import { instrumentationFromParts, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, tidyRecognised, unreadEntries, voiceCount, voiceText, withoutReported, writeInstrumentation } from './instrumentation.ts';
 import { percentThere } from './percent-there.ts';
 import { createInstrumentMatcher, parsePartName } from './part-name.ts';
 import type { Part } from './types.ts';
@@ -120,6 +120,41 @@ describe('missingVoices', () => {
 		const clarinets = readInstrumentation('Klarinette 1 & 2', config);
 		expect(missingVoices(clarinets, [part('Klarinette in B 1.pdf')], config).map(voiceText)).toEqual(['Klarinette 2']);
 	});
+
+	describe('percussion in a collective part', () => {
+		const missing = (besetzung: string, ...files: string[]) =>
+			missingVoices(readInstrumentation(besetzung, config), files.map((file) => part(`${file}.pdf`)), config).map(voiceText);
+
+		it('looks for the single instruments in a part that names none of them', () => {
+			expect(missing('Pauke; Snare Drum; Bass Drum', 'Schlagwerk')).toEqual([]);
+			expect(missing('Drumset; Triangel; Glockenspiel', 'Percussion')).toEqual([]);
+			expect(missing('Percussion; Mallet Percussion: Glockenspiel; Pauke', 'Percussion', 'Pauke')).toEqual([]);
+		});
+
+		it('still misses what the part cannot have', () => {
+			expect(missing('Pauke; Triangel', 'Klavier')).toEqual(['Pauke', 'Triangel']);
+			expect(missing('Triangel; Becken', 'Percussion - Becken')).toEqual(['Triangel']);
+			expect(missing('Drumset; Xylophon', 'Mallet Percussion')).toEqual(['Drumset']);
+			expect(missing('Percussion 1 & 2', 'Percussion 1')).toEqual(['Percussion 2']);
+			expect(missing('Mallet Percussion 1 & 2', 'Mallet Percussion 1')).toEqual(['Mallet Percussion 2']);
+		});
+
+		it('takes the part for only what the Besetzung says the percussion plays', () => {
+			expect(missing('Percussion: Triangel & Becken; Mallet Percussion: Glockenspiel', 'Percussion')).toEqual(['Mallet Percussion: Glockenspiel']);
+			expect(missing('Percussion: Röhrenglocken & Holzblock; Röhrenglocken', 'Percussion')).toEqual([]);
+		});
+
+		it('finds a collective voice in its instruments’ own parts', () => {
+			expect(missing('Mallet Percussion: Glockenspiel & Xylophon', 'Glockenspiel', 'Xylophon')).toEqual([]);
+			expect(missing('Mallet Percussion: Glockenspiel & Xylophon', 'Glockenspiel')).toEqual(['Mallet Percussion: Glockenspiel & Xylophon']);
+		});
+	});
+
+	it('leaves out what is already reported missing', () => {
+		const left = (besetzung: string, ...reported: string[]) => withoutReported(readInstrumentation(besetzung, config), reported, config).map(voiceText);
+		expect(left('Klarinette 1 & 2; Oboe', 'Klarinette II')).toEqual(['Klarinette 1', 'Oboe']);
+		expect(left('Klarinette 1; Oboe', 'Klarinette', '')).toEqual(['Oboe']);
+	});
 });
 
 describe('voiceCount', () => {
@@ -131,6 +166,10 @@ describe('voiceCount', () => {
 
 	it('takes placeholders and empty files as missing, incomplete ones as there', () => {
 		expect(count('Flöte; Oboe; Geige 1', 'Flöte - FEHLT', 'Oboe - LEER.pdf', 'Geige 1 - UNVOLLSTÄNDIG.pdf')).toEqual({ there: 1, total: 3 });
+	});
+
+	it('counts percussion as the completeness check does, in a collective part', () => {
+		expect(count('Flöte; Oboe; Pauke; Triangel; Becken', 'Flöte.pdf', 'Schlagwerk.pdf')).toEqual({ there: 4, total: 5 });
 	});
 
 	it('says nothing without a Besetzung it can read', () => {

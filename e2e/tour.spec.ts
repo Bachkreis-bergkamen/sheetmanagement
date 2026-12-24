@@ -111,8 +111,10 @@ test('skipping the tour, at the start or at any step', async ({ page }) => {
 	await open(page, '/profil');
 	await page.getByRole('button', { name: 'Tour noch einmal machen' }).click();
 	await page.getByRole('button', { name: /^Kurzeinstieg/ }).click();
+	await expect(card(page, 'Dein nächster Termin')).toBeVisible();
 	await page.getByRole('button', { name: 'Weiter' }).click();
-	await expect(card(page, 'Meine Noten')).toBeVisible();
+	// The demo server may still be starting this page's code.
+	await expect(card(page, 'Meine Noten')).toBeVisible({ timeout: 20_000 });
 	await page.keyboard.press('Escape');
 	await expect(card(page, 'Meine Noten')).toBeHidden();
 	await expect(page.locator('main')).toBeFocused();

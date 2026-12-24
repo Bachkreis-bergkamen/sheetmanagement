@@ -6,7 +6,10 @@ test.beforeEach(async ({ page }) => resetDemo(page));
 test('signing up for a concert', async ({ page }) => {
 	await open(page, '/kalender/demo-herbstkonzert');
 	const yes = page.getByRole('button', { name: 'Ich komme' });
+	// The button shows the answer at once; reloading before it's saved would lose it.
+	const saved = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('/kalender/demo-herbstkonzert'));
 	await yes.click();
+	expect((await saved).ok()).toBe(true);
 	await expect(yes).toHaveAttribute('aria-pressed', 'true');
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Ich komme' })).toHaveAttribute('aria-pressed', 'true');
@@ -626,6 +629,8 @@ test('an album photo takes a place on the website, with its photographer', async
 	const photos = async () => (await (await page.request.get('/api/website-texte')).json()).photos;
 	await open(page, '/fotos');
 	await page.locator('a[href^="/fotos/termin/"]').first().click();
+	// The list of albums has photos to tap as well: only once the album is open.
+	await expect(page).toHaveURL(/\/fotos\/termin\//);
 	await page.getByRole('button', { name: /^Foto 1 von/ }).click();
 	const box = page.getByRole('dialog');
 	await box.getByRole('textbox', { name: 'Wer hat fotografiert?' }).fill('Jan Foto');
