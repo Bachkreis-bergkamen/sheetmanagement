@@ -139,6 +139,35 @@ paths:
         '404': { $ref: '#/components/responses/TicketProblem' }
         '409': { $ref: '#/components/responses/TicketProblem' }
         '429': { $ref: '#/components/responses/TicketProblem' }
+  /api/nachricht:
+    post:
+      tags: [Website]
+      summary: A message from the website's forms
+      description: Mailed to the orchestra and never stored. No CORS headers, so call it from the website's server.
+      operationId: sendWebsiteMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, subject, message]
+              properties:
+                topic: { type: string, enum: [kontakt, mitgliedschaft], default: kontakt }
+                name: { type: string, minLength: 2, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 200 }
+                subject: { type: string, maxLength: 150 }
+                message: { type: string, maxLength: 5000 }
+                pdf: { type: string, contentEncoding: base64, maxLength: 200000, description: 'A password-locked PDF; only with topic mitgliedschaft and only through the service binding' }
+      responses:
+        '200':
+          description: Mailed
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { const: true } } }
+        '400': { $ref: '#/components/responses/MessageProblem' }
+        '429': { $ref: '#/components/responses/MessageProblem' }
+        '503': { $ref: '#/components/responses/MessageProblem' }
   /api/health:
     get:
       tags: [Operations]
@@ -429,6 +458,16 @@ components:
             properties:
               error: { type: string, examples: [invalid_grant, invalid_redirect_uri, slow_down] }
               error_description: { type: string }
+    MessageProblem:
+      description: Not sent
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ok: { const: false }
+              problem: { type: string, enum: [name, email, message, file, rate, unavailable] }
+              message: { type: string, description: Ready to show, in the deployment's language }
     TicketProblem:
       description: Not reserved
       content:

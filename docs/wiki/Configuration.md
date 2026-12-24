@@ -14,6 +14,7 @@ Set with `pnpm secret <NAME>`, or in `.dev.vars` locally. The full list is in [`
 | `ORCHESTRA_ACCENT` | Accent colour `#rrggbb`; shades for light and dark are derived so text stays readable, `/einstellungen/status` shows their contrast |
 | `ORCHESTRA_LOGO` | A file in `static/` or an https link; replaces `static/logo.png` |
 | `ORCHESTRA_LINKS` | Footer links: `"Website https://…; Instagram https://…"` |
+| `CONTACT_EMAIL`, `MEMBERSHIP_EMAIL` | Where messages and membership applications from the website's forms go ([[API]]). Default: `LEGAL_EMAIL`, else the connected mail account |
 | `FEATURES_OFF` | Features not used, e.g. `"leihmaterial, gema"` |
 | `FEATURES_ON` | Opt-in features, e.g. `"karten, mcp"` |
 

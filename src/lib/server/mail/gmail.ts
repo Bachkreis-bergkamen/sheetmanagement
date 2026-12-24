@@ -22,7 +22,11 @@ export class MailError extends Error {
 export interface MailMessage {
 	from: { name: string; email: string };
 	to: string;
+	/** Where answers go, when not to the sending account: a visitor who wrote through the website. */
+	replyTo?: string;
 	subject: string;
+	/** One file, already in base64. */
+	attachment?: { name: string; type: string; base64: string };
 	/** Plain text; links on lines of their own, so every mail program makes them clickable. */
 	text: string;
 }
@@ -52,19 +56,37 @@ function mailbox(name: string, email: string): string {
 
 /** The message as Gmail wants it: RFC 5322 with CRLF, the body in base64. */
 export function buildMessage(message: MailMessage): string {
-	if (/[\r\n<>,]/.test(message.to) || /[\r\n<>,]/.test(message.from.email)) throw new MailError('Invalid address');
-	const body = base64(message.text.replace(/\r?\n/g, '\r\n')).replace(/.{76}/g, '$&\r\n');
-	return [
+	if ([message.to, message.from.email, message.replyTo ?? ''].some((address) => /[\r\n<>,]/.test(address))) throw new MailError('Invalid address');
+	const lines = (encoded: string) => encoded.replace(/.{76}/g, '$&\r\n');
+	const text = ['Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', lines(base64(message.text.replace(/\r?\n/g, '\r\n')))];
+	const head = [
 		`From: ${mailbox(message.from.name, message.from.email)}`,
 		`To: ${message.to}`,
+		...(message.replyTo ? [`Reply-To: ${message.replyTo}`] : []),
 		`Subject: ${encodeHeader(message.subject)}`,
 		'MIME-Version: 1.0',
-		'Content-Type: text/plain; charset=UTF-8',
-		'Content-Transfer-Encoding: base64',
 		// Reminders shouldn't trigger out-of-office replies to the orchestra's account.
-		'Auto-Submitted: auto-generated',
+		'Auto-Submitted: auto-generated'
+	];
+	const { attachment } = message;
+	if (!attachment) return [...head, ...text].join('\r\n');
+	if (!/^[\w.-]+$/.test(attachment.name) || !/^[\w.+-]+\/[\w.+-]+$/.test(attachment.type) || !/^[A-Za-z0-9+/]+={0,2}$/.test(attachment.base64)) throw new MailError('Invalid attachment');
+	// Not in base64's alphabet, so it can't appear in either part.
+	const boundary = `=_${crypto.randomUUID()}`;
+	return [
+		...head,
+		`Content-Type: multipart/mixed; boundary="${boundary}"`,
 		'',
-		body
+		`--${boundary}`,
+		...text,
+		`--${boundary}`,
+		`Content-Type: ${attachment.type}`,
+		`Content-Disposition: attachment; filename="${attachment.name}"`,
+		'Content-Transfer-Encoding: base64',
+		'',
+		lines(attachment.base64),
+		`--${boundary}--`,
+		''
 	].join('\r\n');
 }
 
