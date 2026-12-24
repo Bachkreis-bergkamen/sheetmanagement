@@ -1,0 +1,143 @@
+<script lang="ts">
+	import { config } from '#lib/config/index.ts';
+	import { badgeProgress, type Badge, type BadgeGroup } from '#lib/practice/drills/badges.ts';
+	import type { ProfileId } from '#lib/practice/drills/instruments.ts';
+	import { streak, type DrillData } from '#lib/practice/drills/progress.ts';
+	import { badgeName } from '#lib/practice/hub/hub.ts';
+	import * as t from '#lib/i18n/texts.ts';
+	import BadgeMedal from '../BadgeMedal.svelte';
+	import Icon from '../Icon.svelte';
+	import Meter from './Meter.svelte';
+
+	/** The badges (#300) this instrument offers: those earned with their day, the others with how far it is. */
+	let { badges, drills, instrument, fresh }: { badges: Badge[]; drills: DrillData; instrument: ProfileId; /** Just earned. */ fresh: Badge[] } = $props();
+
+	const bx = t.drills.badges;
+	const BADGE_GROUPS: BadgeGroup[] = ['read', 'hear', 'play', 'steady'];
+	const earnedCount = $derived(badges.filter((badge) => drills.badges?.[badge.id]).length);
+	const dateOf = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(config.locale, { day: 'numeric', month: 'short' });
+</script>
+
+<details class="ui-card badges" open={fresh.length > 0}>
+	<summary>
+		<Icon name="sparkle" size={18} /><span>{bx.title}</span><span class="badge-count">{bx.count(earnedCount, badges.length)}</span>
+	</summary>
+	<p class="hint">{bx.lead}</p>
+	{#each BADGE_GROUPS as group (group)}
+		{@const list = badges.filter((badge) => badge.group === group)}
+		{#if list.length}
+			<h3>{bx.groups[group]}</h3>
+			<ul class="badge-list">
+				{#each list as badge (badge.id)}
+					{@const day = drills.badges?.[badge.id]}
+					{@const have = day ? badge.need : badgeProgress(badge, drills, instrument, streak(drills.days))}
+					<li class="badge" class:earned={!!day} class:fresh={fresh.includes(badge)}>
+						<BadgeMedal {badge} earned={!!day} progress={have} fresh={fresh.includes(badge)} size={52} />
+						<span class="badge-text">
+							<strong>{badgeName(badge)}</strong>
+							<span class="hint">{day ? bx.since(dateOf(day)) : bx.progress(have, badge.need)}</span>
+							{#if !day}<Meter share={have / badge.need} />{/if}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	{/each}
+</details>
+
+<style>
+	.hint {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+
+	.badges {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+	}
+
+	.badges summary {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 32px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.badge-count {
+		margin-left: auto;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.badges h3 {
+		margin-top: var(--space-3);
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.badge-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+		gap: var(--space-2);
+		margin-top: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.badge {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-control);
+	}
+
+	.badge-text {
+		display: grid;
+		flex: 1;
+		gap: 2px;
+		min-width: 0;
+		font-size: var(--text-sm);
+	}
+
+	.badge-text .hint {
+		font-size: var(--text-2xs);
+	}
+
+	.badge-text :global(.meter) {
+		margin-top: var(--space-1);
+	}
+
+	.badge.earned {
+		border-color: color-mix(in oklab, var(--ok) 45%, var(--hairline));
+		background: color-mix(in oklab, var(--ok) 5%, var(--surface));
+	}
+
+	.badge:not(.earned) strong {
+		color: var(--text-muted);
+		font-weight: 500;
+	}
+
+	.badge.fresh {
+		box-shadow: 0 0 0 2px var(--ok);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.badge.earned:hover :global(.medal) {
+			transform: rotate(-6deg) scale(1.06);
+		}
+
+		.badge :global(.medal) {
+			transition: transform 0.25s ease;
+		}
+	}
+</style>
