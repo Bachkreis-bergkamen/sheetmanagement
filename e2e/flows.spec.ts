@@ -758,6 +758,34 @@ test('an organiser publishes a trip for the website, and withdraws it (#334)', a
 	expect((await feed()).upcoming).toEqual([]);
 });
 
+test("an organiser isn't asked to come on another orchestra's trip, but can", async ({ page }) => {
+	await resetDemo(page, 'verwaltung');
+	await open(page, '/fahrten');
+	await page.locator('details.new > summary').click();
+	const form = page.locator('details.new form');
+	const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+	await form.locator('[name=title]').fill('Fahrt des B-Orchesters');
+	await form.locator('[name=firstDay]').fill(day(40));
+	await form.locator('[name=lastDay]').fill(day(42));
+	await form.locator('[name=orchestra][value=B]').check({ force: true });
+	await form.getByRole('button', { name: 'Fahrt anlegen' }).click();
+
+	await expect(page.getByRole('heading', { name: 'Deine Anmeldung' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Fährst du mit?' })).toHaveCount(0);
+	await expect(page.getByText('Diese Fahrt ist für B.')).toBeVisible();
+	await expectAccessible(page);
+
+	await open(page, '/fahrten');
+	await expect(page.getByRole('link', { name: /Fahrt des B-Orchesters/ })).not.toContainText('Deine Antwort fehlt');
+	// The trip for everyone still waits for an answer.
+	await expect(page.getByRole('link', { name: /Probenwochenende Haltern/ })).toContainText('Deine Antwort fehlt');
+
+	await page.getByRole('link', { name: /Fahrt des B-Orchesters/ }).click();
+	await page.getByText('Trotzdem mitfahren').click();
+	await page.getByRole('button', { name: 'Ich fahre mit' }).click();
+	await expect(page.getByText('Du bist angemeldet.')).toBeVisible();
+});
+
 test('a member signs up for a trip, changes it and calls off again (#334)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
 	await open(page, '/fahrten');

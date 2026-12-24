@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formData } from '#lib/testing/form.ts';
 import {
 	canSeeInside,
+	asksToCome,
 	canSeeTrip,
 	countdownTo,
 	daysBetween,
@@ -167,6 +168,19 @@ describe('who sees a trip', () => {
 		const parent = viewer({ email: 'eltern@x.org', orchestras: [], adminOnly: true, children: ['mia@x.org'] });
 		expect(canSeeTrip(trip, parent, [])).toBe(false);
 		expect(canSeeTrip(trip, parent, [person('mia@x.org', 'angemeldet', '1')])).toBe(true);
+	});
+
+	it('asks only those it is for, not everyone who sees it', () => {
+		const day = '2027-03-01';
+		expect(asksToCome(trip, viewer(), [], day)).toBe(true);
+		// Organisers of another orchestra and a playing parent see the trip without being asked.
+		expect(asksToCome(trip, viewer({ orchestras: ['B'], edits: true }), [], day)).toBe(false);
+		expect(asksToCome(trip, viewer({ email: 'orga@x.org', orchestras: ['B'] }), [], day)).toBe(false);
+		expect(asksToCome(trip, viewer({ orchestras: ['B'], children: ['mia@x.org'] }), [person('mia@x.org', 'angemeldet', '1')], day)).toBe(false);
+		// An organiser who plays in it is asked like the others, until they answer or sign-up ends.
+		expect(asksToCome(trip, viewer({ edits: true }), [], day)).toBe(true);
+		expect(asksToCome(trip, viewer(), [person(viewer().email, 'abgemeldet', '1')], day)).toBe(false);
+		expect(asksToCome(trip, viewer(), [], '2027-05-02')).toBe(false);
 	});
 
 	it('shows the plan and the others only to those signed up, their parents and organisers', () => {

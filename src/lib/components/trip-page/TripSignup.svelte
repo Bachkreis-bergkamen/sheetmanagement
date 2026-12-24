@@ -13,6 +13,9 @@
 	const status = $derived(data.mine?.status);
 	const going = $derived(status === 'angemeldet' || status === 'warteliste');
 	const days = $derived(tripDays(data.trip));
+	// Someone the trip isn't for sees it as an organiser or parent: not asked, but may come along.
+	const asked = $derived(data.invited || !!status);
+	const usualRole = $derived(data.invited ? 'musiker' : 'betreuer');
 	// The day a later arrival or earlier departure is on; empty for the whole trip.
 	let arrival = $state('');
 	let departure = $state('');
@@ -34,7 +37,7 @@
 				<p class="hint">{t.trips.signup.roleHint}</p>
 				<div class="chips">
 					{#each data.roles as role (role)}
-						<label class="chip"><input type="checkbox" name="role" value={role} checked={(data.mine?.roles ?? ['musiker']).includes(role)} /><span><Icon name="check" size={14} />{t.trips.roles[role]}</span></label>
+						<label class="chip"><input type="checkbox" name="role" value={role} checked={(data.mine?.roles ?? [usualRole]).includes(role)} /><span><Icon name="check" size={14} />{t.trips.roles[role]}</span></label>
 					{/each}
 				</div>
 			</fieldset>
@@ -67,7 +70,7 @@
 		</label>
 		<div class="actions">
 			<button class="btn" disabled={saving.busy}><Icon name="check" size={16} />{going ? t.trips.edit.save : t.trips.signup.go}</button>
-			{#if status !== 'abgemeldet'}
+			{#if asked && status !== 'abgemeldet'}
 				<button class="btn ghost" formaction="?/decline" disabled={saving.busy}>{going ? t.trips.signup.cancel : t.trips.signup.decline}</button>
 			{/if}
 		</div>
@@ -82,7 +85,7 @@
 	{:else if status === 'abgemeldet'}
 		<p class="status out" id="answer-title"><span class="status-icon"><Icon name="x" size={18} /></span>{t.trips.signup.cancelled}</p>
 	{:else}
-		<h2 id="answer-title">{data.open ? t.trips.signup.ask : t.trips.signup.title}</h2>
+		<h2 id="answer-title">{data.open && asked ? t.trips.signup.ask : t.trips.signup.title}</h2>
 	{/if}
 	{#if data.mine?.parentPending}<p class="msg info">{t.trips.signup.waitsForParent}</p>{/if}
 
@@ -90,9 +93,12 @@
 		<p class="muted">{t.trips.signup.closed}</p>
 	{:else}
 		{#if data.full && !going}<p class="msg info">{t.trips.signup.full}</p>{/if}
-		{#if status}
+		{#if !asked}
+			<p class="muted">{t.trips.signup.notAsked(data.trip.orchestras.join(', '))}</p>
+		{/if}
+		{#if status || !asked}
 			<details class="ui-disclosure change" open={failed}>
-				<summary>{t.trips.signup.update}</summary>
+				<summary>{asked ? t.trips.signup.update : t.trips.signup.joinAnyway}</summary>
 				{@render signupForm()}
 			</details>
 		{:else}

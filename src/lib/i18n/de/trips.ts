@@ -107,6 +107,8 @@ export const trips = {
 	signup: {
 		title: 'Deine Anmeldung',
 		ask: 'Fährst du mit?',
+		notAsked: (orchestras: string) => `Diese Fahrt ist für ${orchestras}. Du wirst nicht gefragt, kannst dich aber anmelden, z. B. als Begleitperson.`,
+		joinAnyway: 'Trotzdem mitfahren',
 		fromStart: 'Vom ersten Tag an',
 		toEnd: 'Bis zum Schluss',
 		role: 'Ich fahre mit als',

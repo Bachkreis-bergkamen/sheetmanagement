@@ -366,6 +366,16 @@ export async function accessForDate(access: Access, id: string): Promise<Access>
 export async function shownDates(library: Pick<Library, 'concertsById'>, locals: App.Locals): Promise<(event: ShownEvent) => boolean> {
 	const user = locals.access.user;
 	if (!user || locals.access.rights.has('termine.planen')) return () => true;
+	return askedDates(library, locals);
+}
+
+/**
+ * Which dates wait for the viewer's answer: rehearsals only of their own orchestras, also for
+ * those who plan dates and so see everyone's; concerts and other dates ask everybody.
+ */
+export async function askedDates(library: Pick<Library, 'concertsById'>, locals: App.Locals): Promise<(event: ShownEvent) => boolean> {
+	const user = locals.access.user;
+	if (!user) return () => true;
 	const member = (await getAccessList().catch(() => null))?.membersByEmail.get(normalizeEmail(user.email));
 	return (event) => seesDate(member, event, orchestraOf(library, event));
 }

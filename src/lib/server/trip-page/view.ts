@@ -144,6 +144,8 @@ export async function tripView(locals: App.Locals, id: string, saved: boolean) {
 		open: signupOpen(trip, day),
 		full: trip.cap !== undefined && signedUp(participants).length >= trip.cap,
 		canJoin: !viewer.adminOnly,
+		// Whether the trip is for them; organisers of another orchestra may come along, but aren't asked to.
+		invited: isInvited(trip, viewer),
 		// The roles to pick from: young members only as Musiker·in.
 		roles: selfRoles(youngOnTrips(list, viewer.email)),
 		// Young members come for the whole trip.

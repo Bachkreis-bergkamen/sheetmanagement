@@ -104,6 +104,8 @@ export const trips: Texts['trips'] = {
 	signup: {
 		title: 'Your sign-up',
 		ask: 'Are you coming along?',
+		notAsked: (orchestras: string) => `This trip is for ${orchestras}. You are not being asked, but you can sign up, e.g. as a carer.`,
+		joinAnyway: 'Come along anyway',
 		fromStart: 'From the first day',
 		toEnd: 'Until the end',
 		role: 'I am coming as',

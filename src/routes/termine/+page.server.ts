@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
-import { isOpen, pollFromForm } from '#lib/polls/polls.ts';
+import { asksGroups, isOpen, pollFromForm } from '#lib/polls/polls.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import { today } from '#lib/server/members.ts';
 import { pollStore, pollViewer, visiblePolls } from '#lib/server/polls.ts';
@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const polls = await Promise.all(
 		(await visiblePolls(locals)).map(async (poll) => {
 			const responses = (await store.get(poll.id))?.responses ?? [];
-			return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email) };
+			return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email), asked: asksGroups(poll, viewer.groups) };
 		})
 	);
 	// Groups to address a poll to: the "Gruppen" tab and whatever members have in "Gruppen".
