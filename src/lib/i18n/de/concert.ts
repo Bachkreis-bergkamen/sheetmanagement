@@ -6,6 +6,9 @@ export const concert = {
 		off: 'Nicht auf der Website des Orchesters',
 		publish: 'Veröffentlichen',
 		withdraw: 'Zurückziehen',
+		/** Below the switch for a concert ahead (#608). */
+		inviteOff: 'Danach können Mitglieder mit einem fertigen Bild und Text Freunde und Familie einladen.',
+		inviteOn: 'Mitglieder können oben auf dieser Seite Freunde und Familie einladen.',
 		details: 'Text und Karten für die Website',
 		detailsHint: 'Alles freiwillig. Die Website zeigt die Sprache, in der sie gerade gelesen wird.',
 		textDe: 'Text (deutsch)',

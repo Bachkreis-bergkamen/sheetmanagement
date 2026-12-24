@@ -331,6 +331,7 @@ What the audience gets looks like the concert's poster, and the website's poster
 - **Three covers**: the orchestra's colour (`accentPrint` in the preset, else the accent), black, and black lines only for the copier. The last one has no grey areas, so it survives copying onto coloured paper.
 - **Inside**: Barlow Condensed for titles and the programme, the system sans for the texts to read.
 - The "plain" look drops the vine and the emblem behind, and sets the title in its serif.
+- **Invitation** (`src/lib/print/invite-poster.ts`): the same poster as a picture for messengers, 1080 wide, drawn in the browser; members send it from the concert's page. No code to scan and no web address: whoever gets it has it on their phone. A status keeps 250 px free at the top and bottom, where the messenger puts its buttons.
 - Setlist, Moderation and Musikfolge are working papers and stay plain.
 
 ## Do's and Don'ts

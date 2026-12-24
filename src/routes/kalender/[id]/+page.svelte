@@ -196,7 +196,7 @@
 {/if}
 
 {#if planner && data.program.published !== null}
-	<EventPublish program={data.program} result={form} />
+	<EventPublish program={data.program} ahead={data.kind === 'event' && !data.event.past && !data.event.tentative} result={form} />
 {/if}
 
 {#if overview}

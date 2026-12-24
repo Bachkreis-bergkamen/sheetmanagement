@@ -17,6 +17,7 @@ import { archiveEdit, eventProgram, savePartners, savePublicDetails, savePublish
 import { eventRehearsalNote, saveRehearsalNote } from '#lib/server/event-page/rehearsal-note.ts';
 import { answerEvent, eventSignups, withdrawAnswer } from '#lib/server/event-page/signups.ts';
 import { eventDateInfo, saveDateInfo } from '#lib/server/date-info.ts';
+import { eventInvite } from '#lib/server/event-page/invite.ts';
 import { plainText } from '#lib/events/plain-text.ts';
 
 const mapUrl = (location: string | undefined) =>
@@ -114,6 +115,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		concert: event.concertId ? lookup(event.concertId) : undefined,
 		// When to be there, what to wear and bring (#570).
 		dateInfo: await eventDateInfo(event, locals),
+		// The picture and text to invite friends and family with (#608).
+		invite: await eventInvite(event, library),
 		// The Konzert- or Probenfahrt this date belongs to (#334).
 		trip: await tripLink(locals, event.id),
 		// Its Dienste (#298): free places, and the viewer's own.
