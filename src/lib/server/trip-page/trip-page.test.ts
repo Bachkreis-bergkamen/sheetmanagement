@@ -16,7 +16,8 @@ const people = [
 	{ email: 'kim@x.org', name: 'Kim', orchestras: ['A'], children: [], status: 'aktiv' },
 	{ email: 'paula@x.org', name: 'Paula', orchestras: [], children: ['kim@x.org'], status: 'eltern' }
 ];
-vi.mock('#lib/server/env.ts', () => ({ features: () => ({}), isDemo: () => false, runInBackground: () => {} }));
+vi.mock('#lib/server/env.ts', () => ({ features: () => ({}), isDemo: () => false, appEnv: () => ({}), runInBackground: () => {} }));
+vi.mock('#lib/server/errors.ts', () => ({ recordError: async () => {} }));
 vi.mock('#lib/server/members.ts', () => ({ today: () => state.today }));
 vi.mock('#lib/server/push/index.ts', () => ({ notify: (...args: unknown[]) => notify(...args) }));
 vi.mock('#lib/server/trip-geo.ts', () => ({ ensureLookups: async () => null }));
@@ -65,6 +66,11 @@ describe('signing up', () => {
 		await expect(signUp(as('mia@x.org'), id, post({ role: 'musiker' }))).rejects.toMatchObject(saved);
 		await expect(signUp(as('ben@x.org'), id, post({ role: 'musiker' }))).rejects.toMatchObject(saved);
 		expect(await statuses()).toEqual({ 'mia@x.org': 'angemeldet', 'ben@x.org': 'warteliste' });
+	});
+
+	it('gives the last place to one of two who sign up at the same moment', async () => {
+		await Promise.allSettled([signUp(as('mia@x.org'), id, post({ role: 'musiker' })), signUp(as('ben@x.org'), id, post({ role: 'musiker' }))]);
+		expect(Object.values(await statuses()).sort()).toEqual(['angemeldet', 'warteliste']);
 	});
 
 	it('keeps the turn on the waiting list when the sign-up is changed', async () => {
