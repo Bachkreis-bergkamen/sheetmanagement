@@ -7,6 +7,7 @@ import { ensureLookups, withinTime } from '#lib/server/trip-geo.ts';
 import { pictureQueries, shownPictures } from '#lib/server/trip-picture.ts';
 import { listPerson } from '#lib/server/trip-lists.ts';
 import { childrenIn, eventsInWindow, openTrip, planEventOf, youngOnTrips } from '#lib/server/trips.ts';
+import { websiteOf } from '#lib/server/public-trips.ts';
 import { albumLink } from '#lib/server/album.ts';
 import { isInvited, localDay, overview, placeLines, selfRoles, signedUp, signupOpen, waitingList, waitsForParent, type Participant } from '#lib/trips/trips.ts';
 import { isCarer, listProgress, listsFor } from '#lib/trips/lists.ts';
@@ -136,6 +137,8 @@ export async function tripView(locals: App.Locals, id: string, saved: boolean) {
 					}
 				: null,
 		packingItems: trip.packing?.length ?? 0,
+		// Whether the orchestra's website shows it, for the organisers.
+		website: await websiteOf(trip.id, organises),
 		organises,
 		inside,
 		open: signupOpen(trip, day),
