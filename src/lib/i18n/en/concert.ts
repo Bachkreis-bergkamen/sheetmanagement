@@ -25,6 +25,7 @@ export const concert: Texts['concert'] = {
 		saved: 'Saved',
 		badLink: 'The ticket link must start with https://.'
 	},
+	asVisitor: 'What visitors see',
 	map: 'Map',
 	openInCalendar: 'In Google Calendar',
 	rehearsals: 'Rehearsals',

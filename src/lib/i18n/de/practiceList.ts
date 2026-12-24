@@ -4,6 +4,8 @@ export const practiceList = {
 	lead: 'Stücke, an denen du noch arbeitest. Das siehst nur du.',
 	/** The button at each piece, and while the piece is on the list; tapped again it's off. */
 	add: 'Auf die Übeliste',
+	/** Beside the part on a phone; screen readers get the whole sentence. */
+	short: 'Übeliste',
 	added: 'Auf der Übeliste',
 	remove: 'Von der Übeliste nehmen',
 	/** In the head of a concert, linking to the list. */
