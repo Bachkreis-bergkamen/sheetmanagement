@@ -364,6 +364,8 @@
 <style>
 	.board {
 		display: grid;
+		/* Never wider than its place, whatever the names or the font inside. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 		padding: var(--space-3);
 		border: 2px dashed var(--hairline);
@@ -389,6 +391,13 @@
 		margin: 0;
 		flex: 1 1 16rem;
 	}
+	/* Long labels wrap: how wide they run depends on the device's font. */
+	.head .btn,
+	.conflict .btn {
+		height: auto;
+		min-height: var(--tap);
+		white-space: normal;
+	}
 	label.btn {
 		cursor: pointer;
 	}
@@ -400,10 +409,12 @@
 	}
 	.rows {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 	}
 	.loose {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 	}
 	.loose h3,
@@ -440,11 +451,6 @@
 	.conflict p {
 		margin: 0;
 		overflow-wrap: anywhere;
-	}
-	.conflict .btn {
-		height: auto;
-		min-height: var(--tap);
-		white-space: normal;
 	}
 	.selection {
 		position: sticky;
