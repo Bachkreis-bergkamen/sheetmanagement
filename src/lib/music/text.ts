@@ -66,6 +66,15 @@ export function searchText(...parts: (string | undefined)[]): string {
 		.toLowerCase();
 }
 
+/**
+ * Whether every word searched for is in the text, or starts one of the other words people use for
+ * the same thing. Only starts there, so a short search doesn't find things by the inside of a word nobody sees.
+ */
+export function foundBy(words: string[], text: string, others = ''): boolean {
+	const starts = searchText(others).split(/\s+/);
+	return words.every((word) => text.includes(word) || starts.some((other) => other.startsWith(word)));
+}
+
 /** Letters only, lower case, without accents: "Tschaikowski" and "Tschaikowsky" become close. */
 export const bare = (text: string) => searchText(text).replace(/[^a-z]/g, '');
 

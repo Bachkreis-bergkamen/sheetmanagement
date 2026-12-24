@@ -44,7 +44,7 @@ export async function organiserDashboard(locals: App.Locals) {
 }
 
 /** The next rehearsal and the next concert, whichever comes first on top; null while the calendar can't be read. */
-async function nextDates(locals: App.Locals) {
+export async function nextDates(locals: App.Locals) {
 	const library = await getLibrary();
 	if (!library.schedule.ok) return null;
 	const [shown, signups] = await Promise.all([shownDates(library, locals), signupsIfOn()]);

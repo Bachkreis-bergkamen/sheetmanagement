@@ -267,7 +267,7 @@ These serve the app's own pages. They need the **session cookie** of a signed-in
 
 | Method and address | What |
 |---|---|
-| `GET /api/suche` | Every piece and concert, for the quick search (Ctrl+K) |
+| `GET /api/suche` | Every piece and concert, and what the app can do, for the quick search (Ctrl+K) |
 | `GET /api/noten/{fileId}` | One part's PDF from the archive, fetched by the service account |
 | `GET /api/hoerbeispiel/{fileId}` | An audio file of a piece's folder, with `Range` support |
 | `GET /api/offline` | What the service worker keeps offline (feature *offline*) |

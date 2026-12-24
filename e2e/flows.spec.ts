@@ -314,6 +314,13 @@ test('quick search jumps to a piece and to a page', async ({ page }) => {
 	await search.fill('kalender');
 	await search.press('Enter');
 	await expect(page).toHaveURL(/\/kalender$/);
+
+	// What sits inside a page is found too, also by another word for it.
+	await page.keyboard.press('Control+k');
+	await search.fill('zufall');
+	await expect(page.getByRole('option', { name: /Zufallsstück spielen/ })).toBeVisible();
+	await search.press('Enter');
+	await expect(page).toHaveURL(/\/ueben\/[^/]+\?zufall=/);
 });
 
 test('picking an instrument from the grid (#165)', async ({ page }) => {

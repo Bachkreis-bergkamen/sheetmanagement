@@ -45,6 +45,7 @@ export { filters } from './filters.ts';
 export { seating } from './seating.ts';
 export { bestuhlung } from './bestuhlung.ts';
 export { quickSearch } from './quickSearch.ts';
+export { finder } from './finder.ts';
 export { currentProgram } from './currentProgram.ts';
 export { polls } from './polls.ts';
 export { auth } from './auth.ts';
