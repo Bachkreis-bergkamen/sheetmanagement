@@ -1,10 +1,12 @@
 import { fail } from '@sveltejs/kit';
 import { normalizeEmail, parseLinkVersion } from '#lib/access/access.ts';
+import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { authConfig } from '#lib/server/auth/index.ts';
 import { createInvite, inviteUrl, removeInvite } from '#lib/server/auth/invites.ts';
 import { linkToken, nextLinkVersion, revokedLinkVersion } from '#lib/server/auth/links.ts';
 import { readTab, updateRecord } from '#lib/server/sheet-writes.ts';
+import { qrPath } from '#lib/tickets/qr.ts';
 import { change, field } from './change.ts';
 
 /** Ways in that an admin hands out: a member's personal access link, and invitations. */
@@ -48,6 +50,21 @@ export async function invite(request: Request, origin: string, by: string) {
 		return { invited: { id: invite.id, url: inviteUrl(origin, invite.id) } };
 	} catch (error) {
 		console.error('Making an invitation failed:', error);
+		return fail(503, { message: t.invite.failed });
+	}
+}
+
+/** A link and QR code for a whole orchestra: whoever uses it waits for approval (auth/joins.ts). */
+export async function groupInvite(request: Request, origin: string, by: string) {
+	if (authConfig().mode !== 'on') return fail(400, { message: t.admin.linkUnavailable });
+	const wanted = field(await request.formData(), 'orchestra');
+	const orchestra = config.orchestras.find((name) => name === wanted) ?? '';
+	try {
+		const invite = await createInvite({ label: '', groups: '', by, group: true, orchestra });
+		const url = inviteUrl(origin, invite.id);
+		return { groupInvited: { id: invite.id, url, orchestra, qr: qrPath(url) } };
+	} catch (error) {
+		console.error('Making a group invitation failed:', error);
 		return fail(503, { message: t.invite.failed });
 	}
 }

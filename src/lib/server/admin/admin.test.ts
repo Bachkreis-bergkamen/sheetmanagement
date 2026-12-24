@@ -2,15 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as t from '#lib/i18n/texts.ts';
 import { formData, type FormFields } from '#lib/testing/form.ts';
 import { fakeSheet } from '#lib/testing/sheet.ts';
+import { memoryStore } from '#lib/server/db/memory.ts';
 
 /** The forms on /admin (#483): what they save, and what they refuse so nobody is locked out or let in by mistake. */
 
 const sheet = fakeSheet();
+const store = memoryStore();
 const SECRET = 'nur-fuer-tests-'.repeat(3);
 const auth = { mode: 'on' as 'on' | 'off', sessionSecret: SECRET, bootstrapAdmins: [] as string[] };
 const invites = { create: vi.fn(), remove: vi.fn() };
 vi.mock('#lib/server/sheet-writes.ts', () => sheet.module);
 vi.mock('#lib/server/members.ts', async (actual) => ({ ...(await actual<object>()), today: () => '2026-12-20' }));
+vi.mock('#lib/server/db/index.ts', () => ({ getStore: () => store }));
 vi.mock('#lib/server/auth/index.ts', () => ({ authConfig: () => auth }));
 vi.mock('#lib/server/auth/invites.ts', () => ({
 	createInvite: (...args: unknown[]) => invites.create(...args),
@@ -51,18 +54,18 @@ beforeEach(() => {
 
 describe('requests', () => {
 	it('lets someone in and takes the request off the list', async () => {
-		expect(await approveRequests(post({ email: 'NEU@example.org' }))).toEqual({ saved: true });
+		expect(await approveRequests(post({ email: 'NEU@example.org' }), 'http://app')).toEqual({ saved: true });
 		expect(emails()).toEqual(['vera@example.org', 'mia@example.org', 'neu@example.org']);
 		expect(sheet.tabs.requests!.map((row) => row.email)).toEqual(['mia.privat@example.org']);
 	});
 
 	it('makes no second member for another address of one who is there (#461)', async () => {
-		expect(await approveRequests(post({ email: 'mia.privat@example.org' }))).toEqual({ saved: true });
+		expect(await approveRequests(post({ email: 'mia.privat@example.org' }), 'http://app')).toEqual({ saved: true });
 		expect(emails()).toHaveLength(2);
 	});
 
 	it('says so when the request is gone, and declines without adding anyone', async () => {
-		expect(await approveRequests(post({ email: 'weg@example.org' }))).toMatchObject(refused(t.admin.requestGone));
+		expect(await approveRequests(post({ email: 'weg@example.org' }), 'http://app')).toMatchObject(refused(t.admin.requestGone));
 		await declineRequests(post({ email: ['neu@example.org', 'mia.privat@example.org'] }));
 		expect(sheet.tabs.requests).toEqual([]);
 		expect(emails()).toHaveLength(2);

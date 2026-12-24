@@ -1,11 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { memberAddresses, normalizeEmail } from '#lib/access/access.ts';
+import { lacksSurname, memberAddresses, normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { commonInstruments, playableInstruments } from '#lib/music/my-parts.ts';
 import { setPassword } from '#lib/server/auth/accounts.ts';
 import { authConfig, startSession } from '#lib/server/auth/index.ts';
 import { findInvite, markJoining, removeInvite } from '#lib/server/auth/invites.ts';
+import { askToJoin, dropJoins } from '#lib/server/auth/joins.ts';
 import { passwordProblem } from '#lib/server/auth/password.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { looksLikeEmail } from '#lib/server/mail/sign-in.ts';
@@ -25,6 +26,9 @@ export const load: PageServerLoad = async ({ params }) => {
 	const invite = await findInvite(params.token).catch(() => null);
 	return {
 		valid: !!invite,
+		// A link for a whole orchestra: whoever uses it waits for approval.
+		group: !!invite?.group,
+		orchestra: invite?.orchestra ?? '',
 		instruments: playableInstruments(config),
 		common: commonInstruments(config),
 		orchestras: config.orchestras
@@ -34,7 +38,7 @@ export const load: PageServerLoad = async ({ params }) => {
 type Field = 'name' | 'email' | 'password';
 
 export const actions: Actions = {
-	default: async ({ params, request, cookies }) => {
+	default: async ({ params, request, cookies, getClientAddress }) => {
 		const auth = authConfig();
 		if (auth.mode === 'off') redirect(303, '/');
 		const invite = await findInvite(params.token).catch(() => null);
@@ -49,10 +53,26 @@ export const actions: Actions = {
 
 		if ('problem' in form) return problem('name', form.problem);
 		if (!form.values.name) return problem('name', t.invite.nameMissing);
+		// Admins tell the people behind a group link apart by their full name.
+		if (invite.group && lacksSurname(form.values.name)) return problem('name', t.access.surnameNeeded);
 		if (!looksLikeEmail(email)) return problem('email', t.admin.invalidEmail);
 		const weak = passwordProblem(String(data.get('password') ?? ''), String(data.get('repeat') ?? ''));
 		if (weak) return problem('password', t.password.problems[weak]);
 		if (!form.values.instrument) return fail(400, { ...typed, field: 'instrument' as const, message: t.invite.instrumentMissing });
+
+		if (invite.group) {
+			try {
+				const asked = await askToJoin(invite.id, { email, values: form.values, password: String(data.get('password')) }, getClientAddress());
+				if (asked.state === 'invalid') return fail(410, { invalid: true });
+				if (asked.state === 'limited') return fail(429, { ...typed, field: null, message: t.invite.limited });
+				if (asked.state === 'exists') return fail(409, { ...typed, field: 'email' as const, message: t.invite.exists, exists: true });
+				return { asked: { email, mail: asked.mail } };
+			} catch (error) {
+				if (error instanceof SheetLayoutError) return fail(409, { ...typed, field: null, message: error.message });
+				const { status, message } = notSaved('Asking to join with a group link', error, t.invite.joinFailed);
+				return fail(status, { ...typed, field: null, message });
+			}
+		}
 
 		let stamp: string;
 		try {
@@ -77,6 +97,7 @@ export const actions: Actions = {
 				// A request they sent before is answered now.
 				const asked = requests.rows.filter((row) => normalizeEmail(row.values.email) === email).map((row) => row.row);
 				if (asked.length) await deleteRows('requests', requests, asked);
+				await dropJoins([email]);
 				const stamp = await setPassword(email, String(data.get('password')));
 				await removeInvite(current.id);
 				return { stamp };

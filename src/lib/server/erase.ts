@@ -6,6 +6,7 @@ import { getStore } from './db/index.ts';
 import { pollStore } from './polls.ts';
 import { getAccessList } from './repertoire.ts';
 import { forgetInviter } from './auth/invites.ts';
+import { dropJoins } from './auth/joins.ts';
 import { looksLikeEmail } from './mail/sign-in.ts';
 import { lendingStore } from './lending.ts';
 import { albumStore } from './album.ts';
@@ -158,6 +159,7 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		// What they gave others stays, without their address (#465).
 		store.replaceGrantor(email, stand.email),
 		forgetInviter(email),
+		dropJoins([email]),
 		store.setDrillProgress(email, null),
 		store.setPhotoConsent(email, null, ''),
 		store.deleteMarks(email),

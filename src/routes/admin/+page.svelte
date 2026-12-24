@@ -120,6 +120,10 @@
 		if (!confirm(question)) event.preventDefault();
 	};
 
+	/** The QR code as a picture to print or send, 1000 px wide. */
+	const qrFile = ({ path, size }: { path: string; size: number }) =>
+		`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="1000" height="1000" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${path}"/></svg>`)}`;
+
 	// Without a clipboard (e.g. plain http) the field is selected on focus for copying by hand.
 	const copier = new Copier();
 
@@ -136,6 +140,16 @@
 	/** "Dirigat" or, held for some orchestras only (#305), "Dirigat · A, B". */
 	const roleLabel = (role: { name: string; orchestras: string[] }) => (role.orchestras.length ? `${role.name} · ${role.orchestras.join(', ')}` : role.name);
 </script>
+
+{#snippet qrCode(qr: { path: string; size: number }, orchestra: string)}
+	<div class="qr">
+		<svg viewBox="0 0 {qr.size} {qr.size}" role="img" aria-label={t.invite.qrAlt} shape-rendering="crispEdges">
+			<rect width={qr.size} height={qr.size} fill="#fff" />
+			<path d={qr.path} fill="#000" />
+		</svg>
+		<a class="btn ghost small" href={qrFile(qr)} download="{t.invite.groupName(orchestra)}.svg"><Icon name="download" size={14} />{t.invite.qrDownload}</a>
+	</div>
+{/snippet}
 
 <Title title={t.admin.title} />
 <PageHeader title={t.admin.title} lead={t.admin.lead} />
@@ -177,6 +191,9 @@
 				</div>
 			{/if}
 		</div>
+		{#if data.requests.some((request) => request.join?.unchecked)}
+			<p class="meta unchecked-hint">{t.invite.uncheckedHint}</p>
+		{/if}
 		{#if data.requests.length}
 			<ul class="ui-list">
 				{#each data.requests as request (request.email)}
@@ -184,7 +201,8 @@
 						<Avatar name={request.name || request.email} />
 						<span class="main">
 							<strong>{request.name || mail(request.email)}</strong>
-							<span class="meta">{mail(request.email)}{request.requestedAt ? ` · ${request.requestedAt}` : ''}</span>
+							<span class="meta">{[mail(request.email), request.join?.instrument, request.join?.orchestras, request.requestedAt].filter(Boolean).join(' · ')}</span>
+							{#if request.join?.unchecked}<span class="meta">{t.invite.unchecked}</span>{/if}
 						</span>
 						<div class="actions">
 							<form method="POST" action="?/approve" use:enhance={submit}>
@@ -372,11 +390,37 @@
 		{/if}
 
 		<!-- The easy way in: a link, and the new member enters everything themselves. -->
-		<details class="ui-card add" id="einladen" open={!!form?.invited || !!form?.inviteRevoked || undefined}>
+		<details class="ui-card add" id="einladen" open={!!form?.invited || !!form?.groupInvited || !!form?.inviteRevoked || undefined}>
 			<summary><Icon name="link" size={16} />{t.invite.adminTitle}{#if data.invites?.length}<span class="count">{data.invites.length}</span>{/if}</summary>
 			{#if !data.invites}
 				<p class="meta invite-lead">{t.invite.unavailable}</p>
 			{:else}
+				<h3 class="caption invite-list-head">{t.invite.groupTitle}</h3>
+				<p class="meta invite-lead">{t.invite.groupAdminLead(data.groupInviteDays)}</p>
+				{#if form?.groupInvited}
+					<div class="invite-made" role="status">
+						<p><Icon name="check" size={16} />{t.invite.groupCreated}</p>
+						<div class="link-row">
+							<input readonly value={form.groupInvited.url} onfocus={(event) => event.currentTarget.select()} aria-label={t.invite.groupTitle} />
+							<button class="btn secondary" type="button" onclick={() => copier.copy(form!.groupInvited!.url)}>{copier.copied ? t.admin.copied : t.admin.copy}</button>
+						</div>
+						{@render qrCode(form.groupInvited.qr, form.groupInvited.orchestra)}
+					</div>
+				{/if}
+				<form class="group-form" method="POST" action="?/inviteGroup" use:enhance={submit}>
+					{#if data.orchestras.length > 1}
+						<label class="field">
+							{t.invite.groupOrchestra}
+							<select name="orchestra">
+								{#each data.orchestras as orchestra (orchestra)}<option value={orchestra}>{orchestra}</option>{/each}
+								<option value="">{t.invite.groupAny}</option>
+							</select>
+						</label>
+					{/if}
+					<button class="btn" disabled={saving.busy}><Icon name="link" size={16} />{t.invite.groupCreate}</button>
+				</form>
+
+				<h3 class="caption invite-list-head">{t.invite.personTitle}</h3>
 				<p class="meta invite-lead">{t.invite.adminLead(data.inviteDays)}</p>
 				{#if form?.invited}
 					<div class="invite-made" role="status">
@@ -405,7 +449,7 @@
 							</div>
 						</fieldset>
 					{/if}
-					<div class="wide"><button class="btn" disabled={saving.busy}><Icon name="link" size={16} />{t.invite.create}</button></div>
+					<div class="wide"><button class="btn secondary" disabled={saving.busy}><Icon name="link" size={16} />{t.invite.create}</button></div>
 				</form>
 				{#if data.invites.length}
 					<h3 class="caption invite-list-head">{t.invite.open}</h3>
@@ -413,7 +457,7 @@
 						{#each data.invites as invite (invite.id)}
 							<li>
 								<span class="main">
-									<strong>{invite.label || t.invite.unnamed}</strong>
+									<strong>{invite.group ? t.invite.groupName(invite.orchestra) : invite.label || t.invite.unnamed}</strong>
 									<span class="meta">{t.invite.until(formatDay(invite.expiresAt.slice(0, 10), config.locale))}{invite.groups ? ` · ${invite.groups}` : ''}</span>
 								</span>
 								<button class="btn ghost small" type="button" onclick={() => copier.copy(invite.url)}>{t.admin.copy}</button>
@@ -421,6 +465,12 @@
 									<input type="hidden" name="id" value={invite.id} />
 									<button class="btn ghost small danger" disabled={saving.busy}>{t.invite.revoke}</button>
 								</form>
+								{#if invite.qr}
+									<details class="qr-fold">
+										<summary><Icon name="chevron" size={14} />{t.invite.qr}</summary>
+										{@render qrCode(invite.qr, invite.orchestra)}
+									</details>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -1299,6 +1349,44 @@
 		gap: var(--space-2);
 		margin: 0;
 		font-weight: 600;
+	}
+
+	.unchecked-hint {
+		margin: 0 0 var(--space-3);
+	}
+
+	.group-form {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--space-3);
+		margin-top: var(--space-3);
+	}
+
+	.qr {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-2);
+	}
+
+	.qr svg {
+		width: min(240px, 70vw);
+		height: auto;
+		border-radius: var(--radius-control);
+	}
+
+	.qr-fold {
+		flex-basis: 100%;
+	}
+
+	.qr-fold summary {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		min-height: 32px;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+		cursor: pointer;
 	}
 
 	.invite-list-head {
