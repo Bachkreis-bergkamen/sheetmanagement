@@ -93,6 +93,16 @@ describe('the names beside the first staves', () => {
 		expect(read(page(staves(['Flûtes', 'Saxophone alto', 'Cor en Fa', 'Violons', 'Alti', 'Violoncelles'])))?.text).toBe('Flöte; Alt-Saxophon; Horn; Geige; Bratsche; Cello');
 	});
 
+	it('takes a lone alto or tenor for the saxophone or trombone it is, not for a singer', () => {
+		expect(read(page(staves(['Flute', 'Alto Saxophone', 'Tenor', 'Trombone', 'Violins', 'Cello'])))?.text).toBe('Flöte; Alt-Saxophon; Tenor-Saxophon; Posaune; Geige; Cello');
+		expect(read(page(staves(['Flöte', 'Trompete', 'Alt', 'Tenor', 'Pauke', 'Violine', 'Cello'])))?.text).toBe('Flöte; Trompete; Pauke; Geige; Cello');
+		expect(read(page(staves(['Flöte', 'Violine', 'Sopran', 'Alt', 'Tenor', 'Cello'])))?.text).toBe('Flöte; Geige; Sopran; Alt; Tenor; Cello');
+	});
+
+	it('takes the conductor beside the piano for no instrument', () => {
+		expect(read(page(staves(['Piano Full Score', 'Violin I', 'Viola', 'Cello', 'Bass'])))?.text).toBe('Klavier; Geige; Bratsche; Cello; Kontrabass');
+	});
+
 	it('knows the French viola by the violin above it', () => {
 		expect(read(page(staves(['Hautbois 1-2', 'Violon I', 'Violon II', 'Alto', 'Violoncelle', 'Contrebasse'])))?.text).toBe('Oboe 1 & 2; Geige 1 & 2; Bratsche; Cello; Kontrabass');
 	});
@@ -145,18 +155,26 @@ describe('completeFromParts', () => {
 	});
 
 	it('adds an instrument with a part that the score leaves out', () => {
-		expect(complete('Flöte; Geige 1 & 2', 'Flöte; Alt-Saxophon; Geige 1 & 2')).toBe('Flöte; Geige 1 & 2; Alt-Saxophon');
+		expect(complete('Flöte; Geige 1 & 2', 'Flöte; Alt-Saxophon; Geige 1 & 2')).toBe('Flöte; Alt-Saxophon; Geige 1 & 2');
 	});
 
 	it('adds the timpani to a percussion that says what else it plays', () => {
 		const score = readInstrumentation('Flöte; Percussion: Snare Drum & Bass Drum', config);
-		expect(writeVoices(completeFromParts(score, 'Flöte; Pauke', config))).toBe('Flöte; Percussion: Snare Drum & Bass Drum; Pauke');
+		expect(writeVoices(completeFromParts(score, 'Flöte; Pauke', config))).toBe('Flöte; Pauke; Percussion: Snare Drum & Bass Drum');
 	});
 
 	it('doesn’t add what stands in or is there already under a general name', () => {
 		expect(complete('Percussion: Triangel & Becken; Geige 1 & 2; Bratsche (auch Geige 3)', 'Schlagwerk; Triangel; Geige 1 & 2 & 3; Bratsche')).toBe(
 			'Percussion: Triangel & Becken; Geige 1 & 2; Bratsche (auch Geige 3)'
 		);
+	});
+
+	it('puts what it adds where the orchestra has it, also when the score was read for the strings only', () => {
+		expect(complete('Geige 1 & 2; Bratsche; Kontrabass', 'Cello; Pauke; Horn; Flöte')).toBe('Flöte; Horn; Pauke; Geige 1 & 2; Bratsche; Cello; Kontrabass');
+	});
+
+	it('leaves out a general saxophone where the parts name them', () => {
+		expect(complete('Flöte; Saxophon; Geige', 'Alt-Saxophon; Tenor-Saxophon')).toBe('Flöte; Alt-Saxophon; Tenor-Saxophon; Geige');
 	});
 
 	it('goes by the parts alone without a score, first voices without a part included', () => {
