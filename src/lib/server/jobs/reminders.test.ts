@@ -101,7 +101,7 @@ describe('sendReminders', () => {
 		expect(text).toContain('Hallo Ben,');
 		// One-click answers and the way out.
 		expect(text).toMatch(/Ich komme: https:\/\/noten\.example\.org\/antwort\/[\w.-]+\?a=yes/);
-		expect(text).toContain('https://noten.example.org/profil#email');
+		expect(text).toContain('https://noten.example.org/profil/hinweise#email');
 		expect(run.summary).toContain('E-Mail');
 	});
 

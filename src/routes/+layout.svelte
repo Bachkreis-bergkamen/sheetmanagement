@@ -268,7 +268,7 @@
 				<a
 					class="avatar"
 					href="/profil"
-					class:active={path === '/profil'}
+					class:active={path === '/profil' || path.startsWith('/profil/')}
 					title="{t.profile.title} · {t.auth.signedInAs(data.user.email)}"
 					aria-label={t.profile.title}
 				>

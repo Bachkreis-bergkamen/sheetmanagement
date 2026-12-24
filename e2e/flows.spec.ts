@@ -464,7 +464,7 @@ test('a rehearsal note shows on the start page until the next rehearsal (#145)',
 
 test('a member downloads their own data (#158)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/daten');
 	const download = page.waitForEvent('download');
 	await page.getByRole('link', { name: 'Meine Daten herunterladen' }).click();
 	const file = await download;
@@ -486,7 +486,7 @@ test('a member downloads their own data (#158)', async ({ page }) => {
 
 test('a borrower asks to keep an instrument longer, and hears yes (#549)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/leihinstrumente');
 	const mine = page.locator('#leihinstrumente');
 	await mine.getByText('Länger behalten').click();
 	await mine.getByLabel('Behalten bis').fill('2031-07-15');
@@ -504,14 +504,14 @@ test('a borrower asks to keep an instrument longer, and hears yes (#549)', async
 	await expect(page.getByRole('button', { name: 'Einverstanden' })).toBeHidden();
 
 	await switchRole(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/leihinstrumente');
 	await expect(mine).toContainText('2031');
 	await expect(mine.getByText('noch keine Antwort')).toBeHidden();
 });
 
 test('a borrower confirms the instrument, and a check is entered with its cost (#296)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/leihinstrumente');
 	const mine = page.locator('#leihinstrumente');
 	await expect(mine).toContainText('kleiner Kratzer an der Zarge');
 	await mine.locator('form.receipt').getByRole('button').click();
@@ -552,7 +552,7 @@ test('a photo of the condition, seen by the keeper and the borrower only (#296)'
 
 	// The borrower sees it on their profile (who doesn't: lending-photos.test.ts).
 	await switchRole(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/leihinstrumente');
 	await expect(page.locator('#leihinstrumente').getByRole('img', { name: 'Kratzer an der Zarge' })).toBeVisible();
 	await expectAccessible(page);
 });

@@ -4,7 +4,7 @@
 	import Icon from './Icon.svelte';
 
 	/**
-	 * Notifications on this device (#157), on /profil. The browser makes the subscription with
+	 * Notifications on this device (#157), on /profil/hinweise. The browser makes the subscription with
 	 * the app's public key; the server keeps it and sends reminders to it. Per device: the page
 	 * only knows whether *this* one is on, and how many others the member has.
 	 */
@@ -100,7 +100,7 @@
 </script>
 
 <section class="ui-card push" id="benachrichtigungen">
-	<h3><Icon name="bell" size={18} />{t.push.title}</h3>
+	<h2><Icon name="bell" size={18} />{t.push.title}</h2>
 	<p class="muted">{t.push.lead}</p>
 	{#if status === 'unsupported'}
 		<p class="msg info">{t.push.unsupported}</p>
@@ -128,7 +128,7 @@
 		gap: var(--space-3);
 	}
 
-	.push h3 {
+	.push h2 {
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);

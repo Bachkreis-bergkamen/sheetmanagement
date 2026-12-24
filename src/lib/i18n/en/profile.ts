@@ -2,21 +2,7 @@ import type { Texts } from '../types.ts';
 
 export const profile: Texts['profile'] = {
 	title: 'Profile',
-	lead: 'Your details and settings, grouped by topic.',
 	settings: 'Settings',
-	sections: {
-		jump: 'On this page',
-		about: 'About you',
-		aboutLead: 'What you play and whether you are taking part right now. Your parts and the seating follow from this.',
-		notify: 'Notifications & calendar',
-		notifyLead: 'How you hear about rehearsals and concerts.',
-		app: 'Display & app',
-		appLead: 'How the app looks, on this device.',
-		practice: 'Practice & your data',
-		practiceLead: 'What the app keeps only for you, and all of it to take with you.',
-		signIn: 'Sign-in & security',
-		signInLead: 'How you sign in, and signing out.'
-	},
 	notMember: 'The profile is for registered members.',
 	name: 'First and last name',
 	instruments: 'Instruments',

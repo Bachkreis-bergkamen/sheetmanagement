@@ -177,6 +177,29 @@ test('a rehearsal with its note, and the profile with the data download', async 
 	await expect(page.getByRole('heading', { name: 'Aus der Probe' })).toBeVisible();
 	await expectAccessible(page);
 	await open(page, '/profil');
+	await expectAccessible(page);
+	await page.getByRole('link', { name: /^Meine Daten/ }).click();
 	await expect(page.getByRole('link', { name: 'Meine Daten herunterladen' })).toBeVisible();
 	await expectAccessible(page);
+});
+
+test('the areas of the profile, and the old links into it (#625)', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/profil');
+	const about = page.getByRole('link', { name: /^Über dich/ });
+	await expect(about).toContainText('Geige II');
+	await about.click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
+	await expectAccessible(page);
+	for (const area of ['ansicht', 'fotos', 'anmeldung']) {
+		await open(page, `/profil/${area}`);
+		await expectAccessible(page);
+	}
+	await open(page, '/ueben/zeit');
+	await expect(page.getByRole('heading', { level: 1, name: 'Übezeit' })).toBeVisible();
+	await expectAccessible(page);
+	// As in reminders sent before the profile was split up.
+	await page.goto('/profil#leihinstrumente');
+	await expect(page).toHaveURL(/\/profil\/leihinstrumente$/);
 });

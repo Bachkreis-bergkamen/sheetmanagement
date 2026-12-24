@@ -62,6 +62,7 @@ export { rights } from './rights.ts';
 export { invite } from './invite.ts';
 export { admin } from './admin.ts';
 export { profile } from './profile.ts';
+export { profileAreas } from './profileAreas.ts';
 export { tour } from './tour.ts';
 export { install } from './install.ts';
 export { myData } from './myData.ts';
