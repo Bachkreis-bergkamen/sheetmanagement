@@ -1,7 +1,7 @@
 import { connectableAuth, connectedAccount } from '../connected-account.ts';
 import { getStore } from '../db/index.ts';
 import { orchestra } from '../env.ts';
-import { accessToken, MailError, sendGmail } from './gmail.ts';
+import { accessToken, MailError, sendGmail, type MailMessage } from './gmail.ts';
 
 /**
  * Email (#123): sign-in links and reminders, sent from the orchestra's Google account. An
@@ -59,7 +59,7 @@ export async function mailError(): Promise<string | null> {
  * Sends one plain-text mail from the connected account. Returns whether it went out; a
  * failure is logged and kept for /status, never thrown, so one bad address doesn't stop a job.
  */
-export async function sendMail(to: string, subject: string, text: string, fetchImpl?: typeof fetch): Promise<boolean> {
+export async function sendMail(to: string, subject: string, text: string, { replyTo, attachment, fetchImpl }: Pick<MailMessage, 'replyTo' | 'attachment'> & { fetchImpl?: typeof fetch } = {}): Promise<boolean> {
 	const auth = connectableAuth();
 	const sender = await account.read();
 	if (!auth || !sender) return false;
@@ -67,7 +67,7 @@ export async function sendMail(to: string, subject: string, text: string, fetchI
 		if (!token || token.refreshToken !== sender.refreshToken || token.expiresAt - 120_000 < Date.now()) {
 			token = { refreshToken: sender.refreshToken, ...(await accessToken(auth, sender.refreshToken, fetchImpl)) };
 		}
-		await sendGmail(token.token, { from: { name: orchestra().name, email: sender.email }, to, subject, text }, fetchImpl);
+		await sendGmail(token.token, { from: { name: orchestra().name, email: sender.email }, to, replyTo, subject, text, attachment }, fetchImpl);
 		if (await mailError()) await getStore().setState(ERROR_KEY, '');
 		return true;
 	} catch (cause) {

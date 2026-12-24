@@ -101,3 +101,9 @@ CALENDAR_ID=""
 # LEGAL_NAME="Musterorchester e. V."
 # LEGAL_ADDRESS="Musterstraße 1, 12345 Musterstadt"
 # LEGAL_EMAIL="vorstand@example.org"
+
+# --- Forms on the orchestra's website (/api/nachricht) ------------------------------
+# Where their messages go. Default: LEGAL_EMAIL, else the connected mail account. Optional.
+# CONTACT_EMAIL="kontakt@example.org"
+# Membership applications, when the club behind the orchestra takes them. Default: like CONTACT_EMAIL.
+# MEMBERSHIP_EMAIL="verein@example.org"

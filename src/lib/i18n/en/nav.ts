@@ -15,6 +15,7 @@ export const nav: Texts['nav'] = {
 	lending: 'Instrument loans',
 	duties: 'Duties',
 	ensembles: 'Ensembles',
+	website: 'Website',
 	kummer: 'Suggestion box',
 	parents: 'Parents',
 	parentMessages: 'Messages',

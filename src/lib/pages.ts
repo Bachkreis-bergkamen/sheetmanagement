@@ -171,6 +171,8 @@ export const PAGES = {
 	'/leihinstrumente/[id]': { feature: 'lending', rights: ['instrumente.verwalten'] },
 	// Dienste for concerts (#298): open places and who did how many.
 	'/dienste': { feature: 'duties', rights: ['dienste.verwalten'], nav: [{ group: 'verwaltung', label: t.nav.duties, icon: 'users', when: 'signedIn' }] },
+	// The texts of the orchestra's own website, which sends them itself (/api/website-texte).
+	'/website': { rights: ['website.bearbeiten'], nav: [{ group: 'verwaltung', label: t.nav.website, icon: 'globe', when: 'signedIn' }] },
 	// Who may appear in photos and videos (#299), for those who see who comes.
 	'/fotoerlaubnis': { rights: ['anmeldungen.sehen'], nav: [{ group: 'verwaltung', label: t.nav.photos, icon: 'camera', when: 'signedIn' }] },
 	// What members share from the Übebereich with their conductor and teachers (#300). The Seite
@@ -232,8 +234,12 @@ export const PAGES = {
 	// Published concerts and photos for the orchestra's website (#197, #66): only what was made public.
 	'/api/konzerte': { public: true, endpoint: true },
 	'/api/konzerte.ics': { public: true, endpoint: true },
+	// The website's texts: read by anyone, sent only by the website itself (checked there).
+	'/api/website-texte': { public: true, endpoint: true },
 	'/api/fotos': { feature: 'album', public: true, endpoint: true },
 	'/api/fotos/[id]/[size]': { feature: 'album', public: true, endpoint: true },
+	// Messages from the website's forms: mailed to the orchestra, never stored.
+	'/api/nachricht': { public: true, endpoint: true },
 	// Browsers fetch the manifest without cookies; pdf.js's WebAssembly files only redirect to the bundled ones.
 	'/manifest.webmanifest': { public: true, endpoint: true },
 	'/pdfjs-wasm/[file]': { public: true, endpoint: true },

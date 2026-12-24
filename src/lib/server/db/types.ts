@@ -245,6 +245,8 @@ export interface Store {
 
 	/** The version of the orchestra's data (#186), for the caches. */
 	dataState(): Promise<DataState>;
+	/** Everything readData gives, with the version it is of: one read, so a new instance needs one round trip. */
+	readAllData(): Promise<DataState & { data: Partial<Record<TabKey, DataRow[]>> }>;
 	/** The tabs that exist with their rows in order; only `tabs` if given. */
 	readData(tabs?: TabKey[]): Promise<Partial<Record<TabKey, DataRow[]>>>;
 	/** Adds an empty tab; nothing if it exists. */

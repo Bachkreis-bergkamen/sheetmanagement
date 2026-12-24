@@ -19,7 +19,7 @@ import { audioParts, audioUrl } from '#lib/music/listen.ts';
 import { partUrl } from '#lib/server/catalog.ts';
 import { programPositions } from '#lib/rehearsals/plan.ts';
 import { getLibrary, isPastConcert, type LibraryConcert, type ProgramItem } from '#lib/server/library.ts';
-import { lastNoteFor, pickConcerts, programFor, saidAt } from '#lib/server/my-concerts.ts';
+import { lastConcert, lastNoteFor, pickConcerts, programFor, saidAt } from '#lib/server/my-concerts.ts';
 import { getAccessList, getMusicConfig, getPartAssignments, getPieceNotes, getRehearsalNotes } from '#lib/server/repertoire.ts';
 import { pickedAt } from '#lib/music/part-assignments.ts';
 import { appliesTo, forConcert, notesOf } from '#lib/notes/piece-notes.ts';
@@ -66,7 +66,11 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 	const text = url.searchParams.get('instrument') ?? member?.instrument ?? remembered ?? '';
 	const choices = parseInstruments(text, config);
 
-	const { shown: concerts, focus } = pickConcerts(library.concerts, library.today, url.searchParams.get('konzert'), member);
+	const { shown: ahead, focus: next } = pickConcerts(library.concerts, library.today, url.searchParams.get('konzert'), member);
+	// Between two seasons nothing ahead has a programme yet: the last concert's parts stay in reach.
+	const last = rehearsal || ahead.some((concert) => programFor(concert, member).length) ? undefined : lastConcert(library.concerts, library.today, member);
+	const concerts = last ? [...ahead, last] : ahead;
+	const focus = next ?? last;
 	// Notes from rehearsals (#125) for the member's instruments and this concert, newest first.
 	const instruments = choices.map((choice) => choice.instrument);
 	const notesFor = (item: ProgramItem, concert: LibraryConcert | undefined) => {
@@ -202,6 +206,8 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 		],
 		// A concert picked in the switcher wins; else the rehearsal asked for, else the next concert.
 		focus: (focus && focus.id === url.searchParams.get('konzert') ? focus.id : null) ?? rehearsal?.id ?? focus?.id ?? null,
+		/** The concert that is over and only shown because nothing ahead has a programme yet. */
+		last: last?.id ?? null,
 		// Merging fetches the PDFs through the app, which is for signed-in members only.
 		canMerge: locals.auth === 'on' && locals.access.member
 	};

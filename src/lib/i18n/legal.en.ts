@@ -131,6 +131,12 @@ export const legal = {
 				]
 			},
 			{
+				heading: 'Messages through the website',
+				paragraphs: [
+					'If the orchestra’s website sends its forms through the app: the app passes name, email address and message on to the orchestra or its club by email through Gmail (Google Ireland Ltd.) and does not store the message. Bank details from a membership form only pass through the app in a password-encrypted PDF, which it can’t open. Against misuse it counts for about a day how many messages came from an email address and an IP address. The legal basis is Art. 6(1)(b) GDPR (your request) and Art. 6(1)(f) GDPR (protection against misuse).'
+				]
+			},
+			{
 				heading: 'Connected apps',
 				paragraphs: [
 					'If the orchestra allows it, you can connect an AI assistant such as Claude to your account. It can then read everything you can see in the app yourself, including other members’ data, and, if you agree, act in your name. What it reads goes to its provider, whose privacy policy applies there.',

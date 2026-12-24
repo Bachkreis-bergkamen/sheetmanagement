@@ -6,8 +6,10 @@ import { FILE_ORIGINS, partUrl, getCatalog } from '#lib/server/catalog.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { today } from '#lib/server/members.ts';
+import { neighbourParts } from '#lib/server/my-concerts.ts';
 import { archivePart, offersFor, ownPart } from '#lib/server/practice.ts';
-import { getAccessList, getFeedback, getMusicConfig } from '#lib/server/repertoire.ts';
+import { getAccessList, getFeedback, getMusicConfig, getPartAssignments } from '#lib/server/repertoire.ts';
+import { signupsIfOn } from '#lib/server/signups.ts';
 import { isActiveReport } from '#lib/feedback/feedback.ts';
 import type { PageServerLoad } from './$types';
 
@@ -40,12 +42,14 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const found = own ?? (member ? archivePart(catalog.catalog, params.id) : null);
 	if (!found) elsewhere();
 	const day = today();
-	const [days, marks, offers, shared, feedback] = await Promise.all([
+	const [days, marks, offers, shared, feedback, assignments, signups] = await Promise.all([
 		on && own ? store.practiceOf(email) : [],
 		store.marksOf(email, params.id).catch(() => []),
 		own ? offersFor(email, params.id).catch(() => []) : [],
 		own ? store.shareOf(email, params.id).catch(() => null) : null,
-		getFeedback().catch(() => null)
+		getFeedback().catch(() => null),
+		getPartAssignments(),
+		signupsIfOn().catch(() => null)
 	]);
 	const recordings = library.piecesById.get(found!.piece.id)?.sheet?.recordings ?? [];
 	return {
@@ -64,6 +68,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		offers,
 		// When the member last offered their notes here to their section.
 		sharedAt: shared?.at ?? null,
+		// The pieces before and after on the programme, for the member's own parts.
+		neighbours: own && member ? neighbourParts(params.id, library, member, music, assignments.assignments, signups) : { previous: null, next: null },
 		// Problems with this part still looked after, so nobody reports them twice (#306).
 		reports: (feedback?.reports ?? []).filter((report) => report.fileId === params.id && isActiveReport(report)).map(({ kind, comment }) => ({ kind, comment })),
 		canReport: !!feedback?.tables.reports

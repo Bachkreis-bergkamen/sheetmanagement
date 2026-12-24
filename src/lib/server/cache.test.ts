@@ -277,6 +277,31 @@ describe('cached, waitForRefresh (the cron job)', () => {
 	});
 });
 
+describe('a first read from KV', () => {
+	beforeEach(() => clearMemoryCache());
+
+	it('is shared by everyone who asks while it runs', async () => {
+		const kv = memoryKv();
+		kv.data.set('k', JSON.stringify({ storedAt: 5000, value: 'kept' }));
+		const get = vi.spyOn(kv, 'get');
+		const options = { key: 'k', maxAgeMs: 1000, build: async () => 'new', kv, now: () => 5000 };
+		expect(await Promise.all([cached(options), cached(options)])).toMatchObject([{ value: 'kept' }, { value: 'kept' }]);
+		expect(get).toHaveBeenCalledTimes(1);
+	});
+
+	it('is started again when the one it waits for never comes', async () => {
+		vi.useFakeTimers();
+		const kv = memoryKv();
+		kv.data.set('k', JSON.stringify({ storedAt: 5000, value: 'kept' }));
+		vi.spyOn(kv, 'get').mockImplementationOnce(() => new Promise(() => {}));
+		const options = { key: 'k', maxAgeMs: 1000, build: async () => 'new', kv, now: () => 5000 };
+		void cached(options);
+		const second = cached(options);
+		await vi.advanceTimersByTimeAsync(2_000);
+		expect(await second).toMatchObject({ value: 'kept' });
+	});
+});
+
 describe('patchCached', () => {
 	beforeEach(() => clearMemoryCache());
 

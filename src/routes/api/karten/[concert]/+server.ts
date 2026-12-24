@@ -1,6 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
 import { publicSale, reserve } from '#lib/server/tickets.ts';
+import { visitorAddress } from '#lib/server/visitor.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -24,18 +25,7 @@ export const GET: RequestHandler = async ({ params }) => {
 export const POST: RequestHandler = async ({ params, request, getClientAddress }) => {
 	const body = await request.json().catch(() => null);
 	if (!body || typeof body !== 'object') return json({ ok: false, problem: 'empty', message: t.tickets.problems.empty }, { status: 400 });
-	// From the internet, Cloudflare's own header; through the website's service binding there is
-	// none, and the website passes its visitor's address on. A direct caller can't fake the first.
-	const caller = request.headers.get('cf-connecting-ip') || request.headers.get('x-visitor-ip') || safeAddress(getClientAddress);
-	const result = await reserve(params.concert, body as Record<string, unknown>, caller);
+	const result = await reserve(params.concert, body as Record<string, unknown>, visitorAddress(request, getClientAddress));
 	if (!result.ok) return json({ ok: false, problem: result.problem, message: t.tickets.problems[result.problem] ?? t.tickets.problems.closed }, { status: result.status });
 	return json(result, { headers: { 'cache-control': 'no-store' } });
 };
-
-function safeAddress(get: () => string): string {
-	try {
-		return get();
-	} catch {
-		return 'unknown';
-	}
-}

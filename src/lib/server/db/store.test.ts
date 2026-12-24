@@ -359,6 +359,8 @@ describeStore('store', { sql: sqlStore, memory: memoryStore }, (make) => {
 		const imported = await store.dataState();
 		expect(imported.version).toBeGreaterThan(0);
 		const data = await store.readData();
+		// In one read with its version, the same (#187).
+		expect(await store.readAllData()).toEqual({ version: (await store.dataState()).version, data });
 		expect(Object.keys(data).sort()).toEqual(['concerts', 'pieces', 'program']);
 		expect(data.pieces!.map((row) => row.cells.title)).toEqual(['Moldau', 'Boléro']);
 		// A link reads as the name it points to, spelt as there; a name that matches nothing stays as written.
