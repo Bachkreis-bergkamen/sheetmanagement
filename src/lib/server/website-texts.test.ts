@@ -9,7 +9,7 @@ vi.mock('./db/index.ts', () => ({ getStore: () => ({ getState: async (key: strin
 const auth = { mode: 'on', sessionSecret: 'a secret for tests that is long enough' };
 vi.mock('./auth/index.ts', () => ({ authConfig: () => auth }));
 
-const { concertOnWebsite, editorPages, openWebsite, readOutline, readChanges, resetText, saveOutline, saveText, saveTexts, undoText, websiteTexts, websiteUrl } = await import('./website-texts.ts');
+const { concertOnWebsite, editorPages, openWebsite, programmeUrl, readOutline, readChanges, resetText, saveOutline, saveText, saveTexts, undoText, websiteTexts, websiteUrl } = await import('./website-texts.ts');
 const { clearPlace, placePhoto } = await import('./website-photos.ts');
 const { PUT, POST } = await import('../../routes/api/website-texte/+server.ts');
 const { editorPass, isEditorPass } = await import('./website-pass.ts');
@@ -58,6 +58,13 @@ describe('the website’s texts', () => {
 		state.clear();
 		expect(await editorPages()).toBeNull();
 		expect(await websiteTexts()).toEqual({ version: 1, outline: null, texts: {}, photos: {} });
+	});
+
+	it('knows a concert’s programme there only once the website says where it is', async () => {
+		expect(await programmeUrl('gala-2027')).toBeNull();
+		await saveOutline(readOutline({ ...outline(), programme: 'https://example.org/konzerte/{slug}/programm' })!);
+		expect(await programmeUrl('gala-2027')).toBe('https://example.org/konzerte/gala-2027/programm');
+		expect(readOutline({ ...outline(), programme: 'http://example.org/{slug}' })).not.toHaveProperty('programme');
 	});
 
 	it('gives the website only what an editor changed, in the changed language', async () => {

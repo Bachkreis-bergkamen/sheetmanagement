@@ -11,6 +11,8 @@ export const factsPrint = {
 	startTime: (time: string) => `${time} Uhr`,
 	/** The heading over the pieces' background. */
 	aboutPieces: 'Zu den Stücken',
+	/** Below the code to the website's programme. */
+	code: 'Das Programm auf dem Handy',
 	moderation: 'Moderation',
 	moderationHint: 'Für die Ansage: Reihenfolge, Startzeit, Dauer und was es über jedes Stück zu erzählen gibt.',
 	/** The programme's gaps for the booklet and the moderation, not printed. */

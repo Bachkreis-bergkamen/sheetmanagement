@@ -74,9 +74,12 @@ describe('messages from the website', () => {
 		expect(await sendWebsiteMessage({ ...message, email: 'neu@example.org' }, '2.2.2.2')).toEqual({ ok: true });
 	});
 
-	it('say so when they could not be sent', async () => {
+	it('say so when they could not be sent, also in the error log, without their content (#632)', async () => {
 		works = false;
 		expect(await sendWebsiteMessage(message, '1.1.1.1')).toMatchObject({ status: 503, problem: 'unavailable' });
+		const log = await store.errorLog(1);
+		expect(log).toMatchObject([{ place: 'Website', message: expect.stringContaining('Nachricht von der Website') }]);
+		expect(JSON.stringify(log)).not.toContain(message.message);
 		account = null;
 		expect(await sendWebsiteMessage(message, '1.1.1.1')).toMatchObject({ status: 503, problem: 'unavailable' });
 	});

@@ -2,6 +2,7 @@ import * as t from '#lib/i18n/texts.ts';
 import { getStore } from '../db/index.ts';
 import { GoogleApiError } from '../google/client.ts';
 import { listEvents } from '../google/calendar.ts';
+import { mailProblem } from '../mail/index.ts';
 import { getGoogle, NotConfiguredError, requireSetting } from '../services.ts';
 import { channels, channelsSetUp, deliver } from './deliver.ts';
 import type { JobResult } from './index.ts';
@@ -9,13 +10,13 @@ import { maintainers } from '../maintainers.ts';
 
 /**
  * The daily connection check (#159): one cheap request each to Drive and Calendar,
- * as /status makes them. When the outcome changes, the maintainers (MAINTAINERS) get one notification: what
+ * as /status makes them, and whether Google still lets the mail account send (#632). When the outcome changes, the maintainers (MAINTAINERS) get one notification: what
  * broke, or that everything works again. A setting that was never made isn't a failure.
  */
 
-type Part = 'drive' | 'calendar';
+type Part = 'drive' | 'calendar' | 'mail';
 const STATE_KEY = 'connection-check';
-const label = (part: Part) => t.status.warmSources[part === 'drive' ? 'archive' : part];
+const label = (part: Part) => (part === 'mail' ? t.reminders.checkMail : t.status.warmSources[part === 'drive' ? 'archive' : part]);
 
 function reason(error: unknown): string | null {
 	if (error instanceof NotConfiguredError) return null;
@@ -25,6 +26,11 @@ function reason(error: unknown): string | null {
 
 /** What failed, by part, with a short reason. */
 export async function connectionProblems(): Promise<Partial<Record<Part, string>>> {
+	const [google, mail] = await Promise.all([googleProblems(), mailProblem()]);
+	return mail ? { ...google, mail: mail === 'revoked' ? t.reminders.checkMailRevoked : mail } : google;
+}
+
+async function googleProblems(): Promise<Partial<Record<Part, string>>> {
 	let client;
 	try {
 		client = getGoogle().client;
@@ -32,7 +38,7 @@ export async function connectionProblems(): Promise<Partial<Record<Part, string>
 		const why = reason(error);
 		return why ? { drive: why, calendar: why } : {};
 	}
-	const probes: Record<Part, () => Promise<unknown>> = {
+	const probes: Record<Exclude<Part, 'mail'>, () => Promise<unknown>> = {
 		drive: () =>
 			client.request(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(requireSetting('DRIVE_ARCHIVE_FOLDER_ID'))}`, {
 				params: { fields: 'id', supportsAllDrives: 'true' }
@@ -41,7 +47,7 @@ export async function connectionProblems(): Promise<Partial<Record<Part, string>
 	};
 	const problems: Partial<Record<Part, string>> = {};
 	await Promise.all(
-		(Object.keys(probes) as Part[]).map(async (part) => {
+		(Object.keys(probes) as (keyof typeof probes)[]).map(async (part) => {
 			try {
 				await probes[part]();
 			} catch (error) {
@@ -63,7 +69,9 @@ export async function checkConnections(): Promise<JobResult> {
 	// The first run counts as "all fine before": a working fresh deploy isn't news, a broken one is.
 	const changed = (before ?? '') !== state;
 	let told = '';
-	const ways = changed ? await channels() : null;
+	const all = changed ? await channels() : null;
+	// By push only when it's the mail that broke.
+	const ways = all && problems.mail ? { ...all, mail: null } : all;
 	if (ways && channelsSetUp(ways)) {
 		const admins = maintainers();
 		const notice = parts.length

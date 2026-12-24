@@ -47,6 +47,11 @@ export interface Outline {
 	url?: string;
 	/** Set once everyone may open the website: where its concerts are, e.g. "/konzerte/". Until then the app doesn't link to it. */
 	concerts?: string;
+	/**
+	 * Where the website shows a concert's programme for the phone, with {slug} for the concert's. Only
+	 * sent once anyone can open the website: the Programmheft prints a code to it.
+	 */
+	programme?: string;
 	pages: OutlinePage[];
 }
 
@@ -75,7 +80,7 @@ const isSiteUrl = (url: string) => URL.canParse(url) && (new URL(url).protocol =
 
 /** The outline as the website sends it, or null when it isn't one. */
 export function readOutline(value: unknown): Outline | null {
-	const { revision, url, concerts, pages } = recordIn<unknown>(value);
+	const { revision, url, concerts, programme, pages } = recordIn<unknown>(value);
 	if (!isText(revision, 100) || !revision || !Array.isArray(pages) || !pages.length) return null;
 	const seen = new Set<string>();
 	const placesSeen = new Set<string>();
@@ -99,7 +104,7 @@ export function readOutline(value: unknown): Outline | null {
 		}
 		read.push({ id, title, texts: own, photos: places });
 	}
-	return { revision, ...(isText(url, 200) && isSiteUrl(url) ? { url } : {}), ...(isText(concerts, 100) && /^\/[\w/-]*$/.test(concerts) && !concerts.startsWith('//') ? { concerts } : {}), pages: read };
+	return { revision, ...(isText(url, 200) && isSiteUrl(url) ? { url } : {}), ...(isText(concerts, 100) && /^\/[\w/-]*$/.test(concerts) && !concerts.startsWith('//') ? { concerts } : {}), ...(isText(programme, 200) && programme.includes('{slug}') && isSiteUrl(programme) ? { programme } : {}), pages: read };
 }
 
 const storedOutline = () => readState(OUTLINE_KEY, readOutline);
@@ -168,6 +173,11 @@ const same = (a: Words, b: Words) => a.de === b.de && a.en === b.en;
 
 /** Where the website is, for the live editor; null until it has said so. */
 export const websiteUrl = async () => (await storedOutline())?.url ?? null;
+
+/** A published concert's programme on the website, for a code on paper; null while guests can't open it. */
+export async function programmeUrl(slug: string): Promise<string | null> {
+	return (await storedOutline())?.programme?.replace('{slug}', encodeURIComponent(slug)) ?? null;
+}
 
 /** The website's pages for the editor; null until the website has sent its outline. */
 export async function editorPages(): Promise<{ id: string; title: string; texts: EditorText[]; photos: OutlinePhoto[] }[] | null> {

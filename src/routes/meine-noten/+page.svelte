@@ -276,6 +276,8 @@
 	}
 
 	.card {
+		/* Holds the words for screen readers, which would widen the page from outside the scrolling row. */
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);

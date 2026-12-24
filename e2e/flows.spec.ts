@@ -579,6 +579,21 @@ test('an editor changes a text of the website, and takes it back', async ({ page
 	expect((await page.request.get('/website')).status()).toBe(403);
 });
 
+test('an editor ticks the instruments the website asks for', async ({ page }) => {
+	const outline = { revision: 'e2e', pages: [{ id: 'mitspielen', title: 'Mitspielen', texts: [{ key: 'mitspielen.lead', de: 'Komm dazu.', en: 'Join us.' }] }] };
+	expect((await page.request.put('/api/website-texte', { data: outline })).status()).toBe(204);
+	const wanted = async () => (await (await page.request.get('/api/gesucht')).json()).wanted;
+	expect(await wanted()).toEqual([]);
+	await open(page, '/website');
+	await page.getByText('Gerade suchen wir').click();
+	await page.getByRole('group').getByRole('checkbox', { name: 'Bratsche' }).first().check();
+	await page.getByRole('group').getByRole('checkbox', { name: 'Fagott', exact: true }).first().check();
+	await expectAccessible(page);
+	await page.getByRole('region', { name: 'Gerade suchen wir' }).getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
+	expect((await wanted()).map((seat: { instrument: string }) => seat.instrument)).toEqual(['Fagott', 'Bratsche']);
+});
+
 test('an editor clicks a text in the website itself and sees the change while typing', async ({ page }) => {
 	const outline = {
 		revision: 'e2e-live',

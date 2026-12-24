@@ -8,7 +8,7 @@ import { getLibrary } from '#lib/server/library.ts';
 import { confirmPartHint, dismissPartHint, getPartHints } from '#lib/server/part-checks.ts';
 import { driveWriteEnabled } from '#lib/server/services.ts';
 import { isGap, priorityRank, reportedGaps } from '#lib/repertoire/missing-parts.ts';
-import { instrumentationFromParts, missingVoices, readInstrumentation, voiceText } from '#lib/music/instrumentation.ts';
+import { instrumentationFromParts, missingVoices, readInstrumentation, voiceText, withoutReported } from '#lib/music/instrumentation.ts';
 import { playedParts } from '#lib/music/my-parts.ts';
 import { mayBeOnImslp } from '#lib/music/imslp.ts';
 import { getFeedback, getMissingPartsDone, getMusicConfig, getScanTasks } from '#lib/server/repertoire.ts';
@@ -87,12 +87,17 @@ export const load: PageServerLoad = async ({ locals }) => {
 				url: report.fileId && mimeTypes.has(report.fileId) ? fileUrl(report.fileId, mimeTypes.get(report.fileId)!) : undefined
 			}));
 			const hints = (piece.detail?.parts ?? []).flatMap((part) => {
-				const hint = check?.hints.get(part.id);
+				// Already reported, by the check's own hint or by a member: listed once, as the report.
+				const hint = reportedFiles.has(part.id) ? undefined : check?.hints.get(part.id);
 				return hint ? [{ ...hint, label: part.label, url: fileUrl(part.id, part.mimeType) }] : [];
 			});
 			// Instruments the Besetzung names without a part to play from (#249).
 			const unscored = piece.detail?.parts.length
-				? missingVoices(readInstrumentation(piece.sheet?.instrumentation, music), playedParts(piece.detail), music).map(voiceText)
+				? withoutReported(
+						missingVoices(readInstrumentation(piece.sheet?.instrumentation, music), playedParts(piece.detail), music),
+						reports.filter((report) => report.status === 'missing').map((report) => report.part),
+						music
+					).map(voiceText)
 				: [];
 			// A piece is as urgent as its most urgent open gap.
 			const rank = Math.min(priorityRank(undefined), ...gaps.filter((gap) => !gap.done).map((gap) => priorityRank(gap.priority)));

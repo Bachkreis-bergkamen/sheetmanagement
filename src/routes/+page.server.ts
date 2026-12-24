@@ -3,6 +3,7 @@ import { getRehearsalNotes, getRehearsalPlan } from '#lib/server/repertoire.ts';
 import { currentRehearsalNote } from '#lib/notes/rehearsal-notes.ts';
 import { offeredYear } from '#lib/server/my-year.ts';
 import { myAnswers } from '#lib/server/signups.ts';
+import { albumRecall, rememberedConcert } from '#lib/server/start-memories.ts';
 import { openWork } from '#lib/server/todo.ts';
 import { openDutiesFor } from '#lib/server/duties.ts';
 import { config } from '#lib/config/index.ts';
@@ -30,20 +31,26 @@ export const load: PageServerLoad = async ({ locals }) => {
 		console.error('Reading what is new in the archive failed:', error);
 		return { pieces: [] };
 	});
-	const [library, { shown, asked, upcoming }, open, plan, notes, answers, wanted, news, info] = await Promise.all([
+	const answersRead = timed(locals, 'answers', myAnswers(locals));
+	// "Wie war's?" after a concert or trip (#617), and a concert on this day years ago (#619).
+	const recallRead = Promise.all([libraryRead, answersRead]).then(([library, answers]) => timed(locals, 'recall', albumRecall(library, locals, answers)));
+	const rememberedRead = libraryRead.then((library) => rememberedConcert(library, locals));
+	const [library, { shown, asked, upcoming }, open, plan, notes, answers, wanted, news, info, recall, remembered] = await Promise.all([
 		libraryRead,
 		seenRead,
 		timed(locals, 'work', openWork(locals)),
 		timed(locals, 'plan', getRehearsalPlan()),
 		timed(locals, 'notes', getRehearsalNotes()),
-		timed(locals, 'answers', myAnswers(locals)),
+		answersRead,
 		helpRead,
 		newsRead,
-		timed(locals, 'info', allDateInfo())
+		timed(locals, 'info', allDateInfo()),
+		recallRead,
+		rememberedRead
 	]);
 	const result = library.schedule;
 	if (!result.ok)
-		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [], news, info: {}, lookBack: null };
+		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [], news, info: {}, lookBack: null, recall, remembered };
 
 	const nextConcert = upcoming.find((event) => event.type === 'konzert') ?? null;
 	const nextRehearsal = upcoming.find((event) => (event.type === 'probe' || event.type === 'generalprobe') && asked(event)) ?? null;
@@ -91,6 +98,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		// "Bist du dabei?" right on the cards: the member's answers, null without sign-ups.
 		answers,
 		// Around New Year: the member's own look back (#592), from what is loaded here anyway.
-		lookBack: offeredYear(library, answers)
+		lookBack: offeredYear(library, answers),
+		recall,
+		remembered
 	};
 };

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import SeasonMark from '#lib/components/SeasonMark.svelte';
 	import * as t from '#lib/i18n/texts.ts';
+	import AlbumRecall from '#lib/components/AlbumRecall.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InstallHint from '#lib/components/InstallHint.svelte';
 	import SignupAnswers from '#lib/components/SignupAnswers.svelte';
@@ -16,6 +17,8 @@
 	import { config } from '#lib/config/index.ts';
 	import { newsLine } from '#lib/music/news-line.ts';
 	import { instrumentLabel } from '#lib/music/instrument-label.ts';
+	import { RECALL_KEY } from '#lib/album/recall.ts';
+	import { readLocal, writeLocal } from '#lib/local-storage.ts';
 	import { tour } from '#lib/tour/state.svelte.ts';
 
 	let { data } = $props();
@@ -120,6 +123,17 @@
 		root.style.setProperty('--dock-height', `${dockShown ? dockHeight : 0}px`);
 		return () => root.style.removeProperty('--dock-height');
 	});
+
+	// "Wie war's?" (#617) waits until this browser has said it wasn't dismissed, so it never flashes up again.
+	let dismissedRecall = $state<string | null>();
+	$effect(() => {
+		dismissedRecall = readLocal(RECALL_KEY) ?? null;
+	});
+	const recall = $derived(data.recall && dismissedRecall !== undefined && dismissedRecall !== data.recall.album ? data.recall : null);
+	function dismissRecall(album: string) {
+		dismissedRecall = album;
+		writeLocal(RECALL_KEY, album);
+	}
 
 	// Every page by group, so the start page doubles as a map of the app. The organisers' work
 	// is one entry, "Verwaltung", its groups named underneath (#185); its page leads on from there.
@@ -274,8 +288,10 @@
 	<!-- Below the next date, not above it: on phones, until the app is on the home screen or the member said no (#279). -->
 	<InstallHint name={data.orchestraShortName} logo={data.logo} />
 
-	{#if later.length || todoCount || data.help.length || data.news.pieces.length || data.lookBack}
+	{#if later.length || todoCount || data.help.length || data.news.pieces.length || data.lookBack || recall || data.remembered}
 		<div class="side">
+			{#if recall}<AlbumRecall {recall} ondismiss={() => dismissRecall(recall.album)} />{/if}
+
 			{#if later.length}
 				<section aria-labelledby="later-title">
 					<h2 class="section-title" id="later-title">{t.home.later}</h2>
@@ -320,6 +336,20 @@
 						</span>
 						<span class="chevron"><Icon name="chevron" size={16} /></span>
 					</a>
+				</div>
+			{/if}
+
+			{#if data.remembered}
+				<!-- A concert on this day years ago, from the Chronik (#619); on other days nothing. -->
+				<div class="news remembered">
+					<a class="summary" href={data.remembered.href}>
+						<Icon name="history" size={18} />
+						<span class="help-body">
+							<span class="help-what">{t.home.onThisDay(data.remembered.years)}: {data.remembered.title}</span>
+						</span>
+						<span class="chevron"><Icon name="chevron" size={16} /></span>
+					</a>
+					{#if data.remembered.photos}<a class="more-news" href={data.remembered.photos.href}>{t.album.photos(data.remembered.photos.count)} →</a>{/if}
 				</div>
 			{/if}
 

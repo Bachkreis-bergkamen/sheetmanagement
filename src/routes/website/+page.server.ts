@@ -3,6 +3,7 @@ import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { editorPages, readChanges, resetText, saveText, saveTexts, TEXT_MAX, undoText, websiteUrl, type TextProblem } from '#lib/server/website-texts.ts';
 import { editorPass } from '#lib/server/website-pass.ts';
+import { confirmWanted, saveWanted, wantedForEditor } from '#lib/server/website-wanted.ts';
 import { clearPlace, DESCRIPTION_MAX, placedPhotos, placePhoto, publicPhotos, type PhotoProblem } from '#lib/server/website-photos.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -13,10 +14,11 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async () => {
 	const pages = await editorPages();
 	if (!pages) return { state: 'not-connected' as const };
-	const [placed, choices, url, pass] = await Promise.all([placedPhotos(), publicPhotos(), websiteUrl(), editorPass()]);
+	const [placed, choices, url, pass, wanted] = await Promise.all([placedPhotos(), publicPhotos(), websiteUrl(), editorPass(), wantedForEditor()]);
 	const stamp = new Intl.DateTimeFormat(config.locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: config.timeZone });
 	return {
 		state: 'ready' as const,
+		wanted,
 		/** The website's address for the live editor's frame; null for one that doesn't say it. */
 		site: url === null ? null : { url, src: `${url.replace(/\/+$/, '')}/${pass ? `?bearbeiten=${encodeURIComponent(pass)}` : ''}` },
 		max: TEXT_MAX,
@@ -59,5 +61,14 @@ export const actions: Actions = {
 			const known = (await editorPages())?.some((page) => page.photos.some((place) => place.key === key));
 			return known ? placePhoto(key, field('photo'), { de: field('de'), en: field('en') }, field('focus')) : 'gone';
 		}),
-	clearPhoto: ({ request }) => run(request, clearPlace)
+	clearPhoto: ({ request }) => run(request, clearPlace),
+	/** The open seats the website asks for. */
+	wanted: async ({ request }) => {
+		await saveWanted((await request.formData()).getAll('seat').map(String));
+		return { wantedSaved: true };
+	},
+	confirmWanted: async () => {
+		await confirmWanted();
+		return { wantedSaved: true };
+	}
 };

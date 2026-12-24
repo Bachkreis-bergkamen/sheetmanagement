@@ -167,6 +167,12 @@
 					{/if}
 				{/each}
 			{/if}
+			{#if data.code}
+				<div class="code">
+					<svg viewBox="0 0 {data.code.size} {data.code.size}" aria-hidden="true"><path d={data.code.path} /></svg>
+					<p>{t.factsPrint.code}</p>
+				</div>
+			{/if}
 		</div>
 	</article>
 {:else if data.kind === 'moderation'}
@@ -573,6 +579,24 @@
 		font-size: var(--text-2xl);
 		font-weight: 700;
 		line-height: 1.15;
+	}
+
+	.code {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-2);
+		margin-top: var(--space-6);
+		font-family: var(--font-display);
+		font-weight: 600;
+		break-inside: avoid;
+	}
+
+	/* Black on white in dark mode too, or no phone reads it. */
+	.code svg {
+		width: 26mm;
+		padding: 2mm;
+		background: #fff;
+		fill: #000;
 	}
 
 	.inside section {
