@@ -80,7 +80,7 @@ export const pieceFolder = {
 		splitTitle: (name: string) => `„${name}“ zerteilen`,
 		splitLead: (pages: number) => `Die Datei hat ${pages === 1 ? '1 Seite' : `${pages} Seiten`}. Für jede Stimme die Seiten angeben, z. B. „1-2“ oder „3, 5“.`,
 		pageHint: 'Oder unten auf eine Seite klicken: Sie geht dann an die nächste Stimme. Mit der Lupe lässt sich eine Seite groß lesen.',
-		pageGoesTo: (page: number, part: string) => (part ? `Seite ${page}, geht an ${part}` : `Seite ${page}, an keine Stimme`),
+		pageGoesTo: (page: number, part: string) => `Seite ${page}: ${part}`,
 		noPart: 'keine Stimme',
 		lookAt: (page: number) => `Seite ${page} groß ansehen`,
 		allPages: 'Alle Seiten',

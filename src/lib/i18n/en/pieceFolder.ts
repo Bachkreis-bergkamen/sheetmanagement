@@ -82,7 +82,7 @@ export const pieceFolder: Texts['pieceFolder'] = {
 		splitTitle: (name: string) => `Split “${name}”`,
 		splitLead: (pages: number) => `The file has ${pages === 1 ? '1 page' : `${pages} pages`}. Give the pages for each part, e.g. “1-2” or “3, 5”.`,
 		pageHint: 'Or click a page below: it then goes to the next part. The magnifier shows a page large enough to read.',
-		pageGoesTo: (page: number, part: string) => (part ? `Page ${page}, goes to ${part}` : `Page ${page}, to no part`),
+		pageGoesTo: (page: number, part: string) => `Page ${page}: ${part}`,
 		noPart: 'no part',
 		lookAt: (page: number) => `Look at page ${page} large`,
 		allPages: 'All pages',
