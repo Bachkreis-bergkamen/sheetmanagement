@@ -45,6 +45,8 @@ export interface Outline {
 	revision: string;
 	/** The website's own address, for the live editor. */
 	url?: string;
+	/** Set once everyone may open the website: where its concerts are, e.g. "/konzerte/". Until then the app doesn't link to it. */
+	concerts?: string;
 	pages: OutlinePage[];
 }
 
@@ -73,7 +75,7 @@ const isSiteUrl = (url: string) => URL.canParse(url) && (new URL(url).protocol =
 
 /** The outline as the website sends it, or null when it isn't one. */
 export function readOutline(value: unknown): Outline | null {
-	const { revision, url, pages } = recordIn<unknown>(value);
+	const { revision, url, concerts, pages } = recordIn<unknown>(value);
 	if (!isText(revision, 100) || !revision || !Array.isArray(pages) || !pages.length) return null;
 	const seen = new Set<string>();
 	const placesSeen = new Set<string>();
@@ -97,13 +99,50 @@ export function readOutline(value: unknown): Outline | null {
 		}
 		read.push({ id, title, texts: own, photos: places });
 	}
-	return { revision, ...(isText(url, 200) && isSiteUrl(url) ? { url } : {}), pages: read };
+	return { revision, ...(isText(url, 200) && isSiteUrl(url) ? { url } : {}), ...(isText(concerts, 100) && /^\/[\w/-]*$/.test(concerts) && !concerts.startsWith('//') ? { concerts } : {}), pages: read };
 }
 
 const storedOutline = () => readState(OUTLINE_KEY, readOutline);
 const storedEdits = () => readState(EDITS_KEY, (value) => new Map(Object.entries(recordIn<Edit>(value))));
 
-export const saveOutline = (outline: Outline): Promise<void> => writeState(OUTLINE_KEY, outline);
+export async function saveOutline(outline: Outline): Promise<void> {
+	const { url, concerts } = outline;
+	// First, so the outline's revision only counts as known once both are kept.
+	await writeState(OPEN_KEY, url && concerts ? { url, concerts } : null);
+	await writeState(OUTLINE_KEY, outline);
+	open = undefined;
+}
+
+/** The website's address for members to follow, apart from the outline, which is long and read on few pages. */
+const OPEN_KEY = 'website-open';
+const OPEN_FOR_MS = 5 * 60_000;
+interface OpenWebsite {
+	url: string;
+	/** Before a concert's slug. */
+	concerts: string;
+}
+let open: { at: number; value: Promise<OpenWebsite | null> } | undefined;
+
+/**
+ * The orchestra's website once everyone may open it, else null; the website says so itself with its
+ * outline (#631). Asked on every page, so each Worker remembers the answer for a few minutes.
+ */
+export function openWebsite(now = Date.now()): Promise<OpenWebsite | null> {
+	if (!open || now - open.at > OPEN_FOR_MS) {
+		const value = readState(OPEN_KEY, (kept) => {
+			const { url, concerts } = recordIn<unknown>(kept);
+			return typeof url === 'string' && typeof concerts === 'string' ? { url, concerts } : null;
+		}).catch(() => null);
+		open = { at: now, value };
+	}
+	return open.value;
+}
+
+/** A published concert's page on the website, or null while the website isn't open to everyone. */
+export async function concertOnWebsite(slug: string | undefined): Promise<string | null> {
+	const website = slug ? await openWebsite() : null;
+	return website && new URL(`${website.concerts}${encodeURIComponent(slug!)}`, website.url).href;
+}
 
 /** What the website reads: which outline the app has, the changed texts only, and the photos put in its places. */
 export async function websiteTexts() {

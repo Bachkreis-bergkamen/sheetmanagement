@@ -21,6 +21,8 @@ export const concert = {
 		saved: 'Gespeichert',
 		badLink: 'Der Link zu den Karten muss mit https:// beginnen.'
 	},
+	/** Opens the concert on the public website. */
+	asVisitor: 'So sehen es Besucher',
 	map: 'Karte',
 	openInCalendar: 'Im Google Kalender',
 	rehearsals: 'Proben',

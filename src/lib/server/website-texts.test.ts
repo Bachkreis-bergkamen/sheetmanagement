@@ -9,7 +9,7 @@ vi.mock('./db/index.ts', () => ({ getStore: () => ({ getState: async (key: strin
 const auth = { mode: 'on', sessionSecret: 'a secret for tests that is long enough' };
 vi.mock('./auth/index.ts', () => ({ authConfig: () => auth }));
 
-const { editorPages, readOutline, readChanges, resetText, saveOutline, saveText, saveTexts, undoText, websiteTexts, websiteUrl } = await import('./website-texts.ts');
+const { concertOnWebsite, editorPages, openWebsite, readOutline, readChanges, resetText, saveOutline, saveText, saveTexts, undoText, websiteTexts, websiteUrl } = await import('./website-texts.ts');
 const { clearPlace, placePhoto } = await import('./website-photos.ts');
 const { PUT, POST } = await import('../../routes/api/website-texte/+server.ts');
 const { editorPass, isEditorPass } = await import('./website-pass.ts');
@@ -25,6 +25,32 @@ const put = (body: string, headers: Record<string, string> = {}) =>
 beforeEach(async () => {
 	state.clear();
 	await saveOutline(outline());
+});
+
+describe('the way to the website (#631)', () => {
+	const site = { url: 'https://orchester.example' };
+
+	it('stays hidden until the website says that everyone may open it', async () => {
+		await saveOutline({ ...outline(), ...site });
+		expect(await openWebsite()).toBeNull();
+		expect(await concertOnWebsite('herbstkonzert-2026')).toBeNull();
+	});
+
+	it('leads to the website and to a concert’s page there', async () => {
+		await saveOutline({ ...outline(), ...site, concerts: '/konzerte/' });
+		expect(await openWebsite()).toEqual({ ...site, concerts: '/konzerte/' });
+		expect(await concertOnWebsite('herbstkonzert-2026')).toBe('https://orchester.example/konzerte/herbstkonzert-2026');
+		expect(await concertOnWebsite(undefined)).toBeNull();
+		// A preview again, e.g. to repair something.
+		await saveOutline({ ...outline(), ...site });
+		expect(await openWebsite()).toBeNull();
+	});
+
+	it('takes only a path of the website for its concerts', () => {
+		for (const [concerts, kept] of [['/konzerte/', '/konzerte/'], ['//elsewhere.example/', undefined], ['https://elsewhere.example/', undefined], [5, undefined]]) {
+			expect(readOutline({ ...outline(), ...site, concerts })?.concerts).toBe(kept);
+		}
+	});
 });
 
 describe('the website’s texts', () => {

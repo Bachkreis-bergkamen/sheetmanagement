@@ -17,7 +17,7 @@ import { archiveEdit, eventProgram, savePartners, savePublicDetails, savePublish
 import { eventRehearsalNote, saveRehearsalNote } from '#lib/server/event-page/rehearsal-note.ts';
 import { answerEvent, eventSignups, withdrawAnswer } from '#lib/server/event-page/signups.ts';
 import { eventDateInfo, saveDateInfo } from '#lib/server/date-info.ts';
-import { eventInvite } from '#lib/server/event-page/invite.ts';
+import { eventInvite, visitorPage } from '#lib/server/event-page/invite.ts';
 import { plainText } from '#lib/events/plain-text.ts';
 
 const mapUrl = (location: string | undefined) =>
@@ -44,6 +44,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			archive: { title, label, dateText, location, orchestra },
 			archiveEdit: await archiveEdit(concert!, locals),
 			mapUrl: mapUrl(location),
+			visitorPage: await visitorPage(concert!.id, library),
 			program,
 			// Its photos and impressions (#66), also for concerts long before the calendar.
 			album: await albumLink(locals, 'termin', concert!.id, isPastConcert(concert!, library.today))
@@ -117,6 +118,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		dateInfo: await eventDateInfo(event, locals),
 		// The picture and text to invite friends and family with (#608).
 		invite: await eventInvite(event, library),
+		visitorPage: await visitorPage(event.id, library),
 		// The Konzert- or Probenfahrt this date belongs to (#334).
 		trip: await tripLink(locals, event.id),
 		// Its Dienste (#298): free places, and the viewer's own.

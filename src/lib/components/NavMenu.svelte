@@ -15,12 +15,15 @@
 		groups,
 		current,
 		user,
+		website = null,
 		open = $bindable(false)
 	}: {
 		groups: NavGroup[];
 		/** The current page's entry, the most specific one. */
 		current: string | undefined;
 		user: { name: string; email: string; instrument?: string } | null;
+		/** The orchestra's public website, listed last once it is open to everyone. */
+		website?: string | null;
 		open?: boolean;
 	} = $props();
 
@@ -28,6 +31,9 @@
 	const shown = $derived(
 		user ? groups.map((group) => ({ ...group, items: group.items.filter((item) => item.href !== '/profil') })).filter((group) => group.items.length) : groups
 	);
+
+	/** The website's link ends the members' last group; the organisers' area after it is hidden on phones. */
+	const lastKey = $derived(shown.findLast((group) => group.key !== 'bereich')?.key);
 
 	/** Less motion asked for: the panel only fades. The reset in app.css doesn't reach Svelte's script transitions. */
 	const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -78,7 +84,7 @@
 		<div class="groups">
 			{#each shown as group (group.key)}
 				<!-- On phones the tab bar has the primary pages: the sheet lists only the others. -->
-				<section class:in-tabbar={group.items.every((item) => item.primary)}>
+				<section class:in-tabbar={group.items.every((item) => item.primary) && !(website && group.key === lastKey)}>
 					<h2>{group.label}</h2>
 					<ul>
 						{#each group.items as item (item.href)}
@@ -93,6 +99,9 @@
 								</a>
 							</li>
 						{/each}
+						{#if website && group.key === lastKey}
+							<li><a href={website} onclick={() => (open = false)}><span class="icon"><Icon name="globe" size={18} /></span>{t.footer.website}</a></li>
+						{/if}
 					</ul>
 				</section>
 			{/each}

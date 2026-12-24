@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import * as t from '#lib/i18n/texts.ts';
+	import AuthCard from '#lib/components/AuthCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Title from '#lib/components/Title.svelte';
 
@@ -13,8 +14,7 @@
 
 <Title title={t.auth.title} />
 
-<section class="card">
-	<img class="logo" src="/logo.svg" alt="" width="88" height="88" />
+<AuthCard>
 	<h1>{t.auth.title}</h1>
 	<p>{t.auth.lead}</p>
 
@@ -104,27 +104,9 @@
 			{/if}
 		</p>
 	{/if}
-</section>
+</AuthCard>
 
 <style>
-	.card {
-		display: grid;
-		justify-items: center;
-		gap: var(--space-3);
-		max-width: 420px;
-		margin: var(--space-6) auto;
-		padding: var(--space-6) var(--space-5);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-l);
-		background: var(--surface);
-		text-align: center;
-	}
-
-	.logo {
-		width: 88px;
-		height: 88px;
-	}
-
 	p {
 		color: var(--text-muted);
 	}

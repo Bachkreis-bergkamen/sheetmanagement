@@ -15,6 +15,7 @@ import { getAccessList } from '#lib/server/repertoire.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { today } from '#lib/server/members.ts';
 import { timed } from '#lib/server/timing.ts';
+import { openWebsite } from '#lib/server/website-texts.ts';
 import { SEASONS, seasonOf, type Season } from '#lib/seasons.ts';
 import type { LayoutServerLoad } from './$types';
 
@@ -46,7 +47,7 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 	const memberRead = access.user ? timed(locals, 'members', getAccessList()).then((list) => list?.membersByEmail.get(normalizeEmail(access.user!.email)), () => undefined) : undefined;
 	// The tour for new members, until they finish or skip it; not on sign-in or legal pages.
 	const tourRead = isPublicPath(url.pathname) || parent === 'only' ? ('seen' as const) : tourState(access.user?.email, cookies);
-	const [polls, counts, member, tour] = await Promise.all([timed(locals, 'polls', pollsRead), countsRead, memberRead, timed(locals, 'tour', tourRead)]);
+	const [website, polls, counts, member, tour] = await Promise.all([openWebsite(), timed(locals, 'polls', pollsRead), countsRead, memberRead, timed(locals, 'tour', tourRead)]);
 	const instrument = member?.instrument ? parseInstruments(member.instrument, config)[0]?.instrument : undefined;
 
 	const { name, shortName, logo, links, colours, style, look } = orchestra();
@@ -56,6 +57,8 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 		// Sharp on the page: the built-in PNG's SVG twin.
 		logo: shownLogo(logo),
 		links,
+		/** The orchestra's own website, once everyone may open it (#631). */
+		website: website?.url ?? null,
 		brand: { colour: colours.brand, style, look },
 		features: on,
 		// The drawing for the season in a few quiet corners (#202), unless the orchestra turned it off.

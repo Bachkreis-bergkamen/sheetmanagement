@@ -455,13 +455,13 @@
 								{/each}
 							{/if}
 						</div>
-						<!-- After the part on a phone, like the notes; under the name on a wide screen. -->
+						<!-- Beside the part on a phone; under the name on a wide screen. -->
 						{#if practiceList && piece.pieceId}
 							{@const on = listed.includes(piece.pieceId)}
 							<form class="practise" method="POST" action="?/practiceList" use:enhance={list(piece.pieceId)}>
 								<input type="hidden" name="stueck" value={piece.pieceId} />
 								{#if !on}<input type="hidden" name="an" value="1" />{/if}
-								<button class:on aria-describedby={headingId} title={on ? t.practiceList.remove : undefined}><Icon name={on ? 'check' : 'plus'} size={14} />{on ? t.practiceList.added : t.practiceList.add}</button>
+								<button class:on aria-describedby={headingId} title={on ? t.practiceList.remove : undefined}><Icon name={on ? 'check' : 'plus'} size={14} /><span class="full">{on ? t.practiceList.added : t.practiceList.add}</span><span class="short" aria-hidden="true">{t.practiceList.short}</span></button>
 							</form>
 						{/if}
 						{#if piece.notes.length}
@@ -935,6 +935,62 @@
 		font-size: var(--text-xs);
 		font-weight: 600;
 		cursor: pointer;
+	}
+
+	.practise .short {
+		display: none;
+	}
+
+	/* A phone: the name, then everything to tap in one row, then the notes (#624). */
+	@media (max-width: 719.98px) {
+		.body {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: end;
+			gap: var(--space-2);
+		}
+
+		.about,
+		.piece-notes {
+			flex: 1 0 100%;
+		}
+
+		.files {
+			flex: 0 1 auto;
+		}
+
+		.practise .full {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		.practise .short {
+			display: inline;
+		}
+
+		.practise button,
+		.practise button.on {
+			position: relative;
+			min-width: var(--tap);
+			min-height: var(--tap);
+			justify-content: center;
+			padding: 0 var(--space-2);
+		}
+	}
+
+	/* No room for the word beside "Geige II öffnen": the sign alone. */
+	@media (max-width: 379.98px) {
+		.body {
+			column-gap: var(--space-1);
+		}
+
+		.practise .short {
+			display: none;
+		}
 	}
 
 	.practise button:hover {
