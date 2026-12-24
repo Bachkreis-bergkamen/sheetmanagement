@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '#lib/config/index.ts';
-import { instrumentationFromParts, instrumentationFromScore, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, tidyRecognised, unreadEntries, voiceText, writeInstrumentation } from './instrumentation.ts';
+import { instrumentationFromParts, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, tidyRecognised, unreadEntries, voiceText, writeInstrumentation } from './instrumentation.ts';
 import { createInstrumentMatcher, parsePartName } from './part-name.ts';
 import type { Part } from './types.ts';
 
 const matcher = createInstrumentMatcher(config.instruments);
+/** The Besetzung a list of names spells, one name per staff. */
+const fromNames = (names: string[]) => readInstrumentation(names.join('\n'), config).map(voiceText).join('; ');
 let next = 0;
 /** A part as the catalog builds it from a file name. */
 function part(fileName: string): Part {
@@ -32,24 +34,24 @@ describe('instrumentationFromParts', () => {
 	});
 });
 
-describe('instrumentationFromScore', () => {
+describe('names as a score prints them', () => {
 	it('reads the Italian names at the left of a classical score, one instrument each', () => {
 		const labels = ['Allegro con brio', 'Flauto I, II', 'Oboi a 2', 'Clarinetti in B', 'Fagotti', 'Corni in F I. II.', 'Trombe in C', 'Timpani', 'Violino I', 'Violino II', 'Viola', 'Violoncello e Basso'];
-		expect(instrumentationFromScore(labels, config)).toBe(
+		expect(fromNames(labels)).toBe(
 			'Flöte 1 & 2; Oboe 1 & 2; Klarinette; Fagott; Horn 1 & 2; Trompete in C; Pauke; Geige 1 & 2; Bratsche; Cello; Kontrabass'
 		);
 	});
 
 	it('finds nothing in a page of only titles and tempo words', () => {
-		expect(instrumentationFromScore(['Egmont', 'Ouvertüre', 'Ludwig van Beethoven', 'Sostenuto ma non troppo'], config)).toBe('');
+		expect(fromNames(['Egmont', 'Ouvertüre', 'Ludwig van Beethoven', 'Sostenuto ma non troppo'])).toBe('');
 	});
 
 	it('reads the alto clarinet apart from the clarinet', () => {
-		expect(instrumentationFromScore(['Clarinetto in B', 'Clarinetto alto in Es'], config)).toBe('Klarinette; Altklarinette');
+		expect(fromNames(['Clarinetto in B', 'Clarinetto alto in Es'])).toBe('Klarinette; Altklarinette');
 	});
 
 	it('leaves the score itself out', () => {
-		expect(instrumentationFromScore(['Partitur', 'Violin 1'], config)).toBe('Geige 1');
+		expect(fromNames(['Partitur', 'Violin 1'])).toBe('Geige 1');
 	});
 });
 
@@ -57,7 +59,7 @@ describe('tidyRecognised', () => {
 	it('undoes the slips of text recognition, as it read a real score strip', () => {
 		const read = ['Partitur', 'Egmor', 'Ottavino', 'Flauti a 2', 'Oboia 2', 'Clarinetti in Ba 2', 'Fagotti a 2', 'Corni in F 1. Il.', 'Trombe in C', 'Timpani', 'Violino |', 'Violino II', 'Viola', 'Violoncello e Basso', 'Demo-Noten - Sheetr'];
 		expect(read.map(tidyRecognised).slice(4, 11)).toEqual(['Oboi a 2', 'Clarinetti in B a 2', 'Fagotti a 2', 'Corni in F 1. II.', 'Trombe in C', 'Timpani', 'Violino I']);
-		expect(instrumentationFromScore(read.map(tidyRecognised), config)).toBe(
+		expect(fromNames(read.map(tidyRecognised))).toBe(
 			'Piccolo; Flöte 1 & 2; Oboe 1 & 2; Klarinette 1 & 2; Fagott 1 & 2; Horn 1 & 2; Trompete in C; Pauke; Geige 1 & 2; Bratsche; Cello; Kontrabass'
 		);
 	});
@@ -198,5 +200,23 @@ describe('scoredFor', () => {
 	it('can’t tell without a Besetzung it reads', () => {
 		expect(scoredFor(undefined, 'Flöte', config)).toBeUndefined();
 		expect(scoredFor('   ', 'Flöte', config)).toBeUndefined();
+	});
+});
+
+describe('names in other languages and combinations', () => {
+	it.each([
+		['Alto Saxophone', 'Alt-Saxophon'],
+		['Saxophone ténor', 'Tenor-Saxophon'],
+		['Clarinettes en Si b', 'Klarinette'],
+		['Cor en Mi♭', 'Horn in Es'],
+		['Alto Flute', 'Altflöte'],
+		['Flauto piccolo', 'Piccolo'],
+		['Eb Clarinet', 'Es-Klarinette'],
+		['Altos', 'Bratsche'],
+		['Soprano; Alto; Tenor', 'Sopran; Alt; Tenor']
+	])('%s → %s', (written, besetzung) => expect(readInstrumentation(written, config).map(voiceText).join('; ')).toBe(besetzung));
+
+	it('doesn’t take a piano reduction for a piano part', () => {
+		expect(fromNames(['Piano Reduction', 'Piano'])).toBe('Klavier');
 	});
 });
