@@ -16,6 +16,8 @@ export interface FeedInput {
 	/** Piece titles rehearsed (rehearsals) or played (concerts). */
 	pieces: (event: ShownEvent) => string[];
 	answer: (event: ShownEvent) => Answer | undefined;
+	/** What to know on the day (#570), one line each. */
+	info?: (event: ShownEvent) => string[];
 	/** "https://noten.example.org" */
 	origin: string;
 	/** Events that ended before this are left out. */
@@ -24,7 +26,7 @@ export interface FeedInput {
 
 const MARKS: Record<Answer, string> = { yes: '✓', maybe: '?', no: '✗' };
 
-export function feedEvents({ events, includes, pieces, answer, origin, since }: FeedInput): FeedEvent[] {
+export function feedEvents({ events, includes, pieces, answer, info: dayInfo, origin, since }: FeedInput): FeedEvent[] {
 	return events
 		.filter((event) => new Date(event.end).getTime() >= since && includes(event))
 		.map((event) => {
@@ -38,6 +40,7 @@ export function feedEvents({ events, includes, pieces, answer, origin, since }: 
 					: undefined;
 			// What's on and the own answer, then a blank line and the links.
 			const info = [
+				...(dayInfo?.(event) ?? []),
 				titles.length ? `${isConcert ? t.feed.program : t.feed.rehearsed} ${titles.join(', ')}` : '',
 				own ? t.feed.answer(t.signups.answerValues[own]) : ''
 			].filter(Boolean);

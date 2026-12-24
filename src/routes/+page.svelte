@@ -6,6 +6,7 @@
 	import SignupAnswers from '#lib/components/SignupAnswers.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import { ORGANISER_HUB, organiserGroups } from '#lib/nav.ts';
+	import { dateInfoLines, type DateInfo } from '#lib/events/date-info.ts';
 	import { pendingAnswers } from '#lib/offline/answers.svelte.ts';
 	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -189,6 +190,13 @@
 {/snippet}
 
 {#snippet pieces(card: (typeof upNext)[number])}
+	{@const info = dateInfoLines((data.info as Record<string, DateInfo>)[card.event.id] ?? {})}
+	{#if info.length}
+		<!-- When to be there, what to wear and bring (#570): the first thing asked on the day. -->
+		<ul class="day-info" aria-label={t.dateInfo.title}>
+			{#each info as line (line.key)}<li><strong>{line.label}:</strong> {line.text}</li>{/each}
+		</ul>
+	{/if}
 	{#if card.pieces.length}
 		<div class="pieces">
 			<span class="pieces-label">{card.piecesLabel}</span>
@@ -678,6 +686,17 @@
 	}
 
 	/* A pencilled note from the last rehearsal: a soft tint, no stripe. */
+	.day-info {
+		display: grid;
+		gap: 2px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--text-md);
+		overflow-wrap: anywhere;
+		white-space: pre-line;
+	}
+
 	.last-note {
 		display: grid;
 		gap: 4px;

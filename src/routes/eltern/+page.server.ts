@@ -12,6 +12,7 @@ import { parentNoticeStore } from '#lib/server/parent-notices.ts';
 import { parentContext, takingPart } from '#lib/server/parents.ts';
 import { answerPhotos, photoConsents } from '#lib/server/photos.ts';
 import { answerOf } from '#lib/parents/photos.ts';
+import { allDateInfo } from '#lib/server/date-info.ts';
 import { dutySummaries } from '#lib/server/duties.ts';
 import { childrenDrills, drillsAccessList } from '#lib/server/drills.ts';
 import { getStore } from '#lib/server/db/index.ts';
@@ -61,7 +62,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	);
 
 	// Dienste and lifts for the dates (#298, #196): parents help out and drive too.
-	const duties = await dutySummaries(dates.map(({ event }) => event.id));
+	const [duties, info] = await Promise.all([dutySummaries(dates.map(({ event }) => event.id)), allDateInfo()]);
 
 	// The children's Übebereich (#300): the parent's consent, and their summary when they share it.
 	const list = isOn('drills') ? await drillsAccessList() : null;
@@ -90,6 +91,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 				location: event.location,
 				orchestra: orchestraOf(library, event),
 				duties: duties.get(event.id) ?? null,
+				// When to bring the child, and in what (#570).
+				info: info.get(event.id) ?? null,
 				children: children.map((child) => ({
 					email: child.email,
 					name: child.name,
