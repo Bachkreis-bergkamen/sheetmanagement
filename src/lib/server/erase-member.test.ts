@@ -4,6 +4,7 @@ import { LAYOUT, readTable, type TabKey } from '#lib/repertoire/sheet.ts';
 import { memoryStore } from './db/memory.ts';
 import { MemoryLendingStore } from './lending-store.ts';
 import { MemoryPracticeListStore } from './practice-list-store.ts';
+import { MemoryRehearsalAskStore } from './rehearsal-asks-store.ts';
 
 /**
  * "Mitglied löschen" (#158) as a whole: the app's own data on the memory store the demo uses,
@@ -13,11 +14,13 @@ import { MemoryPracticeListStore } from './practice-list-store.ts';
 let store = memoryStore();
 let lending = new MemoryLendingStore();
 let practiceList = new MemoryPracticeListStore();
+let asks = new MemoryRehearsalAskStore();
 vi.mock('./db/index.ts', () => ({ getStore: () => store }));
 vi.mock('./lending.ts', () => ({ lendingStore: async () => lending }));
 vi.mock('./polls.ts', () => ({ pollStore: () => null }));
 vi.mock('./trips.ts', () => ({ tripStore: () => null }));
 vi.mock('./practice-list.ts', () => ({ practiceListStore: async () => practiceList }));
+vi.mock('./rehearsal-asks.ts', () => ({ rehearsalAskStore: async () => asks }));
 vi.mock('./album.ts', () => ({ albumStore: async () => null }));
 vi.mock('./duties.ts', () => ({ dutyStore: async () => null }));
 vi.mock('./kummer.ts', () => ({ kummerStore: () => null, authorKey: async () => null }));
@@ -75,6 +78,7 @@ async function keepsAbout(email: string) {
 	await store.setMailOptOut(email, true);
 	await store.addPractice(email, '2026-12-01', 600, 3600);
 	await practiceList.set(email, 'egmont', true);
+	await asks.save({ email, concertId: 'k1', pieceId: 'egmont', passage: 'ab Takt 40', askedAt: '2026-12-01' });
 	await store.saveGrant({ id: `grant-${email}`, email, client: 'Claude', redirectHost: 'claude.ai', scope: 'read', refreshHash: 'h' });
 	const violin = await lending.addInstrument({ kind: 'Violine', status: 'available' });
 	await lending.lend({ instrumentId: violin.id, email, name: email, from: '2026-09-01', by: 'vera@example.org' });
@@ -84,6 +88,7 @@ beforeEach(async () => {
 	store = memoryStore();
 	lending = new MemoryLendingStore();
 	practiceList = new MemoryPracticeListStore();
+	asks = new MemoryRehearsalAskStore();
 	sheet = {
 		members: [
 			{ email: 'Mia@Example.org', name: 'Mia Beispiel' },
@@ -118,6 +123,7 @@ describe('previewErase', () => {
 			{ where: t.erase.stored.settings, count: 2, how: 'remove' }, // mail opt-out and tour
 			{ where: t.erase.stored.practice, count: 1, how: 'remove' },
 			{ where: t.practiceList.data, count: 1, how: 'remove' },
+			{ where: t.rehearsalAsks.data, count: 1, how: 'remove' },
 			{ where: t.lending.erased, count: 1, how: 'anonymise' }
 		]);
 		expect(deleteRows).not.toHaveBeenCalled();
@@ -137,6 +143,7 @@ describe('eraseMember', () => {
 		expect(await store.grantsOf(MIA)).toEqual([]);
 		expect(await practiceList.of(MIA)).toEqual([]);
 		expect(await practiceList.of(BEN)).toEqual(['egmont']);
+		expect((await asks.forConcert('k1')).map((ask) => ask.email)).toEqual([BEN]);
 		expect(forgetInviter).toHaveBeenCalledWith(MIA);
 
 		expect(await store.pushOf(BEN)).toHaveLength(1);

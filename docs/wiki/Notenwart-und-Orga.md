@@ -63,7 +63,7 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 
 1. **Termin:** in Google Calendar anlegen. Konzerte erkennt die App am Titel und trägt sie von selbst ein.
 2. **Programm:** beim Konzert **Programm bearbeiten**. Stücke suchen, sortieren, speichern. Was es noch nicht gibt, legst du dort als **neues Stück** an.
-3. **Proben:** **Probenplan bearbeiten** und für jede Probe antippen, welche Stücke dran sind. Unten steht, was noch in keiner Probe vorkommt.
+3. **Proben:** **Probenplan bearbeiten** und für jede Probe antippen, welche Stücke dran sind. Oben steht, wie oft jedes Stück dran ist, und wie viele Mitglieder es sich mit **Bitte proben** gewünscht haben, ohne Namen.
 4. **Besetzung:** Beim Termin siehst du die Zusagen je Stimme. **Bestuhlung** macht daraus einen Sitzplan.
 5. **Dienste:** Aufbau, Kasse und Kuchen anlegen. Mitglieder tragen sich selbst ein. Eine gute Liste lässt sich **als Vorlage speichern**.
 6. **Konzert-Check:** zeigt beim Konzert, was steht und was fehlt.

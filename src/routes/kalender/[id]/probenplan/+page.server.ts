@@ -5,6 +5,7 @@ import { parsePlanEdit, planRehearsalSave, planVersion } from '#lib/rehearsals/p
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { getLibrary, namedItem, type Library } from '#lib/server/library.ts';
 import { getRehearsalPlan } from '#lib/server/repertoire.ts';
+import { asksFor } from '#lib/server/rehearsal-asks.ts';
 import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -52,12 +53,15 @@ export const load: PageServerLoad = async ({ params }) => {
 		}
 	}
 
+	// "Bitte proben" (#615): numbers only, see #lib/rehearsals/asks.ts.
+	const asks = await asksFor(library, plan, event.id);
+
 	return {
 		state: 'ready' as const,
 		concert,
 		version: planVersion(plan.table, rehearsals.map((r) => r.id)),
 		rehearsals: rehearsals.map((r) => ({ id: r.id, title: r.displayTitle, date: r.date, past: r.past, type: r.type })),
-		pieces: pieces.map(({ name, title, subtitle, inProgram }) => ({ name, title, subtitle, inProgram })),
+		pieces: pieces.map(({ name, title, subtitle, inProgram, pieceId }) => ({ name, title, subtitle, inProgram, asks: pieceId ? asks.get(pieceId) : undefined })),
 		selected,
 		notes
 	};
