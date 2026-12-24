@@ -50,6 +50,18 @@ describeStore('album', { sql: (db) => new SqlAlbumStore(db), memory: () => new M
 		expect((await store.photos({ email: 'paul@example.org' })).map((p) => p.id)).toEqual([second.id]);
 	});
 
+	it('keeps the order of photos and comments added within the same millisecond', async () => {
+		const store = make();
+		const at = '2026-11-15T10:00:00.000Z';
+		const captions = Array.from({ length: 8 }, (_, i) => `Foto ${i}`);
+		for (const caption of captions) {
+			await store.addPhoto(upload('termin:herbst', '2026-11-14', 'mia@example.org', { caption }), at);
+			await store.addComment({ album: 'termin:herbst', email: 'mia@example.org', name: 'Mia', text: caption }, at);
+		}
+		expect((await store.photos()).map((photo) => photo.caption)).toEqual(captions);
+		expect((await store.comments('termin:herbst')).map((comment) => comment.text)).toEqual(captions);
+	});
+
 	it('adds up what R2 holds, and counts one person’s uploads of the last day and those waiting (#408)', async () => {
 		const store = make();
 		expect(await store.storedBytes()).toBe(0);
