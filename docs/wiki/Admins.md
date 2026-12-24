@@ -19,6 +19,7 @@ Unter **Verwaltung → Mitglieder & Rechte** (`/admin`).
 |---|---|
 | **Per Link einladen** | Am einfachsten: Die Person trägt alles selbst ein. Der Link gilt einmal und 14 Tage. |
 | **Ein ganzes Orchester einladen** | Ein Link und QR-Code für alle, z. B. für die Messenger-Gruppe oder als Aushang. Gilt 60 Tage. Wer ihn nutzt, wartet unter **Zugangsanfragen**, bis du freischaltest. Die Adressen sind nicht geprüft: Schalte nur Leute frei, die du kennst. |
+| **Anfragen von der Website** | Jemand hat auf der Website gefragt, ob Mitspielen möglich ist. **Antworten** öffnet dein Mailprogramm; **Einladung erstellen** macht einen Link, in dem Name, Adresse und Instrument schon stehen. Danach ist die Anfrage gelöscht, sonst nach 60 Tagen. |
 | **Zugangsanfragen** | Jemand hat sich angemeldet und wartet. **Freischalten** oder **Ablehnen**. |
 | **Mitglied hinzufügen** | Du kennst die E-Mail-Adresse schon. |
 | **Zugangslink erzeugen** | Für Mitglieder ohne Google-Konto. Der Link meldet ohne Passwort an und gilt, bis du ihn sperrst. |

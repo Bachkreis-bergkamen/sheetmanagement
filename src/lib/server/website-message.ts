@@ -3,10 +3,15 @@ import { buyer } from '#lib/tickets/tickets.ts';
 import { getStore } from './db/index.ts';
 import { appEnv } from './env.ts';
 import { recordError } from './errors.ts';
+import { readPlaying } from '#lib/newcomers/newcomers.ts';
+import { config } from '#lib/config/index.ts';
+import { newcomerStore } from './newcomers.ts';
+import type { NewcomerStore } from './newcomers-store.ts';
 import { mailAccount, sendMail } from './mail/index.ts';
 
 /**
- * Messages from the forms on the orchestra's website: mailed to the orchestra, never stored.
+ * Messages from the forms on the orchestra's website: mailed to the orchestra, never stored. Of
+ * someone who asks to play along, name, address and instrument are kept too (#621, newcomers.ts).
  * The caller can't choose the recipient, and the visitor gets no copy, so nobody can use the
  * form to send mail to strangers.
  */
@@ -69,10 +74,26 @@ export async function sendWebsiteMessage(body: Record<string, unknown>, caller: 
 	// Counted only for messages that pass, so one blocked caller can't use up everyone's share.
 	if ((await store.hit('website:all', 60)) > TOTAL_PER_HOUR) return refused(429, 'rate');
 
+	const playing = fromWebsite && topic === 'kontakt' ? readPlaying(body.playing, config.orchestras) : null;
+	const kept = !!playing && (await keep({ ...person, ...playing, askedAt: new Date().toISOString() }));
+
 	const to = await recipient(topic);
 	const sent = !!to && (await sendMail(to, t.websiteMessage.subject(subject), t.websiteMessage.body(person.name, person.email, text), { replyTo: person.email, attachment }));
 	if (sent) return { ok: true };
 	// The visitor is told as well, but the maintainers should know that someone tried (#632): which form, not what was in it.
 	await recordError({ source: 'server', place: 'Website', message: t.websiteMessage.lost(topic) });
-	return refused(503, 'unavailable');
+	// Without the email it still waits under "Zu erledigen", so nobody has to send it twice.
+	return kept ? { ok: true } : refused(503, 'unavailable');
+}
+
+/** Puts a request to play along on the list; the email goes out either way. */
+async function keep(person: Parameters<NewcomerStore['add']>[0]): Promise<boolean> {
+	try {
+		const store = await newcomerStore();
+		await store?.add({ email: person.email, name: person.name, instrument: person.instrument, orchestra: person.orchestra, askedAt: person.askedAt });
+		return !!store;
+	} catch (cause) {
+		console.error('Keeping a request to play along failed:', cause);
+		return false;
+	}
 }

@@ -170,6 +170,10 @@
 		<p class="msg ok" role="status"><Icon name="check" size={16} />{t.admin.saved}</p>
 	{/if}
 
+	{#if data.newcomers}
+		<a class="ui-card from-website" href="/admin/mitspielen"><Icon name="music" size={18} /><strong>{t.newcomers.link}</strong><span class="count">{data.newcomers}</span><Icon name="chevron" size={16} /></a>
+	{/if}
+
 	{#if data.requests.length}
 		<section>
 			<div class="section-head">
@@ -689,6 +693,17 @@
 {/if}
 
 <style>
+	.from-website {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin-bottom: var(--space-5);
+	}
+
+	.from-website :global(svg:last-child) {
+		margin-left: auto;
+	}
+
 	.more summary {
 		display: inline-flex;
 		align-items: center;

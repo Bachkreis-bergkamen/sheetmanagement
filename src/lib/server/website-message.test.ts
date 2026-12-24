@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryStore } from './db/memory.ts';
+import { MemoryNewcomerStore } from './newcomers-store.ts';
 import type { Store } from './db/types.ts';
 
 let store: Store;
@@ -10,6 +11,8 @@ const sent: { to: string; subject: string; text: string; replyTo?: string; attac
 
 vi.mock('./db/index.ts', () => ({ getStore: () => store }));
 vi.mock('./env.ts', () => ({ appEnv: () => env }));
+let newcomers = new MemoryNewcomerStore();
+vi.mock('./newcomers.ts', () => ({ newcomerStore: async () => newcomers }));
 vi.mock('./mail/index.ts', () => ({
 	mailAccount: async () => account,
 	sendMail: async (to: string, subject: string, text: string, { replyTo, attachment }: { replyTo?: string; attachment?: object } = {}) => {
@@ -27,6 +30,7 @@ beforeEach(() => {
 	works = true;
 	account = { email: 'orchester@example.org' };
 	sent.length = 0;
+	newcomers = new MemoryNewcomerStore();
 });
 
 describe('messages from the website', () => {
@@ -35,6 +39,19 @@ describe('messages from the website', () => {
 		expect(sent).toHaveLength(1);
 		expect(sent[0]).toMatchObject({ to: 'orchester@example.org', subject: '[Website] Austausch', replyTo: 'erika@example.org' });
 		expect(sent[0].text).toContain('Hallo!');
+	});
+
+	it('put who asks to play along on the list, without the message, and only from the website itself (#621)', async () => {
+		const playing = { instrument: 'Fagott', orchestra: 'nirgends' };
+		await sendWebsiteMessage({ ...message, playing }, '1.1.1.1');
+		await sendWebsiteMessage(message, '1.1.1.1', true);
+		expect(await newcomers.list()).toEqual([]);
+		await sendWebsiteMessage({ ...message, playing }, '1.1.1.1', true);
+		expect(await newcomers.list()).toEqual([{ email: 'erika@example.org', name: 'Erika Muster', instrument: 'Fagott', orchestra: '', askedAt: expect.any(String), answeredAt: null }]);
+		expect(sent).toHaveLength(3);
+		// The email fails: the request still waits in the app.
+		works = false;
+		expect(await sendWebsiteMessage({ ...message, playing }, '1.1.1.1', true)).toEqual({ ok: true });
 	});
 
 	it('go to the set addresses, membership applications to the club', async () => {

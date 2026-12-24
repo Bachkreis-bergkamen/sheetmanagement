@@ -3,6 +3,7 @@ import type { D1, D1Statement } from './db/sql.ts';
 import { SCHEMA as DATE_INFO } from './date-info-store.ts';
 import { SCHEMA as DUTIES } from './duties-store.ts';
 import { SCHEMA as LENDING } from './lending-store.ts';
+import { SCHEMA as NEWCOMERS } from './newcomers-store.ts';
 import { SCHEMA as NOTICES } from './parent-notices.ts';
 import { SCHEMA as POLLS } from './polls-store.ts';
 import { SCHEMA as PRACTICE_LIST } from './practice-list-store.ts';
@@ -36,6 +37,7 @@ export const NOT_BACKED_UP: Record<string, string> = {
 	kummer_reads: 'confidential',
 	accounts: 'password hashes; a new password is set by email',
 	oauth_grants: 'secrets of connected apps; they connect again',
+	newcomers: 'people who aren’t members, kept for 60 days at most',
 	push_subscriptions: 'keys of single devices; turned on again there',
 	job_state: 'tokens, and what the jobs noted for themselves',
 	// Each member's own practising, nobody else's business.
@@ -69,7 +71,7 @@ type Value = string | number | null;
 export type TableRows = Record<string, Record<string, Value>[]>;
 
 /** The stores make their tables on first use, which may not have come yet; the others are in migrations/. */
-const makeTables = (db: D1) => db.batch([...ALBUM, ...DATE_INFO, ...DUTIES, ...LENDING, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...REHEARSAL_ASKS, ...TRIPS].map((sql) => db.prepare(sql)));
+const makeTables = (db: D1) => db.batch([...ALBUM, ...DATE_INFO, ...DUTIES, ...LENDING, ...NEWCOMERS, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...REHEARSAL_ASKS, ...TRIPS].map((sql) => db.prepare(sql)));
 
 /** Every row of the backed-up tables, by table. The migrations must have run. */
 export async function readTables(db: D1): Promise<TableRows> {

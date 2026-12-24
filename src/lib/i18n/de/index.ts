@@ -38,6 +38,7 @@ export { duration } from './duration.ts';
 export { rehearsalAsks } from './rehearsalAsks.ts';
 export { rehearsalPlan } from './rehearsalPlan.ts';
 export { naming } from './naming.ts';
+export { newcomers } from './newcomers.ts';
 export { gaps } from './gaps.ts';
 export { scanWish } from './scanWish.ts';
 export { instrumentation } from './instrumentation.ts';

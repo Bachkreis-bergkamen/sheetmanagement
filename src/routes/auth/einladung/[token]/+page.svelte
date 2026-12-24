@@ -10,7 +10,8 @@
 
 	let { data, form } = $props();
 	const joining = new FormState();
-	let email = $state('');
+	// svelte-ignore state_referenced_locally
+	let email = $state(data.person?.email ?? '');
 	// svelte-ignore state_referenced_locally
 	if (form && 'email' in form && form.email) email = form.email;
 	/** Signed up with a group link: now an admin approves them. */
@@ -34,11 +35,11 @@
 				<h2>{t.invite.aboutYou}</h2>
 				<label class="field">
 					{t.profile.name}
-					<input name="name" autocomplete="name" required maxlength="200" value={form && 'name' in form ? form.name : ''} aria-invalid={field === 'name'} />
+					<input name="name" autocomplete="name" required maxlength="200" value={form && 'name' in form ? form.name : (data.person?.name ?? '')} aria-invalid={field === 'name'} />
 				</label>
 				<div class="group">
 					<span class="caption">{t.profile.instruments}</span>
-					<InstrumentPicker instruments={data.instruments} common={data.common} required />
+					<InstrumentPicker choices={data.person?.choices ?? []} instruments={data.instruments} common={data.common} required />
 				</div>
 				{#if data.orchestras.length > 1}
 					<fieldset class="group plain">
