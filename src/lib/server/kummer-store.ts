@@ -14,6 +14,8 @@ export interface KummerStore {
 	listByAuthor(authorKey: string): Promise<KummerThread[]>;
 	get(id: string): Promise<{ thread: KummerThread; authorKey: string; messages: KummerMessage[] } | null>;
 	reply(id: string, message: Omit<KummerMessage, 'id' | 'createdAt'>, now?: string): Promise<void>;
+	/** What someone of the Leitung answered, oldest first, for their data export. */
+	answersBy(email: string): Promise<KummerMessage[]>;
 	setClosed(id: string, closed: boolean): Promise<void>;
 	/** When someone last looked at threads: an address for the Leitung, "author:<key>" for the writer. */
 	markRead(id: string, reader: string, now?: string): Promise<void>;
@@ -168,6 +170,15 @@ export class SqlKummerStore implements KummerStore {
 		await this.db.prepare(`UPDATE kummer_threads SET ${message.fromAuthor ? 'last_author_at' : 'last_leitung_at'} = ? WHERE id = ?`).bind(now, id).run();
 	}
 
+	async answersBy(email: string): Promise<KummerMessage[]> {
+		await this.ready();
+		const { results } = await this.db
+			.prepare('SELECT id, from_author, sender_email, sender_name, body, created_at FROM kummer_messages WHERE sender_email = ? ORDER BY created_at, id')
+			.bind(email)
+			.all<MessageRow>();
+		return results.map(toMessage);
+	}
+
 	async setClosed(id: string, closed: boolean): Promise<void> {
 		await this.ready();
 		await this.db.prepare('UPDATE kummer_threads SET closed_at = ? WHERE id = ?').bind(closed ? new Date().toISOString() : null, id).run();
@@ -253,6 +264,14 @@ export class MemoryKummerStore implements KummerStore {
 		entry.messages.push({ id: newId(), fromAuthor: message.fromAuthor, body: message.body, createdAt: now, ...(message.fromAuthor ? {} : { senderEmail, senderName }) });
 		if (message.fromAuthor) entry.thread.lastAuthorAt = now;
 		else entry.thread.lastLeitungAt = now;
+	}
+
+	async answersBy(email: string) {
+		return [...this.threads.values()]
+			.flatMap((entry) => entry.messages)
+			.filter((message) => message.senderEmail === email)
+			.map((message) => structuredClone(message))
+			.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 	}
 
 	async setClosed(id: string, closed: boolean) {

@@ -14,7 +14,7 @@ import { buildAttendance, type Attendance } from '#lib/attendance/attendance.ts'
 import { buildPieceNotes, type PieceNotes } from '#lib/notes/piece-notes.ts';
 import { buildPartAssignments, type PartAssignments } from '#lib/music/part-assignments.ts';
 import { buildRehearsalNotes, type RehearsalNotes } from '#lib/notes/rehearsal-notes.ts';
-import { buildRepertoire, LAYOUT, readTable, REPERTOIRE_TABS, type Repertoire, type SheetValues, type TabKey } from '#lib/repertoire/sheet.ts';
+import { buildRepertoire, LAYOUT, readTable, REPERTOIRE_TABS, type Repertoire, type SheetValues, type Table, type TabKey } from '#lib/repertoire/sheet.ts';
 import { readInstrumentOverrides, readSettings, type StoredSettings } from '#lib/settings.ts';
 import { getCatalog } from './catalog.ts';
 import { runInBackground, useStoredSettings } from './env.ts';
@@ -146,6 +146,8 @@ interface SheetSnapshot {
 	missingPartsDone: string[];
 	/** Planned scans in "Fehlende Stimmen", by file id. */
 	scanTasks: Map<string, ScanTask>;
+	/** "Fehlende Stimmen" as it is, for the data export. */
+	missingPartsTable: Table<string>;
 	/** null: the tab is missing or empty, so the preset's groups apply. */
 	instrumentGroups: InstrumentGroups | null;
 	/** null: the "Anmeldungen" tab is missing. */
@@ -220,6 +222,7 @@ function buildSnapshot(sheet: RawSheet): SheetSnapshot {
 		feedback: () => buildFeedback(sheet.feedback),
 		missingPartsDone: () => doneFileIds(sheet.missingParts ?? []),
 		scanTasks: () => scanTasks(sheet.missingParts ?? []),
+		missingPartsTable: () => readTable(sheet.missingParts ?? [], LAYOUT.missingParts.columns),
 		instrumentGroups: () =>
 			readInstrumentGroups(
 				sheet.instrumentGroups,
@@ -348,6 +351,9 @@ export const getMissingPartsDone = (): Promise<Set<string>> => fromSheet((sheet)
 
 /** Planned scans by file id; empty when the sheet can't be read. */
 export const getScanTasks = (): Promise<Map<string, ScanTask>> => fromSheet((sheet) => sheet.scanTasks, () => new Map());
+
+/** "Fehlende Stimmen" row by row; null when the sheet can't be read. */
+export const getMissingPartsTable = (): Promise<Table<string> | null> => fromSheet((sheet) => sheet.missingPartsTable, () => null);
 
 /** Problem reports and wishes; null when the sheet can't be read. */
 export const getFeedback = ({ force = false } = {}): Promise<Feedback | null> =>

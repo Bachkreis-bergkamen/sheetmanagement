@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LAYOUT, readTable } from '#lib/repertoire/sheet.ts';
-import { exportFileName, myData, pollData, storedData } from './my-data.ts';
+import { exportFileName, kummerData, myData, pollData, storedData } from './my-data.ts';
 
 const table = <K extends keyof typeof LAYOUT>(key: K, rows: Record<string, string>[]) => {
 	const columns = LAYOUT[key].columns as Record<string, string>;
@@ -51,6 +51,62 @@ describe('myData', () => {
 	it('finds notes by name only when there is a name', () => {
 		const none = myData({ email: 'x@example.org', name: '' }, { pieceNotes: table('pieceNotes', [{ piece: 'A', note: 'b', by: '' }]) });
 		expect(none).toEqual({});
+	});
+});
+
+describe('myData for scan jobs and assigned parts', () => {
+	const data = myData(who, {
+		missingParts: table('missingParts', [
+			{ piece: 'Egmont', part: 'Horn 1', assignee: 'Mia@example.org' },
+			{ piece: 'Egmont', part: 'Horn 2', assignee: 'jonas@example.org' }
+		]),
+		reports: table('reports', [
+			{ piece: 'Bolero', part: 'Oboe', reportedBy: 'Jonas <jonas@example.org>', assignee: 'mia@example.org' },
+			{ piece: 'Carmen', part: 'Flöte', reportedBy: 'Mia Beispiel <mia@example.org>', assignee: 'lea@example.org' },
+			{ piece: 'Moldau', part: 'Harfe', reportedBy: 'Jonas <jonas@example.org>', assignee: 'lea@example.org' }
+		]),
+		partAssignments: table('partAssignments', [
+			{ who: 'mia@example.org', part: 'Violine II', by: 'David Dirigent' },
+			{ who: 'jonas@example.org', part: 'Viola', by: 'Mia Beispiel' },
+			{ who: 'Saxophon', part: 'Fagott II', by: 'Mia Beispiel' },
+			{ who: 'lea@example.org', part: 'Cello', by: 'David Dirigent' }
+		])
+	});
+
+	it('gives the parts to scan, from the gaps and from reports', () => {
+		expect(data['Fehlende Stimmen']).toEqual([{ Stück: 'Egmont', Stimme: 'Horn 1', 'Wer scannt': 'Mia@example.org' }]);
+		expect(data['Meldungen']).toEqual([
+			{ Stück: 'Bolero', Stimme: 'Oboe', 'Wer scannt': 'mia@example.org' },
+			{ Stück: 'Carmen', Stimme: 'Flöte', 'Gemeldet von': 'Mia Beispiel <mia@example.org>' }
+		]);
+	});
+
+	it('gives the parts assigned to the member and by them, without anyone else', () => {
+		expect(data['Stimmenzuteilung']).toEqual([
+			{ Wer: 'mia@example.org', Spielt: 'Violine II' },
+			{ Spielt: 'Viola', Von: 'Mia Beispiel' },
+			{ Wer: 'Saxophon', Spielt: 'Fagott II', Von: 'Mia Beispiel' }
+		]);
+		expect(JSON.stringify(data)).not.toMatch(/jonas|lea@|David/i);
+	});
+});
+
+describe('kummerData', () => {
+	const thread = { id: 't1', subject: 'Lautstärke', recipients: [], createdAt: '2026-11-01T20:15:00Z', lastAuthorAt: '2026-11-01T20:15:00Z' };
+
+	it('gives what the member wrote with the answers, and their own answers apart', () => {
+		const messages = [
+			{ id: 'm1', fromAuthor: true, body: 'Zu laut.', createdAt: '2026-11-01T20:15:00Z' },
+			{ id: 'm2', fromAuthor: false, senderEmail: 'david@example.org', senderName: 'David Dirigent', body: 'Danke!', createdAt: '2026-11-02T09:00:00Z' }
+		];
+		expect(kummerData([{ thread, messages }], [{ body: 'Machen wir.', createdAt: '2026-11-03T09:00:00Z' }])).toEqual({
+			Kummerkasten: [
+				{ Betreff: 'Lautstärke', Von: 'Du', Nachricht: 'Zu laut.', 'Geschrieben (UTC)': '2026-11-01T20:15:00Z' },
+				{ Betreff: 'Lautstärke', Von: 'David Dirigent', Nachricht: 'Danke!', 'Geschrieben (UTC)': '2026-11-02T09:00:00Z' }
+			],
+			'Kummerkasten: deine Antworten als Leitung': [{ Nachricht: 'Machen wir.', 'Geschrieben (UTC)': '2026-11-03T09:00:00Z' }]
+		});
+		expect(kummerData([], [])).toEqual({});
 	});
 });
 

@@ -285,8 +285,8 @@
 				</ul>
 			{/if}
 			<div class="legal">
-				<a href="/datenschutz">{t.legal.links.privacy}</a>
-				<a href="/nutzungsbedingungen">{t.legal.links.terms}</a>
+				<a href="/datenschutz">{t.legalPage.links.privacy}</a>
+				<a href="/nutzungsbedingungen">{t.legalPage.links.terms}</a>
 			</div>
 			{#if sourceUrl}
 				<p class="source">

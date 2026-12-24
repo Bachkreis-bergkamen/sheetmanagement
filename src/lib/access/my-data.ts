@@ -9,6 +9,7 @@ import type { DutySlot, DutyTake, Ride } from '#lib/duties/duties.ts';
 import type { Participant, Trip } from '#lib/trips/trips.ts';
 import type { Instrument, KeptList, ListEntry } from '#lib/trips/lists.ts';
 import type { Arrangement } from '#lib/trips/organising.ts';
+import type { KummerMessage, KummerThread } from '#lib/kummer/kummer.ts';
 import type { PageMarks, PracticeDay, PushDevice, SentReminder, TourOutcome } from '#lib/server/db/types.ts';
 
 /**
@@ -34,12 +35,30 @@ const OWNERS: Partial<Record<TabKey, Owner>> = {
 	requests: byEmail('email'),
 	signups: byEmail('who'),
 	attendance: byEmail('who'),
-	reports: (values, who) => submitterEmail(values.reportedBy ?? '') === who.email,
+	// Theirs because they reported it, or because they're to scan it.
+	reports: (values, who) => submitterEmail(values.reportedBy ?? '') === who.email || byEmail('assignee')(values, who),
 	wishes: (values, who) => submitterEmail(values.submittedBy ?? '') === who.email || parseVotes(values.votes ?? '').includes(who.email),
 	pieceNotes: byName('by'),
 	missingParts: byEmail('assignee'),
 	partAssignments: (values, who) => byEmail('who')(values, who) || byName('by')(values, who),
 	rehearsalNotes: byName('by')
+};
+
+/**
+ * Columns that name a person, and whether that's the member. Anyone else named there stays out:
+ * who made a wish they gave a +1, who reported a part they scan, whom they gave a part to.
+ */
+const NAMES: Partial<Record<TabKey, Record<string, (value: string, who: { email: string; name: string }) => boolean>>> = {
+	wishes: { submittedBy: (value, who) => submitterEmail(value) === who.email },
+	reports: {
+		reportedBy: (value, who) => submitterEmail(value) === who.email,
+		assignee: (value, who) => normalizeEmail(value) === who.email
+	},
+	partAssignments: {
+		// An instrument ("Saxophon") names nobody.
+		who: (value, who) => !value.includes('@') || normalizeEmail(value) === who.email,
+		by: (value, who) => !!who.name && normalize(value) === normalize(who.name)
+	}
 };
 
 export type MyData = Record<string, Record<string, string>[]>;
@@ -61,8 +80,8 @@ export function myData(who: { email: string; name: string }, tables: Partial<Rec
 				const out: Record<string, string> = {};
 				for (const [column, value] of Object.entries(row.values)) {
 					if (key === 'wishes' && column === 'votes') continue;
-					// A wish someone else made: who made it is theirs, as on the wishes page.
-					if (key === 'wishes' && column === 'submittedBy' && submitterEmail(value) !== me.email) continue;
+					const isMe = NAMES[key]?.[column];
+					if (isMe && !isMe(value, me)) continue;
 					if (value && columns[column]) out[columns[column]] = value;
 				}
 				// Who else gave a +1 is theirs; only the member's own +1 belongs here.
@@ -251,6 +270,24 @@ export function tripListData(
 				}
 			: {})
 	};
+}
+
+/**
+ * The Kummerkasten: what the member wrote, with the answers they got, and what they answered as
+ * Leitung. Of those answers only their own text: whose thread it was is that person's.
+ */
+export function kummerData(threads: { thread: KummerThread; messages: KummerMessage[] }[], answers: Pick<KummerMessage, 'body' | 'createdAt'>[]): MyData {
+	const e = t.kummer.exported;
+	const written = threads.flatMap(({ thread, messages }) =>
+		messages.map((message) => ({
+			[t.kummer.subject]: thread.subject,
+			[e.from]: message.fromAuthor ? t.kummer.you : (message.senderName ?? ''),
+			[t.kummer.body]: message.body,
+			[e.at]: message.createdAt
+		}))
+	);
+	const answered = answers.map((message) => ({ [t.kummer.body]: message.body, [e.at]: message.createdAt }));
+	return { ...(written.length ? { [t.kummer.title]: written } : {}), ...(answered.length ? { [e.answers]: answered } : {}) };
 }
 
 /** A file name without characters that trouble file systems: "meine-daten-mia-example-org.json". */

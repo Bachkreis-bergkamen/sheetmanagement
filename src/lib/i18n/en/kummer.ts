@@ -44,6 +44,7 @@ export const kummer: Texts['kummer'] = {
 	failed: 'That didn’t work just now. Please try again in a moment.',
 	todoAnswers: (n: number) => (n === 1 ? 'new answer in the suggestion box' : 'new answers in the suggestion box'),
 	todoInbox: (n: number) => (n === 1 ? 'new message in the suggestion box' : 'new messages in the suggestion box'),
+	exported: { from: 'From', at: 'Written (UTC)', answers: 'Suggestion box: your answers as leadership' },
 	problems: {
 		subject: 'Please give a subject.',
 		body: 'Please write something.',

@@ -1,21 +1,16 @@
 <script lang="ts">
 	import * as t from '#lib/i18n/texts.ts';
-	import type { LegalSection } from '#lib/i18n/legal.de.ts';
-	import type { LegalContact } from '#lib/server/legal.ts';
+	import type { LegalContact, LegalText } from '#lib/server/legal.ts';
 	import Title from './Title.svelte';
 
 	let {
-		title,
-		lead,
-		sections,
+		text,
 		contact,
 		showContact,
 		other,
 		credits = false
 	}: {
-		title: string;
-		lead: string;
-		sections: LegalSection[];
+		text: LegalText;
 		contact: LegalContact;
 		/** The privacy notice must name who is responsible. */
 		showContact: boolean;
@@ -28,25 +23,25 @@
 	const missing = $derived(contact.email ? [] : ['LEGAL_EMAIL']);
 </script>
 
-<Title {title} />
+<Title title={text.title} />
 
 <article>
-	<h1>{title}</h1>
-	<p class="lead">{lead}</p>
+	<h1>{text.title}</h1>
+	<p class="lead">{text.lead}</p>
 
 	{#if showContact}
 		<section>
-			<h2>{t.legal.contactHeading}</h2>
+			<h2>{t.legalPage.contactHeading}</h2>
 			<p class="contact">
 				{contact.name}
 				{#if contact.address}<br />{contact.address}{/if}
-				{#if contact.email}<br />{t.legal.email}: <a href="mailto:{contact.email}">{contact.email}</a>{/if}
+				{#if contact.email}<br />{t.legalPage.email}: <a href="mailto:{contact.email}">{contact.email}</a>{/if}
 			</p>
-			{#if missing.length}<p class="missing">{t.legal.contactMissing(missing.join(', '))}</p>{/if}
+			{#if missing.length}<p class="missing">{t.legalPage.contactMissing(missing.join(', '))}</p>{/if}
 		</section>
 	{/if}
 
-	{#each sections as section (section.heading)}
+	{#each text.sections as section (section.heading)}
 		<section>
 			<h2>{section.heading}</h2>
 			{#each section.paragraphs as paragraph (paragraph)}<p>{paragraph}</p>{/each}
@@ -65,7 +60,7 @@
 		</section>
 	{/if}
 
-	<p class="footer">{t.legal.updated} · <a href={other.href}>{other.label}</a></p>
+	<p class="footer">{text.updated} · <a href={other.href}>{other.label}</a></p>
 </article>
 
 <style>

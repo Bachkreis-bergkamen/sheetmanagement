@@ -42,6 +42,8 @@ export const kummer = {
 	failed: 'Das ging gerade nicht. Bitte versuch es gleich noch einmal.',
 	todoAnswers: (n: number) => (n === 1 ? 'neue Antwort im Kummerkasten' : 'neue Antworten im Kummerkasten'),
 	todoInbox: (n: number) => (n === 1 ? 'neue Nachricht im Kummerkasten' : 'neue Nachrichten im Kummerkasten'),
+	/** In "Meine Daten herunterladen". */
+	exported: { from: 'Von', at: 'Geschrieben (UTC)', answers: 'Kummerkasten: deine Antworten als Leitung' },
 	problems: {
 		subject: 'Bitte einen Betreff angeben.',
 		body: 'Bitte etwas schreiben.',
