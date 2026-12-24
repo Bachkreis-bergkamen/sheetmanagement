@@ -1,6 +1,6 @@
 import { isAdminOnly, type Member } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
-import { calendarLink, canSeePoll, choicesFromForm, isOpen, type Poll } from '#lib/polls/polls.ts';
+import { calendarLink, asksGroups, choicesFromForm, isOpen, type Poll } from '#lib/polls/polls.ts';
 import { authConfig } from './auth/index.ts';
 import { pollToken, readPollToken } from './auth/mail-links.ts';
 import { today } from './members.ts';
@@ -19,7 +19,7 @@ export async function pollPeople(poll: Poll): Promise<Member[]> {
 }
 
 const isAsked = (poll: Poll, member: Member) =>
-	member.status !== 'inaktiv' && !isAdminOnly(member) && canSeePoll(poll, { email: '', groups: member.groups, plans: false });
+	member.status !== 'inaktiv' && !isAdminOnly(member) && asksGroups(poll, member.groups);
 
 /** Each person's link, for the one who runs the poll to send; none while links can't be signed. */
 export async function personalLinks(poll: Poll, people: Member[], answered: Set<string>, origin: string) {

@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { normalizeEmail } from '#lib/access/access.ts';
-import { canSeePoll, isOpen, type Poll } from '#lib/polls/polls.ts';
+import { canSeePoll, asksGroups, isOpen, type Poll } from '#lib/polls/polls.ts';
 import { DEMO_ADMIN } from './demo/data.ts';
 import { isDemo } from './env.ts';
 import { MemoryPollStore, perDatabase, SqlPollStore, type PollStore } from './polls-store.ts';
@@ -55,7 +55,7 @@ export async function unansweredPolls(locals: App.Locals, today: string): Promis
 	const store = pollStore();
 	const viewer = await pollViewer(locals);
 	if (!store || !viewer) return [];
-	return (await store.unanswered(viewer.email)).filter((poll) => isOpen(poll, today) && canSeePoll(poll, viewer));
+	return (await store.unanswered(viewer.email)).filter((poll) => isOpen(poll, today) && asksGroups(poll, viewer.groups));
 }
 
 const DAY_MS = 86_400_000;

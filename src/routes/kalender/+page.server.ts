@@ -1,11 +1,11 @@
 import { fail } from '@sveltejs/kit';
 import { mayFor } from '#lib/access/access.ts';
-import { concertSummary, getLibrary, isPastConcert, shownDates } from '#lib/server/library.ts';
+import { askedDates, concertSummary, getLibrary, isPastConcert, shownDates } from '#lib/server/library.ts';
 import { config } from '#lib/config/index.ts';
 import { newEventFromForm } from '#lib/events/new-event.ts';
 import { writeError } from '#lib/server/event-page/dates.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { isOpen } from '#lib/polls/polls.ts';
+import { asksGroups, isOpen } from '#lib/polls/polls.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
 import { addPastConcert } from '#lib/server/archive.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
@@ -38,7 +38,7 @@ async function openPolls(locals: App.Locals, today: string) {
 			.filter((poll) => isOpen(poll, today))
 			.map(async (poll) => {
 				const responses = (await store.get(poll.id))?.responses ?? [];
-				return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email) };
+				return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email), asked: asksGroups(poll, viewer.groups) };
 			})
 	);
 	return { polls, plans: viewer.plans };
@@ -79,11 +79,12 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 			: null;
 
 	if (!schedule.ok) {
-		return { error: schedule.reason, upcoming: [], events: [], today: library.today, view, past, concertTitles: {} as Record<string, string>, subscribeUrl: null, ...polls, adding, answers };
+		return { error: schedule.reason, upcoming: [], events: [], today: library.today, view, past, concertTitles: {} as Record<string, string>, subscribeUrl: null, ...polls, adding, answers, notAsked: [] as string[] };
 	}
 
 	// Members see the rehearsals of their own orchestras; concerts are for everyone.
 	const shown = schedule.events.filter(await shownDates(library, locals));
+	const asked = await askedDates(library, locals);
 	const concertTitles: Record<string, string> = {};
 	for (const event of schedule.events) {
 		if (event.type === 'konzert') concertTitles[event.id] = event.displayTitle;
@@ -102,7 +103,9 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 		...polls,
 		adding,
 		// The member's own answers, so the list shows which dates still wait for one.
-		answers
+		answers,
+		// Rehearsals of other orchestras, shown to those who plan dates: they don't wait for an answer.
+		notAsked: shown.filter((event) => !event.past && !asked(event)).map((event) => event.id)
 	};
 };
 

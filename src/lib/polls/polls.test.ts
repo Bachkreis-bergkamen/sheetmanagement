@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestOption, calendarLink, canSeePoll, choicesFromForm, daysOf, isOpen, optionLabel, pollDatesByMonth, pollFromForm, scoreOptions, type Poll, type PollResponse } from './polls.ts';
+import { bestOption, calendarLink, canSeePoll, choicesFromForm, daysOf, asksGroups, isOpen, optionLabel, pollDatesByMonth, pollFromForm, scoreOptions, type Poll, type PollResponse } from './polls.ts';
 
 const poll: Poll = {
 	id: 'p1',
@@ -23,6 +23,12 @@ describe('date polls', () => {
 		expect(canSeePoll(poll, { email: 'ben@example.org', groups: ['Geigen'], plans: false })).toBe(false);
 		expect(canSeePoll(poll, { email: 'vera@example.org', groups: [], plans: false })).toBe(true);
 		expect(canSeePoll(poll, { email: 'ada@example.org', groups: [], plans: true })).toBe(true);
+	});
+
+	it('ask only their groups, not everyone who sees them', () => {
+		expect(asksGroups(poll, ['orga '])).toBe(true);
+		expect(asksGroups(poll, ['Geigen'])).toBe(false);
+		expect(asksGroups(poll, [])).toBe(false);
 	});
 
 	it('stay open until the end of the deadline, or until closed', () => {

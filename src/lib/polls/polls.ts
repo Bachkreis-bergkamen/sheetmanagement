@@ -50,8 +50,12 @@ export interface PollResponse {
 
 /** Who may see a poll: its groups, whoever made it, and those who plan dates. */
 export function canSeePoll(poll: Poll, viewer: { email: string; groups: string[]; plans: boolean }): boolean {
-	if (viewer.plans || poll.createdBy === viewer.email) return true;
-	const mine = new Set(viewer.groups.map((group) => group.trim().toLowerCase()));
+	return viewer.plans || poll.createdBy === viewer.email || asksGroups(poll, viewer.groups);
+}
+
+/** Whether a poll waits for someone's answer: one of its groups is theirs. Planning dates or having made it isn't enough. */
+export function asksGroups(poll: Pick<Poll, 'groups'>, groups: string[]): boolean {
+	const mine = new Set(groups.map((group) => group.trim().toLowerCase()));
 	return poll.groups.some((group) => mine.has(group.trim().toLowerCase()));
 }
 

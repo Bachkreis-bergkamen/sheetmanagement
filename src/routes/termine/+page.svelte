@@ -92,8 +92,8 @@
 							<span class="when">{range(poll)}</span>
 							<span class="meta">{t.polls.answers(poll.answers)} · {t.polls.forGroups(poll.groups.join(', '))}{#if open && poll.deadline}{' · '}{t.polls.until(day(poll.deadline).short)}{/if}</span>
 							<!-- Under the text, not beside it: on a phone a badge in the row squeezes the title to a word per line. -->
-							{#if open && !poll.answered}<span class="pill todo"><Icon name="alert" size={12} />{t.polls.yourTurn}</span>
-							{:else if open}<span class="pill"><Icon name="check" size={12} />{t.polls.answeredByYou}</span>{/if}
+							{#if open && poll.asked && !poll.answered}<span class="pill todo"><Icon name="alert" size={12} />{t.polls.yourTurn}</span>
+							{:else if open && poll.answered}<span class="pill"><Icon name="check" size={12} />{t.polls.answeredByYou}</span>{/if}
 						</span>
 						<span class="chevron"><Icon name="chevron" size={16} /></span>
 					</a>

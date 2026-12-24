@@ -4,7 +4,7 @@ import { searchText } from '#lib/music/text.ts';
 import { ANSWERS, type Answer } from '#lib/signups/signups.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import { isOn } from '../env.ts';
-import { getLibrary, programsOf, shownDates, type Library, type LibraryConcert, type ProgramItem } from '../library.ts';
+import { askedDates, getLibrary, programsOf, shownDates, type Library, type LibraryConcert, type ProgramItem } from '../library.ts';
 import { pieceFindables } from '../piece-search.ts';
 import { recordPractice } from '../practice.ts';
 import { getAccessList, getPieceNotes } from '../repertoire.ts';
@@ -232,7 +232,7 @@ const listDates: Tool = {
 			from: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'First day, YYYY-MM-DD; default today.' },
 			days: { type: 'integer', minimum: 1, maximum: 365, default: 60, description: 'How many days from `from`.' },
 			type: { type: 'string', enum: [...TYPES], description: 'Only dates of this type.' },
-			unanswered: { type: 'boolean', description: 'Only dates the member hasn’t answered yet.' }
+			unanswered: { type: 'boolean', description: 'Only dates waiting for the member’s answer: not answered yet, rehearsals only of their own orchestras.' }
 		},
 		additionalProperties: false
 	},
@@ -245,11 +245,11 @@ const listDates: Tool = {
 		const days = integer(args, 'days', 1, 365, 60);
 		const to = new Date(Date.parse(`${from}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 		const type = oneOf(args, 'type', TYPES);
-		const [shown, answers] = await Promise.all([shownDates(library, context.locals), myAnswers(context.locals)]);
+		const [shown, asked, answers] = await Promise.all([shownDates(library, context.locals), askedDates(library, context.locals), myAnswers(context.locals)]);
 		const dates = library.schedule.events
 			.filter((event) => event.start.slice(0, 10) >= from && event.start.slice(0, 10) < to)
 			.filter((event) => (!type || event.type === type) && shown(event))
-			.filter((event) => !args.unanswered || (answers && !answers[event.id] && !event.past));
+			.filter((event) => !args.unanswered || (answers && !answers[event.id] && !event.past && asked(event)));
 		return { from, to, signups: answers !== null, dates: dates.map((event) => dateOf(event, context, answers?.[event.id])) };
 	}
 };

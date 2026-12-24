@@ -39,7 +39,8 @@
 	};
 
 	const isRehearsal = (event: ShownEvent) => event.type === 'probe' || event.type === 'generalprobe';
-	const answerOf = (event: ShownEvent) => data.answers?.[event.id] ?? 'open';
+	/** The answer, 'open' while one is missing; none for a date that doesn't ask you. */
+	const answerOf = (event: ShownEvent) => data.answers?.[event.id] ?? (data.notAsked.includes(event.id) ? undefined : 'open');
 	const filterGroups = $derived(
 		[
 			{
@@ -82,11 +83,10 @@
 		for (const entries of pollMonths.values()) for (const { poll, days: list } of entries) for (const day of list) (days[day] ??= []).push(poll);
 		return days;
 	});
-	const pollById = $derived(new Map(data.polls.map((poll) => [poll.id, poll])));
 	/** Polls still waiting for your answer: one quiet line above the dates. */
-	const waiting = $derived(data.polls.filter((poll) => !poll.answered));
+	const waiting = $derived(data.polls.filter((poll) => poll.asked && !poll.answered));
 	/** Dates still waiting for "Bist du dabei?" (#569): from two on, answering them together is quicker. */
-	const unanswered = $derived(data.answers ? data.upcoming.filter((event) => !data.answers?.[event.id]).length : 0);
+	const unanswered = $derived(data.answers ? data.upcoming.filter((event) => answerOf(event) === 'open').length : 0);
 
 	const monthLabel = (key: string) => dateFormat(config.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${key}-01T00:00:00Z`));
 	const shortDay = (day: string) => dateFormat(config.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
@@ -198,7 +198,7 @@
 							{event}
 							concertTitle={event.concertId ? data.concertTitles[event.concertId] : undefined}
 							badge={event.id === next ? t.concerts.next : undefined}
-							answer={data.answers ? (data.answers[event.id] ?? null) : undefined}
+							answer={data.answers && answerOf(event) ? (data.answers[event.id] ?? null) : undefined}
 						/>
 					</li>
 				{/each}
@@ -210,7 +210,7 @@
 								<strong>{poll.title}</strong>
 								<span>{t.calendar.polls.candidate} · {days.map(shortDay).join(', ')}</span>
 							</span>
-							{#if pollById.get(poll.id) && !pollById.get(poll.id)?.answered}<span class="dot" title={t.polls.yourTurn}><span class="sr-only">{t.polls.yourTurn}</span></span>{/if}
+							{#if waiting.some((one) => one.id === poll.id)}<span class="dot" title={t.polls.yourTurn}><span class="sr-only">{t.polls.yourTurn}</span></span>{/if}
 							<Icon name="chevron" size={16} />
 						</a>
 					</li>

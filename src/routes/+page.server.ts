@@ -1,4 +1,4 @@
-import { getLibrary, namedItem, shownDates } from '#lib/server/library.ts';
+import { askedDates, getLibrary, namedItem, shownDates } from '#lib/server/library.ts';
 import { getRehearsalNotes, getRehearsalPlan } from '#lib/server/repertoire.ts';
 import { currentRehearsalNote } from '#lib/notes/rehearsal-notes.ts';
 import { offeredYear } from '#lib/server/my-year.ts';
@@ -16,11 +16,11 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	// Everything starts at once (#349): the cached sheet and calendar, and the reads from D1, which
 	// used to wait for the library first. The Dienste only wait for the dates to filter them by.
-	// A member's next rehearsal is one of their own orchestras.
+	// A member's next rehearsal is one of their own orchestras, also when they plan everyone's.
 	const libraryRead = timed(locals, 'library', getLibrary());
 	const seenRead = libraryRead.then(async (library) => {
-		const shown = await timed(locals, 'shown', shownDates(library, locals));
-		return { shown, upcoming: library.schedule.ok ? library.schedule.events.filter((event) => !event.past && shown(event)) : [] };
+		const [shown, asked] = await timed(locals, 'shown', Promise.all([shownDates(library, locals), askedDates(library, locals)]));
+		return { shown, asked, upcoming: library.schedule.ok ? library.schedule.events.filter((event) => !event.past && shown(event)) : [] };
 	});
 	const helpRead = locals.access.user
 		? timed(locals, 'duties', openDutiesFor(seenRead.then(({ upcoming }) => new Set(upcoming.map((event) => event.id))), locals.access.user.email, today()))
@@ -30,7 +30,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		console.error('Reading what is new in the archive failed:', error);
 		return { pieces: [] };
 	});
-	const [library, { shown, upcoming }, open, plan, notes, answers, wanted, news, info] = await Promise.all([
+	const [library, { shown, asked, upcoming }, open, plan, notes, answers, wanted, news, info] = await Promise.all([
 		libraryRead,
 		seenRead,
 		timed(locals, 'work', openWork(locals)),
@@ -46,7 +46,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [], news, info: {}, lookBack: null };
 
 	const nextConcert = upcoming.find((event) => event.type === 'konzert') ?? null;
-	const nextRehearsal = upcoming.find((event) => event.type === 'probe' || event.type === 'generalprobe') ?? null;
+	const nextRehearsal = upcoming.find((event) => (event.type === 'probe' || event.type === 'generalprobe') && asked(event)) ?? null;
 	const program = nextConcert
 		? (library.concertsById.get(nextConcert.id)?.program ?? []).map(({ title, pieceId }) => ({ title, pieceId }))
 		: [];
