@@ -134,6 +134,7 @@ export const status = {
 	/** The folded lines: what works, what isn't set up, the jobs by hand. */
 	fine: (n: number) => (n === 1 ? '1 Prüfung ist in Ordnung' : `${n} Prüfungen sind in Ordnung`),
 	allFine: 'Alles in Ordnung',
+	waiting: (names: string) => `Wird noch geprüft: ${names} …`,
 	runJobs: 'Aufgaben von Hand starten',
 	extrasMissing: (n: number) => `${n} nicht eingerichtet`,
 	extras: 'Optionale Dienste',

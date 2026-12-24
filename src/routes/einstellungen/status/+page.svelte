@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { arriving } from '#lib/arriving.svelte.ts';
 	import { TARGETS } from '#lib/vitals/vitals.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import type { Check } from '#lib/server/status/check.ts';
@@ -9,20 +10,33 @@
 
 	let { data, form } = $props();
 
-	const rows = $derived<{ label: string; check: Check; id?: string }[]>([
-		{ label: t.status.account, check: data.checks.account },
-		{ label: t.status.drive, check: data.checks.drive },
-		{ label: t.status.calendar, check: data.checks.calendar },
-		{ label: t.status.sheet, check: data.checks.data },
-		{ label: t.status.signIn, check: data.checks.signIn },
-		{ label: t.status.look, check: data.checks.look },
-		{ label: t.status.jobs, check: data.checks.jobs },
-		{ label: t.status.store, check: data.checks.store },
-		{ label: t.status.errors, check: data.checks.errors, id: 'fehler' },
-		{ label: t.status.push, check: data.checks.push },
-		{ label: t.email.status, check: data.checks.mail },
-		{ label: t.status.version, check: data.checks.version }
-	]);
+	// Each check arrives on its own (#634), so a slow answer from Google doesn't hold up the page.
+	const LABELS = {
+		account: t.status.account,
+		drive: t.status.drive,
+		calendar: t.status.calendar,
+		data: t.status.sheet,
+		signIn: t.status.signIn,
+		look: t.status.look,
+		jobs: t.status.jobs,
+		store: t.status.store,
+		errors: t.status.errors,
+		push: t.status.push,
+		mail: t.email.status,
+		version: t.status.version
+	};
+	type Key = keyof typeof LABELS;
+	const checks = (Object.keys(LABELS) as Key[]).map((key) => ({ key, label: LABELS[key], id: key === 'errors' ? 'fehler' : undefined, arrived: arriving<Check>(() => data.checks[key]) }));
+	const rows = $derived(checks.flatMap(({ key, label, id, arrived }) => (arrived.value ? [{ key, label, id, check: arrived.value }] : [])));
+	const waiting = $derived(checks.filter(({ arrived }) => !arrived.value).map(({ label }) => label));
+	// The error notice links to its row (#fehler), which may come after the page.
+	let jumped = false;
+	$effect(() => {
+		if (jumped || !rows.some(({ id }) => id && location.hash === `#${id}`)) return;
+		jumped = true;
+		document.getElementById(location.hash.slice(1))?.scrollIntoView();
+	});
+	const driveFine = $derived(rows.some(({ key, check }) => key === 'drive' && check.state === 'ok'));
 
 	/** A check that works but still has something to say needs a look too, and so does a log that isn't empty. */
 	const isFine = ({ check, id }: (typeof rows)[number]) => check.state === 'ok' && !check.problem && (id !== 'fehler' || check.pill === '0');
@@ -101,9 +115,12 @@
 		{#each attention as row (row.label)}{@render checkRow(row)}{/each}
 	</ul>
 {/if}
+{#if waiting.length}
+	<p class="waiting">{t.status.waiting(waiting.join(', '))}</p>
+{/if}
 {#if fine.length}
 	<details class="ui-card ui-disclosure fold fine">
-		<summary><span class="icon small"><Icon name="check" size={16} /></span>{attention.length ? t.status.fine(fine.length) : t.status.allFine}</summary>
+		<summary><span class="icon small"><Icon name="check" size={16} /></span>{attention.length || waiting.length ? t.status.fine(fine.length) : t.status.allFine}</summary>
 		<ul class="checks">
 			{#each fine as row (row.label)}{@render checkRow(row)}{/each}
 		</ul>
@@ -259,7 +276,7 @@
 {/if}
 
 <div class="actions last">
-	{#if data.checks.drive.state === 'ok' && data.canAct}
+	{#if driveFine && data.canAct}
 		<form method="POST" action="?/refresh">
 			<button class="button" type="submit">
 				<Icon name="refresh" size={16} />
@@ -287,6 +304,12 @@
 
 	.fold > .hint {
 		margin-bottom: var(--space-3);
+	}
+
+	.waiting {
+		margin: var(--space-3) 0 0;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
 	}
 
 	.fine {

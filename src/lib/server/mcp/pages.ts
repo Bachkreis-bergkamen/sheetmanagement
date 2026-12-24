@@ -115,11 +115,27 @@ export function appPath(given: string, origin: string): URL {
 
 // ---------------------------------------------------------------- data
 
-/** Values SvelteKit sends besides JSON, read back so the app gets plain JSON. */
-const REVIVERS: Record<string, (value: unknown) => unknown> = {
-	// A promise the page streams later: not waited for.
-	Promise: () => '(still loading)'
-};
+/** What a page streams after its data (#634), by the number that stands in its place. */
+export type Streamed = Map<number, { data?: unknown[]; error?: unknown }>;
+
+/** The streamed lines of a data answer, after the first: one per promise, as SvelteKit writes them. */
+export function streamedOf(lines: string[]): Streamed {
+	const streamed: Streamed = new Map();
+	for (const line of lines) {
+		if (!line.trim()) continue;
+		const chunk = JSON.parse(line) as { type?: string; id: number; data?: unknown[]; error?: unknown };
+		if (chunk.type === 'chunk') streamed.set(chunk.id, chunk);
+	}
+	return streamed;
+}
+
+/** Values SvelteKit sends besides JSON, read back so the app gets plain JSON: a promise as what it became. */
+const revivers = (streamed: Streamed): Record<string, (value: unknown) => unknown> => ({
+	Promise: (id) => {
+		const chunk = streamed.get(id as number);
+		return chunk?.data ? unflatten(chunk.data as Parameters<typeof unflatten>[0], revivers(streamed)) : '(could not be loaded)';
+	}
+});
 
 /**
  * Links that are keys in themselves: a personal access link, an invitation, a password link, a
@@ -159,10 +175,10 @@ function plain(value: unknown, path = new Set<object>()): unknown {
 }
 
 /** A devalue string or flattened array as plain JSON. */
-export function decode(serialized: string | unknown[]): unknown {
+export function decode(serialized: string | unknown[], streamed: Streamed = new Map()): unknown {
 	try {
 		const parsed = typeof serialized === 'string' ? JSON.parse(serialized) : serialized;
-		return plain(unflatten(parsed, REVIVERS));
+		return plain(unflatten(parsed, revivers(streamed)));
 	} catch (cause) {
 		// A type of the app's own that devalue doesn't know, or data that isn't devalue's at all:
 		// say so rather than fail the page.
@@ -255,12 +271,16 @@ async function pageData(fetch: Fetch, url: URL): Promise<{ data?: unknown; redir
 	const dataUrl = new URL(url);
 	dataUrl.pathname = `${url.pathname.replace(/\/$/, '')}/__data.json`;
 	const response = await fetch(dataUrl, { headers: { accept: 'application/json', ...ours() } });
-	if (!response.headers.get('content-type')?.includes('json')) return { status: response.ok ? 404 : response.status };
-	// Streamed promises follow as further lines; the page data is the first.
+	// Plain JSON, or SvelteKit's own type once the page streams something.
+	if (!/json|sveltekit-data/.test(response.headers.get('content-type') ?? '')) return { status: response.ok ? 404 : response.status };
+	// The page data is the first line; what it streams follows, a line each.
 	const text = await response.text();
+	const [first, ...rest] = text.split('\n');
 	let parsed: unknown;
+	let streamed: Streamed = new Map();
 	try {
-		parsed = JSON.parse(text.split('\n', 1)[0]);
+		parsed = JSON.parse(first);
+		streamed = streamedOf(rest);
 	} catch {
 		parsed = undefined;
 	}
@@ -282,7 +302,7 @@ async function pageData(fetch: Fetch, url: URL): Promise<{ data?: unknown; redir
 		if (node.type === 'error') return { error: node.error?.message ?? 'Error', status: node.error?.status ?? 500 };
 		// Node 0 is the root layout: menu, member, settings. whoami tells who the member is.
 		if (index === 0) continue;
-		const decoded = decode(node.data);
+		const decoded = decode(node.data, streamed);
 		if (decoded && typeof decoded === 'object' && !Array.isArray(decoded)) data = { ...data, ...(decoded as Record<string, unknown>) };
 	}
 	return { data };

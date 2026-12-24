@@ -3,9 +3,19 @@ import { bandFor, filmArt, filmSourceUrl, musicalArt } from '#lib/server/film-ar
 import { portraitFor, portraitPageUrl } from '#lib/server/portraits.ts';
 import { manyComposers } from '#lib/repertoire/contents.ts';
 import type { LibraryPiece } from '#lib/server/library.ts';
+import { within } from '#lib/server/within.ts';
 
-/** The picture over the piece's page, and where it comes from. */
+/** How long the page waits for the picture: enough for one that is cached, not for a lookup elsewhere (#634). */
+const WAIT_MS = 60;
+
+/** The banner over the piece's page: a drawing at once, and the picture, which may come after the page. */
 export async function bannerOf(piece: LibraryPiece) {
+	const { value: picture } = await within(pictureOf(piece), WAIT_MS, null);
+	return { art: pieceArt({ genre: piece.sheet?.genre, title: piece.title }), picture };
+}
+
+/** The picture in the banner and where it comes from; without one, the drawing stays. */
+async function pictureOf(piece: LibraryPiece) {
 	// The banner's picture: for film music and musicals the film's logo or an icon for it (#312),
 	// else the composer's portrait, else their band's logo (#319), else a drawing for the genre or the title.
 	const art = pieceArt({ genre: piece.sheet?.genre, title: piece.title });
@@ -19,7 +29,6 @@ export async function bannerOf(piece: LibraryPiece) {
 			: await Promise.all([portraitFor(piece.composer), bandFor(piece.composer), screen ? null : musicalArt(piece.title, piece.composer)]);
 	const logo = film ?? stage ?? (portrait ? null : band);
 	return {
-		art: stage ? ('musical' as const) : art,
 		film: logo && {
 			// The picture's file in the address too: the browser keeps each answer for a month, so another picture needs another address.
 			src: `/api/filmbild?${new URLSearchParams({
