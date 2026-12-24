@@ -45,6 +45,15 @@ describeStore('Kummerkasten', { sql: (db) => new SqlKummerStore(db), memory: () 
 		expect((await store.get(thread.id))?.thread.closedAt).toBeUndefined();
 	});
 
+	it('finds what someone answered, and nothing the writers wrote', async () => {
+		const store = make();
+		const thread = await store.create({ subject: 'A', body: 'a', recipients: [] }, 'key-mia', '2026-11-01T10:00:00Z');
+		await store.reply(thread.id, { fromAuthor: false, senderEmail: 'david@example.org', senderName: 'David Dirigent', body: 'Ok' }, '2026-11-02T10:00:00Z');
+		await store.reply(thread.id, { fromAuthor: false, senderEmail: 'vera@example.org', senderName: 'Vera', body: 'Auch ok' }, '2026-11-03T10:00:00Z');
+		expect((await store.answersBy('david@example.org')).map((message) => message.body)).toEqual(['Ok']);
+		expect(await store.answersBy('mia@example.org')).toEqual([]);
+	});
+
 	it('forgets a member: their threads go, their answers lose the name', async () => {
 		const store = make();
 		const theirs = await store.create({ subject: 'A', body: 'a', recipients: [] }, 'key-david', '2026-11-01T10:00:00Z');

@@ -206,7 +206,7 @@ export const legal = {
 				heading: 'Your rights',
 				paragraphs: [
 					'You have the right of access, rectification, erasure, restriction of processing and data portability, and the right to object to processing (Art. 15 to 21 GDPR). Please write to the contact address above.',
-					'What the app keeps about you, you can download yourself at any time, under “Download my data” in your profile. It leaves out your messages in the suggestion box, which you can see there, and which parts and scanning jobs are assigned to you; the administrators can tell you those. If you ask to be deleted, the administrators delete everything in one step with “Delete all data”, after seeing what goes.',
+					'What the app keeps about you, you can download yourself at any time, under “Download my data” in your profile. It also contains your messages in the suggestion box, so please keep the file where only you can read it. If you ask to be deleted, the administrators delete everything in one step with “Delete all data”, after seeing what goes.',
 					'You can also complain to a data protection supervisory authority (Art. 77 GDPR).'
 				]
 			}

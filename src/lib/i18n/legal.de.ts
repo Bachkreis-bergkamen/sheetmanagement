@@ -218,7 +218,7 @@ export const legal = {
 				heading: 'Deine Rechte',
 				paragraphs: [
 					'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit sowie das Recht, der Verarbeitung zu widersprechen (Art. 15 bis 21 DSGVO). Wende dich dafür an die oben genannte Kontaktadresse.',
-					'Was die App über dich speichert, kannst du jederzeit selbst im Profil unter „Meine Daten herunterladen“ als Datei laden. Nicht darin stehen deine Nachrichten im Kummerkasten, die du dort selbst siehst, und welche Stimmen und Scan-Aufgaben dir zugeteilt sind; das sagt dir die Verwaltung. Bittest du um Löschung, löscht die Verwaltung mit „Alle Daten löschen“ alles in einem Schritt, nachdem sie gesehen hat, was dabei wegfällt.',
+					'Was die App über dich speichert, kannst du jederzeit selbst im Profil unter „Meine Daten herunterladen“ als Datei laden. Darin stehen auch deine Nachrichten im Kummerkasten; bewahre die Datei deshalb so auf, dass nur du sie liest. Bittest du um Löschung, löscht die Verwaltung mit „Alle Daten löschen“ alles in einem Schritt, nachdem sie gesehen hat, was dabei wegfällt.',
 					'Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel bei der deines Bundeslandes.'
 				]
 			}

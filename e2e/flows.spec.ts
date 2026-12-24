@@ -369,4 +369,12 @@ test('a member downloads their own data (#158)', async ({ page }) => {
 	expect(body.data['Mitglieder'][0]['Name']).toBe('Mia Beispiel');
 	// Who else gave a wish a +1 stays out.
 	expect(JSON.stringify(body)).not.toContain('lea@example.org');
+	// What they wrote into the Kummerkasten is theirs too.
+	await open(page, '/kummerkasten');
+	await page.getByLabel('Betreff').fill('Lautstärke');
+	await page.getByRole('textbox', { name: 'Nachricht' }).fill('Die Bläser sind zu laut.');
+	await page.getByRole('button', { name: 'Abschicken' }).click();
+	await expect(page.getByText('Abgeschickt.')).toBeVisible();
+	const after = await (await page.request.get('/profil/daten.json')).json();
+	expect(after.data['Kummerkasten']).toEqual([expect.objectContaining({ Betreff: 'Lautstärke', Von: 'Du', Nachricht: 'Die Bläser sind zu laut.' })]);
 });

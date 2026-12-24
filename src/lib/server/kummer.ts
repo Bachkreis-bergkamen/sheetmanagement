@@ -66,6 +66,17 @@ export async function getLeitung(): Promise<LeitungPerson[]> {
 	return leitungOf(await getAccessList().catch(() => null));
 }
 
+/** Everything the Kummerkasten keeps about a member, for their data export: their threads, and what they answered. */
+export async function myKummer(email: string) {
+	const store = kummerStore();
+	if (!store) return { threads: [], answers: [] };
+	const me = normalizeEmail(email);
+	const key = await authorKey(me);
+	const [mine, answers] = await Promise.all([key ? store.listByAuthor(key) : [], store.answersBy(me)]);
+	const threads = await Promise.all(mine.map((thread) => store.get(thread.id)));
+	return { threads: threads.filter((thread) => thread !== null), answers };
+}
+
 /** New for this person: answers to what they wrote, and, for the Leitung, messages for them. */
 export async function unreadKummer(locals: App.Locals): Promise<{ answers: number; inbox: number }> {
 	const store = kummerStore();

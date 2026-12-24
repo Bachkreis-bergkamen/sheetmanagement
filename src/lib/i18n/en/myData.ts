@@ -4,7 +4,7 @@ import type { Texts } from '../types.ts';
 export const myData: Texts['myData'] = {
 	drills: 'Practice area',
 	title: 'My data',
-	lead: 'Everything the app keeps about you: your entry, sign-ups, attendance, reports, wishes and notes, plus your devices for notifications, the reminders you got and your answers in date polls.',
+	lead: 'Everything the app keeps about you: your entry, sign-ups, attendance, reports, wishes and notes, plus your devices for notifications, the reminders you got, your answers in date polls and your messages in the suggestion box.',
 	download: 'Download my data',
 	hint: 'A JSON file that opens in any text editor. To change or delete something, please ask the admins.',
 	fileName: 'my-data',

@@ -2,7 +2,7 @@
 export const myData = {
 	drills: 'Übebereich',
 	title: 'Meine Daten',
-	lead: 'Alles, was die App über dich speichert: dein Eintrag, Zu- und Absagen, Anwesenheit, Meldungen, Wünsche und Notizen, dazu deine Geräte für Benachrichtigungen, die Erinnerungen, die du bekommen hast, und deine Antworten in Terminumfragen.',
+	lead: 'Alles, was die App über dich speichert: dein Eintrag, Zu- und Absagen, Anwesenheit, Meldungen, Wünsche und Notizen, dazu deine Geräte für Benachrichtigungen, die Erinnerungen, die du bekommen hast, deine Antworten in Terminumfragen und deine Nachrichten im Kummerkasten.',
 	download: 'Meine Daten herunterladen',
 	hint: 'Eine JSON-Datei, die sich mit jedem Texteditor öffnen lässt. Zum Ändern oder Löschen wende dich an die Verwaltung.',
 	fileName: 'meine-daten',
