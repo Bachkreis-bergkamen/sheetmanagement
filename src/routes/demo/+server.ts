@@ -19,6 +19,7 @@ import { resetDemoAlbum } from '#lib/server/album.ts';
 import { resetDemoDuties } from '#lib/server/duties.ts';
 import { resetDemoParentNotices } from '#lib/server/parent-notices.ts';
 import { refreshAfterWrite } from '#lib/server/sheet-writes.ts';
+import { reloadCalendar } from '#lib/server/schedule.ts';
 import { getArchiveIndex } from '#lib/server/archive-index.ts';
 import type { RequestHandler } from './$types';
 
@@ -57,8 +58,8 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
 		await store.clearPartChecks();
 		await seedDemoPractice(store, today());
 		await refreshAfterWrite();
-		// The Drive changes too (renamed files, programme shortcuts): read it again from the sample data.
-		await getArchiveIndex({ force: true });
+		// The Drive and the calendar change too (renamed files and dates, programme shortcuts): read them again from the sample data.
+		await Promise.all([getArchiveIndex({ force: true }), reloadCalendar()]);
 	}
 	const back = safeReturnPath(String(data.get('weiter') ?? '/'));
 	// A member may not open editors and admin pages; after switching, they'd only see an error.
