@@ -20,6 +20,8 @@ Die Seite `/install` zeigt für dein Gerät, wie die App auf den Startbildschirm
 
 Auf der **Übersicht** oder im **Kalender** beim Termin: **Ich komme**, **Vielleicht** oder **Ich kann nicht**. Ändern geht jederzeit bis zum Termin. Spielst du ausnahmsweise etwas anderes oder kommst später, trag es unter **Instrument oder Kommentar ändern** ein.
 
+Mehrere Termine auf einmal: im **Kalender** oben auf **Mehrere beantworten** (oder „… Termine warten auf deine Antwort“). Dort stehen alle kommenden Termine untereinander. **Ich bin länger weg** trägt für einen ganzen Zeitraum Absagen ein. Gespeichert wird mit dem Knopf unten.
+
 Ohne Empfang merkt sich das Gerät deine Antwort und schickt sie, sobald du wieder online bist.
 
 ## Deine Noten

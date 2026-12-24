@@ -471,3 +471,29 @@ test('a whole orchestra joins with one link, and the admin approves each person'
 	await expect(request.getByRole('button', { name: 'Freischalten' })).toHaveCount(0);
 	await expect(page.getByRole('listitem').filter({ hasText: 'Gerda Gruppe' })).toContainText('Geige');
 });
+
+test('a member answers every open date at once, and is away for a while (#569)', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/kalender');
+	await page.getByRole('link', { name: /Termine warten auf deine Antwort/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Termine beantworten' })).toBeVisible();
+	const dates = page.getByRole('group').filter({ has: page.getByRole('radio') });
+	const all = await dates.count();
+	await page.getByRole('button', { name: 'Alle offenen zusagen' }).click();
+	await expect(page.getByRole('radio', { name: 'Ich komme', checked: true })).toHaveCount(all);
+
+	// Away on the first date only: that one turns to a no.
+	await page.getByText('Ich bin länger weg').click();
+	const first = (await page.getByLabel('Von').getAttribute('min'))!;
+	await page.getByLabel('Von').fill(first);
+	await page.getByLabel('Bis').fill(first);
+	await page.getByRole('button', { name: 'Absagen eintragen' }).click();
+	await expect(dates.first().getByRole('radio', { name: 'Ich kann nicht' })).toBeChecked();
+	await expectAccessible(page);
+	await page.getByRole('button', { name: /Antworten speichern/ }).click();
+	await expect(page.getByText('Antworten sind gespeichert.')).toBeVisible();
+
+	await open(page, '/kalender');
+	await expect(page.getByRole('listitem').getByText('Antwort fehlt')).toHaveCount(0);
+	await expect(page.getByRole('listitem').getByText('Abgesagt')).toHaveCount(1);
+});
