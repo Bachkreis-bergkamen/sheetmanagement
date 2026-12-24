@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { refreshAfterWrite, SheetLayoutError } from '#lib/server/sheet-writes.ts';
 
 /** What the forms on /admin share: running one change, reading its fields, comparing who a right is for. */
@@ -19,8 +20,8 @@ export async function change(work: () => Promise<string | void>) {
 		if (error instanceof SheetLayoutError) {
 			return fail(409, { message: `${error.message} ${t.messages.runSetup(t.status.setupData)}` });
 		}
-		console.error('Changing members or rights failed:', error);
-		return fail(503, { message: t.messages.sheetFailed });
+		const { status, message } = notSaved('Changing members or rights', error, t.messages.sheetFailed);
+		return fail(status, { message });
 	}
 }
 

@@ -6,6 +6,7 @@ import { getLibrary, isPastConcert } from '#lib/server/library.ts';
 import { programFor } from '#lib/server/my-concerts.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
 import { saveOwnPick } from '#lib/server/part-assignments.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import { saveSignup, signupsIfOn } from '#lib/server/signups.ts';
 import { feedbackUser } from '#lib/server/feedback.ts';
@@ -37,8 +38,8 @@ export async function pickConcertPart(locals: App.Locals, request: Request) {
 		else return fail(409, { partError: t.myParts.playing.answerFirst, partConcert: id });
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { partError: t.signups.notSetUp, partConcert: id });
-		console.error('Saving the part for a concert failed:', cause);
-		return fail(503, { partError: t.signups.failed, partConcert: id });
+		const { status, message } = notSaved('Saving the part for a concert', cause, t.signups.failed);
+		return fail(status, { partError: message, partConcert: id });
 	}
 	// For every piece now: the picks piece by piece there go.
 	if (answer && concert?.sheet) await saveOwnPick(user.email, concert.sheet, undefined, '').catch((cause) => console.error('Clearing the part picks failed:', cause));
@@ -67,8 +68,8 @@ export async function pickPiecePart(locals: App.Locals, request: Request) {
 		await saveOwnPick(user.email, concert.sheet, piece.sheet.title, instrument || formatInstruments(own));
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { partError: t.partAssignments.notSetUp, partConcert: id });
-		console.error('Saving the part for a piece failed:', cause);
-		return fail(503, { partError: t.partAssignments.failed, partConcert: id });
+		const { status, message } = notSaved('Saving the part for a piece', cause, t.partAssignments.failed);
+		return fail(status, { partError: message, partConcert: id });
 	}
 	return { piecePartSaved: pieceId };
 }

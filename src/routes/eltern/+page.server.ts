@@ -16,6 +16,7 @@ import { dutySummaries } from '#lib/server/duties.ts';
 import { childrenDrills, drillsAccessList } from '#lib/server/drills.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { getSignups } from '#lib/server/repertoire.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import { saveSignup } from '#lib/server/signups.ts';
 import { publicSale, reserve } from '#lib/server/tickets.ts';
@@ -158,8 +159,8 @@ export const actions: Actions = {
 			return { answered: { event: event.id, child: child.email } };
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { answerError: t.signups.notSetUp });
-			console.error('Saving a parent’s answer failed:', cause);
-			return fail(503, { answerError: t.signups.failed });
+			const { status, message } = notSaved('Saving a parent’s answer', cause, t.signups.failed);
+			return fail(status, { answerError: message });
 		}
 	},
 

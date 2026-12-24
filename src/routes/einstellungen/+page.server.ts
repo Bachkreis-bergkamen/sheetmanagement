@@ -3,6 +3,7 @@ import { FEATURES, type Feature } from '#lib/features.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { defaultSettings, features, offeredFeature } from '#lib/server/env.ts';
 import { refreshStoredSettings } from '#lib/server/repertoire.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '#lib/server/sheet-writes.ts';
 import { PRESET_INSTRUMENTS, type InstrumentOverride } from '#lib/config/index.ts';
 import { linksText } from '#lib/links.ts';
@@ -120,8 +121,8 @@ export const actions: Actions = {
 			await refreshStoredSettings();
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { message: cause.message });
-			console.error('Saving the settings failed:', cause);
-			return fail(503, { message: t.settings.failed });
+			const { status, message } = notSaved('Saving the settings', cause, t.settings.failed);
+			return fail(status, { message });
 		}
 		return { saved: true };
 	},
@@ -148,8 +149,8 @@ export const actions: Actions = {
 			await refreshStoredSettings();
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { instrumentsMessage: cause.message });
-			console.error('Saving the instruments failed:', cause);
-			return fail(503, { instrumentsMessage: t.settings.failed });
+			const { status, message } = notSaved('Saving the instruments', cause, t.settings.failed);
+			return fail(status, { instrumentsMessage: message });
 		}
 		return { instrumentsSaved: true };
 	}

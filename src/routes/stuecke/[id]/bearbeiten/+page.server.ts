@@ -10,6 +10,7 @@ import { playableInstruments, playedParts } from '#lib/music/my-parts.ts';
 import { getRepertoire } from '#lib/server/repertoire.ts';
 import { youtubeEnabled } from '#lib/server/youtube.ts';
 import { listItems } from '#lib/repertoire/lists.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord, updateRecords } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -103,8 +104,8 @@ export const actions: Actions = {
 			await refreshAfterWrite();
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { message: cause.message, values: submitted });
-			console.error('Saving a piece failed:', cause);
-			return fail(503, { message: t.messages.sheetFailed, values: submitted });
+			const { status, message } = notSaved('Saving a piece', cause, t.messages.sheetFailed);
+			return fail(status, { message, values: submitted });
 		}
 
 		// "Speichern & weiter": the next piece in the list being worked through.

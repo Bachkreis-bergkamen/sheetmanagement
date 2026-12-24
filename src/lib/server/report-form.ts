@@ -7,6 +7,7 @@ import { cleanLink } from '#lib/links.ts';
 import { formatInstrument, playableInstruments } from '#lib/music/my-parts.ts';
 import { addReport, formText } from '#lib/server/feedback.ts';
 import { getLibrary } from '#lib/server/library.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { SheetLayoutError } from '#lib/server/sheet-writes.ts';
 
 /** What the form shows after sending: thanks, or what went wrong and the status for it. */
@@ -55,7 +56,7 @@ export async function reportFromForm(user: User, pieceId: string, data: FormData
 		return { reported: true };
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return { reportError: t.reports.notSetUp, status: 409 };
-		console.error('Saving a problem report failed:', cause);
-		return { reportError: t.reports.failed, status: 503 };
+		const { status, message } = notSaved('Saving a problem report', cause, t.reports.failed);
+		return { reportError: message, status };
 	}
 }

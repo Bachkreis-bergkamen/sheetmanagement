@@ -11,6 +11,7 @@ import { fuzzyDateKey } from '#lib/repertoire/dates.ts';
 import { getRehearsalPlan, getRepertoire } from '#lib/server/repertoire.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import { publicDetails, publishedIds, readDetails, setPublicDetails, setPublished } from '#lib/server/public-concerts.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib/server/sheet-writes.ts';
 import { findConcertRow } from '#lib/repertoire/sheet.ts';
 import { concertVersion } from '#lib/server/archive.ts';
@@ -159,8 +160,8 @@ export async function savePartners(id: string, request: Request, locals: App.Loc
 		await refreshAfterWrite();
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { partnersError: t.partners.needsSetup });
-		console.error('Saving guest ensembles failed:', cause);
-		return fail(503, { partnersError: t.messages.sheetFailed });
+		const { status, message } = notSaved('Saving guest ensembles', cause, t.messages.sheetFailed);
+		return fail(status, { partnersError: message });
 	}
 	return { partnersSaved: true };
 }

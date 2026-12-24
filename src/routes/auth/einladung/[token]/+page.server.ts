@@ -10,6 +10,7 @@ import { passwordProblem } from '#lib/server/auth/password.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { looksLikeEmail } from '#lib/server/mail/sign-in.ts';
 import { readMemberForm, writable } from '#lib/server/members.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError, withSheetLock } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -86,8 +87,8 @@ export const actions: Actions = {
 			await refreshAfterWrite();
 		} catch (error) {
 			if (error instanceof SheetLayoutError) return fail(409, { ...typed, field: null, message: error.message });
-			console.error('Joining with an invitation failed:', error);
-			return fail(503, { ...typed, field: null, message: t.invite.joinFailed });
+			const { status, message } = notSaved('Joining with an invitation', error, t.invite.joinFailed);
+			return fail(status, { ...typed, field: null, message });
 		}
 		await startSession(cookies, auth.sessionSecret, { email, name: form.values.name, pw: stamp });
 		redirect(303, '/meine-noten');

@@ -23,6 +23,7 @@ import { dismissPartHint, getPartHints } from '#lib/server/part-checks.ts';
 import { getFeedback } from '#lib/server/repertoire.ts';
 import { scanners } from '#lib/server/scan-tasks.ts';
 import { driveWriteEnabled } from '#lib/server/services.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import { getArchiveIndex } from '#lib/server/archive-index.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -158,8 +159,8 @@ async function run(work: () => Promise<boolean | null | undefined>, done: Record
 		return result === false ? { saved: true, warning: t.reports.driveFailed, ...done } : { saved: true, ...done };
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { message: cause.message });
-		console.error('Changing a problem report failed:', cause);
-		return fail(503, { message: t.reports.failed });
+		const { status, message } = notSaved('Changing a problem report', cause, t.reports.failed);
+		return fail(status, { message });
 	}
 }
 
@@ -236,8 +237,8 @@ export const actions: Actions = {
 			return { saved: true };
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { message: cause.message });
-			console.error('Confirming a missing part failed:', cause);
-			return fail(503, { message: t.reports.failed });
+			const { status, message } = notSaved('Confirming a missing part', cause, t.reports.failed);
+			return fail(status, { message });
 		}
 	},
 

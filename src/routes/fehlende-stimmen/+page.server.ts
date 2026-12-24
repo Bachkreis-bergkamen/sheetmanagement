@@ -13,6 +13,7 @@ import { playedParts } from '#lib/music/my-parts.ts';
 import { mayBeOnImslp } from '#lib/music/imslp.ts';
 import { getFeedback, getMissingPartsDone, getMusicConfig, getScanTasks } from '#lib/server/repertoire.ts';
 import { planScans, scanners } from '#lib/server/scan-tasks.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord, updateRecords } from '#lib/server/sheet-writes.ts';
 import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
 import type { Part } from '#lib/music/types.ts';
@@ -188,8 +189,8 @@ export const actions: Actions = {
 			return { instrumentationSaved: updates.length };
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { message: cause.message });
-			console.error('Saving read Besetzungen failed:', cause);
-			return fail(503, { message: t.messages.sheetFailed });
+			const { status, message } = notSaved('Saving read Besetzungen', cause, t.messages.sheetFailed);
+			return fail(status, { message });
 		}
 	},
 	dismissHint: async ({ locals, request }) => {
