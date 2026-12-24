@@ -24,6 +24,10 @@
 	let chosen = $state<string[]>([]);
 	// "Probe eintragen" on a concert's page lands here with the form open and the concert chosen.
 	let adding = $state(page.url.searchParams.has('neu'));
+	// Also when the quick search asks for it on this very page.
+	$effect(() => {
+		if (page.url.searchParams.has('neu')) adding = true;
+	});
 
 	// svelte-ignore state_referenced_locally
 	let view = $state(data.view);

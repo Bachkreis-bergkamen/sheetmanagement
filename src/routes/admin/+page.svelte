@@ -20,8 +20,8 @@
 	import { STAGES } from '#lib/practice/drills/progression.ts';
 
 	let { data, form } = $props();
-	/** "Mitglied einladen" on the dashboard lands here with the invitation open. */
-	const inviting = page.url.searchParams.has('einladen');
+	/** "Mitglied einladen" on the dashboard and in the quick search lands here with the invitation open. */
+	const inviting = $derived(page.url.searchParams.has('einladen'));
 	/** Disables the buttons while a change is saved, and keeps the scroll position. */
 	const saving = new FormState();
 	const submit = saving.submit({ reset: true });
