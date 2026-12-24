@@ -3,6 +3,8 @@
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { splitList } from '#lib/repertoire/lists.ts';
+	import type { DeletePreview } from '#lib/server/archive-delete.ts';
+	import ArchiveConcertDelete from './ArchiveConcertDelete.svelte';
 	import DateField from './DateField.svelte';
 	import Icon from './Icon.svelte';
 	import PlaceInput from './PlaceInput.svelte';
@@ -16,8 +18,8 @@
 		result,
 		open = $bindable(false)
 	}: {
-		edit: { values: Record<'title' | 'date' | 'location' | 'orchestra', string>; version: string; orchestras: string[] };
-		result?: { archiveError?: string; archiveValues?: Record<'title' | 'date' | 'location' | 'orchestra', string> } | null;
+		edit: { values: Record<'title' | 'date' | 'location' | 'orchestra', string>; version: string; orchestras: string[]; remove: DeletePreview | null };
+		result?: { archiveError?: string; deleteError?: string; archiveValues?: Record<'title' | 'date' | 'location' | 'orchestra', string> } | null;
 		open?: boolean;
 	} = $props();
 
@@ -27,7 +29,7 @@
 	const ticked = $derived(values.orchestra ? splitList(values.orchestra) : []);
 	const saving = new FormState();
 	$effect(() => {
-		if (result?.archiveError) open = true;
+		if (result?.archiveError || result?.deleteError) open = true;
 	});
 </script>
 
@@ -59,6 +61,7 @@
 				<button class="btn ghost" type="button" onclick={() => (open = false)}>{t.reports.cancel}</button>
 			</div>
 		</form>
+		{#if edit.remove}<ArchiveConcertDelete preview={edit.remove} version={edit.version} error={result?.deleteError} />{/if}
 	</section>
 {/if}
 

@@ -81,4 +81,6 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 
 ## Rückblick
 
+**Altes Konzert löschen:** Beim Konzert auf **Bearbeiten**, unten **Konzert löschen**. Die App zeigt erst, was verschwindet (Programm, Hinweise nur für dieses Konzert, Chronik, Website) und was bleibt (Stücke, Noten, Fotos als eigenes Album). Das geht mit dem Recht `archiv.bearbeiten` und nur für Konzerte, die nicht mehr im Google Kalender stehen.
+
 Die **Chronik** entsteht aus vergangenen Konzerten und ihren Programmen. Der **Saisonbericht** fasst einen Zeitraum zum Ausdrucken zusammen, zum Beispiel für die Jahreshauptversammlung. Die Anwesenheit steht dort nur als Summe.

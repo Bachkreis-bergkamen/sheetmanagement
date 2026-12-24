@@ -7,6 +7,7 @@ import { dutyLink } from '#lib/server/duties.ts';
 import { photosForDate } from '#lib/server/photos.ts';
 import { albumLink } from '#lib/server/album.ts';
 import { editArchiveConcert } from '#lib/server/archive.ts';
+import { deleteArchiveConcert } from '#lib/server/archive-delete.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import type { Actions, PageServerLoad } from './$types';
 import * as t from '#lib/i18n/texts.ts';
@@ -131,6 +132,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 export const actions: Actions = {
 	/** An archive concert's name, day, place and orchestras. */
 	editArchive: async ({ request, locals, params }) => editArchiveConcert(locals, params.id, await request.formData()),
+	deleteArchive: async ({ request, locals, params }) => deleteArchiveConcert(locals, params.id, await request.formData()),
 	answer: ({ request, locals, params }) => answerEvent(params.id, request, locals),
 	withdraw: ({ locals, params }) => withdrawAnswer(params.id, locals),
 	publish: ({ request, locals, params }) => savePublished(params.id, request, locals),

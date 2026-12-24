@@ -15,6 +15,7 @@ import { notSaved } from '#lib/server/not-saved.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib/server/sheet-writes.ts';
 import { findConcertRow } from '#lib/repertoire/sheet.ts';
 import { concertVersion } from '#lib/server/archive.ts';
+import { deletePreview } from '#lib/server/archive-delete.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { eventCheck, openWishes } from './check.ts';
@@ -30,7 +31,9 @@ export async function archiveEdit(concert: LibraryConcert, locals: App.Locals) {
 	return {
 		values: { title: sheet.title, date: sheet.date ? fuzzyDateKey(sheet.date) : sheet.dateText, location: sheet.location ?? '', orchestra: sheet.orchestra ?? '' },
 		version: concertVersion(row),
-		orchestras: config.orchestras
+		orchestras: config.orchestras,
+		// What deleting it takes along; null while the calendar can't say whether it still has it.
+		remove: await deletePreview(concert)
 	};
 }
 
