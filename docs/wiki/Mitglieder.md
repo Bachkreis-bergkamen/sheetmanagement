@@ -46,6 +46,8 @@ Ohne Empfang merkt sich das Gerät deine Antwort und schickt sie, sobald du wied
 
 Im **Profil** unter **Benachrichtigungen & Kalender**. Benachrichtigungen gelten nur für das Gerät, auf dem du sie erlaubst; beim Abmelden gehen sie dort aus.
 
+Am Nachmittag vor einem Konzert, für das du zugesagt hast, kommt eine Nachricht mit Treffzeit, Beginn, Ort, Kleidung und Mitbringen.
+
 ## Was ziehe ich an, wann muss ich da sein?
 
 Steht beim Termin unter **Gut zu wissen**, für den nächsten Termin auch auf der **Übersicht**: Treffzeit und Treffpunkt, Kleidung, Mitbringen. Es kommt auch in den eigenen Kalender.
