@@ -34,6 +34,7 @@ export const polls = {
 	until: (date: string) => `Antworten bis ${date}`,
 	answers: (count: number) => (count === 1 ? '1 Antwort' : `${count} Antworten`),
 	answer: { yes: 'Ja', maybe: 'Vielleicht', no: 'Nein' },
+	answeredByYou: 'Du hast geantwortet',
 	you: 'Du',
 	comment: 'Kommentar (optional)',
 	save: 'Antwort speichern',
@@ -51,6 +52,7 @@ export const polls = {
 	links: {
 		title: 'Links zum Antworten',
 		lead: 'Jeder Link gehört zu einer Person: Sie antwortet damit ohne Anmeldung. Schick ihn nur ihr, denn wer ihn hat, antwortet in ihrem Namen.',
+		progress: (done: number, of: number) => `${done} von ${of} haben geantwortet`,
 		copy: 'Link kopieren',
 		for: (name: string) => `für ${name}`,
 		answered: 'Geantwortet',
@@ -59,8 +61,14 @@ export const polls = {
 	},
 	byLink: {
 		lead: (firstName: string) => `${firstName}, wann kannst du?`,
-		change: 'Du kannst deine Antwort über diesen Link ändern, solange die Umfrage läuft.',
+		progress: (done: number, of: number) => `${done} von ${of} Terminen beantwortet`,
+		allYes: 'Alle auf Ja',
+		thanks: (firstName: string) => `Danke, ${firstName}! Deine Antwort ist gespeichert.`,
+		change: 'Du kannst sie über diesen Link ändern, solange die Umfrage läuft.',
+		edit: 'Antwort ändern',
+		noAnswer: 'Offen',
 		over: 'Diese Umfrage ist abgeschlossen.',
+		decided: (n: number) => (n === 1 ? 'Der Termin steht fest.' : 'Die Termine stehen fest.'),
 		invalid: 'Dieser Link gilt nicht mehr: Die Umfrage wurde gelöscht oder richtet sich nicht mehr an dich.',
 		toApp: 'In der App ansehen'
 	},

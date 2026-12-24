@@ -19,6 +19,9 @@
 
 	const day = (date: string) => optionLabel({ date }, config.locale);
 	const range = (poll: Poll) => {
+		// Decided: the dates it came to, not all that were on offer.
+		const chosen = poll.options.filter((option) => poll.chosen.includes(option.id));
+		if (chosen.length) return `${t.polls.chosen}: ${chosen.map((option) => optionLabel(option, config.locale).short).join(', ')}`;
 		const first = day(poll.options[0].date);
 		const end = poll.options.at(-1)!;
 		const last = day(end.until ?? end.date);
@@ -87,9 +90,10 @@
 						<span class="body">
 							<span class="title">{poll.title}</span>
 							<span class="when">{range(poll)}</span>
-							<span class="meta">{t.polls.answers(poll.answers)} · {t.polls.forGroups(poll.groups.join(', '))}</span>
+							<span class="meta">{t.polls.answers(poll.answers)} · {t.polls.forGroups(poll.groups.join(', '))}{#if open && poll.deadline}{' · '}{t.polls.until(day(poll.deadline).short)}{/if}</span>
 							<!-- Under the text, not beside it: on a phone a badge in the row squeezes the title to a word per line. -->
-							{#if open && !poll.answered}<span class="pill todo"><Icon name="alert" size={12} />{t.polls.yourTurn}</span>{/if}
+							{#if open && !poll.answered}<span class="pill todo"><Icon name="alert" size={12} />{t.polls.yourTurn}</span>
+							{:else if open}<span class="pill"><Icon name="check" size={12} />{t.polls.answeredByYou}</span>{/if}
 						</span>
 						<span class="chevron"><Icon name="chevron" size={16} /></span>
 					</a>
@@ -300,7 +304,7 @@
 		font-size: var(--text-sm);
 	}
 
-	.pill.todo {
+	.pill {
 		display: inline-flex;
 		align-items: center;
 		justify-self: start;
@@ -308,10 +312,15 @@
 		margin-top: var(--space-1);
 		padding: 2px var(--space-2);
 		border-radius: var(--radius-pill);
-		background: var(--accent-soft);
-		color: var(--accent);
+		background: color-mix(in oklab, var(--ok) 15%, transparent);
+		color: var(--ok);
 		font-size: var(--text-2xs);
 		font-weight: 700;
+	}
+
+	.pill.todo {
+		background: var(--accent-soft);
+		color: var(--accent);
 	}
 
 	.chevron {

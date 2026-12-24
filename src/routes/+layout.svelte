@@ -38,6 +38,8 @@
 	const path = $derived(page.url.pathname);
 	// The practice tools' own window (#410): the tools alone, without the app's bars.
 	const bare = $derived(page.route.id === '/ueben/[id]/werkzeuge');
+	// Someone answering a poll from their personal link has no use for the menu: it only leads to the sign-in.
+	const guest = $derived(page.route.id === '/antwort/umfrage/[token]');
 	// The practice viewer gets the whole width: two pages side by side, and room beside a page for the tools (#410).
 	const wide = $derived(page.route.id === '/ueben/[id]');
 	// The most specific entry counts: "Angaben ergänzen" lights up "Mehr", not "Archiv".
@@ -224,6 +226,7 @@
 			</a>
 			{#if data.beta}<span class="beta" title={t.nav.betaNote} aria-label={t.nav.betaNote}>{t.nav.beta}</span>{/if}
 
+			{#if !guest}
 			<nav class="nav-desktop" aria-label={t.nav.main}>
 				{#each nav as item (item.href)}
 					<a href={item.href} class:active={isCurrent(item.href)} aria-current={isCurrent(item.href) ? 'page' : undefined} data-tour={item.href}>
@@ -261,6 +264,7 @@
 					<Avatar name={data.user.name} instrument={data.user.instrument} size={34} />
 				</a>
 			{/if}
+			{/if}
 		</div>
 	</header>
 
@@ -297,6 +301,7 @@
 		</footer>
 	</main>
 
+	{#if !guest}
 	<nav class="tabbar" aria-label={t.nav.main}>
 		{#each nav as item (item.href)}
 			<a href={item.href} class:active={isCurrent(item.href)} aria-current={isCurrent(item.href) ? 'page' : undefined} data-tour={item.href}>
@@ -310,6 +315,7 @@
 		</button>
 	</nav>
 
+	{/if}
 	<NavMenu groups={menu} current={organising ? ORGANISER_HUB : current} user={data.user ?? null} bind:open={menuOpen} />
 	{#if groups.length}<QuickSearch {groups} bind:open={searching} />{/if}
 	<Toast />

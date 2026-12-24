@@ -340,13 +340,18 @@ test('a date poll answered from a personal link, without signing in', async ({ p
 	await switchRole(page, 'mitglied');
 	expect((await page.goto(poll))?.status()).toBe(404);
 	await open(page, link);
-	await expect(page.getByText('Tim, wann kannst du?')).toBeVisible();
+	await expect(page.getByText('Danke, Tim!')).toBeVisible();
+	await expect(page.getByRole('navigation')).toHaveCount(0);
 	await expect(page.getByText('David Dirigent')).toHaveCount(0);
 	await expectAccessible(page);
-	await page.getByRole('radio', { name: 'Ja', exact: true }).first().check();
+	await page.getByRole('link', { name: 'Antwort ändern' }).click();
+	await expect(page.getByText('Tim, wann kannst du?')).toBeVisible();
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Alle auf Ja' }).click();
 	await page.getByLabel('Kommentar (optional)').fill('Jetzt doch');
 	await page.getByRole('button', { name: 'Antwort speichern' }).click();
-	await expect(page.getByText(/Antwort gespeichert/)).toBeVisible();
+	await expect(page.getByText('Danke, Tim!')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Antwort ändern' })).toBeVisible();
 
 	await switchRole(page, 'verwaltung');
 	await open(page, poll);

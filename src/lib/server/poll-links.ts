@@ -1,5 +1,6 @@
 import { isAdminOnly, type Member } from '#lib/access/access.ts';
-import { canSeePoll, choicesFromForm, isOpen, type Poll } from '#lib/polls/polls.ts';
+import { config } from '#lib/config/index.ts';
+import { calendarLink, canSeePoll, choicesFromForm, isOpen, type Poll } from '#lib/polls/polls.ts';
 import { authConfig } from './auth/index.ts';
 import { pollToken, readPollToken } from './auth/mail-links.ts';
 import { today } from './members.ts';
@@ -59,9 +60,11 @@ export async function pollByLink(token: string) {
 		by: poll.createdByName,
 		deadline: poll.deadline,
 		options: poll.options,
-		chosen: poll.chosen,
+		// The dates decided on, each with a link into the person's own calendar.
+		chosen: poll.options.filter((option) => poll.chosen.includes(option.id)).map((option) => ({ option, calendarUrl: calendarLink(poll.title, option, config.timeZone, poll.note) })),
 		open: isOpen(poll, today()),
 		firstName: member.name.split(/\s+/)[0],
+		answered: !!mine,
 		choices: mine?.choices ?? {},
 		comment: mine?.comment ?? ''
 	};

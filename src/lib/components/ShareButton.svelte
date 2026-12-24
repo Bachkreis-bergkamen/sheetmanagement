@@ -7,7 +7,7 @@
 	 * Shares a ready-made text, e.g. a concert's date, place and programme for the group
 	 * chat: the phone's share sheet where there is one, else the clipboard.
 	 */
-	let { title, text, url, label }: { title: string; text: string; url: string; /** For screen readers, where a page has several: what this one shares. */ label?: string } = $props();
+	let { title, text, url, label, class: look }: { title: string; text: string; url: string; class?: string; /** For screen readers, where a page has several: what this one shares. */ label?: string } = $props();
 
 	async function share() {
 		const full = new URL(url, location.href).toString();
@@ -29,4 +29,4 @@
 	}
 </script>
 
-<button type="button" onclick={share}><Icon name="share" size={16} />{t.common.share}{#if label}<span class="sr-only"> {label}</span>{/if}</button>
+<button type="button" class={look} onclick={share}><Icon name="share" size={16} />{t.common.share}{#if label}<span class="sr-only"> {label}</span>{/if}</button>

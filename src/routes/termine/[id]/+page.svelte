@@ -5,8 +5,10 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import { MARK, optionLabel, type PollAnswer } from '#lib/polls/polls.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import PollAnswerBar from '#lib/components/PollAnswerBar.svelte';
 	import PollChoice from '#lib/components/PollChoice.svelte';
 	import PollDate from '#lib/components/PollDate.svelte';
+	import PollProgress from '#lib/components/PollProgress.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
 	import Title from '#lib/components/Title.svelte';
 
@@ -30,6 +32,9 @@
 		if (!touched) picked = best ? [best] : [];
 	});
 
+	// Whoever is still missing comes first: those are the links to send.
+	const people = $derived([...data.links].sort((a, b) => Number(a.answered) - Number(b.answered)));
+	const answeredCount = $derived(people.filter((person) => person.answered).length);
 	async function copyLink(url: string) {
 		try {
 			await navigator.clipboard.writeText(url);
@@ -120,15 +125,44 @@
 	</ul>
 
 	{#if data.open}
-		<div class="answer-bar">
-			<label class="field comment">
-				{t.polls.comment}
-				<input name="comment" value={data.mine?.comment ?? ''} maxlength="300" autocomplete="off" />
-			</label>
-			<button class="btn" disabled={saving.busy}><Icon name="check" size={16} />{t.polls.save}</button>
-		</div>
+		<PollAnswerBar comment={data.mine?.comment} busy={saving.busy} aboveTabs />
 	{/if}
 </form>
+
+{#if people.length && data.open}
+	<!-- Who has answered, and each person's own link to answer without signing in; only for whoever runs the poll. -->
+	<section class="block ui-card people">
+		<div class="people-head">
+			<h2>{t.polls.links.title}</h2>
+			<p class="count">{t.polls.links.progress(answeredCount, people.length)}</p>
+			<PollProgress done={answeredCount} of={people.length} />
+			<p class="hint">{t.polls.links.lead}</p>
+		</div>
+		<ul>
+			{#each people as person (person.url)}
+				<li>
+					<span class="state" class:done={person.answered}><Icon name={person.answered ? 'check' : 'clock'} size={16} /></span>
+					<span class="who">
+						<strong>{person.name}</strong>
+						<small>{person.answered ? t.polls.links.answered : t.polls.links.open}</small>
+					</span>
+					<span class="send">
+						<ShareButton
+							class="btn small {person.answered ? 'ghost' : 'secondary'}"
+							title={poll.title}
+							text={t.polls.links.message(person.name.split(/\s+/)[0], poll.title)}
+							url={person.url}
+							label={t.polls.links.for(person.name)}
+						/>
+						<button type="button" class="btn small ghost" onclick={() => copyLink(person.url)}>
+							<Icon name="link" size={14} />{t.polls.links.copy}<span class="sr-only"> {t.polls.links.for(person.name)}</span>
+						</button>
+					</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 
 {#if data.responses.length}
 	<!-- Who said what, one row per person: the details behind the bars. -->
@@ -168,32 +202,8 @@
 	</section>
 {/if}
 
-{#if data.waiting.length && data.open}
+{#if data.waiting.length && data.open && !people.length}
 	<p class="waiting"><Icon name="clock" size={16} /><span>{t.polls.waiting}: {data.waiting.join(', ')}</span></p>
-{/if}
-
-{#if data.links.length && data.open}
-	<!-- One link per person, to answer without signing in; only for whoever runs the poll. -->
-	<section class="block">
-		<h2 class="ui-label">{t.polls.links.title}</h2>
-		<p class="links-lead">{t.polls.links.lead}</p>
-		<ul class="links ui-card">
-			{#each data.links as link (link.url)}
-				<li>
-					<span class="who">
-						<strong>{link.name}</strong>
-						<small class:done={link.answered}>{link.answered ? t.polls.links.answered : t.polls.links.open}</small>
-					</span>
-					<span class="send">
-						<button type="button" class="btn secondary small" onclick={() => copyLink(link.url)}>
-							<Icon name="link" size={14} />{t.polls.links.copy}<span class="sr-only"> {t.polls.links.for(link.name)}</span>
-						</button>
-						<ShareButton title={poll.title} text={t.polls.links.message(link.name.split(/\s+/)[0], poll.title)} url={link.url} label={t.polls.links.for(link.name)} />
-					</span>
-				</li>
-			{/each}
-		</ul>
-	</section>
 {/if}
 
 {#if data.manage}
@@ -405,60 +415,77 @@
 		accent-color: var(--accent);
 	}
 
-	.answer-bar {
-		position: sticky;
-		bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
-		z-index: 5;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: var(--space-3);
-		margin-bottom: var(--space-6);
-		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-l);
-		background: color-mix(in oklab, var(--surface) 92%, transparent);
-		backdrop-filter: blur(8px);
-		box-shadow: var(--shadow-raised);
-	}
-
-	.comment {
-		flex: 1;
-		min-width: 200px;
-	}
-
 	.block {
 		margin-bottom: var(--space-5);
 	}
 
-	.links-lead {
-		max-width: 60ch;
-		margin: 0 0 var(--space-3);
+	.people {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-4) var(--space-4) var(--space-2);
+	}
+
+	.people-head {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.people-head h2,
+	.people-head p {
+		margin: 0;
+	}
+
+	.people-head h2 {
+		font-size: var(--text-lg);
+	}
+
+	.count {
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+		font-weight: 600;
+	}
+
+	.hint {
+		max-width: 65ch;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 	}
 
-	.links {
+	.people ul {
 		margin: 0;
-		padding: 0 var(--space-4);
+		padding: 0;
 		list-style: none;
 	}
 
-	.links li {
+	.people li {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2) var(--space-4);
+		gap: var(--space-2) var(--space-3);
 		padding: var(--space-3) 0;
+		border-top: 1px solid var(--hairline);
 	}
 
-	.links li + li {
-		border-top: 1px solid var(--hairline);
+	.state {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 32px;
+		height: 32px;
+		border-radius: var(--radius-pill);
+		background: color-mix(in oklab, var(--warn) 14%, transparent);
+		color: var(--warn);
+	}
+
+	.state.done {
+		background: var(--ok);
+		color: var(--surface);
 	}
 
 	.who {
 		display: grid;
+		flex: 1;
+		min-width: 140px;
 	}
 
 	.who small {
@@ -466,30 +493,9 @@
 		font-size: var(--text-xs);
 	}
 
-	.who small.done {
-		color: var(--ok);
-	}
-
 	.send {
 		display: flex;
-		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-
-	.send :global(button:not(.btn)) {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 32px;
-		padding: 0 var(--space-3);
-		border: 0;
-		border-radius: var(--radius-pill);
-		background: none;
-		color: var(--accent);
-		font: inherit;
-		font-size: var(--text-xs);
-		font-weight: 650;
-		cursor: pointer;
 	}
 
 	/* Positioned, so the hidden answer labels in far columns stay inside it instead of widening the page. */
@@ -567,12 +573,5 @@
 
 	.danger {
 		color: var(--danger);
-	}
-
-	/* Above the tab bar, which phones show at the bottom. */
-	@media (max-width: 720px) {
-		.answer-bar {
-			bottom: calc(var(--tabbar-height) + var(--space-2) + env(safe-area-inset-bottom));
-		}
 	}
 </style>
