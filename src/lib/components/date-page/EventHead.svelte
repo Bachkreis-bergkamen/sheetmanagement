@@ -252,7 +252,7 @@
 		font-weight: 600;
 	}
 
-	.head.konzert .when .type {
+	.head.konzert:not(.poster) .when .type {
 		color: var(--accent);
 	}
 
