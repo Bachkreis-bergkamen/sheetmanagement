@@ -1,5 +1,5 @@
 import { env, waitUntil } from 'cloudflare:workers';
-import { brandColours, brandStyle, DEFAULT_LOGO, lookStyle, parseColour } from '#lib/branding.ts';
+import { brandColours, brandStyle, coverColours, DEFAULT_LOGO, lookStyle, parseColour } from '#lib/branding.ts';
 import { config } from '#lib/config/index.ts';
 import { ALL_ON, OPT_IN, resolveFeatures, type Feature, type Features } from '#lib/features.ts';
 import { parseLinks } from '#lib/links.ts';
@@ -144,6 +144,8 @@ export function orchestra() {
 		/** The theme's custom properties for a <style> on :root; the preset's light shade unless the variable sets a colour. */
 		style: brandStyle(colours, accent ? undefined : config.accentLight) + lookStyle(look),
 		look,
+		/** A printed cover: its colour and the text on it. */
+		cover: coverColours((!accent && config.accentPrint) || colours.brand),
 		/** Website and social media for the footer; none unless the orchestra set them. */
 		links: stored.links ?? parseLinks(env.ORCHESTRA_LINKS),
 		/** The light shade is the preset's own (`accentLight`), not the derived one. */

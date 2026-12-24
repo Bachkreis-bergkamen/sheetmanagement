@@ -49,8 +49,8 @@ function calendarEvents(now: number, force = false) {
 /** Starts reading the calendar into this instance's memory; getSchedule finds it there. */
 export const readCalendarAhead = async () => void (await calendarEvents(Date.now()));
 
-/** Reads the calendar again although the kept one isn't old yet, after the demo went back to its sample dates. */
-export const rereadCalendar = async () => void (await calendarEvents(Date.now(), true));
+/** Reads the calendar again now: the demo's reset puts its sample dates back. */
+export const reloadCalendar = async () => void (await calendarEvents(Date.now(), true));
 
 export async function getSchedule(now = Date.now()): Promise<ScheduleResult> {
 	try {

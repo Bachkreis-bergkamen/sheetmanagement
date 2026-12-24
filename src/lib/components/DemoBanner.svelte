@@ -7,7 +7,7 @@
 	const back = $derived(page.url.pathname + page.url.search);
 </script>
 
-<form class="demo" method="POST" action="/demo">
+<form class="demo no-print" method="POST" action="/demo">
 	<input type="hidden" name="weiter" value={back} />
 	<span class="label" title={t.demo.note}><strong>{t.demo.label}</strong><span class="note">{t.demo.note}</span></span>
 	<span class="roles" role="group" aria-label={t.demo.viewAs}>

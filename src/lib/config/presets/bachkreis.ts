@@ -50,6 +50,8 @@ export const bachkreis: OrchestraConfig = {
 	accent: '#e6b422',
 	// A deeper, warmer gold than the derived shade, like the posters.
 	accentLight: 'color-mix(in oklab, #e6b422 44%, #3a1f00)',
+	// The yellow of the posters; the website's use the same (bachkreis-seite, src/lib/poster.ts).
+	accentPrint: '#f3c50b',
 	timeZone: 'Europe/Berlin',
 	locale: 'de-DE',
 
