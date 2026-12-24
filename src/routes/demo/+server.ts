@@ -18,6 +18,7 @@ import { resetDemoInstrumentPhotos } from '#lib/server/lending-photos.ts';
 import { resetDemoAlbum } from '#lib/server/album.ts';
 import { resetDemoDuties } from '#lib/server/duties.ts';
 import { resetDemoParentNotices } from '#lib/server/parent-notices.ts';
+import { rereadCalendar } from '#lib/server/schedule.ts';
 import { refreshAfterWrite } from '#lib/server/sheet-writes.ts';
 import { getArchiveIndex } from '#lib/server/archive-index.ts';
 import type { RequestHandler } from './$types';
@@ -58,7 +59,8 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
 		await seedDemoPractice(store, today());
 		await refreshAfterWrite();
 		// The Drive changes too (renamed files, programme shortcuts): read it again from the sample data.
-		await getArchiveIndex({ force: true });
+		// So do the dates: a renamed or added one would stay for up to ten minutes.
+		await Promise.all([getArchiveIndex({ force: true }), rereadCalendar()]);
 	}
 	const back = safeReturnPath(String(data.get('weiter') ?? '/'));
 	// A member may not open editors and admin pages; after switching, they'd only see an error.
