@@ -1,9 +1,12 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import type { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import type { Focus } from '#lib/server/website-photos.ts';
 	import Icon from './Icon.svelte';
+
+	type Placed = { id: string; credit: string; de: string; en: string; focus: Focus };
 
 	/** One place for a photo on the orchestra's website: what is there now, and choosing another from the album. */
 	let {
@@ -12,26 +15,44 @@
 		max,
 		page,
 		saving,
-		result
+		result,
+		choosing = false,
+		onpreview
 	}: {
-		place: { key: string; label: string; now?: { id: string; credit: string; de: string; en: string; focus: Focus } };
+		place: { key: string; label: string; now?: Placed };
 		choices: { id: string; caption?: string; credit: string; album: string }[];
 		max: number;
 		page: string;
 		saving: FormState;
 		result: { message?: string; saved?: boolean } | null;
+		/** Opens with the photos to choose from. */
+		choosing?: boolean;
+		/** Called with each photo tried out, and with the saved one when the choice is dropped. */
+		onpreview?: (photo: Placed | null) => void;
 	} = $props();
 
 	const p = t.website.photo;
 	const focuses = Object.entries(p.focuses) as [Focus, string][];
-	let open = $state(false);
+	let open = $state(untrack(() => choosing && choices.length > 0));
+	let form = $state<HTMLFormElement>();
+	function preview() {
+		if (!onpreview || !form) return;
+		const data = new FormData(form);
+		const field = (name: string) => String(data.get(name) ?? '');
+		const choice = choices.find((one) => one.id === field('photo'));
+		if (choice) onpreview({ id: choice.id, credit: choice.credit, de: field('de'), en: field('en'), focus: field('focus') as Focus });
+	}
+	function cancel() {
+		open = false;
+		onpreview?.(place.now ?? null);
+	}
 	const query = $derived(`&seite=${encodeURIComponent(page)}`);
 </script>
 
 <li class="ui-card">
 	<strong>{place.label}</strong>
 	{#if open}
-		<form class="choose" method="POST" action="?/photo{query}" use:enhance={saving.submit({ onSuccess: () => (open = false) })}>
+		<form bind:this={form} class="choose" method="POST" onchange={preview} action="?/photo{query}" use:enhance={saving.submit({ onSuccess: () => (open = false) })}>
 			<input type="hidden" name="key" value={place.key} />
 			<fieldset>
 				<legend>{p.which}</legend>
@@ -57,7 +78,7 @@
 			{#if result?.message}<p class="msg error" role="alert">{result.message}</p>{/if}
 			<div class="actions">
 				<button class="btn" disabled={saving.busy}>{t.website.save}</button>
-				<button class="btn ghost" type="button" onclick={() => (open = false)}>{t.website.cancel}</button>
+				<button class="btn ghost" type="button" onclick={cancel}>{t.website.cancel}</button>
 			</div>
 		</form>
 	{:else}

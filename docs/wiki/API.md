@@ -96,7 +96,7 @@ Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), n
 
 `size` is `klein` (thumbnail) or `gross`. Anyone can load a photo approved for the website. Other photos load only for members who can see them in the album. Everything else answers 404, so nobody can learn which ids exist.
 
-### `GET`, `PUT /api/website-texte`: the website's texts
+### `GET`, `PUT`, `POST /api/website-texte`: the website's texts
 
 `GET` returns the texts someone changed on **Website** (right *website.bearbeiten*); everything else stays as the website has it. Cached for 1 minute.
 
@@ -110,10 +110,14 @@ Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), n
 `outline` is the `revision` of the last outline the website sent, `null` before the first. When it differs from the website's own, the website sends its texts with `PUT`, so editors see them:
 
 ```json
-{ "revision": "3f9a…", "pages": [{ "id": "orchester", "title": "Orchester", "texts": [{ "key": "orchester.pathLead", "de": "…", "en": "…" }], "photos": [{ "key": "start.band", "label": "Das ganze Orchester" }] }] }
+{ "revision": "3f9a…", "url": "https://example.org", "pages": [{ "id": "orchester", "title": "Orchester", "texts": [{ "key": "orchester.pathLead", "de": "…", "en": "…" }], "photos": [{ "key": "start.band", "label": "Das ganze Orchester" }] }] }
 ```
 
-`PUT` works only from Worker to Worker, through a service binding in the same Cloudflare account; from the internet it answers 403.
+`url` (optional) is the website's address. With it, **Website** shows the website in a frame, where editors click what they want to change. The website has to allow that (`frame-ancestors`) and to answer the editor's messages; they are listed in the website's `src/lib/live/editor.ts`.
+
+A website behind a preview password can let the frame in: its address carries `?bearbeiten=<pass>`, and `POST` with `{ "pass": "…" }` answers 204 while that pass is good (10 minutes), else 403.
+
+`PUT` and `POST` work only from Worker to Worker, through a service binding in the same Cloudflare account; from the internet they answer 403.
 
 ### `GET`, `POST /api/karten/{concert}`: concert tickets
 

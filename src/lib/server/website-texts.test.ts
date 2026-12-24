@@ -6,9 +6,13 @@ const album = new MemoryAlbumStore();
 vi.mock('./album.ts', () => ({ albumStore: async () => album }));
 vi.mock('./db/index.ts', () => ({ getStore: () => ({ getState: async (key: string) => state.get(key), setState: async (key: string, value: string) => void state.set(key, value) }) }));
 
-const { editorPages, readOutline, resetText, saveOutline, saveText, undoText, websiteTexts } = await import('./website-texts.ts');
+const auth = { mode: 'on', sessionSecret: 'a secret for tests that is long enough' };
+vi.mock('./auth/index.ts', () => ({ authConfig: () => auth }));
+
+const { editorPages, readOutline, readChanges, resetText, saveOutline, saveText, saveTexts, undoText, websiteTexts, websiteUrl } = await import('./website-texts.ts');
 const { clearPlace, placePhoto } = await import('./website-photos.ts');
-const { PUT } = await import('../../routes/api/website-texte/+server.ts');
+const { PUT, POST } = await import('../../routes/api/website-texte/+server.ts');
+const { editorPass, isEditorPass } = await import('./website-pass.ts');
 
 const outline = (de = 'Viele fangen klein an.', revision = 'r1') => ({
 	revision,
@@ -123,5 +127,44 @@ describe('the outline the website sends', () => {
 		expect((await put('kein JSON')).status).toBe(400);
 		expect((await put(body)).status).toBe(204);
 		expect((await websiteTexts()).outline).toBe('r9');
+	});
+});
+
+describe('the live editor', () => {
+	it('knows the website’s address only when it is one to open', async () => {
+		expect(await websiteUrl()).toBeNull();
+		for (const [url, kept] of [
+			['https://example.org', 'https://example.org'],
+			['http://localhost:5180', 'http://localhost:5180'],
+			['http://example.org', undefined],
+			['javascript:alert(1)', undefined],
+			[7, undefined]
+		])
+			expect(readOutline({ ...outline(), url })?.url).toBe(kept);
+	});
+
+	it('saves several texts at once, or none of them', async () => {
+		const join = { key: 'orchester.join', de: 'Mach mit', en: 'Join in' };
+		expect(await saveTexts([join, { key: 'orchester.lead', de: ' ', en: 'x' }])).toEqual({ key: 'orchester.lead', problem: 'empty' });
+		expect(await saveTexts([join, { key: 'gone', de: 'x', en: 'x' }])).toEqual({ key: 'gone', problem: 'gone' });
+		expect((await websiteTexts()).texts).toEqual({});
+		expect(await saveTexts([join, { key: 'orchester.lead', de: 'Neu', en: 'New' }])).toBeNull();
+		expect((await websiteTexts()).texts).toEqual({ 'orchester.join': { de: 'Mach mit', en: 'Join in' }, 'orchester.lead': { de: 'Neu', en: 'New' } });
+	});
+
+	it('reads only a list of changes', () => {
+		const change = { key: 'a', de: 'b', en: 'c' };
+		expect(readChanges(JSON.stringify([change]))).toEqual([change]);
+		for (const wrong of [null, 'no json', '[]', '{}', '[{"key":"a","de":"b"}]']) expect(readChanges(wrong)).toBeNull();
+	});
+
+	it('has a pass the website can check, for a few minutes, and only from Worker to Worker', async () => {
+		const pass = await editorPass();
+		const ask = async (body: unknown, headers: Record<string, string> = {}) =>
+			(await POST({ request: new Request('https://noten/api/website-texte', { method: 'POST', body: JSON.stringify(body), headers }) } as Parameters<typeof POST>[0])).status;
+		expect(await ask({ pass })).toBe(204);
+		expect(await ask({ pass }, { 'cf-connecting-ip': '192.0.2.1' })).toBe(403);
+		for (const wrong of [{ pass: `${pass}x` }, { pass: 7 }, {}, null]) expect(await ask(wrong)).toBe(403);
+		expect(await isEditorPass(pass, Date.now() + 11 * 60_000)).toBe(false);
 	});
 });
