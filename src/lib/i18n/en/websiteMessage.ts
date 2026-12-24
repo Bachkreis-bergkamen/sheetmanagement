@@ -5,6 +5,7 @@ export const websiteMessage: Texts['websiteMessage'] = {
 	subject: (subject: string) => `[Website] ${subject}`,
 	body: (name: string, email: string, text: string) =>
 		`${name} <${email}> wrote through the form on the website. “Reply” goes straight to this address; it hasn’t been verified.\n\n${text}`,
+	lost: (topic) => (topic === 'mitgliedschaft' ? 'A membership application from the website couldn’t be sent' : 'A message from the website couldn’t be sent'),
 	problems: {
 		name: 'Please enter your name.',
 		email: 'Please enter a valid email address.',
