@@ -48,6 +48,22 @@ export const polls = {
 	removeConfirm: 'Diese Umfrage mit allen Antworten löschen?',
 	toCalendar: 'In Google Kalender eintragen',
 	waiting: 'Noch keine Antwort von',
+	links: {
+		title: 'Links zum Antworten',
+		lead: 'Jeder Link gehört zu einer Person: Sie antwortet damit ohne Anmeldung. Schick ihn nur ihr, denn wer ihn hat, antwortet in ihrem Namen.',
+		copy: 'Link kopieren',
+		for: (name: string) => `für ${name}`,
+		answered: 'Geantwortet',
+		open: 'Noch keine Antwort',
+		message: (firstName: string, title: string) => `Hallo ${firstName}, wann kannst du? Terminumfrage „${title}“:`
+	},
+	byLink: {
+		lead: (firstName: string) => `${firstName}, wann kannst du?`,
+		change: 'Du kannst deine Antwort über diesen Link ändern, solange die Umfrage läuft.',
+		over: 'Diese Umfrage ist abgeschlossen.',
+		invalid: 'Dieser Link gilt nicht mehr: Die Umfrage wurde gelöscht oder richtet sich nicht mehr an dich.',
+		toApp: 'In der App ansehen'
+	},
 	noAccess: 'Diese Umfrage ist nicht für dich.',
 	failed: 'Speichern hat nicht geklappt. Gleich noch einmal versuchen.'
 } as const;

@@ -206,6 +206,8 @@ export const PAGES = {
 	'/auth/passwort/[token]': SIGN_IN,
 	// Answering a sign-up from a reminder email (#123): the signed link is the proof.
 	'/antwort/[token]': SIGN_IN,
+	// Answering a date poll from a personal link: the same, one link per person and poll.
+	'/antwort/umfrage/[token]': { ...SIGN_IN, feature: 'polls' },
 	// Linked from Google's sign-in screen, so they must be readable without an account.
 	'/datenschutz': { public: true },
 	'/nutzungsbedingungen': { public: true },

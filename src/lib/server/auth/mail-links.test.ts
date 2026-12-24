@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { linkToken } from './links.ts';
-import { answerToken, readAnswerToken } from './mail-links.ts';
+import { answerToken, pollToken, readAnswerToken, readPollToken } from './mail-links.ts';
 import { readSetPasswordToken, setPasswordToken } from './password.ts';
 
 const secret = 'x'.repeat(32);
@@ -12,6 +12,8 @@ describe('links in emails (#123)', () => {
 		expect(await readSetPasswordToken(answer, secret, now)).toBeNull();
 		expect(await readSetPasswordToken(await linkToken('mia@example.org', 1, secret), secret, now)).toBeNull();
 		expect(await readAnswerToken(await setPasswordToken('mia@example.org', '', secret, now), secret, now)).toBeNull();
+		expect(await readPollToken(answer, secret)).toBeNull();
+		expect(await readAnswerToken(await pollToken('mia@example.org', 'event-1', secret), secret, now)).toBeNull();
 	});
 
 	it('answer one event until it is over', async () => {

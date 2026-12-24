@@ -8,6 +8,8 @@ import { dateFormat } from '#lib/events/format.ts';
 
 export const ANSWERS = ['yes', 'maybe', 'no'] as const;
 export type PollAnswer = (typeof ANSWERS)[number];
+/** The icon of each answer. */
+export const MARK = { yes: 'check', maybe: 'minus', no: 'x' } as const satisfies Record<PollAnswer, string>;
 
 export interface PollOption {
 	id: string;

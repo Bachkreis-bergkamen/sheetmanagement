@@ -49,6 +49,22 @@ export const polls: Texts['polls'] = {
 	removeConfirm: 'Delete this poll with all its answers?',
 	toCalendar: 'Add to Google Calendar',
 	waiting: 'No answer yet from',
+	links: {
+		title: 'Links to answer with',
+		lead: 'Each link belongs to one person, who answers with it without signing in. Send it only to them: whoever has it answers in their name.',
+		copy: 'Copy link',
+		for: (name: string) => `for ${name}`,
+		answered: 'Answered',
+		open: 'No answer yet',
+		message: (firstName: string, title: string) => `Hello ${firstName}, when can you make it? Date poll “${title}”:`
+	},
+	byLink: {
+		lead: (firstName: string) => `${firstName}, when can you make it?`,
+		change: 'You can change your answer with this link while the poll is running.',
+		over: 'This poll is closed.',
+		invalid: 'This link no longer works: the poll was deleted or is no longer meant for you.',
+		toApp: 'View in the app'
+	},
 	noAccess: 'This poll isn’t for you.',
 	failed: 'Saving didn’t work. Please try again in a moment.'
 };

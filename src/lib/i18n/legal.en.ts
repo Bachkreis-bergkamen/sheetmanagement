@@ -185,7 +185,7 @@ export const legal = {
 				paragraphs: [
 					'The app runs at Cloudflare (Cloudflare, Inc., USA, with data centres worldwide). For every visit, your IP address, the time and the address visited are processed to deliver the page and protect it from attacks (Art. 6(1)(f) GDPR). Cloudflare is certified under the EU-US Data Privacy Framework.',
 					'The app’s database (Cloudflare D1) is kept there too. It holds everything the app stores about you, unless these sections name another place.',
-					'Date polls (if the orchestra uses them): polls and answers – your name, email address, answers and comment – are stored by the app in the database. Only the groups a poll is meant for see them, and they’re gone when the poll is deleted.'
+					'Date polls (if the orchestra uses them): polls and answers – your name, email address, answers and comment – are stored by the app in the database. Only the groups a poll is meant for see them, and they’re gone when the poll is deleted. Whoever runs a poll can send you a personal link to answer without signing in; it contains your email address and works for that poll only.'
 				]
 			},
 			{

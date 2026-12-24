@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { config } from '#lib/config/index.ts';
-	import { FormState } from '#lib/forms.svelte.ts';
+	import { FormState, showError, showToast } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
-	import { ANSWERS, optionLabel, type PollAnswer } from '#lib/polls/polls.ts';
-	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import { MARK, optionLabel, type PollAnswer } from '#lib/polls/polls.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import PollChoice from '#lib/components/PollChoice.svelte';
+	import PollDate from '#lib/components/PollDate.svelte';
+	import ShareButton from '#lib/components/ShareButton.svelte';
 	import Title from '#lib/components/Title.svelte';
 
 	let { data, form } = $props();
@@ -14,7 +17,6 @@
 	const label = (id: string) => optionLabel(poll.options.find((option) => option.id === id)!, config.locale);
 	const score = (id: string) => data.scores.find((entry) => entry.id === id)!;
 	const most = $derived(Math.max(1, data.responses.length));
-	const MARK: Record<PollAnswer, IconName> = { yes: 'check', maybe: 'minus', no: 'x' };
 
 	// Your answers, changed here until saved; a date you haven't answered starts empty.
 	// svelte-ignore state_referenced_locally
@@ -27,6 +29,15 @@
 		const best = data.best;
 		if (!touched) picked = best ? [best] : [];
 	});
+
+	async function copyLink(url: string) {
+		try {
+			await navigator.clipboard.writeText(url);
+			showToast(t.common.copied, 4000);
+		} catch {
+			showError(t.common.copyFailed);
+		}
+	}
 	const deadline = $derived(poll.deadline ? optionLabel({ date: poll.deadline }, config.locale) : null);
 </script>
 
@@ -82,11 +93,7 @@
 			{@const when = label(option.id)}
 			{@const s = score(option.id)}
 			<li class="ui-card option" class:best={data.best === option.id && !poll.closedAt} class:chosen={poll.chosen.includes(option.id)}>
-				<span class="date" class:span={!!option.until} aria-hidden="true">
-					<span class="weekday">{when.weekday}</span>
-					<span class="day">{when.day}</span>
-					<span class="month">{when.month}</span>
-				</span>
+				<PollDate {option} best={data.best === option.id && !poll.closedAt} />
 				<span class="info">
 					<span class="when">
 						{when.time || when.long}
@@ -100,15 +107,7 @@
 					<span class="counts">{s.yes} {t.polls.answer.yes} · {s.maybe} {t.polls.answer.maybe} · {s.no} {t.polls.answer.no}</span>
 				</span>
 				{#if data.open}
-					<fieldset class="mine">
-						<legend class="sr-only">{when.long}</legend>
-						{#each ANSWERS as answer (answer)}
-							<label class="choice {answer}">
-								<input type="radio" name="choice:{option.id}" value={answer} bind:group={choices[option.id]} />
-								<span><Icon name={MARK[answer]} size={14} />{t.polls.answer[answer]}</span>
-							</label>
-						{/each}
-					</fieldset>
+					<PollChoice {option} bind:choice={choices[option.id]} />
 				{/if}
 				{#if data.manage && !poll.closedAt}
 					<label class="take">
@@ -171,6 +170,30 @@
 
 {#if data.waiting.length && data.open}
 	<p class="waiting"><Icon name="clock" size={16} /><span>{t.polls.waiting}: {data.waiting.join(', ')}</span></p>
+{/if}
+
+{#if data.links.length && data.open}
+	<!-- One link per person, to answer without signing in; only for whoever runs the poll. -->
+	<section class="block">
+		<h2 class="ui-label">{t.polls.links.title}</h2>
+		<p class="links-lead">{t.polls.links.lead}</p>
+		<ul class="links ui-card">
+			{#each data.links as link (link.url)}
+				<li>
+					<span class="who">
+						<strong>{link.name}</strong>
+						<small class:done={link.answered}>{link.answered ? t.polls.links.answered : t.polls.links.open}</small>
+					</span>
+					<span class="send">
+						<button type="button" class="btn secondary small" onclick={() => copyLink(link.url)}>
+							<Icon name="link" size={14} />{t.polls.links.copy}<span class="sr-only"> {t.polls.links.for(link.name)}</span>
+						</button>
+						<ShareButton title={poll.title} text={t.polls.links.message(link.name.split(/\s+/)[0], poll.title)} url={link.url} label={t.polls.links.for(link.name)} />
+					</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
 {/if}
 
 {#if data.manage}
@@ -298,44 +321,6 @@
 		border-color: color-mix(in oklab, var(--ok) 55%, var(--border));
 	}
 
-	.date {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 54px;
-		padding: var(--space-1) 0;
-		border-radius: var(--radius-control);
-		background: var(--surface-2);
-		line-height: 1.1;
-	}
-
-	.best .date {
-		background: var(--accent);
-		color: var(--accent-contrast);
-	}
-
-	.weekday,
-	.month {
-		font-size: var(--text-2xs);
-		font-weight: 700;
-		text-transform: uppercase;
-	}
-
-	.day {
-		font-family: var(--font-display);
-		font-size: var(--text-2xl);
-		font-weight: 700;
-	}
-
-	/* "18–19" in the same block: a wider block, a little smaller. */
-	.date.span {
-		width: 72px;
-	}
-
-	.date.span .day {
-		font-size: var(--text-xl);
-	}
-
 	.info {
 		display: grid;
 		flex: 1;
@@ -394,65 +379,6 @@
 		font-size: var(--text-xs);
 	}
 
-	.mine {
-		display: flex;
-		gap: 4px;
-		margin: 0;
-		padding: 3px;
-		border: 0;
-		border-radius: var(--radius-control);
-		background: var(--surface-2);
-	}
-
-	.choice {
-		position: relative;
-		cursor: pointer;
-	}
-
-	.choice input {
-		position: absolute;
-		inset: 0;
-		margin: 0;
-		opacity: 0;
-		cursor: pointer;
-	}
-
-	.choice span {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		height: 34px;
-		padding: 0 var(--space-3);
-		border-radius: var(--radius-s);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		font-weight: 650;
-		transition:
-			background var(--fast) var(--ease),
-			color var(--fast) var(--ease);
-	}
-
-	.choice input:focus-visible + span {
-		outline: 2px solid var(--accent);
-		outline-offset: 1px;
-	}
-
-	.choice.yes input:checked + span {
-		background: var(--ok);
-		color: #fff;
-	}
-
-	.choice.maybe input:checked + span {
-		background: var(--warn);
-		color: #fff;
-	}
-
-	.choice.no input:checked + span {
-		background: var(--surface);
-		color: var(--danger);
-		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--danger) 40%, transparent);
-	}
-
 	.take {
 		display: inline-flex;
 		align-items: center;
@@ -503,6 +429,67 @@
 
 	.block {
 		margin-bottom: var(--space-5);
+	}
+
+	.links-lead {
+		max-width: 60ch;
+		margin: 0 0 var(--space-3);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+
+	.links {
+		margin: 0;
+		padding: 0 var(--space-4);
+		list-style: none;
+	}
+
+	.links li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-4);
+		padding: var(--space-3) 0;
+	}
+
+	.links li + li {
+		border-top: 1px solid var(--hairline);
+	}
+
+	.who {
+		display: grid;
+	}
+
+	.who small {
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+	}
+
+	.who small.done {
+		color: var(--ok);
+	}
+
+	.send {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.send :global(button:not(.btn)) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 32px;
+		padding: 0 var(--space-3);
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--accent);
+		font: inherit;
+		font-size: var(--text-xs);
+		font-weight: 650;
+		cursor: pointer;
 	}
 
 	/* Positioned, so the hidden answer labels in far columns stay inside it instead of widening the page. */
@@ -562,6 +549,7 @@
 
 	.waiting {
 		display: flex;
+		margin: 0 0 var(--space-5);
 		align-items: center;
 		gap: var(--space-2);
 		color: var(--text-muted);
@@ -585,21 +573,6 @@
 	@media (max-width: 720px) {
 		.answer-bar {
 			bottom: calc(var(--tabbar-height) + var(--space-2) + env(safe-area-inset-bottom));
-		}
-	}
-
-	@media (max-width: 560px) {
-		.mine {
-			width: 100%;
-		}
-
-		.choice {
-			flex: 1;
-		}
-
-		.choice span {
-			justify-content: center;
-			width: 100%;
 		}
 	}
 </style>

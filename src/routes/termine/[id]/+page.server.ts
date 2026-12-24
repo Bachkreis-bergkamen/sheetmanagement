@@ -1,11 +1,10 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { isAdminOnly } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { bestOption, calendarLink, canSeePoll, choicesFromForm, isOpen, scoreOptions, type Poll } from '#lib/polls/polls.ts';
 import { today } from '#lib/server/members.ts';
+import { personalLinks, pollPeople } from '#lib/server/poll-links.ts';
 import { pollStore, pollViewer, type PollViewer } from '#lib/server/polls.ts';
-import { getAccessList } from '#lib/server/repertoire.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** The poll and who's looking, or the reason they can't. */
@@ -28,12 +27,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const best = bestOption(poll, responses);
 	const chosen = poll.options.filter((option) => poll.chosen.includes(option.id));
 	// Who the poll is for but hasn't answered yet: worth a nudge in the group chat.
-	const access = await getAccessList().catch(() => null);
-	const wanted = new Set(poll.groups.map((group) => group.toLowerCase()));
+	const people = await pollPeople(poll).catch(() => []);
 	const answered = new Set(responses.map((response) => response.email));
-	const waiting = (access?.members ?? [])
-		.filter((member) => member.status !== 'inaktiv' && !isAdminOnly(member) && member.groups.some((group) => wanted.has(group.toLowerCase())) && !answered.has(member.email))
-		.map((member) => member.name);
+	const waiting = people.filter((member) => !answered.has(member.email)).map((member) => member.name);
+	const manage = mayManage(poll, viewer);
 	return {
 		poll,
 		responses,
@@ -41,8 +38,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		scores: scores.map(({ option, yes, maybe, no }) => ({ id: option.id, yes, maybe, no })),
 		best: best?.id,
 		open: isOpen(poll, today()),
-		manage: mayManage(poll, viewer),
+		manage,
 		waiting,
+		// Whoever has a person's link answers in their name: only for those who run the poll.
+		links: manage ? await personalLinks(poll, people, answered, url.origin) : [],
 		saved: url.searchParams.has('gespeichert'),
 		// One calendar entry per chosen date: a weekend is two events.
 		calendarUrls: Object.fromEntries(chosen.map((option) => [option.id, calendarLink(poll.title, option, config.timeZone, poll.note)]))

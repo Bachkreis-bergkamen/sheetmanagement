@@ -106,7 +106,7 @@ describe('refusalOf', () => {
 
 describe('the lists read from the registry', () => {
 	it('knows the public paths', () => {
-		for (const path of ['/anmelden', '/auth/passwort/abc', '/antwort/t', '/api/fotos/1/klein', '/karte/x', '/.well-known/oauth-authorization-server/mcp']) expect(isPublicPath(path), path).toBe(true);
+		for (const path of ['/anmelden', '/auth/passwort/abc', '/antwort/t', '/antwort/umfrage/t', '/api/fotos/1/klein', '/karte/x', '/.well-known/oauth-authorization-server/mcp']) expect(isPublicPath(path), path).toBe(true);
 		for (const path of ['/oauth/authorize', '/kalender/abc', '/api/daten']) expect(isPublicPath(path), path).toBe(false);
 	});
 

@@ -63,7 +63,7 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 
 ## Termin finden
 
-**Terminumfragen** → **Neue Umfrage**: mehrere Tage zur Wahl stellen, nur für die Gruppen, die es angeht.
+**Terminumfragen** → **Neue Umfrage**: mehrere Tage zur Wahl stellen, nur für die Gruppen, die es angeht. Unter der Umfrage steht für jede Person ein eigener Link: Damit antwortet sie **ohne Anmeldung**, zum Beispiel aus WhatsApp. Schick jeden Link nur an die Person, für die er ist.
 
 ## Rückblick
 
