@@ -111,6 +111,8 @@
 		gap: var(--space-3);
 		max-height: 26rem;
 		margin-top: var(--space-2);
+		/* Room for the chosen photo's outline, which the scrolling box would cut off. */
+		padding: 6px;
 		overflow-y: auto;
 	}
 

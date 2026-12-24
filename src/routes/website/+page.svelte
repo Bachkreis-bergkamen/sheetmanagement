@@ -33,7 +33,7 @@
 
 	<h2>{data.page.title}</h2>
 	{#if data.page.photos.length}
-		<h3>{t.website.photos}</h3>
+		<h3 class="photos-title">{t.website.photos}</h3>
 		<ul class="texts">
 			{#each data.page.photos as place (place.key)}
 				<WebsitePhoto {place} choices={data.choices} max={data.descriptionMax} page={data.page.id} {saving} result={form?.key === place.key ? form : null} />
@@ -112,6 +112,10 @@
 
 	.count {
 		font-size: var(--text-xs);
+	}
+
+	.photos-title {
+		margin-top: var(--space-4);
 	}
 
 	.texts-title {
