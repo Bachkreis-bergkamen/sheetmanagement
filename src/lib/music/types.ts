@@ -67,6 +67,12 @@ export interface Section {
 /** 'none': a piece known only from the sheet, without sheet music in Drive. */
 export type PieceStatus = 'ok' | 'missing' | 'incomplete' | 'empty' | 'none';
 
+/** Voices of a Besetzung with a part to play from, out of all it needs. */
+export interface VoiceCount {
+	there: number;
+	total: number;
+}
+
 export interface PieceSummary {
 	id: string;
 	title: string;
@@ -79,6 +85,8 @@ export interface PieceSummary {
 	status: PieceStatus;
 	/** Parts in the archive but no conductor's score ("Partitur fehlt"). */
 	noScore?: boolean;
+	/** How many voices of the Besetzung are there, while some aren't; absent when nobody can tell. */
+	voices?: VoiceCount;
 	/** Lower-case text without accents, for instant search on the client. */
 	search: string;
 }

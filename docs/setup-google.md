@@ -256,6 +256,7 @@ The app keeps the permission (a refresh token) in the database, encrypted with `
 
 - Sign-in links are only sent to addresses in **Mitglieder** (and `BOOTSTRAP_ADMINS`); the page answers the same either way. At most 3 per address and 10 per IP address in an hour.
 - Reminders go by push where a member has a device, else by email. A signup reminder has one-click answers (the answer is saved by a button on the page, so mail scanners answer nothing). Members turn email off under **Profil**.
+- When Google ends the connection, the maintainers get a notification on their phones: within the hour after a mail failed, else from the daily check. Mail is what broke, so at least one of them needs notifications turned on under **Profil**.
 - A Gmail account may send about 500 mails a day, Workspace 2,000; the app sends at most 20 every half hour.
 
 ## Troubleshooting

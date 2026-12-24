@@ -10,6 +10,7 @@
 	import { glyphOf } from '#lib/music/instrument-glyph.ts';
 	import MyPartsConcert from '#lib/components/MyPartsConcert.svelte';
 	import OfflineShelf from '#lib/components/OfflineShelf.svelte';
+	import RandomButton from '#lib/components/RandomButton.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import { config } from '#lib/config/index.ts';
@@ -75,9 +76,9 @@
 		if (card) strip.scrollLeft = card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2;
 	}
 
-	/** "5. Jan. 2027 · in 25 Tagen": the date, and how far off while it's ahead. */
+	/** "in 25 Tagen" while it's ahead, as the block beside it has the day; else the date with its year. */
 	const when = (item: Shown) =>
-		[item.jump, item.days !== undefined && item.days >= 0 ? t.concerts.relative(item.days) : ''].filter(Boolean).join(' · ');
+		item.day && item.days !== undefined && item.days >= 0 ? t.concerts.relative(item.days) : item.jump;
 </script>
 
 <Title title={t.myParts.title} />
@@ -128,6 +129,7 @@
 				>
 			{/if}
 		</div>
+		<RandomButton />
 	{/if}
 </div>
 
@@ -144,6 +146,7 @@
 						onclick={(event) => choose(event, item)}
 					>
 						{#if item.day}
+							<span class="sr-only">{item.jump}</span>
 							<span class="date" aria-hidden="true">
 								<span class="day">{item.day}</span>
 								<span class="month">{item.month}</span>
@@ -275,11 +278,13 @@
 	}
 
 	.card {
+		/* Holds the words for screen readers, which would widen the page from outside the scrolling row. */
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
 		min-height: 64px;
-		max-width: 240px;
+		max-width: 264px;
 		padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
 		border: 1px solid var(--hairline);
 		border-radius: var(--radius-l);

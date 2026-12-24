@@ -12,6 +12,8 @@ export const concert: Texts['concert'] = {
 		inviteOn: 'Members can invite friends and family at the top of this page.',
 		withdraw: 'Withdraw',
 		details: 'Text and tickets for the website',
+		pieceTexts: 'Show the texts about the pieces',
+		pieceTextsHint: 'The background to each piece is then public in the programme for the phone, with its sources. Read it through first.',
 		detailsHint: 'All optional. The website shows the language it is being read in.',
 		textDe: 'Text (German)',
 		textEn: 'Text (English)',
@@ -23,6 +25,7 @@ export const concert: Texts['concert'] = {
 		saved: 'Saved',
 		badLink: 'The ticket link must start with https://.'
 	},
+	asVisitor: 'What visitors see',
 	map: 'Map',
 	openInCalendar: 'In Google Calendar',
 	rehearsals: 'Rehearsals',

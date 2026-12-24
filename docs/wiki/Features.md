@@ -14,7 +14,7 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 **Calendar and sign-ups.** Rehearsals and concerts from Google Calendar. "I'm coming", "Maybe" or "I can't" in one tap, with a +1 for concerts. Reminders about unanswered dates by push notification or email, and a message to everyone who said yes when a date moves or is called off.
 
-**Practice.** A metronome, a tuner and a drone next to the part. A private *practice list*: pieces marked on “My parts” wait on top of the practice area until they’re ticked off.
+**Practice.** A metronome, a tuner and a drone next to the part. A private *practice list*: pieces marked on “My parts” wait on top of the practice area until they’re ticked off. A *random piece* mode opens one part after another from the archive, for sight-reading.
 
 **Inviting an audience.** Once a concert is published, members send friends and family a picture in the look of its poster with a ready text, from the phone's share sheet. The picture is drawn on their device.
 
@@ -26,7 +26,7 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 **Dashboard.** `/verwaltung` opens with what is waiting, the next rehearsal and concert with their answers and tools (programme, rehearsal plan, seating, duties, tickets, attendance), shortcuts for what is added most often, and every area below. Open piece wishes don't count as waiting; they're a link beside the next concert's programme. Everyone sees only what their rights allow. The logic is in `src/lib/server/organise.ts`.
 
-**Library.** The Drive archive as a searchable list. One page per piece with all parts, duration, publisher, composer portrait, rented music and notes. A background check flags parts that are missing, empty or much shorter than the others (*Missing parts*); it never renames a file by itself. The librarian gives gaps a priority and someone to scan them, one part or a whole piece at once; that person gets a push notification and sees them under *Waiting for you*. Crooked or turned scans are straightened for a whole piece in one go and bad ones cleaned (specks, grey veils and copier edges away, notes solid black), with a preview first; the originals are kept in Drive and come back with one click.
+**Library.** The Drive archive as a searchable list. Where parts are missing, a bar shows how much of the instrumentation is there, in percent; a missing score is marked on its own. One page per piece with all parts, duration, publisher, composer portrait, rented music and notes. A background check flags parts that are missing, empty or much shorter than the others (*Missing parts*); it never renames a file by itself. The librarian gives gaps a priority and someone to scan them, one part or a whole piece at once; that person gets a push notification and sees them under *Waiting for you*. Crooked or turned scans are straightened for a whole piece in one go and bad ones cleaned (specks, grey veils and copier edges away, notes solid black), with a preview first; the originals are kept in Drive and come back with one click.
 
 ![A piece](https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/piece.png)
 

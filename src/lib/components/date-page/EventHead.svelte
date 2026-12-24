@@ -64,6 +64,7 @@
 			{/if}
 			{#if invite}<button type="button" onclick={() => (inviting = true)}><Icon name="mail" size={16} />{t.concertInvite.title}</button>{/if}
 			<ShareButton {title} text={shareText} url={page.url.pathname} />
+			{#if data.visitorPage}<a href={data.visitorPage}><Icon name="globe" size={16} />{t.concert.asVisitor}</a>{/if}
 			<!-- Where it came from: a quiet way out, beside sharing rather than among the facts. -->
 			{#if data.kind === 'event' && data.event.url}
 				<a href={data.event.url} target="_blank" rel="noopener noreferrer"><Icon name="calendar" size={16} />{t.concert.openInCalendar}</a>

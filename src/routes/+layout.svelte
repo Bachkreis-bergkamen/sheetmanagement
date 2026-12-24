@@ -36,10 +36,15 @@
 	const groups = $derived(data.groups);
 	const nav = $derived(primaryNav(groups));
 	const path = $derived(page.url.pathname);
+	/** What makes a new page: the address. In the random mode the viewer stays from part to part, and full screen with it. */
+	const inRandomMode = (url: { searchParams: { has(name: string): boolean } } | undefined, route: string | null | undefined) => route === '/ueben/[id]' && !!url?.searchParams.has('zufall');
+	const pageKey = $derived(inRandomMode(page.url, page.route.id) ? 'random-mode' : path);
 	// The practice tools' own window (#410): the tools alone, without the app's bars.
 	const bare = $derived(page.route.id === '/ueben/[id]/werkzeuge');
 	// Someone answering a poll from their personal link has no use for the menu: it only leads to the sign-in.
 	const guest = $derived(page.route.id === '/antwort/umfrage/[token]');
+	// Signing in: black like the top of the website, which links here (#629).
+	const front = $derived(!!page.route.id && (page.route.id === '/anmelden' || /^\/auth\/(passwort|einladung|link)(\/|$)/.test(page.route.id)));
 	// The practice viewer gets the whole width: two pages side by side, and room beside a page for the tools (#410).
 	const wide = $derived(page.route.id === '/ueben/[id]');
 	// The live editor shows the website beside its form.
@@ -152,6 +157,7 @@
 	// landed in the error log. So skip it there, and swallow the rejection when it aborts anyway.
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || document.hidden || navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+		if (inRandomMode(navigation.from?.url, navigation.from?.route.id) && inRandomMode(navigation.to?.url, navigation.to?.route.id)) return;
 		return new Promise((resolve) => {
 			const transition = document.startViewTransition(async () => {
 				resolve();
@@ -209,7 +215,10 @@
 	<main id="inhalt" class="bare">{@render children()}</main>
 	<Toast />
 {:else}
-<div class="app">
+<div class="app" class:front>
+	{#if front}
+		<div class="stage" aria-hidden="true">{#if data.brand.look === 'bold'}<img src={data.logo} alt="" />{/if}</div>
+	{/if}
 	<a class="skip no-print" href="#inhalt">{t.nav.skip}</a>
 	<!-- Early in the page, so the keyboard reaches the tour's card right after the skip link. -->
 	<Tour status={data.tour} account={data.auth === 'on' && !!data.user} name={data.user?.name ?? ''} logo={data.logo} bold={data.brand.look === 'bold'} />
@@ -273,14 +282,17 @@
 	<main id="inhalt" tabindex="-1" class:wide class:roomy>
 		<!-- Outside the page's animation: the tabs stay put while switching between the workspace's pages. -->
 		{#if workspace}<WorkspaceTabs group={workspace} {current} counts={data.counts} />{/if}
-		{#key path}
+		{#key pageKey}
 			<div class="page">
 				{@render children()}
 			</div>
 		{/key}
 		<footer class="footer no-print">
-			{#if links.length}
+			{#if links.length || data.website}
 				<ul class="links" aria-label={t.footer.links}>
+					{#if data.website}
+						<li><a href={data.website}><Icon name="globe" size={18} /><span>{t.footer.website}</span></a></li>
+					{/if}
 					{#each links as link (link.url)}
 						<li>
 							<a href={link.url} target="_blank" rel="noopener noreferrer" title={link.label}>
@@ -318,7 +330,7 @@
 	</nav>
 
 	{/if}
-	<NavMenu groups={menu} current={organising ? ORGANISER_HUB : current} user={data.user ?? null} bind:open={menuOpen} />
+	<NavMenu groups={menu} current={organising ? ORGANISER_HUB : current} user={data.user ?? null} website={data.website} bind:open={menuOpen} />
 	{#if groups.length}<QuickSearch {groups} bind:open={searching} />{/if}
 	<Toast />
 	<UpdateNotice />
@@ -390,6 +402,47 @@
 		min-height: 100dvh;
 		display: flex;
 		flex-direction: column;
+	}
+
+	/* The bars and the footer take the dark scheme's colours; the card between them keeps the page's own. */
+	.front > .topbar,
+	.front > :global(.demo),
+	.front > .tabbar,
+	.front > main > .footer {
+		--accent: var(--accent-dark, var(--brand));
+		--accent-soft: color-mix(in oklab, var(--brand) 16%, transparent);
+		--bg: #0b0b0a;
+		--surface: #161513;
+		--surface-2: #201e1b;
+		--border: #2c2924;
+		--hairline: var(--border);
+		--text: #f2eee4;
+		--text-muted: #a9a293;
+		color: var(--text);
+		color-scheme: dark;
+	}
+
+	.front > .topbar .beta {
+		--warn: #c98a2c;
+	}
+
+	.stage {
+		position: fixed;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		background: #0b0b0a;
+	}
+
+	/* The round emblem huge behind the card, like behind the website's titles. */
+	.stage img {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: max(110vmin, 760px);
+		max-width: none;
+		translate: -50% -50%;
+		opacity: 0.14;
 	}
 
 	.topbar {

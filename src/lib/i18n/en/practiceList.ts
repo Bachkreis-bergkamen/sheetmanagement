@@ -4,6 +4,7 @@ export const practiceList = {
 	lead: 'Pieces you are still working on. Only you can see this.',
 	/** The button at each piece, and while the piece is on the list; tapped again it's off. */
 	add: 'Add to practice list',
+	short: 'Practice list',
 	added: 'On your practice list',
 	remove: 'Take off the practice list',
 	/** In the head of a concert, linking to the list. */

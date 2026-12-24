@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
 
 	/** The narrow card with the logo that the sign-in pages share. */
 	let { children }: { children: Snippet } = $props();
 </script>
 
 <section class="auth-card">
-	<img class="logo" src="/logo.svg" alt="" width="88" height="88" />
+	<img class="logo" src={page.data.logo} alt="" width="88" height="88" />
 	{@render children()}
 </section>
 

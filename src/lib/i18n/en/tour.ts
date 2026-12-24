@@ -46,7 +46,7 @@ export const tour: Texts['tour'] = {
 	how: {
 		home: ["Below the date you tap “I'm coming”, “Maybe” or “I can't”.", 'You can change your answer any time.', 'Tap the date to see its place, time and programme.'],
 		parts: ['Tap the button with your part to open the music.', 'With “Save offline” you have it in the rehearsal hall without reception too.', 'Wrong instrument? Tap “Change” at the top.'],
-		calendar: ['Tap “Calendar” in the bar.', 'Tap a date to open it and answer.', '“Not answered” means: we don’t know yet whether you’re coming.'],
+		calendar: ['Tap “Calendar” in the bar.', 'Tap a date to open it and answer.', 'A dot on the date or “Not answered” means: we don’t know yet whether you’re coming.'],
 		pieces: ['Tap the field and type the title or the composer.', 'Tap a piece to see its parts and recordings.', 'You’ll find the library under “More”.'],
 		more: ['Tap “More”, and a list of all pages opens.', 'At the very bottom you choose light or dark and the text size.', 'Lost? “Overview” always takes you back to the start.'],
 		instruments: ['Choose your instrument.', 'Then tap “Save”.'],

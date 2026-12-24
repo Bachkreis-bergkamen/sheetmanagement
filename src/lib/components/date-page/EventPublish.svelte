@@ -63,6 +63,10 @@
 						<input name="ticketNoteEn" lang="en" maxlength="200" value={details.ticketNote?.en ?? ''} />
 					</label>
 				</div>
+				<label class="piece-texts">
+					<input type="checkbox" name="pieceTexts" checked={!!details.pieceTexts} />
+					<span>{t.concert.publish.pieceTexts}<small>{t.concert.publish.pieceTextsHint}</small></span>
+				</label>
 				<div class="details-actions">
 					<button class="btn secondary small" disabled={detailsSave.busy}>{t.concert.publish.save}</button>
 					{#if form?.publicDetailsSaved}<span class="saved-inline" role="status"><Icon name="check" size={16} />{t.concert.publish.saved}</span>{/if}
@@ -129,6 +133,17 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 		gap: var(--space-3);
+	}
+
+	.piece-texts {
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-2);
+	}
+
+	.piece-texts small {
+		display: block;
+		color: var(--text-muted);
 	}
 
 	.details-actions {

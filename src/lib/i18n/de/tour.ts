@@ -44,7 +44,7 @@ export const tour = {
 	how: {
 		home: ['Unter dem Termin tippst du auf „Ich komme“, „Vielleicht“ oder „Ich kann nicht“.', 'Das kannst du später jederzeit ändern.', 'Ein Tipp auf den Termin zeigt Ort, Zeit und Programm.'],
 		parts: ['Tippe auf den Knopf mit deiner Stimme, um die Noten zu öffnen.', 'Mit „Offline speichern“ hast du sie auch im Probenraum ohne Netz.', 'Falsches Instrument? Tippe oben auf „Ändern“.'],
-		calendar: ['Tippe in der Leiste auf „Kalender“.', 'Tippe auf einen Termin, um ihn zu öffnen und zu antworten.', '„Antwort fehlt“ heißt: Wir wissen noch nicht, ob du kommst.'],
+		calendar: ['Tippe in der Leiste auf „Kalender“.', 'Tippe auf einen Termin, um ihn zu öffnen und zu antworten.', 'Ein Punkt am Datum oder „Antwort fehlt“ heißt: Wir wissen noch nicht, ob du kommst.'],
 		pieces: ['Tippe in das Feld und schreib den Titel oder Komponisten.', 'Tippe auf ein Stück, um Noten und Hörbeispiele zu sehen.', 'Du findest das Archiv unter „Mehr“.'],
 		more: ['Tippe auf „Mehr“, dann öffnet sich eine Liste mit allen Seiten.', 'Ganz unten stellst du hell oder dunkel und die Schriftgröße ein.', 'Verlaufen? „Übersicht“ bringt dich immer zum Anfang zurück.'],
 		instruments: ['Wähl dein Instrument aus.', 'Tippe danach auf „Speichern“.'],

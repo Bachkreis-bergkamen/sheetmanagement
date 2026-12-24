@@ -4,6 +4,7 @@ import { isPastConcert, type Library, type LibraryConcert } from './library.ts';
 import type { FeedEvent } from '#lib/events/ical.ts';
 import { safeLink } from '#lib/links.ts';
 import { slug } from '#lib/music/my-parts.ts';
+import { parseFacts, type ParsedFacts } from '#lib/repertoire/facts.ts';
 
 /**
  * Concerts for the orchestra's own website (#197). The app stays members-only; the website
@@ -30,6 +31,8 @@ export interface PublicDetails {
 	ticketUrl?: string;
 	/** "Eintritt frei, Spenden erbeten" and the like. */
 	ticketNote?: Bilingual;
+	/** Shows each piece's "Wissenswertes" in the concert's programme there; off unless ticked. */
+	pieceTexts?: boolean;
 }
 
 export interface PublicConcert {
@@ -52,8 +55,11 @@ export interface PublicConcert {
 	partners: PublicPartner[];
 	/** Who organises it, when it isn't us; then tickets are sold there (`ticketUrl`), never through /api/karten. */
 	organizer?: { name: string; website?: string };
-	/** `orchestra`: "EO", "KCH", or "EO, KCH" for what we play together. */
-	program: { title: string; composer?: string; orchestra?: string }[];
+	/**
+	 * `orchestra`: "EO", "KCH", or "EO, KCH" for what we play together. `about`: the piece's
+	 * "Wissenswertes" with its sources, only when the organiser ticked it for this concert.
+	 */
+	program: { title: string; composer?: string; orchestra?: string; about?: ParsedFacts }[];
 	text?: Bilingual;
 	ticketUrl?: string;
 	ticketNote?: Bilingual;
@@ -150,7 +156,7 @@ export function readDetails(form: FormData): { details: PublicDetails; badLink: 
 	const text = bilingual(field(form, 'textDe', TEXT_MAX), field(form, 'textEn', TEXT_MAX));
 	const ticketNote = bilingual(field(form, 'ticketNoteDe', NOTE_MAX), field(form, 'ticketNoteEn', NOTE_MAX));
 	return {
-		details: { ...(text ? { text } : {}), ...(ticketUrl ? { ticketUrl } : {}), ...(ticketNote ? { ticketNote } : {}) },
+		details: { ...(text ? { text } : {}), ...(ticketUrl ? { ticketUrl } : {}), ...(ticketNote ? { ticketNote } : {}), ...(form.get('pieceTexts') === 'on' ? { pieceTexts: true } : {}) },
 		badLink: !!link && !ticketUrl
 	};
 }
@@ -164,7 +170,7 @@ export function concertSlug(title: string, date: string): string {
 
 type Unslugged = Omit<PublicConcert, 'slug'>;
 
-function publicConcert(concert: LibraryConcert, library: Library, details: PublicDetails = {}): Unslugged {
+function publicConcert(concert: LibraryConcert, library: Library, { pieceTexts, ...details }: PublicDetails = {}): Unslugged {
 	const event = concert.event;
 	return {
 		id: concert.id,
@@ -178,8 +184,10 @@ function publicConcert(concert: LibraryConcert, library: Library, details: Publi
 		...(concert.organizer ? { organizer: { name: concert.organizer.name, ...(concert.organizer.website ? { website: concert.organizer.website } : {}) } } : {}),
 		program: concert.program.map((item) => {
 			// A guest piece names its composer on its row, ours in "Stücke".
-			const composer = item.composer ?? (item.pieceId ? library.piecesById.get(item.pieceId)?.composer : undefined);
-			return { title: item.title, ...(composer ? { composer } : {}), ...(item.orchestra ? { orchestra: item.orchestra } : {}) };
+			const piece = item.pieceId ? library.piecesById.get(item.pieceId) : undefined;
+			const composer = item.composer ?? piece?.composer;
+			const about = pieceTexts ? parseFacts(piece?.sheet?.facts) : undefined;
+			return { title: item.title, ...(composer ? { composer } : {}), ...(item.orchestra ? { orchestra: item.orchestra } : {}), ...(about?.paragraphs.length ? { about } : {}) };
 		}),
 		...details
 	};

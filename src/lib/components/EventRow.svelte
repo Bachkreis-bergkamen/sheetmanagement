@@ -20,6 +20,7 @@
 	} = $props();
 
 	const ANSWER_ICONS = { yes: 'check', maybe: 'minus', no: 'x', open: 'bell' } as const;
+	/** Unanswered: a dot on the date. Only the next date says it in words too, so the dot explains itself. */
 	const answered = $derived(answer === undefined || event.past ? null : (answer ?? 'open'));
 	// The title leads; the type and the concert are said again only when the title doesn't say them.
 	const typeLabel = $derived(t.concerts.types[event.type]);
@@ -32,6 +33,7 @@
 		<span class="weekday">{event.date.weekday}</span>
 		<span class="day">{event.date.day}</span>
 		<span class="month">{event.date.month}</span>
+		{#if answered === 'open'}<span class="open-dot"></span>{/if}
 	</span>
 	<span class="body">
 		<span class="title">
@@ -46,9 +48,10 @@
 			     line break there would be a space before the dot, and the dot could start a line. -->
 			{event.date.time || t.concerts.allDay}{#if event.location}{'\u00a0· '}{event.location.split(',')[0].trim()}{/if}{#if concertTitle && event.type !== 'konzert' && !saysConcert}{'\u00a0· '}{t.concerts.forConcert(concertTitle)}{/if}
 		</span>
-		{#if answered || event.tentative}
+		{#if answered === 'open' && !badge}<span class="sr">{t.signups.status.open}</span>{/if}
+		{#if (answered && (answered !== 'open' || badge)) || event.tentative}
 			<span class="pills">
-				{#if answered}
+				{#if answered && (answered !== 'open' || badge)}
 					<span class="answer {answered}"><Icon name={ANSWER_ICONS[answered]} size={14} />{t.signups.status[answered]}</span>
 				{/if}
 				{#if event.tentative}<span class="tentative">{t.concerts.tentative}</span>{/if}
@@ -87,6 +90,7 @@
 	}
 
 	.date {
+		position: relative;
 		display: grid;
 		justify-items: center;
 		flex: none;
@@ -101,6 +105,18 @@
 	.row.konzert .date {
 		background: var(--accent);
 		color: var(--accent-contrast);
+	}
+
+	/* On the block's corner, ringed by the row's own colour so it stands off a concert's filled block. */
+	.open-dot {
+		position: absolute;
+		top: -4px;
+		right: -4px;
+		width: 14px;
+		height: 14px;
+		border: 2px solid var(--surface);
+		border-radius: 50%;
+		background: var(--accent);
 	}
 
 	.weekday,
@@ -188,7 +204,7 @@
 		clip: rect(0 0 0 0);
 	}
 
-	/* Your answer, in its colour; a date still waiting for one stands out most. */
+	/* Your answer, in its colour. */
 	.answer {
 		--answer: var(--text-muted);
 		display: inline-flex;

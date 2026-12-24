@@ -12,6 +12,7 @@
 	import DrillCard from '#lib/components/practice-hub/DrillCard.svelte';
 	import HubOffers from '#lib/components/practice-hub/HubOffers.svelte';
 	import HubRound from '#lib/components/practice-hub/HubRound.svelte';
+	import RandomCard from '#lib/components/practice-hub/RandomCard.svelte';
 	import RoundScreen from '#lib/components/practice-hub/RoundScreen.svelte';
 	import StandingCard from '#lib/components/practice-hub/StandingCard.svelte';
 	import ReachTest from '#lib/components/ReachTest.svelte';
@@ -424,6 +425,7 @@
 		{/if}
 
 		{#if data.listed.length}<PracticeList pieces={data.listed} />{/if}
+		{#if data.synced}<RandomCard own={data.instruments.length > 0} />{/if}
 
 		<HubOffers
 			{announceInstrument}

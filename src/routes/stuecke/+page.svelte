@@ -13,7 +13,9 @@
 	import { applyFilters, known, type FilterGroup, type FilterOption } from '#lib/filters.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Nothing from '#lib/components/Nothing.svelte';
+	import RandomButton from '#lib/components/RandomButton.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import VoicesThere from '#lib/components/VoicesThere.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import { config } from '#lib/config/index.ts';
 	import { dateFormat } from '#lib/events/format.ts';
@@ -276,11 +278,14 @@
 		</p>
 	{/if}
 
-	<p class="count" aria-live="polite">
-		{t.pieces.count(visible.length)}
-		{#if chosen.includes(NEEDS_WORK)}· <a class="gaps-link" href="/fehlende-stimmen">{t.gaps.link} →</a>{/if}
-		{#if data.canWish && visible.length}· {t.scanWish.pieceMissing} <a class="gaps-link" href={wishHref}>{t.scanWish.button}</a>{/if}
-	</p>
+	<div class="under">
+		<p class="count" aria-live="polite">
+			{t.pieces.count(visible.length)}
+			{#if chosen.includes(NEEDS_WORK)}· <a class="gaps-link" href="/fehlende-stimmen">{t.gaps.link} →</a>{/if}
+			{#if data.canWish && visible.length}· {t.scanWish.pieceMissing} <a class="gaps-link" href={wishHref}>{t.scanWish.button}</a>{/if}
+		</p>
+		<RandomButton />
+	</div>
 
 	{#if visible.length === 0}
 		<Nothing text={t.pieces.noResults} glyphs={['violin', 'clarinet', 'trumpet']}>
@@ -322,10 +327,16 @@
 									{/if}
 								</span>
 								<span class="side">
-									{#if piece.status !== 'ok'}
-										<span class="status {piece.status}">{t.pieces.status[piece.status]}</span>
+									{#if piece.voices || piece.status !== 'ok' || piece.noScore}
+										<span class="marks">
+											{#if piece.voices}
+												<VoicesThere voices={piece.voices} />
+											{:else if piece.status !== 'ok'}
+												<span class="status {piece.status}">{t.pieces.status[piece.status]}</span>
+											{/if}
+											{#if piece.noScore}<span class="status missing">{t.pieces.noScore}</span>{/if}
+										</span>
 									{/if}
-									{#if piece.noScore}<span class="status missing">{t.pieces.noScore}</span>{/if}
 									{#if piece.status !== 'none'}<span class="parts">{t.pieces.parts(piece.partCount)}</span>{/if}
 									<span class="chevron"><Icon name="chevron" size={16} /></span>
 								</span>
@@ -526,8 +537,18 @@
 		font-weight: 600;
 	}
 
-	.count {
+	.under {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
 		margin: var(--space-3) 0 var(--space-2);
+	}
+
+	.count {
+		flex: 1 1 12rem;
+		margin: 0;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 	}
@@ -614,6 +635,12 @@
 		font-size: var(--text-sm);
 	}
 
+	.marks {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
 	.status {
 		padding: 1px var(--space-2);
 		white-space: nowrap;
@@ -668,6 +695,13 @@
 
 		.side {
 			gap: var(--space-2);
+		}
+
+		/* One above the other, so the title keeps its room. */
+		.marks {
+			flex-direction: column;
+			align-items: flex-end;
+			gap: var(--space-1);
 		}
 	}
 </style>

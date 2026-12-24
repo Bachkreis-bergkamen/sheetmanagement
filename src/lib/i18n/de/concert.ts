@@ -9,7 +9,9 @@ export const concert = {
 		/** Below the switch for a concert ahead (#608). */
 		inviteOff: 'Danach können Mitglieder mit einem fertigen Bild und Text Freunde und Familie einladen.',
 		inviteOn: 'Mitglieder können oben auf dieser Seite Freunde und Familie einladen.',
-		details: 'Text und Karten für die Website',
+		details: 'Texte und Karten für die Website',
+		pieceTexts: 'Texte zu den Stücken zeigen',
+		pieceTextsHint: 'Das Wissenswerte zu jedem Stück steht dann öffentlich im Programm fürs Handy, mit seinen Quellen. Lies es vorher einmal durch.',
 		detailsHint: 'Alles freiwillig. Die Website zeigt die Sprache, in der sie gerade gelesen wird.',
 		textDe: 'Text (deutsch)',
 		textEn: 'Text (englisch)',
@@ -21,6 +23,8 @@ export const concert = {
 		saved: 'Gespeichert',
 		badLink: 'Der Link zu den Karten muss mit https:// beginnen.'
 	},
+	/** Opens the concert on the public website. */
+	asVisitor: 'So sehen es Besucher',
 	map: 'Karte',
 	openInCalendar: 'Im Google Kalender',
 	rehearsals: 'Proben',

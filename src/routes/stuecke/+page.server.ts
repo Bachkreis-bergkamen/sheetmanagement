@@ -76,7 +76,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 	// Only what the list shows; of the parts just their instruments, for the search.
 	const now = Date.now();
-	const pieces: ListedPiece[] = library.pieces.map(({ id, title, composer, catalogue, category, programs, partCount, status, noScore, search, sheet, detail }) => ({
+	const pieces: ListedPiece[] = library.pieces.map(({ id, title, composer, catalogue, category, programs, partCount, status, noScore, voices, search, sheet, detail }) => ({
 		id,
 		title,
 		composer,
@@ -86,6 +86,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		partCount,
 		status,
 		...(noScore ? { noScore } : {}),
+		...(voices ? { voices } : {}),
 		search,
 		recording: !!sheet?.recording || !!audioParts(detail?.parts ?? []).length,
 		instruments: findables.get(id)?.instruments ?? [],

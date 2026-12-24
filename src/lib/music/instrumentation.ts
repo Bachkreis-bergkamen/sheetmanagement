@@ -4,7 +4,7 @@ import { instrumentLabel } from './instrument-label.ts';
 import { bySection, matchParts, playedParts, playsOwnVoice, setsFor, standsInFor, type InstrumentChoice } from './my-parts.ts';
 import { AD_LIB, createInstrumentMatcher, formatBars, parsePartName, readBars, type BarRange, type InstrumentMatcher } from './part-name.ts';
 import { tokenize } from './text.ts';
-import type { Part, PieceDetail } from './types.ts';
+import type { Part, PieceDetail, VoiceCount } from './types.ts';
 
 /**
  * A piece's Besetzung (#249): the instruments its score is written for, kept as text in the
@@ -531,17 +531,25 @@ export function withoutReported(voices: ScoredVoice[], reported: string[], confi
 	});
 }
 
+/** One per part number: "Geige 1 & 2" are two voices, "Oboe" is one. */
+const countVoices = (voices: ScoredVoice[]) => voices.reduce((sum, { numbers }) => sum + Math.max(1, numbers.length), 0);
+
 /**
- * The voices of a piece's Besetzung without a part in the section people play; none for a
- * piece without parts, whose status already says so.
+ * How many voices of a piece's Besetzung have a part to play from, in the section people play.
+ * A placeholder (FEHLT) or an empty file (LEER) is none; optional voices don't count, and the
+ * score isn't a voice. Undefined when nobody can tell: no Besetzung the app can read, or no parts.
  */
-export function unscoredVoices(
-	detail: Pick<PieceDetail, 'parts' | 'sections'> | undefined,
+export function voiceCount(
+	detail: Pick<PieceDetail, 'parts' | 'sections'>,
 	instrumentation: string | undefined,
 	config: OrchestraConfig
-): ScoredVoice[] {
-	if (!detail?.parts.length || !instrumentation?.trim()) return [];
-	return missingVoices(readInstrumentation(instrumentation, config), playedParts(detail), config);
+): VoiceCount | undefined {
+	if (!detail.parts.length || !instrumentation?.trim()) return undefined;
+	const voices = readInstrumentation(instrumentation, config);
+	const total = countVoices(voices.filter((voice) => !voice.optional));
+	if (!total) return undefined;
+	const parts = playedParts(detail).filter((part) => part.status !== 'missing' && part.status !== 'empty');
+	return { there: total - countVoices(missingVoices(voices, parts, config)), total };
 }
 
 /**

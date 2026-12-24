@@ -44,6 +44,7 @@ Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf b
 
 ### Lücken und Meldungen
 
+- **Archiv:** Fehlen Stimmen, zeigt ein Balken, wie viel Prozent der Besetzung da sind. Die Partitur zählt nicht mit; fehlt sie, steht **Partitur fehlt** daneben. Ohne eingetragene Besetzung bleibt es bei **Stimmen fehlen**.
 - **Fehlende Stimmen** zeigt alle Lücken. Mit **Scan planen** gibst du eine Lücke weiter, mit Priorität und einer Person; sie bekommt Bescheid.
 - **Laut Besetzung, keine Stimme** heißt dort: Die Besetzung nennt ein Instrument, für das es keine Datei gibt. Eine Datei **Percussion** oder **Schlagwerk** zählt für alle Schlaginstrumente, außer die Besetzung sagt genauer, was sie enthält (**Percussion: Triangel & Becken**). Eine Stimme, die nicht nötig ist, bekommt in der Besetzung **(ad lib.)** und fehlt dann nicht mehr.
 - **Meldungen** sammelt, was Mitglieder gemeldet haben.
@@ -70,7 +71,7 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 
 **Fahrt auf der Website:** Auf der Seite der Fahrt unten unter „Website“ einen Text schreiben und veröffentlichen. Die Website bekommt Name, Tage, Orchester, den Text und bei Konzertfahrten die veröffentlichten Konzerte, nie Teilnehmende, Plan oder Listen. Die Orte kommen nur mit, wenn du es ankreuzt, am besten erst nach der Fahrt.
 
-**Konzert veröffentlichen:** Beim Konzert unter **Planung** bei „Website“ auf **Veröffentlichen**. Dann steht es auf der Website, und Mitglieder können mit einem fertigen Bild und Text Freunde und Familie einladen. Der **Hinweis zu Karten**, etwa „Eintritt frei“, steht mit auf der Einladung.
+**Konzert veröffentlichen:** Beim Konzert unter **Planung** bei „Website“ auf **Veröffentlichen**. Dann steht es auf der Website, und Mitglieder können mit einem fertigen Bild und Text Freunde und Familie einladen. Der **Hinweis zu Karten**, etwa „Eintritt frei“, steht mit auf der Einladung. Mit dem Haken bei **Texte zu den Stücken zeigen** steht das Wissenswerte zu jedem Stück im Programm fürs Handy auf der Website.
 
 **Gut zu wissen:** Beim Termin auf „Treffzeit, Kleidung und Mitbringen eintragen“. Mitglieder sehen es dort, für den nächsten Termin auf der Übersicht und in ihrem Kalender, Eltern im Elternbereich. Vor einem Konzert geht es am Nachmittag davor (ab 15 Uhr) als Nachricht an alle, die zugesagt haben, also bis dahin eintragen. Auf die Website kommt es nicht.
 
