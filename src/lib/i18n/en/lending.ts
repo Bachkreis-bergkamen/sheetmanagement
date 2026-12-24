@@ -60,7 +60,7 @@ export const lending = {
 	statusWhileOut: 'While it is on loan, it stays "On loan".',
 	remove: 'Delete instrument',
 	removeQuestion: "Delete this instrument? This can't be undone.",
-	removeHint: 'Only an instrument without loans and without repair or check entries can be deleted. Retire the others, so their history stays on record.',
+	removeHint: 'Only an instrument without loans, photos and repair or check entries can be deleted. Retire the others, so their history stays on record.',
 	gone: 'This instrument no longer exists.',
 	failed: "That didn't work. Please try again.",
 	problems: {
@@ -123,6 +123,22 @@ export const lending = {
 		removed: 'Entry deleted.',
 		due: 'Check-up due',
 		problems: { 'what-missing': 'What was done?', 'bad-date': "The date can't be read or is in the future.", 'bad-cost': 'Please enter the cost as a number, e.g. 65.50.', 'next-not-later': 'The next check-up has to be after this day.' }
+	},
+	photos: {
+		title: 'Photos of the condition',
+		none: 'No photos yet.',
+		add: 'Add photos',
+		lead: 'Best before handing it over and after it comes back. Whoever has the instrument sees them too.',
+		day: 'Taken on',
+		note: 'What does it show?',
+		noteHint: 'e.g. scratch on the ribs, before handing it over',
+		alt: (day: string) => `Photo from ${day}`,
+		remove: 'Delete photo',
+		removeQuestion: 'Delete this photo?',
+		removed: 'Photo deleted.',
+		gone: 'This photo no longer exists.',
+		tooMany: (max: number) => `At most ${max} photos per instrument. Delete older ones first.`,
+		notSetUp: "The storage for photos isn't set up."
 	},
 	receipt: {
 		ask: 'Did you get the instrument like this? If something is wrong, please tell the person who gave it to you first.',

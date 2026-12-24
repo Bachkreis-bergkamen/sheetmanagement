@@ -263,6 +263,8 @@ export const PAGES = {
 	'/api/offline': { endpoint: true },
 	'/api/orte': { endpoint: true },
 	'/api/portraet': { endpoint: true },
+	// Photos of a lent instrument: its borrower or a keeper, decided there.
+	'/api/leihinstrumente/[id]/[size]': { feature: 'lending', endpoint: true },
 	'/api/suche': { endpoint: true },
 	'/api/ueben': { endpoint: true },
 	'/api/ueben/notizen': { endpoint: true },
