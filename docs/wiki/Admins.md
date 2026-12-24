@@ -71,7 +71,7 @@ Eine Rolle ist eine Gruppe mit Rechten. Vergib möglichst Rollen statt einzelner
 
 **Wiederherstellen** ersetzt alles, was in der Datei steht. Lade vorher den jetzigen Stand herunter, dann kannst du zurück. Die Noten selbst liegen in Google Drive und sind in keiner dieser Sicherungen.
 
-**Nicht in der Datei**, nur in den 30 Tagen von Cloudflare: Fahrten, Terminumfragen, Dienste, Leihinstrumente, Kummerkasten, Elternmitteilungen, Konzertkarten, Fotoalbum, Fotoerlaubnis, Passwörter und Übezeiten.
+**Nicht in der Datei**, nur in den 30 Tagen von Cloudflare: der Kummerkasten und die ausgefüllten Listen der Fahrten (Ernährung, Notfallkontakt, Einverständnisse …), weil sie zu vertraulich für Drive sind, dazu Passwörter und alles aus dem Übebereich. Eine Wiederherstellung lässt sie, wie sie sind. In einer neuen Datenbank setzt jede·r ein neues Passwort. Vom Fotoalbum sind die Angaben in der Datei, die Bilder nicht. Dateien von vor Weihnachten 2026 haben auch Fahrten, Umfragen, Dienste, Leihinstrumente, Elternmitteilungen, Karten und Fotoerlaubnis noch nicht.
 
 **Ausprobieren, ohne die App anzufassen:** `node scripts/test-restore.mjs <Datei>` spielt eine Sicherung in eine leere Wegwerf-Datenbank auf dem eigenen Rechner ein und vergleicht sie mit der Datei. Am besten einmal im Jahr und nach größeren Umbauten. Die Datei enthält Namen und Adressen: danach löschen, auch aus dem Papierkorb.
 

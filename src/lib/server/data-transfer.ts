@@ -1,7 +1,9 @@
 import { LAYOUT, type TabKey } from '#lib/repertoire/sheet.ts';
+import { backupTables, readTables, restoreStatements, type TableRows } from './backup-tables.ts';
 import { forgetDataState } from './data-source.ts';
 import { getStore } from './db/index.ts';
 import { prepareImport, type SkippedRow } from './db/schema.ts';
+import { appEnv } from './env.ts';
 import { getRepertoire } from './repertoire.ts';
 import { withSheetLock } from './sheet-lock.ts';
 
@@ -18,7 +20,9 @@ export interface TabPlan {
 
 export interface ImportPlan {
 	tabs: TabPlan[];
-	/** Rows that go into D1. */
+	/** The tables besides the tabs: trips, polls, duties and so on. */
+	tables: { table: string; rows: number }[];
+	/** Rows that go into D1, from tabs and tables. */
 	rows: number;
 	/** Rows that break a link or check and stay behind, with why. */
 	skipped: SkippedRow[];
@@ -62,24 +66,36 @@ export function backupTabs(backup: unknown): Partial<Record<TabKey, { row: numbe
 
 /**
  * Puts a backup back into D1 (#186): the way back after a mistake older than Time Travel's 30
- * days, or onto a new database. Everything in D1 is replaced.
+ * days, or onto a new database. What the file holds is replaced; the rest stays (backup-tables.ts).
  */
 export async function restoreFromBackup(backup: unknown): Promise<ImportPlan> {
 	const tabs = backupTabs(backup);
 	const keys = Object.keys(tabs) as TabKey[];
+	const db = database();
+	const tables = db ? backupTables(backup) : {};
+	// A new database has no tables yet, and the statements below look up their columns.
+	if (db) await getStore().migrate();
 	const plan = await withSheetLock(async () => {
 		const prepared = prepareImport(tabs);
-		await getStore().importData(prepared, keys);
+		await getStore().importData(prepared, keys, db && (await restoreStatements(db, tables)));
 		forgetDataState();
 		const plans = keys.map((key) => ({ key, tab: LAYOUT[key].tab, rows: prepared.rows[key]?.length ?? 0 }));
-		return { tabs: plans, rows: plans.reduce((sum, tab) => sum + tab.rows, 0), skipped: prepared.skipped } satisfies ImportPlan;
+		const more = Object.entries(tables).map(([table, rows]) => ({ table, rows: rows.length }));
+		return { tabs: plans, tables: more, rows: [...plans, ...more].reduce((sum, { rows }) => sum + rows, 0), skipped: prepared.skipped } satisfies ImportPlan;
 	});
 	await getRepertoire({ force: true });
 	return plan;
 }
 
-/** Everything people maintain, by tab and column key; for the admins' download and the backup. */
-export async function allData(): Promise<{ tabs: Record<string, Record<string, string>[]> }> {
+/** D1 itself; the memory store (demo, tests) has only the tabs. */
+const database = () => (getStore().kind === 'd1' ? appEnv().DB : undefined);
+
+/** Everything people maintain, by tab and column key, and the other tables by column; for the admins' download and the backup. */
+export async function allData(): Promise<{ tabs: Record<string, Record<string, string>[]>; tables: TableRows }> {
 	const data = await getStore().readData();
-	return { tabs: Object.fromEntries(Object.entries(data).map(([key, rows]) => [key, (rows ?? []).map((row) => row.cells)])) };
+	const db = database();
+	return {
+		tabs: Object.fromEntries(Object.entries(data).map(([key, rows]) => [key, (rows ?? []).map((row) => row.cells)])),
+		tables: db ? await readTables(db) : {}
+	};
 }

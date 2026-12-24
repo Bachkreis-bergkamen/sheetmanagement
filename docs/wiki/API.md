@@ -251,7 +251,7 @@ These serve the app's own pages. They need the **session cookie** of a signed-in
 | `GET /kalender/{id}/musikfolge.csv` | `programme.bearbeiten`: the GEMA music list |
 | `GET /kalender/{id}/karten/gaeste.csv`, `GET`, `POST /api/einlass/{concert}` | `karten.verwalten`: guest list, the door app |
 | `GET /fahrten/{id}/auswertung/{liste}.csv` | Those who may read the trip's lists |
-| `GET /api/daten` | `mitglieder.verwalten`: *Alles herunterladen*, every tab as JSON |
+| `GET /api/daten` | `mitglieder.verwalten`: *Alles herunterladen*, every tab and the other backed-up tables as JSON |
 
 ### Without a session
 
