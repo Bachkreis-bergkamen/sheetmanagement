@@ -8,6 +8,7 @@ import { getLibrary } from '#lib/server/library.ts';
 import { today } from '#lib/server/members.ts';
 import { neighbourParts } from '#lib/server/my-concerts.ts';
 import { archivePart, offersFor, ownPart } from '#lib/server/practice.ts';
+import { randomSteps } from '#lib/server/random-piece.ts';
 import { getAccessList, getFeedback, getMusicConfig, getPartAssignments } from '#lib/server/repertoire.ts';
 import { signupsIfOn } from '#lib/server/signups.ts';
 import { isActiveReport } from '#lib/feedback/feedback.ts';
@@ -23,7 +24,7 @@ const PDF = 'application/pdf';
  * but without practice time and sharing; only sign-in off (the app is public then, and the PDFs
  * stay behind Drive's sharing) opens it where "Meine Noten" would.
  */
-export const load: PageServerLoad = async ({ params, locals }) => {
+export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const elsewhere = () => redirect(303, partUrl(params.id, PDF, locals.access.viaLink), { external: FILE_ORIGINS });
 	const user = locals.access.user;
 	if (locals.auth !== 'on' || !user || !locals.access.member) elsewhere();
@@ -70,6 +71,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		sharedAt: shared?.at ?? null,
 		// The pieces before and after on the programme, for the member's own parts.
 		neighbours: own && member ? neighbourParts(params.id, library, member, music, assignments.assignments, signups) : { previous: null, next: null },
+		// In the random mode ("Zufallsstück", /ueben/zufall): the parts before and after in its shuffle.
+		random: randomSteps(catalog.catalog, member?.instrument ?? '', music, found!.piece.id, url.searchParams),
 		// Problems with this part still looked after, so nobody reports them twice (#306).
 		reports: (feedback?.reports ?? []).filter((report) => report.fileId === params.id && isActiveReport(report)).map(({ kind, comment }) => ({ kind, comment })),
 		canReport: !!feedback?.tables.reports

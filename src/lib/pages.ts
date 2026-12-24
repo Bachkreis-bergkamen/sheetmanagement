@@ -95,6 +95,8 @@ export const PAGES = {
 	'/ueben': { feature: 'drills', nav: [{ group: 'musik', label: t.nav.drills, icon: 'note' }] },
 	'/ueben/[id]': {},
 	'/ueben/[id]/werkzeuge': {},
+	// The random mode: picks a part and opens it in the viewer, so it stays with it when the drills are off.
+	'/ueben/zufall': {},
 	// A member's own look back at the year (#592); from the profile, and from the start page around New Year.
 	'/rueckblick': {},
 	'/chronik': { feature: 'chronicle', nav: [{ group: 'musik', label: t.nav.chronicle, icon: 'history' }] },

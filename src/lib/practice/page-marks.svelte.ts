@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { keepPage, keptPages, mergeMarks, sendPending, type KeptPage } from '../offline/marks.ts';
 import { MAX_PAGE_POINTS, MAX_STROKES, pagePoints, type Stroke } from './marks.ts';
 
@@ -23,6 +24,8 @@ export class PageMarks {
 	/** Within one wipe of the eraser, which is one undo step. */
 	wiping = false;
 	#file: () => string;
+	/** The part the marks belong to, once followed (see follow). */
+	#opened: string | null = null;
 	#history = new Map<number, Stroke[][]>();
 	#timers = new Map<number, ReturnType<typeof setTimeout>>();
 
@@ -117,8 +120,10 @@ export class PageMarks {
 
 	async save(page: number, keepalive = false) {
 		this.#timers.delete(page);
-		const file = this.#file();
+		const file = this.#opened ?? this.#file();
 		const strokes = this.on(page);
+		/** Another part may be open by the time the answer comes: its state isn't this one's. */
+		const current = () => file === (this.#opened ?? this.#file());
 		try {
 			const response = await fetch('/api/ueben/notizen', {
 				method: 'PUT',
@@ -127,15 +132,17 @@ export class PageMarks {
 				keepalive
 			});
 			if (!response.ok) {
+				if (!current()) return;
 				this.failure = String(response.status);
 				this.saving = 'failed';
 			} else {
 				await keepPage(file, page, strokes, false);
-				if (!this.#timers.size && this.saving !== 'failed' && this.saving !== 'queued') this.saving = 'saved';
+				if (current() && !this.#timers.size && this.saving !== 'failed' && this.saving !== 'queued') this.saving = 'saved';
 			}
 		} catch {
 			// No connection: kept on the device and sent once it's back.
 			await keepPage(file, page, strokes, true);
+			if (!current()) return;
 			this.failure = '';
 			this.saving = 'queued';
 		}
@@ -155,13 +162,32 @@ export class PageMarks {
 	}
 
 	/**
+	 * Another part in the same viewer (the random mode): what still waits goes out under the last
+	 * one, and its undo steps go, which would put its marks into this one.
+	 */
+	open(file: string) {
+		if (this.#opened === file) return;
+		if (this.#opened !== null) {
+			this.leave();
+			this.#history.clear();
+			this.refused = false;
+			this.saving = 'idle';
+			this.failure = '';
+		}
+		this.#opened = file;
+	}
+
+	/**
 	 * Keeps the marks in step with the viewer; called once as it starts. The marks the server
 	 * sent, with what this device drew and the server hasn't got (or, offline, a page kept days
 	 * ago); back online, what was drawn offline goes out; leaving, what's still waiting goes now.
 	 */
 	follow(saved: () => Record<number, Stroke[]>) {
 		$effect.pre(() => {
-			this.marks = { ...saved() };
+			const file = this.#file();
+			const server = saved();
+			untrack(() => this.open(file));
+			this.marks = { ...server };
 		});
 		$effect(() => {
 			const server = saved();

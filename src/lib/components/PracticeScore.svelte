@@ -99,6 +99,10 @@
 
 	/** The tool shown; tools once opened stay mounted (see OpenTools). */
 	const toolbox = new OpenTools();
+	// The next part in the same viewer may have no recording: its panel closes.
+	$effect(() => {
+		if (toolbox.active && !tools.some((tool) => tool.value === toolbox.active)) toolbox.close();
+	});
 
 	let score = $state<OpenScore | null>(null);
 	let pages = $state(0);
@@ -178,6 +182,8 @@
 				score = opened;
 				pages = opened.doc.numPages;
 				page = startAt === 'last' ? pages : 1;
+				// Page 1 again, but of another part: it starts at its top too.
+				shownPage = 0;
 				const first = await canvases.size(opened, 1);
 				if (!cancelled) firstPage = first;
 			} catch {

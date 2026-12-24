@@ -125,4 +125,20 @@ describe('PageMarks', () => {
 		expect(marks.on(2)).toEqual([line(0.5)]);
 		expect(marks.on(3)).toEqual([line(0.7)]);
 	});
+
+	it('starts anew for another part in the same viewer, sending what waited under the last one', () => {
+		let file = 'first';
+		const marks = new PageMarks(() => file);
+		marks.open('first');
+		marks.add(1, line(0.1));
+		file = 'second';
+		marks.open('second');
+		marks.marks = {};
+		expect(sent()).toEqual([{ file: 'first', page: 1, strokes: [line(0.1)] }]);
+		// Undo doesn't bring the first part's marks here.
+		marks.undo(1);
+		vi.advanceTimersByTime(SAVE_DELAY);
+		expect(marks.on(1)).toEqual([]);
+		expect(sent()).toHaveLength(1);
+	});
 });
