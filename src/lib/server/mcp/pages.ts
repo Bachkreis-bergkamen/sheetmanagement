@@ -61,7 +61,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/fahrten/[id]/transport': 'Transport: bus, cars, trains, who goes in which, big instruments.',
 	'/fahrten/[id]/unterkunft': 'Rooms: beds, who sleeps where, room wishes.',
 	'/leihinstrumente': 'The orchestra’s instruments lent to members: inventory, what is out with whom; add instruments.',
-	'/leihinstrumente/[id]': 'One lending instrument: edit, lend, take back, delete, its loans so far.',
+	'/leihinstrumente/[id]': 'One lending instrument: edit, lend, take back, delete, photos of its condition, repairs, its loans so far.',
 	'/dienste': 'Dienste across dates: open places, who did how many, templates.',
 	'/fotos': 'The photo album: albums of concerts, rehearsals and trips.',
 	'/fotos/[type]/[id]': 'One album (type konzert, fahrt or sonstiges): its photos and comments. Uploading photos needs the browser.',

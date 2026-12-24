@@ -129,6 +129,23 @@ describeStore('lending', { sql: (db) => new SqlLendingStore(db), memory: () => n
 		for (const loan of await store.loans()) expect(loan).not.toHaveProperty('wish');
 	});
 
+	it('keeps photos of the condition, and the instrument with them (#296)', async () => {
+		const store = make();
+		const violin = await store.addInstrument({ kind: 'Violine', status: 'available' });
+		const shot = { instrumentId: violin.id, width: 1600, height: 1200, bytes: 300_000, by };
+		const before = await store.addPhoto({ ...shot, day: '2026-09-01', note: 'Vor der Ausgabe' });
+		const after = await store.addPhoto({ ...shot, day: '2027-07-10' });
+		expect((await store.photos(violin.id)).map((photo) => photo.id)).toEqual([after.id, before.id]);
+		expect(await store.photo(before.id)).toEqual({ ...shot, id: before.id, day: '2026-09-01', note: 'Vor der Ausgabe', createdAt: before.createdAt });
+		expect(await store.photoBytes()).toBe(600_000);
+		expect(await store.removeInstrument(violin.id)).toBe(false);
+		await store.removePhoto(before.id);
+		await store.removePhoto(after.id);
+		expect(await store.photo(before.id)).toBeNull();
+		expect(await store.photoBytes()).toBe(0);
+		expect(await store.removeInstrument(violin.id)).toBe(true);
+	});
+
 	it('lends nothing in repair, retired or unknown', async () => {
 		const store = make();
 		const clarinet = await store.addInstrument({ kind: 'Klarinette', status: 'repair' });

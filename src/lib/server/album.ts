@@ -8,6 +8,7 @@ import { MemoryAlbumStore, MemoryPhotoFiles, R2PhotoFiles, SqlAlbumStore, type A
 import { DEMO_ADMIN, DEMO_DESK_PARTNER, DEMO_MEMBER } from './demo/data.ts';
 import type { D1 } from './db/sql.ts';
 import { appEnv, features, isDemo } from './env.ts';
+import { lendingStore } from './lending.ts';
 import { getLibrary, isPastConcert, orchestraOf } from './library.ts';
 import { today } from './members.ts';
 import { notShownAt } from './photos.ts';
@@ -31,11 +32,18 @@ const r2 = new WeakMap<R2Like, R2PhotoFiles>();
 export async function albumStorage(): Promise<{ store: AlbumStore; files: PhotoFiles } | null> {
 	if (!features().album) return null;
 	if (isDemo()) return (demo ??= demoAlbum());
-	const { DB: db, PHOTOS: bucket } = env as { DB?: D1; PHOTOS?: R2Like };
-	if (!db || !bucket) return null;
+	const db = (env as { DB?: D1 }).DB;
+	const files = photoFiles();
+	return db && files ? { store: sql(db), files } : null;
+}
+
+/** The images in R2, also for the lent instruments (lending-photos.ts); null without the binding. */
+export function photoFiles(): PhotoFiles | null {
+	const bucket = (env as { PHOTOS?: R2Like }).PHOTOS;
+	if (!bucket) return null;
 	let files = r2.get(bucket);
 	if (!files) r2.set(bucket, (files = new R2PhotoFiles(bucket)));
-	return { store: sql(db), files };
+	return files;
 }
 
 /**
@@ -208,9 +216,10 @@ export async function myAlbum(email: string) {
 	}
 }
 
-/** The storage budget and what's used of it (#408). */
+/** The storage budget and what's used of it (#408), photos of lent instruments included. */
 export async function storageUse(store: AlbumStore): Promise<{ stored: number; budget: number }> {
-	return { stored: await store.storedBytes(), budget: storageBudget(isDemo() ? undefined : appEnv().PHOTOS_MAX_GB) };
+	const [album, instruments] = await Promise.all([store.storedBytes(), lendingStore().then((lending) => lending?.photoBytes() ?? 0)]);
+	return { stored: album + instruments, budget: storageBudget(isDemo() ? undefined : appEnv().PHOTOS_MAX_GB) };
 }
 
 /**

@@ -60,7 +60,7 @@ export const lending = {
 	statusWhileOut: 'Solange es verliehen ist, bleibt es „Verliehen“.',
 	remove: 'Instrument löschen',
 	removeQuestion: 'Dieses Instrument löschen? Das lässt sich nicht rückgängig machen.',
-	removeHint: 'Nur ein Instrument ohne Verleih und ohne Einträge bei „Reparatur und Pflege“ lässt sich löschen. Die anderen musterst du aus, damit ihre Geschichte nachvollziehbar bleibt.',
+	removeHint: 'Nur ein Instrument ohne Verleih, Fotos und Einträge bei „Reparatur und Pflege“ lässt sich löschen. Die anderen musterst du aus, damit ihre Geschichte nachvollziehbar bleibt.',
 	gone: 'Dieses Instrument gibt es nicht mehr.',
 	failed: 'Das hat nicht geklappt. Bitte noch einmal versuchen.',
 	problems: {
@@ -124,6 +124,23 @@ export const lending = {
 		removed: 'Eintrag gelöscht.',
 		due: 'Durchsicht fällig',
 		problems: { 'what-missing': 'Was wurde gemacht?', 'bad-date': 'Das Datum ist nicht lesbar oder liegt in der Zukunft.', 'bad-cost': 'Bitte die Kosten als Zahl angeben, z. B. 65,50.', 'next-not-later': 'Die nächste Durchsicht muss nach diesem Tag liegen.' }
+	},
+	/** Photos of the condition (#296): for the keepers, and for whoever has the instrument. */
+	photos: {
+		title: 'Fotos vom Zustand',
+		none: 'Noch keine Fotos.',
+		add: 'Fotos hinzufügen',
+		lead: 'Am besten vor der Ausgabe und nach der Rückgabe. Wer das Instrument gerade hat, sieht sie auch.',
+		day: 'Aufgenommen am',
+		note: 'Was ist zu sehen?',
+		noteHint: 'z. B. Kratzer an der Zarge, vor der Ausgabe',
+		alt: (day: string) => `Foto vom ${day}`,
+		remove: 'Foto löschen',
+		removeQuestion: 'Dieses Foto löschen?',
+		removed: 'Foto gelöscht.',
+		gone: 'Dieses Foto gibt es nicht mehr.',
+		tooMany: (max: number) => `Höchstens ${max} Fotos je Instrument. Lösch zuerst ältere.`,
+		notSetUp: 'Der Speicher für Fotos ist nicht eingerichtet.'
 	},
 	/** The borrower confirms the handover on /profil. */
 	receipt: {

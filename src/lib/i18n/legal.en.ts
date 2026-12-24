@@ -105,7 +105,7 @@ export const legal = {
 			{
 				heading: 'Instrument loans',
 				paragraphs: [
-					'When you borrow one of the orchestra’s instruments, the app saves your name, your email address, which instrument you have, when you got it, when it is due back, when it came back, its condition at handover and return, and when you confirmed that you received it.',
+					'When you borrow one of the orchestra’s instruments, the app saves your name, your email address, which instrument you have, when you got it, when it is due back, when it came back, its condition at handover and return, and when you confirmed that you received it. Photos show the condition of the instrument.',
 					'Only you and the people who manage the instruments see this. The legal basis is Art. 6(1)(b) GDPR (the loan). After the return, the entry stays as part of the instrument’s history; when your data is deleted, it loses your name.'
 				]
 			},
@@ -200,7 +200,7 @@ export const legal = {
 				list: [
 					'The database at Cloudflare (D1), what the orchestra maintains: member list, rights, access requests, sign-ups, attendance, reports, wishes, notes on pieces and rehearsals, assigned parts, duties, instrument loans, photo consent and details in the photo album. Until you leave or ask to be deleted; access requests only until they are decided. If the orchestra sets a retention period, sign-ups and attendance lose your name after that many seasons.',
 					'The same database, what the app stores for you: the checksum of your password, devices for notifications (until you turn them off), reminders sent (one year), whether you unsubscribed from emails and finished the tour, practice time, progress in the practice room and marks in parts (until you delete them), messages in the suggestion box (until your data is deleted), connected apps (until you disconnect them or don’t use them for 90 days), date polls (until the poll is deleted), lists for trips (until four weeks after the trip), ticket reservations (until 30 days after the concert), and counters against misuse of the sign-in (one day).',
-					'File storage at Cloudflare (R2): the photo album’s images, until they are removed.',
+					'File storage at Cloudflare (R2): the photo album’s images and photos of lent instruments, until they are removed.',
 					'Google Drive and Google Calendar: the music and the dates. They hold no data about you; comments on reported files appear without your name.',
 					'Backups: if the orchestra has set them up, the app puts a weekly copy of the member list and the other data the orchestra maintains, and of date polls, trips and ticket reservations, into a Google Drive folder meant for the admins only. It leaves out your password, the suggestion box, practice times and what you enter in a trip’s lists (diet, medicines, emergency contact and so on). The last eight are kept, older ones go to the bin. Cloudflare can also restore the database as it was up to 30 days ago. Deleted data therefore takes some weeks to disappear from the backups too.',
 					'A cache at Cloudflare (KV): short-lived copies of the music library and calendar, so pages load fast. They are replaced all the time.',

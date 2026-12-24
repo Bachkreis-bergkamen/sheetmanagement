@@ -117,7 +117,7 @@ export const legal = {
 			{
 				heading: 'Leihinstrumente',
 				paragraphs: [
-					'Leihst du ein Instrument des Orchesters, speichert die App deinen Namen, deine E-Mail-Adresse, welches Instrument du hast, wann du es bekommen hast, bis wann es zurück soll, wann es zurückkam in welchem Zustand es bei Ausgabe und Rückgabe war und wann du den Empfang bestätigt hast.',
+					'Leihst du ein Instrument des Orchesters, speichert die App deinen Namen, deine E-Mail-Adresse, welches Instrument du hast, wann du es bekommen hast, bis wann es zurück soll, wann es zurückkam in welchem Zustand es bei Ausgabe und Rückgabe war und wann du den Empfang bestätigt hast. Fotos zeigen den Zustand des Instruments.',
 					'Das sehen nur du selbst und die Personen, die Leihinstrumente verwalten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (die Leihe). Nach der Rückgabe bleibt der Eintrag als Geschichte des Instruments stehen; werden deine Daten gelöscht, verliert er deinen Namen.'
 				]
 			},
@@ -212,7 +212,7 @@ export const legal = {
 				list: [
 					'Datenbank bei Cloudflare (D1), was das Orchester pflegt: Mitgliederliste, Rechte, Zugangsanfragen, Zu- und Absagen, Anwesenheit, Meldungen, Wünsche, Hinweise und Probennotizen, zugeteilte Stimmen, Dienste, Leihinstrumente, Fotoerlaubnis und Angaben im Fotoalbum. Bis du austrittst oder die Löschung verlangst; Zugangsanfragen nur, bis über sie entschieden ist. Stellt das Orchester eine Aufbewahrungsfrist ein, verlieren Zu- und Absagen und Anwesenheit nach so vielen Saisons deinen Namen.',
 					'Dieselbe Datenbank, was die App für dich speichert: Prüfsumme deines Passworts, Geräte für Benachrichtigungen (bis du sie ausschaltest), verschickte Erinnerungen (ein Jahr), ob du E-Mails abbestellt und die Tour beendet hast, Übezeit, Fortschritt im Übebereich und Eintragungen in Noten (bis du sie löschst), Nachrichten im Kummerkasten (bis deine Daten gelöscht werden), verbundene Apps (bis du sie trennst oder 90 Tage nicht nutzt), Terminumfragen (bis die Umfrage gelöscht wird), Listen zu Fahrten (bis vier Wochen nach der Fahrt), Kartenreservierungen (bis 30 Tage nach dem Konzert) und Zähler gegen Missbrauch der Anmeldung (ein Tag).',
-					'Dateispeicher bei Cloudflare (R2): die Bilder des Fotoalbums, bis sie entfernt werden.',
+					'Dateispeicher bei Cloudflare (R2): die Bilder des Fotoalbums und Fotos von Leihinstrumenten, bis sie entfernt werden.',
 					'Google Drive und Google Kalender: die Noten und die Termine. Daten über dich stehen dort nicht; Kommentare zu gemeldeten Dateien erscheinen ohne deinen Namen.',
 					'Sicherungen: Hat das Orchester sie eingerichtet, legt die App jede Woche eine Kopie der Mitgliederliste und der übrigen Daten, die das Orchester pflegt, sowie von Terminumfragen, Fahrten und Kartenreservierungen in einem Ordner in Google Drive ab, den nur die Verwaltung öffnen soll. Nicht darin sind dein Passwort, der Kummerkasten, Übezeiten und was du in die Listen einer Fahrt einträgst (Ernährung, Medikamente, Notfallkontakt und so weiter). Die letzten acht bleiben, ältere kommen in den Papierkorb. Cloudflare kann außerdem den Stand der Datenbank bis zu 30 Tage zurück wiederherstellen. Gelöschte Daten verschwinden deshalb erst nach einigen Wochen auch aus den Sicherungen.',
 					'Zwischenspeicher bei Cloudflare (KV): kurzlebige Kopien von Notenarchiv und Kalender, damit Seiten schnell laden. Sie werden laufend durch neue ersetzt.',
