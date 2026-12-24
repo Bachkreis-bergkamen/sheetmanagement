@@ -46,7 +46,7 @@
 </script>
 
 <Title title={m.title} />
-<a class="back" href="/kalender"><Icon name="back" size={16} />{m.back}</a>
+<a class="back" href="/kalender"><Icon name="back" size={18} />{m.back}</a>
 <PageHeader title={m.title} lead={m.lead} />
 
 {#if !data.dates.length}
@@ -56,7 +56,7 @@
 		{#if open.length}
 			<button type="button" class="btn secondary" onclick={() => setAll(open, 'yes')}><Icon name="check" size={16} />{m.allYes}</button>
 		{/if}
-		<details class="ui-disclosure away">
+		<details class="ui-card ui-disclosure away">
 			<summary>{m.away}</summary>
 			<form
 				class="days"
@@ -123,15 +123,6 @@
 {/if}
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		min-height: var(--tap);
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
-
 	.shortcuts {
 		display: grid;
 		gap: var(--space-3);

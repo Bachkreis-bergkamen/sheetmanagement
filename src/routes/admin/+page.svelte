@@ -4,6 +4,7 @@
 	import { lacksSurname, maskEmail } from '#lib/access/access.ts';
 	import { config } from '#lib/config/index.ts';
 	import { formatDay } from '#lib/events/format.ts';
+	import { shortDateLabel } from '#lib/repertoire/dates.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { Copier } from '#lib/clipboard.svelte.ts';
 	import type { InstrumentFamily } from '#lib/config/types.ts';
@@ -201,7 +202,7 @@
 						<Avatar name={request.name || request.email} />
 						<span class="main">
 							<strong>{request.name || mail(request.email)}</strong>
-							<span class="meta">{[mail(request.email), request.join?.instrument, request.join?.orchestras, request.requestedAt].filter(Boolean).join(' · ')}</span>
+							<span class="meta">{[mail(request.email), request.join?.instrument, request.join?.orchestras, request.requestedAt && shortDateLabel(request.requestedAt.slice(0, 10), new Date().toISOString(), config.locale)].filter(Boolean).join(' · ')}</span>
 							{#if request.join?.unchecked}<span class="meta">{t.invite.unchecked}</span>{/if}
 						</span>
 						<div class="actions">
@@ -1123,6 +1124,7 @@
 
 		.person.request .actions {
 			grid-column: 1 / -1;
+			gap: var(--space-2);
 			margin-top: var(--space-2);
 		}
 
@@ -1207,12 +1209,14 @@
 
 	.link-row {
 		display: flex;
+		flex-wrap: wrap;
 		gap: var(--space-2);
 	}
 
 	.link-row input {
-		flex: 1;
+		flex: 1 1 12rem;
 		min-width: 0;
+		min-height: var(--tap);
 		padding: 0 var(--space-3);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-control);
@@ -1424,16 +1428,8 @@
 		margin-top: var(--space-7);
 	}
 
-	.fold {
-		padding: var(--space-1) var(--space-5);
-	}
-
 	.fold + .fold {
 		margin-top: var(--space-3);
-	}
-
-	.fold[open] {
-		padding-bottom: var(--space-5);
 	}
 
 	.fold > summary h3 {

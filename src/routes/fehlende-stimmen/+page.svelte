@@ -100,7 +100,7 @@
 									<form method="POST" action="?/markDone" use:enhance={marking.submit()}>
 										<input type="hidden" name="id" value={gap.id} />
 										<input type="hidden" name="done" value={String(!gap.done)} />
-										<button class="mini ghost" disabled={marking.busy}>{gap.done ? t.gaps.markOpen : t.gaps.markDone}</button>
+										<button class="btn small ghost" disabled={marking.busy}>{gap.done ? t.gaps.markOpen : t.gaps.markDone}</button>
 									</form>
 								{/if}
 							</li>
@@ -133,11 +133,11 @@
 									<form method="POST" use:enhance={marking.submit()}>
 										<input type="hidden" name="id" value={hint.id} />
 										{#if data.driveWrite}
-											<button class="mini" formaction="?/confirmHint" disabled={marking.busy}>
+											<button class="btn small secondary" formaction="?/confirmHint" disabled={marking.busy}>
 												{t.gaps.hintConfirm(config.naming.status[hint.problem])}
 											</button>
 										{/if}
-										<button class="mini ghost" formaction="?/dismissHint" disabled={marking.busy}>{t.gaps.hintDismiss}</button>
+										<button class="btn small ghost" formaction="?/dismissHint" disabled={marking.busy}>{t.gaps.hintDismiss}</button>
 									</form>
 								{/if}
 							</li>
@@ -309,29 +309,6 @@
 		display: inline-flex;
 		flex-wrap: wrap;
 		gap: var(--space-1);
-	}
-
-	.mini {
-		padding: 2px 10px;
-		border: 1px solid var(--accent);
-		border-radius: var(--radius-pill);
-		background: var(--accent);
-		color: var(--accent-contrast);
-		font: inherit;
-		font-size: var(--text-xs);
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.mini.ghost {
-		border-color: var(--border);
-		background: var(--surface);
-		color: var(--text);
-	}
-
-	.mini:disabled {
-		opacity: 0.6;
-		cursor: progress;
 	}
 
 	.progress {

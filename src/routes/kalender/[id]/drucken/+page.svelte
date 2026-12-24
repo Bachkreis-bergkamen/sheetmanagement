@@ -257,12 +257,7 @@
 	}
 
 	.back {
-		display: inline-flex;
 		flex-basis: 100%;
-		align-items: center;
-		gap: var(--space-1);
-		color: var(--text-muted);
-		font-weight: 500;
 	}
 
 	.tabs {

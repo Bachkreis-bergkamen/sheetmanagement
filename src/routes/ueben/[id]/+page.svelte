@@ -144,7 +144,7 @@
 
 <div class="head">
 	<!-- On a phone the back link and the report button show their icon only (their words stay for screen readers), the clock its minutes. -->
-	<a class="back" href={data.own ? '/meine-noten' : `/stuecke/${encodeURIComponent(data.piece.id)}`}><Icon name="back" size={16} /><span class="word">{data.own ? t.practice.viewer.back : data.piece.title}</span></a>
+	<a class="back" href={data.own ? '/meine-noten' : `/stuecke/${encodeURIComponent(data.piece.id)}`}><Icon name="back" size={18} /><span class="word">{data.own ? t.practice.viewer.back : data.piece.title}</span></a>
 	<div class="what">
 		<strong>{data.part}</strong>
 		<span>{data.piece.title}{data.piece.composer ? ` · ${data.piece.composer}` : ''}</span>
@@ -207,11 +207,7 @@
 	}
 
 	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		color: var(--accent);
-		font-weight: 600;
+		margin: 0;
 	}
 
 	.what {

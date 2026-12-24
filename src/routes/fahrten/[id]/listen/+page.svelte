@@ -43,7 +43,7 @@
 
 <Title title="{l.title} · {data.trip.title}" />
 
-<a class="back" href="/fahrten/{data.trip.id}"><Icon name="back" size={16} />{data.trip.title}</a>
+<a class="back" href="/fahrten/{data.trip.id}"><Icon name="back" size={18} />{data.trip.title}</a>
 
 <header class="head">
 	<h1>{data.person.byParent ? l.titleFor(data.person.name) : l.title}</h1>
@@ -307,15 +307,6 @@
 {/snippet}
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
-		margin-bottom: var(--space-3);
-		color: var(--accent);
-		font-weight: 600;
-	}
-
 	.head {
 		display: grid;
 		gap: var(--space-2);
