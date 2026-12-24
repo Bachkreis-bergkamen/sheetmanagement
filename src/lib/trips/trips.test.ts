@@ -3,7 +3,10 @@ import { formData } from '#lib/testing/form.ts';
 import {
 	canSeeInside,
 	canSeeTrip,
+	countdownTo,
+	daysBetween,
 	formatDays,
+	formatShortDay,
 	movesUp,
 	nowAndNext,
 	overview,
@@ -301,5 +304,30 @@ describe('placeLines', () => {
 			address: 'Stockwieser Damm 255, 45721 Haltern am See',
 			where: 'Nordrhein-Westfalen, Deutschland'
 		});
+	});
+});
+
+describe('countdownTo', () => {
+	const trip = { firstDay: '2027-03-27', lastDay: '2027-03-29' };
+	it('counts the days to the first one', () => {
+		expect(countdownTo(trip, '2027-03-20')).toEqual({ until: 7 });
+		expect(countdownTo(trip, '2027-03-27')).toEqual({ until: 0 });
+	});
+	it('says which day of the trip it is, also across the change to summer time', () => {
+		expect(countdownTo(trip, '2027-03-28')).toEqual({ day: 2, of: 3 });
+		expect(countdownTo(trip, '2027-03-29')).toEqual({ day: 3, of: 3 });
+	});
+	it('is silent once the trip is over', () => {
+		expect(countdownTo(trip, '2027-03-30')).toBeNull();
+	});
+});
+
+describe('daysBetween and formatShortDay', () => {
+	it('counts forwards and backwards', () => {
+		expect(daysBetween('2027-01-30', '2027-02-02')).toBe(3);
+		expect(daysBetween('2027-02-02', '2027-01-30')).toBe(-3);
+	});
+	it('writes a day short', () => {
+		expect(formatShortDay('2027-01-07', 'de-DE')).toBe('Do., 7. Jan.');
 	});
 });

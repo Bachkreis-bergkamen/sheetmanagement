@@ -49,6 +49,11 @@ export interface SubmitOptions {
 	offline?: (input: Parameters<SubmitFunction>[0]) => void;
 }
 
+/** For a form's `onsubmit`: asks before something that can't be undone, and stops when the answer is no. */
+export const askFirst = (question: string) => (event: SubmitEvent) => {
+	if (!window.confirm(question)) event.preventDefault();
+};
+
 /**
  * The saving state of a page's forms, for `use:enhance={form.submit()}` and
  * `disabled={form.busy}`. Buttons are enabled again whatever happens, and when the

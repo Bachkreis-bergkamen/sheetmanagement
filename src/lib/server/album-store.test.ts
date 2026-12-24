@@ -50,6 +50,20 @@ describeStore('album', { sql: (db) => new SqlAlbumStore(db), memory: () => new M
 		expect((await store.photos({ email: 'paul@example.org' })).map((p) => p.id)).toEqual([second.id]);
 	});
 
+	it('moves everything of one album into another, and nothing else', async () => {
+		const store = make();
+		const moved = await store.addPhoto(upload('termin:herbst', '2026-11-14'));
+		await store.addPhoto(upload('termin:winter', '2026-12-14'));
+		await store.addVideo({ album: 'termin:herbst', kind: 'konzert', albumTitle: 'Herbstkonzert', title: 'Mitschnitt', day: '2026-11-14', youtube: 'abcdefghijk', email: 'mia@example.org', name: 'Mia', pieces: [] });
+		await store.addComment({ album: 'termin:herbst', email: 'mia@example.org', name: 'Mia', text: 'Schön' });
+		await store.moveAlbum('termin:herbst', 'album:neu');
+		expect((await store.photos({ album: 'album:neu' })).map((photo) => photo.id)).toEqual([moved.id]);
+		expect(await store.videos({ album: 'album:neu' })).toHaveLength(1);
+		expect(await store.comments('album:neu')).toHaveLength(1);
+		expect(await store.photos({ album: 'termin:herbst' })).toEqual([]);
+		expect(await store.photos({ album: 'termin:winter' })).toHaveLength(1);
+	});
+
 	it('keeps the order of photos and comments added within the same millisecond', async () => {
 		const store = make();
 		const at = '2026-11-15T10:00:00.000Z';

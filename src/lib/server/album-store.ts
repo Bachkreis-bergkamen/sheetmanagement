@@ -41,6 +41,9 @@ export interface AlbumStore {
 	ownAlbum(id: string): Promise<OwnAlbum | null>;
 	addOwnAlbum(album: Omit<OwnAlbum, 'id' | 'createdAt'>, now?: string): Promise<OwnAlbum>;
 
+	/** Everything in an album goes into another one. */
+	moveAlbum(from: string, to: string): Promise<void>;
+
 	/** For "Mitglied löschen" (#158): their photos and comments. */
 	countBy(email: string): Promise<number>;
 	/** Their photos stay, under a pseudonym and no longer credited to them; their comments go. */
@@ -393,6 +396,11 @@ export class SqlAlbumStore implements AlbumStore {
 		return { ...album, id, createdAt: now };
 	}
 
+	async moveAlbum(from: string, to: string): Promise<void> {
+		await this.ready();
+		await this.db.batch(['album_photos', 'album_videos', 'album_comments'].map((table) => this.db.prepare(`UPDATE ${table} SET album = ? WHERE album = ?`).bind(to, from)));
+	}
+
 	async countBy(email: string): Promise<number> {
 		await this.ready();
 		const row = await this.db
@@ -554,6 +562,10 @@ export class MemoryAlbumStore implements AlbumStore {
 		const added = { ...structuredClone(album), id: newId().slice(0, 12), createdAt: now };
 		this.own.push(added);
 		return structuredClone(added);
+	}
+
+	async moveAlbum(from: string, to: string) {
+		for (const entry of [...this.kept, ...this.films, ...this.said]) if (entry.album === from) entry.album = to;
 	}
 
 	async countBy(email: string) {

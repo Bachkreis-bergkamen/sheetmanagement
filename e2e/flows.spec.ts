@@ -31,6 +31,22 @@ test('renaming a concert to a name without "Konzert"', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Herbstkonzert');
 });
 
+test('deleting a concert of the archive', async ({ page }) => {
+	await open(page, '/kalender/s-sommerkonzert-1975');
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	const remove = page.getByRole('button', { name: 'Endgültig löschen' });
+	// Not one tap away: first what goes and what stays.
+	await expect(remove).toBeHidden();
+	await page.getByText('Konzert löschen', { exact: true }).click();
+	await expect(page.getByText('das Programm mit 2 Stücken')).toBeVisible();
+	await expect(page.getByText('alle Stücke und ihre Noten')).toBeVisible();
+	await expectAccessible(page);
+	await remove.click();
+	await expect(page.getByText('Das Konzert ist gelöscht.')).toBeVisible();
+	expect((await page.request.get('/kalender/s-sommerkonzert-1975')).status()).toBe(404);
+	await resetDemo(page);
+});
+
 test('a concert and a rehearsal without those words in their names', async ({ page }) => {
 	const add = async (type: string, name: string) => {
 		await open(page, '/kalender?neu=probe#termin');
@@ -214,7 +230,7 @@ test('the Besetzung read from the score flags an instrument without a part (#249
 	// Only the Besetzung is taken over; whatever else was found is unticked.
 	for (const box of await picks.locator('label').filter({ hasNotText: 'Piccolo' }).getByRole('checkbox').all()) await box.uncheck();
 	await picks.getByRole('button', { name: '1 übernehmen' }).click();
-	await expect(page.getByText('Vorschlag (aus den Noten) – stimmt das?')).toBeVisible();
+	await expect(page.getByText('Vorschlag (aus Partitur und Stimmen) – stimmt das?')).toBeVisible();
 	// Taken over into the instrument picker, one chip per instrument.
 	const besetzung = page.getByRole('group', { name: 'Besetzung' });
 	await expect(besetzung).toContainText('Piccolo');
@@ -740,4 +756,25 @@ test('an organiser publishes a trip for the website, and withdraws it (#334)', a
 	await box.getByRole('button', { name: 'Zurückziehen' }).click();
 	await expect(box).toContainText('nicht veröffentlicht');
 	expect((await feed()).upcoming).toEqual([]);
+});
+
+test('a member signs up for a trip, changes it and calls off again (#334)', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/fahrten');
+	await page.getByRole('link', { name: /Probenwochenende Haltern/ }).click();
+	await expect(page.getByRole('heading', { name: 'Fährst du mit?' })).toBeVisible();
+	await page.getByLabel(/Hinweis an die Organisation/).fill('Komme gern');
+	await page.getByRole('button', { name: 'Ich fahre mit' }).click();
+	await expect(page.getByText('Du bist angemeldet.')).toBeVisible();
+	// Only now there's a plan to open, lists to fill in, and the others to see.
+	await expect(page.getByRole('link', { name: /Plan der Tage/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Deine Listen/ })).toContainText('0 von 6 ausgefüllt');
+	await expect(page.getByRole('listitem').filter({ hasText: 'Mia Beispiel' })).toBeVisible();
+	await expectAccessible(page);
+
+	await page.getByText('Anmeldung ändern').click();
+	await expect(page.getByLabel(/Hinweis an die Organisation/)).toHaveValue('Komme gern');
+	await page.getByRole('button', { name: 'Absagen' }).click();
+	await expect(page.getByRole('link', { name: /Deine Listen/ })).toHaveCount(0);
+	await expect(page.locator('#answer-title')).not.toHaveText('Du bist angemeldet.');
 });

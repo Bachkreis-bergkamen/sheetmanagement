@@ -23,5 +23,24 @@ export const archive = {
 	dateHint: 'TT.MM.JJJJ, nur Monat (12.1957) oder Jahr (1957)',
 	location: 'Ort',
 	save: 'Speichern',
-	saved: 'Gespeichert.'
+	saved: 'Gespeichert.',
+	remove: {
+		title: 'Konzert löschen',
+		goes: 'Das wird gelöscht:',
+		entry: 'der Archiveintrag mit Name, Datum und Ort',
+		program: (n: number) => (n === 1 ? 'das Programm mit einem Stück' : `das Programm mit ${n} Stücken`),
+		notes: (n: number) => (n === 1 ? 'ein Hinweis aus den Proben, der nur für dieses Konzert gilt' : `${n} Hinweise aus den Proben, die nur für dieses Konzert gelten`),
+		assignments: (n: number) => (n === 1 ? 'eine Stimmenzuteilung für dieses Konzert' : `${n} Stimmenzuteilungen für dieses Konzert`),
+		chronicle: 'das Konzert in Chronik, Saisonbericht und Statistik, auch bei „Gespielt bei“ der Stücke',
+		website: 'das Konzert auf der Website',
+		stays: 'Das bleibt:',
+		pieces: 'alle Stücke und ihre Noten',
+		shared: (titles: string) => `das Programm bei ${titles}`,
+		album: 'Fotos, Aufnahmen und Kommentare, als eigenes Album unter „Fotos & Eindrücke“',
+		warning: 'Das lässt sich nicht rückgängig machen.',
+		confirm: 'Endgültig löschen',
+		done: 'Das Konzert ist gelöscht.',
+		inCalendar: 'Dieses Konzert steht noch im Google Kalender, oder der Kalender ist gerade nicht erreichbar. Gelöscht werden können nur Konzerte, die nicht im Kalender stehen.',
+		failed: 'Das Konzert konnte gerade nicht gelöscht werden. Bitte versuch es noch einmal.'
+	}
 } as const;
