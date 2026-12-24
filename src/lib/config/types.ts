@@ -195,6 +195,8 @@ export interface OrchestraConfig {
 	 * the look wanted. Only used while ORCHESTRA_ACCENT doesn't set another colour.
 	 */
 	accentLight?: string;
+	/** The colour of a printed cover (#rrggbb), when posters use a stronger one than `accent`; only with the preset's own colour. */
+	accentPrint?: string;
 	/** "bold" (default): condensed headings and the logo behind the greeting; "plain": a classic serif (#163). */
 	look?: Look;
 	/**

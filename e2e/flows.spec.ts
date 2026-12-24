@@ -24,6 +24,11 @@ test('renaming a concert to a name without "Konzert"', async ({ page }) => {
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fördervereinsfest');
 	await expect(page.getByRole('heading', { name: 'Programm', exact: true })).toBeVisible();
+
+	// Back to the sample data, the calendar included.
+	await resetDemo(page);
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Herbstkonzert');
 });
 
 test('a concert and a rehearsal without those words in their names', async ({ page }) => {

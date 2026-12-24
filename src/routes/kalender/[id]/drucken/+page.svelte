@@ -5,11 +5,15 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import FactsText from '#lib/components/FactsText.svelte';
+	import ArchTitle from '#lib/components/print/ArchTitle.svelte';
+	import Cover, { COVERS } from '#lib/components/print/Cover.svelte';
+	import Vine from '#lib/components/print/Vine.svelte';
 	import { formatDuration, programLength, roundMinutes, startTimes } from '#lib/repertoire/duration.ts';
 
 	let { data } = $props();
 	const concertUrl = $derived(`/kalender/${encodeURIComponent(data.concert.id)}`);
 	const when = $derived([data.concert.date, data.concert.time].filter(Boolean).join(', '));
+	const cover = $derived(COVERS.find((kind) => kind === page.url.searchParams.get('umschlag')) ?? 'colour');
 	const length = $derived(programLength(data.items.map((item) => item.duration)));
 	const hints = $derived({
 		handout: t.print.handoutHint,
@@ -24,6 +28,23 @@
 	const starts = $derived(startTimes(data.items.map((item) => item.duration)));
 	const speaking = $derived(data.items.reduce((sum, item) => sum + (item.speaking ?? 0), 0));
 </script>
+
+<!-- What is played, for the audience: on the Programmzettel and inside the Programmheft. -->
+{#snippet programme()}
+	<h2>{t.print.program}</h2>
+	<ol class="programme">
+		{#each data.items as item, i (i)}
+			<li>
+				<span class="piece">{item.title}</span>
+				{#if item.subtitle}<span class="composer">{item.subtitle}</span>{/if}
+				{#if item.performers}<span class="by">{item.performers}</span>{/if}
+				{#if item.notes}<span class="note">{item.notes}</span>{/if}
+			</li>
+		{/each}
+	</ol>
+	<!-- For the audience only when every piece has a duration; a guess would mislead. -->
+	{#if length.known && !length.missing}<p class="total">{t.print.totalLength(roundMinutes(length.seconds))}</p>{/if}
+{/snippet}
 
 <Title title={t.print.title(data.concert.title)} />
 
@@ -48,6 +69,16 @@
 			</a>
 		{/if}
 	</div>
+	{#if data.kind === 'booklet'}
+		<nav class="tabs" aria-label={t.factsPrint.cover}>
+			<span class="tabs-label" aria-hidden="true">{t.factsPrint.cover}</span>
+			{#each COVERS as kind (kind)}
+				<a class="tab" class:active={cover === kind} aria-current={cover === kind ? 'true' : undefined} href="?art=programmheft&umschlag={kind}" data-sveltekit-replacestate data-sveltekit-reset="false">
+					{t.factsPrint.covers[kind]}
+				</a>
+			{/each}
+		</nav>
+	{/if}
 	<p class="hint">{hints[data.kind]}</p>
 	<div class="buttons">
 		{#if data.kind === 'musikfolge' && data.items.length}
@@ -119,29 +150,24 @@
 {#if !data.items.length}
 	<p class="msg info no-print">{t.print.empty}</p>
 {:else if data.kind === 'booklet'}
-	<!-- The Programmheft: the handout's head, then each piece with what there is to know about it. -->
-	<article class="sheet booklet">
-		<header>
-			<p class="orchestra">{page.data.orchestraName}</p>
-			<h1>{data.concert.title}</h1>
-			{#if data.concert.partners.length}<p class="with">{t.partners.with(data.concert.partners)}</p>{/if}
-			{#if when || data.concert.location}
-				<p class="when">{[when, data.concert.location].filter(Boolean).join(' · ')}</p>
+	<!-- The Programmheft: a cover like the poster, the programme at a glance, then what there is to know. -->
+	<article class="booklet">
+		<div class="sheet front"><Cover kind={cover} colours={data.cover} concert={data.concert} /></div>
+		<div class="sheet inside">
+			{@render programme()}
+			{#if factsGaps.length < data.items.length}
+				<h2>{t.factsPrint.aboutPieces}</h2>
+				{#each data.items as item, i (i)}
+					{#if item.facts?.paragraphs.length}
+						<section>
+							<h3>{item.title}</h3>
+							{#if item.subtitle}<p class="composer">{item.subtitle}</p>{/if}
+							<div class="story"><FactsText facts={item.facts} /></div>
+						</section>
+					{/if}
+				{/each}
 			{/if}
-		</header>
-		<h2>{t.print.program}</h2>
-		<ol>
-			{#each data.items as item, i (i)}
-				<li>
-					<h3>{item.title}</h3>
-					{#if item.subtitle}<p class="composer">{item.subtitle}</p>{/if}
-					{#if item.performers}<p class="by">{item.performers}</p>{/if}
-					{#if item.notes}<p class="note">{item.notes}</p>{/if}
-					{#if item.facts?.paragraphs.length}<div class="story"><FactsText facts={item.facts} /></div>{/if}
-				</li>
-			{/each}
-		</ol>
-		{#if length.known && !length.missing}<p class="total">{t.print.totalLength(roundMinutes(length.seconds))}</p>{/if}
+		</div>
 	</article>
 {:else if data.kind === 'moderation'}
 	<!-- For whoever presents: the running order with times, and everything to tell, large enough for a dim stage. -->
@@ -184,27 +210,17 @@
 	</article>
 {:else if data.kind === 'handout'}
 	<article class="sheet handout">
+		{#if page.data.brand.look === 'bold'}<Vine /><Vine end />{/if}
 		<header>
 			<p class="orchestra">{page.data.orchestraName}</p>
-			<h1>{data.concert.title}</h1>
+			<ArchTitle title={data.concert.title} />
 			{#if data.concert.partners.length}<p class="with">{t.partners.with(data.concert.partners)}</p>{/if}
-			{#if when || data.concert.location}
-				<p class="when">{[when, data.concert.location].filter(Boolean).join(' · ')}</p>
+			{#if data.concert.date || data.concert.starts}
+				<p class="when">{[data.concert.date, data.concert.starts && t.factsPrint.startTime(data.concert.starts)].filter(Boolean).join(', ')}</p>
 			{/if}
+			{#if data.concert.location}<p class="with">{data.concert.location}</p>{/if}
 		</header>
-		<h2>{t.print.program}</h2>
-		<ol>
-			{#each data.items as item, i (i)}
-				<li>
-					<span class="piece">{item.title}</span>
-					{#if item.subtitle}<span class="composer">{item.subtitle}</span>{/if}
-					{#if item.performers}<span class="by">{item.performers}</span>{/if}
-					{#if item.notes}<span class="note">{item.notes}</span>{/if}
-				</li>
-			{/each}
-		</ol>
-		<!-- For the audience only when every piece has a duration; a guess would mislead. -->
-		{#if length.known && !length.missing}<p class="total">{t.print.totalLength(roundMinutes(length.seconds))}</p>{/if}
+		{@render programme()}
 	</article>
 {:else if data.kind === 'musikfolge' && data.report}
 	<article class="sheet report">
@@ -263,6 +279,12 @@
 	.tabs {
 		display: flex;
 		gap: var(--space-2);
+	}
+
+	.tabs-label {
+		align-self: center;
+		font-size: var(--text-sm);
+		font-weight: 600;
 	}
 
 	.tab {
@@ -452,31 +474,10 @@
 		background: var(--surface);
 	}
 
-	.handout header {
-		margin-bottom: var(--space-6);
-		text-align: center;
-	}
 
-	.orchestra {
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-	}
 
-	.handout h1 {
-		margin: var(--space-2) 0;
-	}
 
-	.when {
-		color: var(--text-muted);
-	}
 
-	.with {
-		margin-bottom: var(--space-1);
-		font-size: var(--text-lg);
-		font-style: italic;
-	}
 
 	.by {
 		color: var(--text-muted);
@@ -485,13 +486,107 @@
 		text-transform: uppercase;
 	}
 
-	.handout h2 {
-		margin-bottom: var(--space-3);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		letter-spacing: 0.12em;
+
+	/* What the audience gets, the Programmzettel and the Programmheft, looks like the concert's poster:
+	   the condensed face throughout, everything centred, the title in script on an arch. */
+	.handout,
+	.inside {
+		position: relative;
+		padding-block: var(--space-7);
+	}
+
+	.handout {
+		--vine-x: 1%;
+		--vine-y: 1%;
+		--vine-width: 15%;
+	}
+
+	.handout header {
+		margin-bottom: var(--space-6);
+		font-family: var(--font-display);
+		text-align: center;
+	}
+
+	.orchestra {
+		margin-bottom: var(--space-6);
+		font-size: var(--text-xl);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+	}
+
+	.when {
+		font-size: var(--text-2xl);
+		font-weight: 700;
+	}
+
+	.when {
+		margin-top: var(--space-3);
+	}
+
+	.with {
+		font-size: var(--text-lg);
+		font-weight: 600;
+	}
+
+	.handout h2,
+	.inside h2 {
+		margin-bottom: var(--space-4);
+		font-family: var(--font-display);
+		font-size: var(--text-xl);
+		font-weight: 700;
+		letter-spacing: 0.18em;
 		text-align: center;
 		text-transform: uppercase;
+		break-after: avoid;
+	}
+
+	.inside .programme ~ h2 {
+		margin-top: var(--space-7);
+	}
+
+	.front {
+		overflow: hidden;
+		margin-bottom: var(--space-5);
+		padding: 0;
+	}
+
+	.programme {
+		display: grid;
+		font-family: var(--font-display);
+		font-size: var(--text-lg);
+		gap: var(--space-4);
+	}
+
+	.programme li {
+		display: grid;
+		gap: 2px;
+		text-align: center;
+		text-wrap: balance;
+		break-inside: avoid;
+	}
+
+	.programme .piece,
+	.inside h3 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: var(--text-2xl);
+		font-weight: 700;
+		line-height: 1.15;
+	}
+
+	.inside section {
+		margin-bottom: var(--space-6);
+		break-inside: avoid-page;
+	}
+
+	.inside section :is(h3, .composer) {
+		break-after: avoid;
+	}
+
+	.inside .story {
+		columns: 2 18rem;
+		column-gap: var(--space-5);
 	}
 
 	ol {
@@ -500,24 +595,8 @@
 		list-style: none;
 	}
 
-	.handout li {
-		display: grid;
-		gap: 2px;
-		padding: var(--space-3) 0;
-		border-bottom: 1px dotted var(--border);
-		text-align: center;
-		break-inside: avoid;
-	}
 
-	.handout li:last-child {
-		border-bottom: 0;
-	}
 
-	.handout .piece {
-		font-family: var(--font-display);
-		font-size: var(--text-xl);
-		font-weight: 600;
-	}
 
 	.composer {
 		color: var(--text-muted);
@@ -565,35 +644,11 @@
 		font-size: var(--text-base);
 	}
 
-	.booklet header {
-		margin-bottom: var(--space-6);
-		text-align: center;
-	}
 
-	.booklet h1 {
-		margin: var(--space-2) 0;
-	}
 
-	.booklet h2 {
-		margin-bottom: var(--space-3);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		letter-spacing: 0.12em;
-		text-align: center;
-		text-transform: uppercase;
-	}
 
-	.booklet li {
-		padding: var(--space-4) 0;
-		border-bottom: 1px dotted var(--border);
-		break-inside: avoid-page;
-	}
 
-	.booklet li:last-child {
-		border-bottom: 0;
-	}
 
-	.booklet h3,
 	.moderation h3 {
 		margin: 0;
 		font-family: var(--font-display);
@@ -602,7 +657,6 @@
 		line-height: 1.25;
 	}
 
-	.booklet li > p,
 	.moderation .cue p:not(.times) {
 		margin: 2px 0 0;
 	}
@@ -613,10 +667,6 @@
 		hyphens: auto;
 	}
 
-	.booklet .story {
-		columns: 2 18rem;
-		column-gap: var(--space-5);
-	}
 
 	.moderation header {
 		margin-bottom: var(--space-4);
@@ -686,13 +736,32 @@
 		break-inside: avoid;
 	}
 
+	@page programme {
+		margin: 16mm;
+	}
+
 	@media print {
 		.moderation .story {
 			font-size: 14pt;
 		}
 
-		.booklet .story {
-			font-size: 10.5pt;
+		.inside .story {
+			font-size: 11pt;
+		}
+
+		/* Up to the foot of the page, where the second vine belongs. */
+		.handout,
+		.inside {
+			page: programme;
+		}
+
+		.handout {
+			min-height: 262mm;
+		}
+
+		.front {
+			margin: 0;
+			border-radius: 0;
 		}
 
 		.sheet {
