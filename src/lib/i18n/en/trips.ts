@@ -179,6 +179,20 @@ export const trips: Texts['trips'] = {
 		remove: 'Delete trip',
 		removeConfirm: (title: string) => `Delete "${title}" with all sign-ups and the plan? This cannot be undone.`
 	},
+	website: {
+		title: 'Website',
+		on: 'published',
+		off: 'not published',
+		hint: 'The website shows the name, the days, the orchestras, this text and, for concert trips, the published concerts. Who comes along, the plan and the lists stay in the app.',
+		textDe: 'Text (German)',
+		textEn: 'Text (English)',
+		places: 'Show the places too',
+		placesHint: 'Then everyone can read where you are staying. Best after the trip.',
+		publish: 'Publish',
+		save: 'Save',
+		withdraw: 'Withdraw',
+		saved: { published: 'Saved. The website shows the trip in a few minutes.', withdrawn: 'Withdrawn. The trip will be gone from the website in a few minutes.' }
+	},
 	lists: {
 		title: 'Lists',
 		titleFor: (name: string) => `Lists for ${name}`,

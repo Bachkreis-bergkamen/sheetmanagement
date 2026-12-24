@@ -1,6 +1,7 @@
 import { isOn, orchestra } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { FEED_VERSION, publicDetails, publicFeed, publishedIds } from '#lib/server/public-concerts.ts';
+import { nameTrips, tripsForWebsite } from '#lib/server/public-trips.ts';
 import { openSales } from '#lib/server/tickets.ts';
 import type { RequestHandler } from './$types';
 
@@ -10,8 +11,9 @@ import type { RequestHandler } from './$types';
  * what an organiser chose to make public.
  */
 export const GET: RequestHandler = async () => {
-	const [library, published, details, sales] = await Promise.all([getLibrary(), publishedIds(), publicDetails(), isOn('tickets') ? openSales() : new Set<string>()]);
+	const [library, published, details, sales, { trips, published: publishedTrips }] = await Promise.all([getLibrary(), publishedIds(), publicDetails(), isOn('tickets') ? openSales() : new Set<string>(), tripsForWebsite()]);
 	const feed = publicFeed(library, published, details);
+	nameTrips(feed, trips, publishedTrips);
 	// Tickets on sale through /api/karten/<id> (docs/tickets-plan.md): the website links to its own sale page.
 	// A concert another ensemble organises sells elsewhere: the website shows its ticket link instead.
 	for (const concert of feed.upcoming) if (sales.has(concert.id) && !concert.organizer) concert.tickets = true;

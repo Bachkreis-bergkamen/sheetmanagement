@@ -58,6 +58,8 @@ export interface PublicConcert {
 	ticketNote?: Bilingual;
 	/** Tickets can be reserved through /api/karten/<id>; only on upcoming concerts. */
 	tickets?: boolean;
+	/** The published trip it belongs to (public-trips.ts); its page is at that slug in /api/fahrten. */
+	trip?: { slug: string; title: string };
 }
 
 /** A guest choir or orchestra from the "Ensembles" tab; only what it would show on its own site. */
@@ -84,7 +86,7 @@ export interface PublicFeed {
 const KEY = 'public-concerts';
 /** Texts, ticket links and notes by concert id, kept next to the published ids. */
 const DETAILS_KEY = 'public-concert-details';
-const TEXT_MAX = 2000;
+export const TEXT_MAX = 2000;
 const NOTE_MAX = 200;
 
 const storedIds = () => readState(KEY, (value) => new Set(stringsIn(value)));
@@ -109,9 +111,9 @@ export async function setPublicDetails(id: string, details: PublicDetails): Prom
 	await writeState(DETAILS_KEY, sortedByKey(all));
 }
 
-const field = (form: FormData, name: string, max: number) => String(form.get(name) ?? '').trim().slice(0, max) || undefined;
+export const field = (form: FormData, name: string, max: number) => String(form.get(name) ?? '').trim().slice(0, max) || undefined;
 
-function bilingual(de: string | undefined, en: string | undefined): Bilingual | undefined {
+export function bilingual(de: string | undefined, en: string | undefined): Bilingual | undefined {
 	return de || en ? { ...(de ? { de } : {}), ...(en ? { en } : {}) } : undefined;
 }
 
