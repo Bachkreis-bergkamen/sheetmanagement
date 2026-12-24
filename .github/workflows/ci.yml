@@ -1,6 +1,7 @@
 # Type-check, lint, test and build every pull request and every push to main; after a push to main
 # that passes, deploy it (deploy.yml).
-# Branch protection on main requires the "Check, test and build" and "End-to-end tests (demo)" jobs.
+# Branch protection on main requires "Check, test and build", the last job of a pull request: it is
+# green only when the unit tests, the build and the end-to-end tests all are.
 name: CI
 
 on:
@@ -19,7 +20,7 @@ concurrency:
 
 jobs:
   check:
-    name: Check, test and build
+    name: Unit tests and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -114,6 +115,22 @@ jobs:
             playwright-report
             test-results
           retention-days: 14
+
+  # The one check a pull request needs to merge. While only the unit tests were required, pull
+  # requests with a red end-to-end test merged by themselves, and main then didn't deploy.
+  passed:
+    name: Check, test and build
+    needs: [check, e2e]
+    # Also when one of them failed: a skipped required check counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Unit tests and build, end-to-end tests: $RESULTS"
+          [ "$RESULTS" = "success success" ]
 
   # Only a commit that passed everything above goes live, without checking it a second time.
   deploy:
