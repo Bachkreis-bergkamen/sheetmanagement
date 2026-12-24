@@ -172,7 +172,24 @@
 	<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} />
 {/snippet}
 
-<PracticeScore file={data.file} marks={data.marks} offers={data.offers} sharedAt={data.sharedAt} share={data.own} {tools} panel={toolPanel} popOut={canPopOut ? popOut : undefined} bind:page />
+<!-- From piece to piece the page stays; the score starts anew for each part. -->
+{#key data.file}
+	<PracticeScore file={data.file} marks={data.marks} offers={data.offers} sharedAt={data.sharedAt} share={data.own} {tools} panel={toolPanel} popOut={canPopOut ? popOut : undefined} bind:page />
+{/key}
+
+{#if data.neighbours.previous || data.neighbours.next}
+	<nav class="neighbours" aria-label={t.practice.viewer.neighbours}>
+		{#each [{ part: data.neighbours.previous, side: 'previous' as const }, { part: data.neighbours.next, side: 'next' as const }] as { part, side } (side)}
+			{#if part}
+				<a class="btn ghost {side}" href="/ueben/{encodeURIComponent(part.id)}" onclick={() => (page = 1)}>
+					{#if side === 'previous'}<Icon name="back" size={16} />{/if}
+					<span class="to"><small>{t.practice.viewer[side]}</small><span>{part.piece}</span></span>
+					{#if side === 'next'}<Icon name="chevron" size={16} />{/if}
+				</a>
+			{/if}
+		{/each}
+	</nav>
+{/if}
 
 {#if data.canReport}
 	<QuickReport pieceId={data.piece.id} fileId={data.file} part={data.part} {page} reports={data.reports} bind:open={reporting} />
@@ -261,6 +278,46 @@
 	.clock a {
 		color: var(--accent);
 		font-weight: 600;
+	}
+
+	/* Under the music, where it ends: on to the next piece. */
+	.neighbours {
+		display: flex;
+		gap: var(--space-2);
+		margin-top: var(--space-4);
+	}
+
+	.neighbours a {
+		flex: 0 1 50%;
+		min-width: 0;
+		border-radius: var(--radius-l);
+	}
+
+	.neighbours .previous {
+		justify-content: flex-start;
+		text-align: left;
+	}
+
+	.neighbours .next {
+		justify-content: flex-end;
+		margin-left: auto;
+		text-align: right;
+	}
+
+	.to {
+		display: grid;
+		min-width: 0;
+	}
+
+	.to small {
+		color: var(--text-muted);
+		font-weight: 400;
+	}
+
+	.to span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.elsewhere a {

@@ -46,6 +46,9 @@ function calendarEvents(now: number, force = false) {
 	});
 }
 
+/** Starts reading the calendar into this instance's memory; getSchedule finds it there. */
+export const readCalendarAhead = async () => void (await calendarEvents(Date.now()));
+
 export async function getSchedule(now = Date.now()): Promise<ScheduleResult> {
 	try {
 		const calendarId = requireSetting('CALENDAR_ID');

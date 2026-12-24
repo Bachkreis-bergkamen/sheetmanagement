@@ -35,6 +35,7 @@ const shareFrom = (row: ShareRow): MarkShare => ({ id: row.id, sender: row.sende
 /** The part of a Cloudflare D1 binding this app uses. Plain SQL, no ORM. */
 export interface D1 {
 	prepare(sql: string): D1Statement;
+	/** One result per statement, in order; a SELECT's has its rows in `results`. */
 	batch(statements: D1Statement[]): Promise<unknown[]>;
 }
 
@@ -86,8 +87,9 @@ export function sqlStore(db: D1): Store {
 	};
 
 	async function applied(): Promise<string[]> {
-		await db.prepare(BOOKKEEPING).run();
-		return (await db.prepare('SELECT name FROM d1_migrations ORDER BY id').all<{ name: string }>()).results.map((row) => row.name);
+		// In one batch: one round trip on every new instance's first request.
+		const [, names] = (await db.batch([db.prepare(BOOKKEEPING), db.prepare('SELECT name FROM d1_migrations ORDER BY id')])) as { results: { name: string }[] }[];
+		return names.results.map((row) => row.name);
 	}
 
 	async function migrate(): Promise<string[]> {

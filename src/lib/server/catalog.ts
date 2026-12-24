@@ -32,10 +32,15 @@ function signatureOf(instruments: readonly Instrument[]): string {
 	return signature;
 }
 
-async function catalogFor(index: DriveIndex): Promise<Catalog> {
-	const kv = isDemo() ? undefined : appEnv().CACHE;
+const catalogStore = () => (isDemo() ? undefined : appEnv().CACHE);
+const readStored = async () => (await catalogStore()?.get(CATALOG_KEY, 'json').catch(() => null)) as StoredCatalog | null | undefined;
+/** Set by the first to ask in this instance, who reads the stored catalog next to the index, not after it. */
+let asked = false;
+
+async function catalogFor(index: DriveIndex, early?: ReturnType<typeof readStored>): Promise<Catalog> {
+	const kv = catalogStore();
 	const signature = signatureOf(config.instruments);
-	const stored = (await kv?.get(CATALOG_KEY, 'json').catch(() => null)) as StoredCatalog | null | undefined;
+	const stored = await (early ?? readStored());
 	if (stored?.builtAt === index.builtAt && stored.signature === signature) {
 		// builtAt from the entry itself: catalogs stored before it was part of them lack it.
 		return { ...stored.catalog, builtAt: stored.builtAt, byId: new Map(stored.catalog.pieces.map((piece) => [piece.id, piece])) };
@@ -57,11 +62,13 @@ export type CatalogResult =
 
 export async function getCatalog(): Promise<CatalogResult> {
 	try {
+		const early = asked ? undefined : readStored();
+		asked = true;
 		const { value: index, storedAt } = await getArchiveIndex();
 		const cached = built.get(index);
 		let catalog = cached?.instruments === config.instruments ? cached.catalog : undefined;
 		if (!catalog) {
-			catalog = catalogFor(index);
+			catalog = catalogFor(index, early);
 			built.set(index, { instruments: config.instruments, catalog });
 			catalog.catch(() => built.delete(index));
 		}
