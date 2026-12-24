@@ -64,6 +64,7 @@ Im **Profil** auf **Kalender-Link erzeugen** und dann **Im Kalender abonnieren**
 
 ## Üben
 
+- **Übeliste:** In **Meine Noten** bei einem Stück auf **Auf die Übeliste** tippen. Im **Übebereich** stehen diese Stücke oben, ein Tipp öffnet deine Stimme. Mit **Sitzt** kommt es wieder von der Liste. Sie gilt auf allen deinen Geräten, und nur du siehst sie.
 - Neben jeder Stimme gibt es Metronom, Stimmgerät und Liegeton.
 - Im **Übebereich** warten kurze Übungen, etwa zu Notenlesen, Intervallen und Rhythmus. Deinen Fortschritt siehst nur du, außer du teilst ihn.
 

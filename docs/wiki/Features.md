@@ -14,7 +14,7 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 **Calendar and sign-ups.** Rehearsals and concerts from Google Calendar. "I'm coming", "Maybe" or "I can't" in one tap, with a +1 for concerts. Reminders about unanswered dates by push notification or email, and a message to everyone who said yes when a date moves or is called off.
 
-**Practice.** A metronome, a tuner and a drone next to the part.
+**Practice.** A metronome, a tuner and a drone next to the part. A private *practice list*: pieces marked on “My parts” wait on top of the practice area until they’re ticked off.
 
 **Personal calendar feed.** A private `.ics` link on the profile page with the orchestra's dates, the member's own answer and what's rehearsed; it can be renewed or revoked.
 

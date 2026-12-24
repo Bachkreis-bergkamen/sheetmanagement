@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { onMount, tick } from 'svelte';
 	import { page as app } from '$app/state';
+	import { FormState, showError } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { readLocal, writeLocal } from '#lib/local-storage.ts';
 	import { instrumentLabel } from '#lib/music/instrument-label.ts';
@@ -21,6 +22,7 @@
 		label,
 		sections = [],
 		canMerge,
+		practiceList = null,
 		showDate = true
 	}: {
 		concert: PageData['concerts'][number];
@@ -29,6 +31,8 @@
 		/** Each of the member's parts on its own ("Geige I", "Geige II"), to pick per piece. */
 		sections?: string[];
 		canMerge: boolean;
+		/** The pieces on the member's practice list (#603), by id; null without one. */
+		practiceList?: string[] | null;
 		/** The long date under the title; off where the switcher's card already says it (#504). */
 		showDate?: boolean;
 	} = $props();
@@ -121,6 +125,23 @@
 		form?.requestSubmit();
 	}
 	const pieceForms: Record<string, HTMLFormElement> = {};
+	/** On the practice list: what's saved, and at once what a tap changes. */
+	let listed = $derived(practiceList ?? []);
+	const listing = new FormState();
+	const list = (pieceId: string) => {
+		let before: string[] = [];
+		return listing.submit({
+			onStart: () => {
+				before = listed;
+				listed = before.includes(pieceId) ? before.filter((id) => id !== pieceId) : [...before, pieceId];
+			},
+			onFailure: (answer) => {
+				listed = before;
+				showError(String(answer?.listError ?? t.practiceList.failed));
+			}
+		});
+	};
+	const toPractise = $derived(new Set(concert.pieces.flatMap((piece) => (piece.pieceId && listed.includes(piece.pieceId) ? [piece.pieceId] : []))).size);
 	const partError = $derived(app.form?.partConcert === concert.id ? (app.form?.partError as string | undefined) : undefined);
 
 	let progress = $state<string | null>(null);
@@ -295,6 +316,7 @@
 				{#if firstGap >= 0}
 					<a class="gap-link" href="#stueck-{concert.id}-{firstGap}">{t.myParts.missingLink(counted.length - found)}</a>
 				{/if}
+				{#if toPractise}<a class="to-practise" href="/ueben#uebeliste">{t.practiceList.count(toPractise)}</a>{/if}
 			</p>
 		{/if}
 	</div>
@@ -441,6 +463,15 @@
 								{/each}
 							{/if}
 						</div>
+						<!-- After the part on a phone, like the notes; under the name on a wide screen. -->
+						{#if practiceList && piece.pieceId}
+							{@const on = listed.includes(piece.pieceId)}
+							<form class="practise" method="POST" action="?/practiceList" use:enhance={list(piece.pieceId)}>
+								<input type="hidden" name="stueck" value={piece.pieceId} />
+								{#if !on}<input type="hidden" name="an" value="1" />{/if}
+								<button class:on aria-describedby={headingId} title={on ? t.practiceList.remove : undefined}><Icon name={on ? 'check' : 'plus'} size={14} />{on ? t.practiceList.added : t.practiceList.add}</button>
+							</form>
+						{/if}
 						{#if piece.notes.length}
 							<!-- Agreed in rehearsal (#125): cuts and repeats right where the part is opened; after it on a
 							     phone, so the part stays on the first screen (#504), under the name on a wide screen. -->
@@ -580,12 +611,17 @@
 		font-size: var(--text-xs);
 	}
 
-	.gap-link {
+	.gap-link,
+	.to-practise {
 		display: inline-flex;
 		align-items: center;
 		color: var(--warn);
 		text-decoration: underline;
 		text-underline-offset: 3px;
+	}
+
+	.to-practise {
+		color: var(--accent);
 	}
 
 	/* A slim bar, as the capacity on a facts card: the accent while parts are missing, OK once all are there. */
@@ -836,9 +872,10 @@
 
 		.body > .files {
 			grid-column: 2;
-			grid-row: 1 / span 2;
+			grid-row: 1 / span 3;
 		}
 
+		.body > .practise,
 		.body > .piece-notes {
 			grid-column: 1;
 		}
@@ -889,6 +926,33 @@
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		cursor: pointer;
+	}
+
+	/* Quiet until pressed: it stands at every piece. */
+	.practise button {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 28px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--text-muted);
+		font: inherit;
+		font-size: var(--text-xs);
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.practise button:hover {
+		color: var(--accent);
+	}
+
+	.practise button.on {
+		padding: 0 var(--space-3);
+		background: var(--accent-soft);
+		color: var(--accent);
 	}
 
 	.title a:hover {
@@ -956,7 +1020,12 @@
 		/* Text actions reach 44px on touch (#509). */
 		.hint .link,
 		.offline-note .link,
+		.practise button {
+			min-height: var(--tap);
+		}
+
 		.differs,
+		.to-practise,
 		.gap-link {
 			min-height: var(--tap);
 			padding: 0 var(--space-2);

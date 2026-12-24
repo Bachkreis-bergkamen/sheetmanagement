@@ -8,6 +8,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import BadgeShelf from '#lib/components/practice-hub/BadgeShelf.svelte';
 	import DailyCard from '#lib/components/practice-hub/DailyCard.svelte';
+	import PracticeList from '#lib/components/practice-hub/PracticeList.svelte';
 	import DrillCard from '#lib/components/practice-hub/DrillCard.svelte';
 	import HubOffers from '#lib/components/practice-hub/HubOffers.svelte';
 	import HubRound from '#lib/components/practice-hub/HubRound.svelte';
@@ -421,6 +422,8 @@
 		{#if featured}
 			<DailyCard steps={todaysSteps} minutes={todayMinutes} done={roundDone} program={data.program} onstart={() => start('mix')} />
 		{/if}
+
+		{#if data.listed.length}<PracticeList pieces={data.listed} />{/if}
 
 		<HubOffers
 			{announceInstrument}

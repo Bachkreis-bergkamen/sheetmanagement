@@ -143,6 +143,9 @@ export function storedData(
 	return data;
 }
 
+/** The practice list (#603), a row per piece. */
+export const practiceListData = (titles: string[]): MyData => (titles.length ? { [t.practiceList.data]: titles.map((title) => ({ [t.practiceList.dataPiece]: title })) } : {});
+
 /** The member's answers in date polls (#95), one row per date they answered. */
 export function pollData(answers: { poll: Poll; response: PollResponse }[]): MyData {
 	const rows = answers.flatMap(({ poll, response }) =>
