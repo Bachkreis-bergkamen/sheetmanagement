@@ -79,7 +79,23 @@ export const practice: Texts['practice'] = {
 		title: 'Recording',
 		play: 'Play here',
 		open: 'Open recording',
-		hint: 'The video loads from YouTube only when you play it.'
+		hint: 'The video loads from YouTube only when you play it.',
+		// Slower, and one passage in a loop (#614).
+		practise: 'Practise slower and in a loop',
+		speed: 'Speed',
+		start: 'Start here',
+		startAt: (clock: string) => `Start ${clock}`,
+		end: 'End here',
+		endAt: (clock: string) => `End ${clock}`,
+		waitingForEnd: 'Tap “End here” when the passage is over.',
+		repeating: (passage: string) => `Repeating: ${passage}`,
+		clear: 'Loop off',
+		keep: 'Remember',
+		name: 'Name of the passage',
+		nameHint: 'e.g. letter B',
+		save: 'Save',
+		passages: 'Remembered passages, on this device only',
+		forget: (passage: string) => `Delete ${passage}`
 	},
 	metronome: {
 		title: 'Metronome',

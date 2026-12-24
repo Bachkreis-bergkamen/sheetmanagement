@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../env.ts', async (original) => ({ ...(await original<object>()), isOn: () => true }));
 
-const { appPath, compact, decode, formData, PageError } = await import('./pages.ts');
+const { appPath, compact, decode, formData, PageError, streamedOf } = await import('./pages.ts');
 
 describe('the page tools’ helpers', () => {
 	it('reads SvelteKit’s data back as plain JSON', () => {
@@ -12,6 +12,14 @@ describe('the page tools’ helpers', () => {
 			who: ['a'],
 			by: [['k', 1]]
 		});
+	});
+
+	it('puts what a page streams later in its place (#634)', () => {
+		// As SvelteKit writes it: a promise is its number, and its answer a line of its own, in any order.
+		const later = [Promise.resolve(), Promise.resolve()];
+		const reducers = { Promise: (value: unknown) => value instanceof Promise && later.indexOf(value) + 1 };
+		const lines = [`{"type":"chunk","id":2,"error":${stringify({ message: 'weg' })}}`, `{"type":"chunk","id":1,"data":${stringify({ name: 'Bach' })}}`, ''];
+		expect(decode(stringify({ picture: later[0], other: later[1], title: 'Air' }, reducers), streamedOf(lines))).toEqual({ picture: { name: 'Bach' }, other: '(could not be loaded)', title: 'Air' });
 	});
 
 	it('says so instead of failing when the data isn’t devalue’s', () => {

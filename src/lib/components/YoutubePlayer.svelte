@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { clockText, embedUrl, watchUrl } from '#lib/album/album.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from './Icon.svelte';
@@ -6,17 +7,19 @@
 	/**
 	 * A recording (#408) that loads nothing from YouTube until it's played: then
 	 * youtube-nocookie, which sets no cookies before the video runs. Changing `start` while it
-	 * plays jumps there.
+	 * plays jumps there. `controls` shows under the running video, with its frame to send messages to.
 	 */
-	let { youtube, start, title }: { youtube: string; start?: number; title: string } = $props();
+	let { youtube, start, title, controls }: { youtube: string; start?: number; title: string; controls?: Snippet<[HTMLIFrameElement]> } = $props();
 	let playing = $state(false);
+	let frame = $state<HTMLIFrameElement>();
 </script>
 
 <div class="player">
 	{#if playing}
 		<div class="frame">
-			<iframe src={embedUrl(youtube, start)} {title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+			<iframe bind:this={frame} src={embedUrl(youtube, start, controls && location.origin)} {title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
 		</div>
+		{#if controls && frame}{@render controls(frame)}{/if}
 	{:else}
 		<button type="button" class="poster" onclick={() => (playing = true)}>
 			<span class="play"><Icon name="music" size={22} /></span>

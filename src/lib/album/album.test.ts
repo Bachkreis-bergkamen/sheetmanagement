@@ -208,5 +208,6 @@ describe('recordings (#408)', () => {
 
 	it('plays without cookies, from the start time', () => {
 		expect(embedUrl('aqz-KE-bpKQ', 750)).toBe('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?autoplay=1&rel=0&start=750');
+		expect(embedUrl('aqz-KE-bpKQ', undefined, 'https://noten.example.org')).toBe('https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=https%3A%2F%2Fnoten.example.org');
 	});
 });

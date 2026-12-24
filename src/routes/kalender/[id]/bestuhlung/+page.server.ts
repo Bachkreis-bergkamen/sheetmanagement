@@ -1,14 +1,15 @@
 import { error, fail } from '@sveltejs/kit';
-import { countingMembers, isAdminOnly } from '#lib/access/access.ts';
+import { countingMembers, isAdminOnly, mayFor } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { readInstrumentation } from '#lib/music/instrumentation.ts';
-import { commonInstruments, playableInstruments } from '#lib/music/my-parts.ts';
+import { commonInstruments, formatInstrument, parseInstruments, playableInstruments } from '#lib/music/my-parts.ts';
 import { readState, writeState } from '#lib/server/app-state.ts';
 import { getLibrary, orchestraOf } from '#lib/server/library.ts';
 import { getAccessList, getMusicConfig, getSignups } from '#lib/server/repertoire.ts';
 import { applyChange, mergeBesetzung, readEdits, type SeatedPerson, type SeatingChange } from '#lib/signups/seating.ts';
 import { sectionOf } from '#lib/signups/signups.ts';
+import { standIns } from '#lib/signups/step-in.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** What the planners changed by hand, per date: kept in the app's store, not in the sheet. */
@@ -22,9 +23,10 @@ const readEditsOf = (id: string) => readState(keyOf(id), (value) => readEdits(va
  * A concert's Bestuhlungsplan: who said yes (or maybe), in the section they play at this date,
  * from the sign-ups tab, so answers given in the app and rows typed into the sheet count alike.
  * Next to it what the programme's Besetzung needs, to show the chairs nobody has taken, and what
- * the planners changed by hand: names put down, chairs kept free.
+ * the planners changed by hand: names put down, chairs kept free. For an empty chair, who could
+ * step in (#616), from the orchestras the viewer's role covers; ?stimme=Oboe opens it for a part.
  */
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const library = await getLibrary();
 	const schedule = library.schedule;
 	const event = schedule.ok ? schedule.byId.get(params.id) : undefined;
@@ -61,7 +63,26 @@ export const load: PageServerLoad = async ({ params }) => {
 			return readInstrumentation(piece?.sheet?.instrumentation, music);
 		})
 	);
-	return { ...head, state: 'ready' as const, people, needed, noInstrument, open, edits, instruments: picks() };
+	const [asked] = parseInstruments(url.searchParams.get('stimme') ?? '', music);
+	const stepIn = event.past
+		? null
+		: {
+				people: standIns(members, answers, {
+					orchestra: orchestraOf(library, event),
+					today: library.today,
+					music,
+					maySee: (member) => mayFor(locals.access, 'anmeldungen.sehen', member.orchestras.join(', '))
+				}),
+				asked: asked ? { instrument: asked.instrument, part: formatInstrument(asked) } : null,
+				concert: {
+					title: event.displayTitle,
+					when: [event.date.long, event.date.time].filter(Boolean).join(', '),
+					place: event.location,
+					program: [...new Set((concert?.program ?? []).map((item) => item.title))],
+					url: `/kalender/${encodeURIComponent(event.id)}`
+				}
+			};
+	return { ...head, state: 'ready' as const, people, needed, noInstrument, open, edits, instruments: picks(), stepIn };
 };
 
 /** The usual instruments first, then the rest, for the form that puts someone down by hand. */

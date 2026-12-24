@@ -30,6 +30,29 @@ export const bestuhlung: Texts['bestuhlung'] = {
 	remove: (what: string) => `Remove ${what}`,
 	addFree: 'Free chair',
 	free: 'kept free',
+	/** Who could take an empty chair (#616). */
+	stepIn: {
+		title: (part: string) => `Who could step in: ${part}`,
+		ask: 'Who could step in?',
+		lead: 'Everyone who hasn’t said yes or no. Tap someone for a ready message; you send it yourself.',
+		none: 'Nobody who plays this instrument is still open.',
+		family: (group: string, n: number) => `Others: ${group} (${n})`,
+		maybe: 'said “maybe”',
+		open: 'hasn’t answered yet',
+		other: (orchestras: string) => (orchestras ? `plays in ${orchestras}` : 'plays in another orchestra'),
+		copy: 'Copy',
+		copied: 'Copied',
+		close: 'Close',
+		message: (about: { name: string; part: string; title: string; when: string; place?: string; program: string[] }) =>
+			[
+				`Hello ${about.name}, we’re still missing ${about.part} for “${about.title}”. Would you have the time to step in?`,
+				`${about.when}${about.place ? `, ${about.place}` : ''}`,
+				about.program.length ? `Programme: ${about.program.join(', ')}` : '',
+				'You can answer here:'
+			]
+				.filter(Boolean)
+				.join('\n')
+	},
 	moveUp: 'Move forward',
 	moveDown: 'Move back',
 	invalid: 'That couldn’t be added. Please give a name and an instrument.',
