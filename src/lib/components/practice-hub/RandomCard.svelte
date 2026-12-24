@@ -13,7 +13,7 @@
 		<p class="ui-hint">{t.randomPiece.lead}</p>
 	</div>
 	<div class="go">
-		<a class="btn" href={randomStart()}>{t.randomPiece.start}</a>
+		<a class="btn secondary" href={randomStart()}>{t.randomPiece.start}</a>
 		{#if own}<a class="btn ghost" href={randomStart(true)}>{t.randomPiece.startAll}</a>{/if}
 	</div>
 </section>
