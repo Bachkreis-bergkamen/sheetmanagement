@@ -44,6 +44,7 @@ Im **Profil** auf **Rückblick ansehen**: deine Konzerte, Proben und Stücke, Ja
 
 - **Du spielst nur eine von zwei Stimmen?** Wähl sie unter **Im Konzert spielst du**.
 - **Deine Stimme fehlt?** Gibt es eine passende andere, steht sie als **Ersatz** dabei. Mit **Ersatzstimmen mitnehmen** kommt sie in die PDF und den Auftrittsmodus.
+- **Eine Stimme oder ein ganzes Stück fehlt im Archiv?** Tippe auf **Scan wünschen**: in **Meine Noten**, beim Stück oder im **Notenarchiv**. Der Wunsch steht sofort beim Scan-Team auf der Liste, und du bekommst Bescheid, wenn er gescannt ist. Was aus deinen Wünschen geworden ist, steht auf derselben Seite.
 - **Mit der Stimme stimmt etwas nicht?** **Problem melden**: Dann kümmert sich jemand darum.
 
 ## Erinnerungen

@@ -1,5 +1,5 @@
 import { config } from '#lib/config/index.ts';
-import { reportSubject } from '#lib/feedback/feedback.ts';
+import { isUnplannedWish, reportSubject } from '#lib/feedback/feedback.ts';
 import { formatDay } from '#lib/events/format.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { urgentDuties } from '#lib/duties/duties.ts';
@@ -57,7 +57,7 @@ export async function openWork(locals: App.Locals): Promise<OpenWork | null> {
 	const open = await gather(locals);
 	if (!open) return null;
 	return {
-		reports: open.reports.length,
+		reports: open.reports.length + open.wishedScans.length,
 		wishes: open.wishes.length,
 		requests: open.requests.length,
 		loans: open.loans.length,
@@ -106,6 +106,13 @@ export async function openItems(locals: App.Locals): Promise<OpenItem[]> {
 			detail: reportSubject(report),
 			date: day(report.reportedAt),
 			href: '/meldungen'
+		})),
+		...open.wishedScans.map((report) => ({
+			kind: 'report' as const,
+			title: report.pieceName || t.reports.toPiece,
+			detail: reportSubject(report),
+			date: day(report.reportedAt),
+			href: '/meldungen?ansicht=scannen'
 		})),
 		...open.requests.map((request) => ({ kind: 'request' as const, title: request.name || request.email, detail: request.email, date: day(request.requestedAt), href: '/admin' })),
 		...open.wishes.map((wish) => ({ kind: 'wish' as const, title: wish.title, detail: wish.composer || undefined, date: day(wish.submittedAt), href: '/wuensche?art=funktion' })),
@@ -177,6 +184,8 @@ async function read(locals: App.Locals) {
 	}
 	return {
 		reports: reports ? (feedback?.reports.filter((report) => report.status === 'open') ?? []) : [],
+		// Members' scan wishes nobody has planned yet: on the board, but waiting for a priority and someone to scan.
+		wishedScans: reports ? (feedback?.reports.filter(isUnplannedWish) ?? []) : [],
 		wishes: admin && on.wishes ? (feedback?.wishes.filter((wish) => wish.kind === 'feature' && wish.status === 'open') ?? []) : [],
 		requests: admin ? (access?.requests ?? []) : [],
 		loans: loans ? urgentLoans(loans.loans, today) : [],

@@ -33,7 +33,7 @@ export const reports: Texts['reports'] = {
 	signInNeeded: 'Please sign in to report.',
 	title: 'Reports',
 	short: 'Problems with the music: check them and hand them to the scanning team.',
-	pageLead: 'What members or the app found in the music: have a quick look, hand it to the scanning team, tick it off.',
+	pageLead: 'What members or the app found in the music: have a quick look, hand it to the scanning team, tick it off. Scan wishes go straight to “To scan”.',
 	tabs: { inbox: 'New', scan: 'To scan', done: 'Done' },
 	byCheck: 'Found by the app',
 	checkHint: 'The app counts the pages of every part. This file is empty or has far fewer pages than the others.',
@@ -43,6 +43,7 @@ export const reports: Texts['reports'] = {
 	task: 'What needs doing?',
 	taskFor: {
 		missing: 'Scan the part',
+		newPiece: 'Scan the whole piece: score and all parts',
 		pages: 'Scan the missing pages',
 		cutoff: 'Scan again, whole page on the glass',
 		crooked: 'Scan again, straight',
@@ -64,14 +65,16 @@ export const reports: Texts['reports'] = {
 	mineOnly: 'Only mine',
 	together: (n: number) => `${n} parts, best scanned together`,
 	sent: 'Handed to the scanning team.',
-	marker: { open: 'reported', scan: 'being rescanned' } as Record<string, string>,
+	marker: { open: 'reported', scan: 'being scanned' } as Record<string, string>,
 	markerTitle: (kind: string, comment: string) => `Reported: ${kind}${comment ? ` – ${comment.replace(/[.!?…\s]+$/, '')}` : ''}. Someone is on it.`,
 	pieceMarker: (what: string) => `Reported: ${what}`,
 	already: (what: string) => `Already reported: ${what}. No need to report it again.`,
 	push: {
 		newTitle: 'New report',
 		body: (piece: string, what: string) => `${piece}: ${what}`,
-		doneTitle: 'Your report is done'
+		doneTitle: 'Your report is done',
+		wishTitle: 'New scan wish',
+		wishDoneTitle: 'Your scan wish is here'
 	},
 	open: 'Open',
 	done: 'Done',
@@ -82,6 +85,11 @@ export const reports: Texts['reports'] = {
 	note: 'Note (optional)',
 	noteHint: 'e.g. “scanned again”',
 	by: (name: string, date: string) => `${name} · ${date}`,
+	/** On a scan job that a member asked for. */
+	wishedBy: (name: string, date: string) => `Wished for by ${name} · ${date}`,
+	/** Saying no to a wish; the member sees the reason beside it. */
+	wishDecline: "Can't do",
+	wishDeclineNote: 'Why not, e.g. “we don’t own it”',
 	toPiece: 'To the piece',
 	openCount: (n: number) => (n === 1 ? '1 open report' : `${n} open reports`),
 	gone: 'This report no longer exists.',

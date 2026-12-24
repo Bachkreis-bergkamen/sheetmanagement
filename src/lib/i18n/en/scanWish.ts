@@ -1,0 +1,33 @@
+import type { Texts } from '../types.ts';
+
+export const scanWish: Texts['scanWish'] = {
+	title: 'Scan wish',
+	lead: 'Is a piece or a part missing from the library? Your wish goes straight onto the scanning team’s list.',
+	button: 'Ask for a scan',
+	partIn: (part: string, piece: string) => `Ask for a scan of “${part}” for ${piece}`,
+	pieceMissing: 'Piece not here?',
+	partMissing: 'Is a part missing here?',
+	noMusic: 'Do you need the music?',
+	signInNeeded: 'Please sign in to ask for a scan.',
+	pieceTitle: 'Which piece?',
+	pieceHint: 'e.g. “Bolero”',
+	inArchive: 'Already in the library. Is one of its parts missing? Then tap the piece:',
+	notInArchive: 'Not in the library: you’re asking for the whole piece.',
+	composer: 'Composer (optional)',
+	otherPiece: 'Another piece',
+	wholePiece: 'The library has no music for this piece yet. You’re asking for the whole piece.',
+	part: 'Which part is missing?',
+	number: 'Number',
+	present: (parts: string) => `Already in the library: ${parts}`,
+	comment: 'Note (optional)',
+	commentHint: 'e.g. “the music is in the red folder” or “for Friday’s rehearsal”',
+	send: 'Ask for a scan',
+	thanks: 'Thank you! Your wish is now on the scanning team’s list.',
+	already: 'This is already on the scanning team’s list.',
+	titleMissing: 'Please give the title of the piece.',
+	partNeeded: 'Please choose which part is missing.',
+	hasPart: (part: string) => `“${part}” is already in the library. Is something wrong with it? Then report it on the piece’s page.`,
+	failed: 'Your wish couldn’t be saved just now. Please try again.',
+	mine: 'Your wishes',
+	status: { open: 'being checked', scan: 'with the scanning team', done: 'scanned', dismissed: 'not possible, sorry' }
+};

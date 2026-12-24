@@ -5,6 +5,7 @@
 	import { FormState, showToast } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { config } from '#lib/config/index.ts';
+	import { isScanWish, submitterName } from '#lib/feedback/feedback.ts';
 	import type { Priority } from '#lib/repertoire/priority.ts';
 	import { shortDateLabel } from '#lib/repertoire/dates.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -75,6 +76,11 @@
 	</label>
 {/snippet}
 
+{#snippet pieceName(of: { pieceId: string; pieceName: string })}
+	<!-- A wished piece the archive doesn't have yet has no page to link to. -->
+	{#if of.pieceId}<a class="piece" href="/stuecke/{encodeURIComponent(of.pieceId)}">{of.pieceName || t.reports.toPiece}</a>{:else}<span class="piece">{of.pieceName}</span>{/if}
+{/snippet}
+
 {#snippet look(url: string | undefined)}
 	{#if url}<a class="look" href={url} target="_blank" rel="noopener noreferrer"><Icon name="eye" size={14} />{t.reports.look}</a>{/if}
 {/snippet}
@@ -109,7 +115,7 @@
 			{#each data.inbox as report (report.id)}
 				<article class="card">
 					<div class="meta">
-						<a class="piece" href="/stuecke/{encodeURIComponent(report.pieceId)}">{report.pieceName || t.reports.toPiece}</a>
+						{@render pieceName(report)}
 						<span>{t.reports.by(report.reportedBy, day(report.reportedAt))}</span>
 					</div>
 					<p class="what"><strong>{subject(report)}</strong><span class="kind">{t.feedbackValues.reportKind[report.kind]}</span></p>
@@ -197,10 +203,10 @@
 				<label class="mine"><input type="checkbox" bind:checked={mineOnly} onchange={setParams} />{t.reports.mineOnly}</label>
 			</div>
 			{#if !groups.length}<p class="empty">{mineOnly ? t.reports.noScansMine : t.reports.noScans}</p>{/if}
-			{#each groups as group (group.pieceId)}
+			{#each groups as group (group.key)}
 				<article class="card group {group.priority ?? 'none'}">
 					<div class="meta">
-						<a class="piece" href="/stuecke/{encodeURIComponent(group.pieceId)}">{group.pieceName || t.reports.toPiece}</a>
+						{@render pieceName(group)}
 						{#if group.jobs.length > 1}<span>{t.reports.together(group.jobs.length)}</span>{/if}
 					</div>
 					<ul class="jobs">
@@ -209,6 +215,7 @@
 								<p class="what"><strong>{subject(job)}</strong><span class="kind">{t.feedbackValues.reportKind[job.kind]}</span></p>
 								{#if job.task}<p class="task">{job.task}</p>{/if}
 								{#if job.comment}<p class="comment fine">{t.common.quote(job.comment)}</p>{/if}
+								{#if isScanWish(job)}<p class="fine">{t.reports.wishedBy(submitterName(job.reportedBy), day(job.reportedAt))}</p>{/if}
 								<div class="tools">
 									{#if job.priority}<span class="pill priority {job.priority}">{t.gaps.priorities[job.priority]}</span>{/if}
 									<span class="pill" class:me={job.mine}><Icon name="user" size={12} />{job.mine ? t.gaps.assignedToMe : job.assigneeName ? t.gaps.assignedTo(job.assigneeName) : `${t.gaps.assignee}: ${t.gaps.nobody}`}</span>
@@ -227,6 +234,13 @@
 											<button class="btn secondary small" disabled={saving.busy}>{t.gaps.save}</button>
 											<button class="btn small ghost" formaction="?/reopen" disabled={saving.busy}>{t.reports.backToInbox}</button>
 										</form>
+										{#if isScanWish(job)}
+											<form method="POST" action="?/dismiss" use:enhance={submit} class="triage decline">
+												<input type="hidden" name="id" value={job.id} />
+												<input class="wide" name="note" maxlength="500" placeholder={t.reports.wishDeclineNote} aria-label={t.reports.wishDeclineNote} autocomplete="off" />
+												<button class="btn small ghost" disabled={saving.busy}>{t.reports.wishDecline}</button>
+											</form>
+										{/if}
 									</details>
 								</div>
 							</li>
@@ -243,7 +257,7 @@
 			{#each data.done as report (report.id)}
 				<article class="card done">
 					<div class="meta">
-						<a class="piece" href="/stuecke/{encodeURIComponent(report.pieceId)}">{report.pieceName || t.reports.toPiece}</a>
+						{@render pieceName(report)}
 						<span class="pill" class:dismissed={report.status === 'dismissed'}>{t.feedbackValues.reportStatus[report.status]}</span>
 					</div>
 					<p class="what"><strong>{subject(report)}</strong><span class="kind">{t.feedbackValues.reportKind[report.kind]}</span></p>
@@ -527,6 +541,19 @@
 		width: 100%;
 		padding: 5px var(--space-2);
 		font-size: var(--text-sm);
+	}
+
+	.decline {
+		margin-top: var(--space-2);
+	}
+
+	.decline input {
+		border: 1px solid var(--border);
+		border-radius: var(--radius-control);
+		background: var(--bg);
+		color: var(--text);
+		font: inherit;
+		font-size: max(var(--control-min), var(--text-sm));
 	}
 
 	.jobs {

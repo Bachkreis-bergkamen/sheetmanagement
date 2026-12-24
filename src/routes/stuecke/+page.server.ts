@@ -7,6 +7,7 @@ import { forMember } from '#lib/music/part-assignments.ts';
 import type { PieceSummary } from '#lib/music/types.ts';
 import { audioParts } from '#lib/music/listen.ts';
 import { addPiece } from '#lib/server/archive.ts';
+import { feedbackUser } from '#lib/server/feedback.ts';
 import { driveWriteEnabled } from '#lib/server/services.ts';
 import { getAccessList, getPartAssignments, getPieceNotes } from '#lib/server/repertoire.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
@@ -39,6 +40,7 @@ type ListedPiece = PieceSummary & {
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const [library, pieceNotes, access, assignments] = await Promise.all([getLibrary(), getPieceNotes(), getAccessList().catch(() => null), getPartAssignments()]);
+	const canWish = !!feedbackUser(locals);
 	const canAdd = locals.access.rights.has('archiv.bearbeiten') && library.sheet === 'ok';
 	// "Stück mit Noten": the piece's folder in Drive right away (#193).
 	const canAddMusic = canAdd && driveWriteEnabled();
@@ -46,6 +48,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		return {
 			canAdd,
 			canAddMusic,
+			canWish,
 			error: library.catalog.reason,
 			pieces: [] as ListedPiece[],
 			now: Date.now(),
@@ -126,7 +129,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		programs: library.catalog.catalog.programs,
 		categoryFiles,
 		canAdd,
-		canAddMusic
+		canAddMusic,
+		canWish
 	};
 };
 

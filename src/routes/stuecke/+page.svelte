@@ -126,6 +126,8 @@
 		});
 		return { result, found };
 	});
+	/** Asking for a scan of a piece the archive lacks, with what was searched for as its title. */
+	const wishHref = $derived(query.trim() ? `/scan-wunsch?titel=${encodeURIComponent(query.trim())}` : '/scan-wunsch');
 	const visible = $derived(applyFilters(searched.result, filterGroups, chosen));
 	// Why a piece was found, when only by a part or a note ("Bariton", "Goldfinger").
 	const foundBy = $derived(searched.found);
@@ -277,11 +279,13 @@
 	<p class="count" aria-live="polite">
 		{t.pieces.count(visible.length)}
 		{#if chosen.includes(NEEDS_WORK)}· <a class="gaps-link" href="/fehlende-stimmen">{t.gaps.link} →</a>{/if}
+		{#if data.canWish && visible.length}· {t.scanWish.pieceMissing} <a class="gaps-link" href={wishHref}>{t.scanWish.button}</a>{/if}
 	</p>
 
 	{#if visible.length === 0}
 		<Nothing text={t.pieces.noResults} glyphs={['violin', 'clarinet', 'trumpet']}>
 			{#if query || chosen.length}<button class="btn secondary" onclick={() => ((query = ''), (chosen = []))}>{t.pieces.clearSearch}</button>{/if}
+			{#if data.canWish}<a class="btn" href={wishHref}>{t.scanWish.button}</a>{/if}
 		</Nothing>
 	{:else}
 		{#each groups as group (group.key)}

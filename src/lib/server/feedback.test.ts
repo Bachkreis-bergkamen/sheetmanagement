@@ -95,6 +95,26 @@ describe('addReport', () => {
 	});
 });
 
+describe('addScanWish', () => {
+	const wish = { pieceId: 'egmont', pieceName: 'Egmont', part: 'Viola', fileId: '', kind: 'missing' as const, comment: '' };
+
+	it("goes straight to the scanning team's list, and the people who scan hear of it", async () => {
+		expect(await feedback.addScanWish(mia, wish)).toBe(true);
+		expect(sheet.tabs.reports).toMatchObject([{ part: 'Viola', kind: t.feedbackValues.reportKind.missing, status: status.scan, assignee: '', reportedBy: 'Mia Beispiel <mia@example.org>' }]);
+		expect(notices.announceReport).toHaveBeenCalledWith(expect.objectContaining({ part: 'Viola' }), mia.email, { wish: true });
+	});
+
+	it('is saved once while someone looks after it, and again after it was closed', async () => {
+		const piece = { pieceId: '', pieceName: 'Bolero – Ravel', part: '', fileId: '', kind: 'newPiece' as const, comment: '' };
+		expect(await feedback.addScanWish(mia, piece)).toBe(true);
+		expect(await feedback.addScanWish(ben, { ...piece, pieceName: 'bolero – ravel' })).toBe(false);
+		expect(await feedback.addScanWish(ben, wish)).toBe(true);
+		expect(sheet.tabs.reports).toHaveLength(2);
+		sheet.tabs.reports![0].status = status.done;
+		expect(await feedback.addScanWish(ben, piece)).toBe(true);
+	});
+});
+
 describe('setReportStatus', () => {
 	beforeEach(() => {
 		sheet.tabs.reports = [{ id: 'r1', piece: 'Egmont', pieceId: 'egmont', part: 'Geige I', fileId: 'file-1', kind: t.feedbackValues.reportKind.pages, status: status.open, reportedBy: 'Mia Beispiel <mia@example.org>', driveComment: 'comment-1', marked: '' }];

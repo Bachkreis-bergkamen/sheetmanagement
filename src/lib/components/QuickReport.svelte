@@ -6,32 +6,29 @@
 	/**
 	 * Reporting a problem with one part from where it's played (#306): the practice viewer and
 	 * "Meine Noten". The same report as on the piece page (src/lib/server/report-form.ts), with
-	 * piece and part already known, so it's the kind and a word or two. A part that's missing
-	 * names its instrument instead of a file.
+	 * piece and part already known, so it's the kind and a word or two. For a
+	 * part that's missing there's the scan wish (/scan-wunsch).
 	 */
 	let {
 		pieceId,
-		fileId = '',
+		fileId,
 		part,
 		piece,
 		chooseKind = false,
-		missing,
 		page,
 		reports = [],
 		open = $bindable(false),
 		onclose
 	}: {
 		pieceId: string;
-		/** The part's file; none for a part the folder doesn't have. */
-		fileId?: string;
+		/** The part's file. */
+		fileId: string;
 		/** "Geige II", in the title. */
 		part: string;
 		/** The piece's title, in the title too, where many parts share a name (#509). */
 		piece?: string;
 		/** Start with no kind picked, so a hurried tap doesn't send the wrong one (#508). */
 		chooseKind?: boolean;
-		/** For a part that's missing: its instrument and number. */
-		missing?: { instrument: string; number?: number };
 		/** The page open in the viewer, put in the comment. */
 		page?: number;
 		/** Reports still looked after for this part, so nobody reports the same thing twice. */
@@ -42,8 +39,7 @@
 	} = $props();
 
 	/** About the part's file: not a missing part, not the Hörbeispiel. */
-	const FILE_KINDS = REPORT_KINDS.filter((kind) => kind !== 'missing' && kind !== 'recording');
-	const kinds = $derived<ReportKind[]>(missing ? ['missing'] : FILE_KINDS);
+	const kinds = REPORT_KINDS.filter((kind) => kind !== 'missing' && kind !== 'recording');
 
 	let dialog = $state<HTMLDialogElement>();
 	let kind = $state<ReportKind | ''>('notes');
@@ -55,7 +51,7 @@
 
 	$effect(() => {
 		if (!open || !dialog || dialog.open) return;
-		kind = chooseKind && kinds.length > 1 ? '' : kinds.includes('notes') ? 'notes' : kinds[0];
+		kind = chooseKind ? '' : 'notes';
 		comment = page ? t.reports.onPage(page) : '';
 		error = '';
 		sent = false;
@@ -71,11 +67,7 @@
 		data.set('pieceId', pieceId);
 		data.set('kind', kind);
 		data.set('comment', comment.trim());
-		if (fileId) data.set('fileId', fileId);
-		if (missing && !fileId) {
-			data.set('missingInstrument', missing.instrument);
-			if (missing.number) data.set('missingNumber', String(missing.number));
-		}
+		data.set('fileId', fileId);
 		try {
 			const response = await fetch('/api/meldungen', { method: 'POST', body: data });
 			const result = (await response.json().catch(() => ({}))) as { reported?: boolean; reportError?: string; message?: string };
@@ -121,15 +113,13 @@
 					{/each}
 				</ul>
 			{/if}
-			{#if kinds.length > 1}
-				<label class="field">
-					{t.reports.kind}
-					<select name="kind" required bind:value={kind}>
-						{#if chooseKind}<option value="" disabled>{t.reports.pickKind}</option>{/if}
-						{#each kinds as option (option)}<option value={option}>{t.feedbackValues.reportKind[option]}</option>{/each}
-					</select>
-				</label>
-			{/if}
+			<label class="field">
+				{t.reports.kind}
+				<select name="kind" required bind:value={kind}>
+					{#if chooseKind}<option value="" disabled>{t.reports.pickKind}</option>{/if}
+					{#each kinds as option (option)}<option value={option}>{t.feedbackValues.reportKind[option]}</option>{/each}
+				</select>
+			</label>
 			<label class="field">
 				{t.reports.comment}
 				<input name="comment" maxlength="1000" placeholder={t.reports.commentHint} autocomplete="off" bind:value={comment} />

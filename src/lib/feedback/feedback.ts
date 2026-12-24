@@ -14,6 +14,9 @@ import { LAYOUT, normalize, readTable, type ColumnKey, type Table } from '#lib/r
  * A report goes: offen (new, from a member or the app's page check) → zum Scannen (an
  * organiser gave it a priority and handed it to the scanning team) → erledigt. Or verworfen,
  * when it was no problem. While it's offen or zum Scannen, the piece shows it quietly.
+ *
+ * A scan wish ("Scan-Wunsch") is a report too, but starts at zum Scannen: a member asks for a part
+ * the archive lacks ("Stimme fehlt") or for a whole piece ("Stück fehlt", also without a folder).
  */
 
 export const FEEDBACK_TABS = ['reports', 'wishes'] as const;
@@ -26,13 +29,19 @@ export type ReportStatus = keyof typeof VALUES.reportStatus;
 export type WishKind = keyof typeof VALUES.wishKind;
 export type WishStatus = keyof typeof VALUES.wishStatus;
 
-export const REPORT_KINDS = Object.keys(VALUES.reportKind) as ReportKind[];
+/** What can be reported on a piece; one that isn't in the archive has no page to report on, only a scan wish. */
+export const REPORT_KINDS = (Object.keys(VALUES.reportKind) as ReportKind[]).filter((kind): boolean => kind !== 'newPiece');
 export const WISH_STATUSES = Object.keys(VALUES.wishStatus) as WishStatus[];
 
 /** "Anna Beispiel <anna@example.org>" or "anna@example.org" → the email, lower case; anonymous wishes have none. */
 export function submitterEmail(submittedBy: string): string | undefined {
 	const email = (submittedBy.match(/<([^<>]+)>\s*$/)?.[1] ?? submittedBy).trim().toLowerCase();
 	return email.includes('@') ? email : undefined;
+}
+
+/** "Jonas Geiger <jonas@example.org>" → "Jonas Geiger"; a bare address stays as it is. */
+export function submitterName(submittedBy: string): string {
+	return submittedBy.replace(/\s*<[^<>]+>\s*$/, '').trim() || submittedBy.trim();
 }
 
 /**
@@ -53,6 +62,8 @@ function fromLabel<K extends string>(labels: Record<K, string>, text: string, fa
 
 /** A wish's status cell ("offen", "geplant" …) as its key. */
 export const readWishStatus = (text: string): WishStatus => fromLabel(VALUES.wishStatus, text, 'open');
+/** A report's status cell ("offen", "zum Scannen" …) as its key. */
+export const readReportStatus = (text: string): ReportStatus => fromLabel(VALUES.reportStatus, text, 'open');
 /** A report's kind cell ("Seiten fehlen" …) as its key. */
 export const readReportKind = (text: string): ReportKind => fromLabel(VALUES.reportKind, text, 'other');
 /** A wish's kind cell ("Stück", "Funktion") as its key. */
@@ -61,7 +72,7 @@ export const readWishKind = (text: string): WishKind => fromLabel(VALUES.wishKin
 export interface Report {
 	row: number;
 	id: string;
-	/** The piece's Drive folder id, which is also its id in the app. */
+	/** The piece's Drive folder id, which is also its id in the app; empty for a wished piece the archive doesn't have. */
 	pieceId: string;
 	pieceName: string;
 	/** The part's label as shown when reported; empty for the whole piece. */
@@ -123,6 +134,7 @@ export function markedStatus(word: string): MarkableStatus | undefined {
 /** Which status word fits a kind of problem, as a suggestion when marking the file. */
 export const SUGGESTED_STATUS: Record<ReportKind, MarkableStatus> = {
 	missing: 'empty',
+	newPiece: 'empty',
 	pages: 'incomplete',
 	cutoff: 'incomplete',
 	crooked: 'incomplete',
@@ -143,6 +155,13 @@ export const isActiveReport = (report: Pick<Report, 'status'>) => report.status 
 /** What the scanning team can fix. A wrong Hörbeispiel isn't about the scans. */
 export const forScanning = (kind: ReportKind) => kind !== 'recording';
 
+/** What a scan wish asks for: a part, or a whole piece. */
+export const isScanWish = (report: Pick<Report, 'kind'>) => report.kind === 'missing' || report.kind === 'newPiece';
+
+/** A scan wish nobody has given a priority or a person yet: it waits on the board for someone to look at it. */
+export const isUnplannedWish = (report: Pick<Report, 'kind' | 'status' | 'priority' | 'assignee'>) =>
+	isScanWish(report) && report.status === 'scan' && !report.priority && !report.assignee;
+
 /** The kind of report a hint of the page check (#93) stands for. */
 export const hintKind = (problem: 'empty' | 'incomplete'): ReportKind => (problem === 'empty' ? 'empty' : 'pages');
 
@@ -151,6 +170,8 @@ export const reportSubject = (report: Pick<Report, 'kind' | 'part'>) =>
 	`${report.kind === 'recording' ? t.reports.recording : report.part || t.reports.wholePiece} – ${VALUES.reportKind[report.kind]}`;
 
 export interface ScanGroup<R> {
+	/** The piece's id, or its name where the archive doesn't have it yet. */
+	key: string;
 	pieceId: string;
 	pieceName: string;
 	/** Most urgent first, then oldest first. */
@@ -167,9 +188,10 @@ export function scanQueue<R extends Pick<Report, 'pieceId' | 'pieceName' | 'prio
 	const byJob = (a: R, b: R) => priorityRank(a.priority) - priorityRank(b.priority) || a.reportedAt.localeCompare(b.reportedAt) || a.row - b.row;
 	const groups = new Map<string, ScanGroup<R>>();
 	for (const job of [...jobs].sort(byJob)) {
-		const group = groups.get(job.pieceId);
+		const key = job.pieceId || `name:${normalize(job.pieceName)}`;
+		const group = groups.get(key);
 		if (group) group.jobs.push(job);
-		else groups.set(job.pieceId, { pieceId: job.pieceId, pieceName: job.pieceName, jobs: [job], priority: job.priority });
+		else groups.set(key, { key, pieceId: job.pieceId, pieceName: job.pieceName, jobs: [job], priority: job.priority });
 	}
 	return [...groups.values()].sort((a, b) => byJob(a.jobs[0], b.jobs[0]));
 }
@@ -191,7 +213,7 @@ export function buildFeedback(values: FeedbackValues): Feedback {
 	const tables = { reports: read('reports'), wishes: read('wishes') };
 
 	const reports: Report[] = (tables.reports?.rows ?? [])
-		.filter(({ values: v }) => v.id && v.pieceId)
+		.filter(({ values: v }) => v.id && (v.pieceId || (v.piece && readReportKind(v.kind) === 'newPiece')))
 		.map(({ row, values: v }) => ({
 			row,
 			id: v.id,
@@ -201,7 +223,7 @@ export function buildFeedback(values: FeedbackValues): Feedback {
 			fileId: v.fileId,
 			kind: readReportKind(v.kind),
 			comment: v.comment,
-			status: fromLabel(VALUES.reportStatus, v.status, 'open'),
+			status: readReportStatus(v.status),
 			note: v.note,
 			reportedBy: v.reportedBy,
 			reportedAt: v.reportedAt,
