@@ -96,7 +96,8 @@
 							<span class="maybe" style:width="{expected ? (section.counts.maybe / expected) * 100 : 0}%"></span>
 						</span>
 						<span class="count">
-							{#if section.counts.yes === 0}{t.signups.uncovered}{:else}{section.counts.yes}/{expected}{/if}
+							{#if section.counts.yes === 0 && signups.seatingUrl && section.label !== t.signups.noInstrument}<a href="{signups.seatingUrl}?stimme={encodeURIComponent(section.label)}" title={t.bestuhlung.stepIn.ask}>{t.signups.uncovered}<span class="sr-only"> · {t.bestuhlung.stepIn.ask} ({section.label})</span></a>
+							{:else if section.counts.yes === 0}{t.signups.uncovered}{:else}{section.counts.yes}/{expected}{/if}
 						</span>
 						{#if section.names}
 							<!-- Who it is, right under the bar: no second level to open. -->

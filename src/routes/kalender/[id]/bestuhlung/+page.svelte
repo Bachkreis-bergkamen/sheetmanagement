@@ -3,6 +3,7 @@
 	import Crumbs from '#lib/components/Crumbs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InstrumentGlyph from '#lib/components/InstrumentGlyph.svelte';
+	import StepIn from '#lib/components/StepIn.svelte';
 	import SeatingChart from '#lib/components/SeatingChart.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import { config } from '#lib/config/index.ts';
@@ -19,6 +20,10 @@
 	const submit = saving.submit();
 	const eventUrl = $derived(`/kalender/${encodeURIComponent(data.id)}`);
 	let withMaybe = $state(true);
+	/** The empty chair someone is looked for (#616); from "Wer kommt?" with ?stimme=…, right away. */
+	const stepIn = $derived(data.state === 'ready' ? data.stepIn : null);
+	// svelte-ignore state_referenced_locally
+	let chairToFill = $state(stepIn?.asked ?? null);
 
 	const families = new Map(config.instruments.map((instrument) => [instrument.name, instrument.family]));
 	const order = config.instruments.map((instrument) => instrument.name);
@@ -116,13 +121,13 @@
 									<li>
 										<span class="part">{t.bestuhlung.stand(i + 1)}</span>
 										<span class="names">
-											{#each stand as chair, j (j)}{#if j}<span class="sep" aria-hidden="true"> · </span>{/if}{@render who(chair)}{/each}
+											{#each stand as chair, j (j)}{#if j}<span class="sep" aria-hidden="true"> · </span>{/if}{@render who(chair, section.instrument)}{/each}
 										</span>
 									</li>
 								{/each}
 							{:else}
 								{#each section.chairs as chair, i (i)}
-									<li><span class="part">{chair.free ? section.label : chair.part}</span><span class="names">{@render who(chair)}</span></li>
+									<li><span class="part">{chair.free ? section.label : chair.part}</span><span class="names">{@render who(chair, section.instrument)}</span></li>
 								{/each}
 							{/if}
 						</ol>
@@ -168,7 +173,11 @@
 	</section>
 {/if}
 
-{#snippet who(chair: RosterChair)}
+{#if stepIn && chairToFill}
+	{#key chairToFill}<StepIn people={stepIn.people} chair={chairToFill} concert={stepIn.concert} onclose={() => (chairToFill = null)} />{/key}
+{/if}
+
+{#snippet who(chair: RosterChair, instrument: string)}
 	{#if chair.free}
 		<span class="free">{t.bestuhlung.free}</span>
 		<span class="controls">
@@ -197,6 +206,7 @@
 		{/if}
 	{:else}
 		<span class="empty">{t.bestuhlung.empty}</span>
+		{#if stepIn}<button type="button" class="link small no-print" onclick={() => (chairToFill = { instrument, part: chair.part })}>{t.bestuhlung.stepIn.ask}<span class="sr-only"> ({chair.part})</span></button>{/if}
 	{/if}
 {/snippet}
 

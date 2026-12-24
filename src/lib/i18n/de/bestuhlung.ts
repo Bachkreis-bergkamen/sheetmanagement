@@ -33,6 +33,29 @@ export const bestuhlung = {
 	remove: (what: string) => `${what} entfernen`,
 	addFree: 'Freier Platz',
 	free: 'bleibt frei',
+	/** Who could take an empty chair (#616). */
+	stepIn: {
+		title: (part: string) => `Wer könnte einspringen: ${part}`,
+		ask: 'Wer könnte einspringen?',
+		lead: 'Wer noch nicht zu- oder abgesagt hat. Tippe auf jemanden für eine fertige Nachricht; verschicken musst du sie selbst.',
+		none: 'Niemand mit diesem Instrument ist noch offen.',
+		family: (group: string, n: number) => `Andere ${group} (${n})`,
+		maybe: 'hat „Vielleicht“ gesagt',
+		open: 'hat noch nicht geantwortet',
+		other: (orchestras: string) => (orchestras ? `spielt in ${orchestras}` : 'spielt in einem anderen Orchester'),
+		copy: 'Kopieren',
+		copied: 'Kopiert',
+		close: 'Schließen',
+		message: (about: { name: string; part: string; title: string; when: string; place?: string; program: string[] }) =>
+			[
+				`Hallo ${about.name}, für „${about.title}“ fehlt uns noch ${about.part}. Hättest du Zeit und Lust einzuspringen?`,
+				`${about.when}${about.place ? `, ${about.place}` : ''}`,
+				about.program.length ? `Programm: ${about.program.join(', ')}` : '',
+				'Hier kannst du zu- oder absagen:'
+			]
+				.filter(Boolean)
+				.join('\n')
+	},
 	moveUp: 'Nach vorn',
 	moveDown: 'Nach hinten',
 	invalid: 'Das ließ sich so nicht eintragen. Bitte Name und Instrument angeben.',

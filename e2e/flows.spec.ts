@@ -865,3 +865,18 @@ test('scan wishes on the board: planned, declined with a reason', async ({ page 
 	await open(page, '/scan-wunsch');
 	await expect(page.getByRole('region', { name: 'Deine Wünsche' })).toContainText('Haben wir nicht');
 });
+
+test('from an empty chair to a ready message for someone who could step in (#616)', async ({ page }) => {
+	await resetDemo(page);
+	await open(page, '/kalender/demo-herbstkonzert/bestuhlung');
+	await page.getByRole('button', { name: 'Wer könnte einspringen? (Kontrabass)' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Wer könnte einspringen: Kontrabass' });
+	await dialog.getByRole('button', { name: /Bea Bass/ }).click();
+	await expect(dialog.getByText('Hallo Bea, für „Herbstkonzert“ fehlt uns noch Kontrabass.')).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Teilen' })).toBeVisible();
+	await expectAccessible(page);
+
+	// From the concert's own page, an uncovered part leads straight there.
+	await open(page, '/kalender/demo-herbstkonzert/bestuhlung?stimme=Cello');
+	await expect(page.getByRole('dialog', { name: 'Wer könnte einspringen: Cello' }).getByRole('button', { name: /Paul Probe/ })).toBeVisible();
+});
