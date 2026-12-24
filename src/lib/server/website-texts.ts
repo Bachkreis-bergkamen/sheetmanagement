@@ -1,0 +1,167 @@
+import { readState, recordIn, sortedByKey, writeState } from './app-state.ts';
+import { withSheetLock } from './sheet-lock.ts';
+
+/**
+ * The texts of the orchestra's own website, edited here by people who never see its code. The
+ * website stays the owner of its pages: it tells the app which texts it has (the outline, with
+ * the words it was built with), and reads back what editors changed. A change is live as soon as
+ * the website asks again; the version before it is kept, so a mistake can be undone.
+ */
+
+/** Bumped when a field changes meaning or goes away; new fields don't bump it. */
+export const TEXTS_VERSION = 1;
+
+const LANGS = ['de', 'en'] as const;
+export type TextLang = (typeof LANGS)[number];
+type Words = Record<TextLang, string>;
+
+export interface OutlineText {
+	/** Stable on the website's side, e.g. "orchester.pathLead". */
+	key: string;
+	/** The words the website was built with. */
+	de: string;
+	en: string;
+}
+
+export interface OutlinePage {
+	id: string;
+	title: string;
+	texts: OutlineText[];
+}
+
+export interface Outline {
+	/** The website's own mark for this state of its texts; it sends the outline again when it differs. */
+	revision: string;
+	pages: OutlinePage[];
+}
+
+/** What an editor changed; a language left out shows the website's own words. */
+interface Edit {
+	de?: string;
+	en?: string;
+	/** What was shown before the last save. */
+	before: Words;
+	/** ISO time of the last save. */
+	at: string;
+	/** The one language the last save changed: the other one may need the same change. */
+	only?: TextLang;
+}
+
+const OUTLINE_KEY = 'website-outline';
+const EDITS_KEY = 'website-texts';
+export const TEXT_MAX = 3000;
+/** Far above a small website's texts, far below what a D1 row holds. */
+export const OUTLINE_MAX = 400_000;
+
+const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.length <= max;
+
+/** The outline as the website sends it, or null when it isn't one. */
+export function readOutline(value: unknown): Outline | null {
+	const { revision, pages } = recordIn<unknown>(value);
+	if (!isText(revision, 100) || !revision || !Array.isArray(pages) || !pages.length) return null;
+	const seen = new Set<string>();
+	const read: OutlinePage[] = [];
+	for (const page of pages) {
+		const { id, title, texts } = recordIn<unknown>(page);
+		if (!isText(id, 100) || !isText(title, 200) || !Array.isArray(texts)) return null;
+		const own: OutlineText[] = [];
+		for (const text of texts) {
+			const { key, de, en } = recordIn<unknown>(text);
+			if (!isText(key, 200) || !key || seen.has(key) || !isText(de, TEXT_MAX) || !isText(en, TEXT_MAX)) return null;
+			seen.add(key);
+			own.push({ key, de, en });
+		}
+		read.push({ id, title, texts: own });
+	}
+	return { revision, pages: read };
+}
+
+const storedOutline = () => readState(OUTLINE_KEY, readOutline);
+const storedEdits = () => readState(EDITS_KEY, (value) => new Map(Object.entries(recordIn<Edit>(value))));
+
+export const saveOutline = (outline: Outline): Promise<void> => writeState(OUTLINE_KEY, outline);
+
+/** What the website reads: which outline the app has, and the changed texts only. */
+export async function websiteTexts() {
+	const [outline, edits] = await Promise.all([storedOutline(), storedEdits()]);
+	const texts = [...edits].flatMap(([key, { de, en }]) => (de || en ? [[key, { ...(de ? { de } : {}), ...(en ? { en } : {}) }] as const] : []));
+	return { version: TEXTS_VERSION, outline: outline?.revision ?? null, texts: Object.fromEntries(texts) };
+}
+
+export interface EditorText extends OutlineText {
+	/** What the website shows now. */
+	now: Words;
+	changed: boolean;
+	/** ISO time of the last save, when there was one. */
+	at?: string;
+	/** There is a different version before this one to go back to. */
+	canUndo: boolean;
+	/** The language that was left as it was when the other one last changed. */
+	check?: TextLang;
+}
+
+const shownBy = (text: OutlineText, edit: Edit | undefined): Words => ({ de: edit?.de ?? text.de, en: edit?.en ?? text.en });
+const same = (a: Words, b: Words) => a.de === b.de && a.en === b.en;
+
+/** The website's pages for the editor; null until the website has sent its outline. */
+export async function editorPages(): Promise<{ id: string; title: string; texts: EditorText[] }[] | null> {
+	const [outline, edits] = await Promise.all([storedOutline(), storedEdits()]);
+	if (!outline) return null;
+	return outline.pages.map((page) => ({
+		...page,
+		texts: page.texts.map((text) => {
+			const edit = edits.get(text.key);
+			const now = shownBy(text, edit);
+			return {
+				...text,
+				now,
+				changed: !same(now, text),
+				...(edit ? { at: edit.at } : {}),
+				canUndo: !!edit && !same(edit.before, now),
+				...(edit?.only ? { check: edit.only === 'de' ? ('en' as const) : ('de' as const) } : {})
+			};
+		})
+	}));
+}
+
+export type TextProblem = 'gone' | 'empty' | 'tooLong';
+
+/** One paragraph: the website sets each text as one, so line breaks become spaces. */
+const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
+
+/** Changes one text under the lock, so two editors at once keep both their changes. */
+function change(key: string, next: (text: OutlineText, now: Words, edit: Edit | undefined) => Words | null): Promise<TextProblem | null> {
+	return withSheetLock(async () => {
+		const [outline, edits] = await Promise.all([storedOutline(), storedEdits()]);
+		const text = outline?.pages.flatMap((page) => page.texts).find((one) => one.key === key);
+		if (!text) return 'gone';
+		const edit = edits.get(key);
+		const now = shownBy(text, edit);
+		const words = next(text, now, edit);
+		if (!words || same(words, now)) return null;
+		const changed = LANGS.filter((lang) => words[lang] !== now[lang]);
+		edits.set(key, {
+			// The website's own words aren't stored, so a later correction there still shows.
+			...(words.de !== text.de ? { de: words.de } : {}),
+			...(words.en !== text.en ? { en: words.en } : {}),
+			before: now,
+			at: new Date().toISOString(),
+			...(changed.length === 1 && !same(words, text) ? { only: changed[0] } : {})
+		});
+		await writeState(EDITS_KEY, sortedByKey(edits));
+		return null;
+	});
+}
+
+export async function saveText(key: string, de: string, en: string): Promise<TextProblem | null> {
+	const words = { de: oneLine(de), en: oneLine(en) };
+	if (!words.de || !words.en) return 'empty';
+	if (words.de.length > TEXT_MAX || words.en.length > TEXT_MAX) return 'tooLong';
+	return change(key, () => words);
+}
+
+/** Back to what was shown before the last save; doing it twice brings the change back. */
+export const undoText = (key: string) => change(key, (_text, _now, edit) => edit?.before ?? null);
+
+/** Back to the words the website was built with. */
+export const resetText = (key: string) => change(key, ({ de, en }) => ({ de, en }));

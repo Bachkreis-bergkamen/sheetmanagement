@@ -1,4 +1,4 @@
-import { expect, open, resetDemo, switchRole, test } from './demo.ts';
+import { expect, expectAccessible, open, resetDemo, switchRole, test } from './demo.ts';
 
 /** What members and the orga team do every week; a change that breaks one fails its pull request (#142). */
 test.beforeEach(async ({ page }) => resetDemo(page));
@@ -402,4 +402,26 @@ test('a borrower asks to keep an instrument longer, and hears yes (#549)', async
 	await open(page, '/profil');
 	await expect(mine).toContainText('2031');
 	await expect(mine.getByText('noch keine Antwort')).toBeHidden();
+});
+
+test('an editor changes a text of the website, and takes it back', async ({ page }) => {
+	const outline = { revision: 'e2e', pages: [{ id: 'orchester', title: 'Orchester', texts: [{ key: 'orchester.lead', de: 'Viele fangen klein an.', en: 'Many start small.' }] }] };
+	// The website sends its texts itself, from Worker to Worker.
+	expect((await page.request.put('/api/website-texte', { data: outline })).status()).toBe(204);
+	await open(page, '/website');
+	await page.getByRole('button', { name: /^Bearbeiten: Viele fangen/ }).click();
+	await page.getByLabel('Deutsch').fill('Alle fangen klein an.');
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
+	await expect(page.getByText('Passt der englische noch?')).toBeVisible();
+	const texts = async () => (await (await page.request.get('/api/website-texte')).json()).texts;
+	expect(await texts()).toEqual({ 'orchester.lead': { de: 'Alle fangen klein an.' } });
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Vorherige Fassung' }).click();
+	await expect(page.getByText('Viele fangen klein an.')).toBeVisible();
+	expect(await texts()).toEqual({});
+
+	// Members without the right don't get there.
+	await switchRole(page, 'mitglied');
+	expect((await page.request.get('/website')).status()).toBe(403);
 });

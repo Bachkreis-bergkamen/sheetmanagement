@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const state = new Map<string, string>();
+vi.mock('./db/index.ts', () => ({ getStore: () => ({ getState: async (key: string) => state.get(key), setState: async (key: string, value: string) => void state.set(key, value) }) }));
+
+const { editorPages, readOutline, resetText, saveOutline, saveText, undoText, websiteTexts } = await import('./website-texts.ts');
+const { PUT } = await import('../../routes/api/website-texte/+server.ts');
+
+const outline = (de = 'Viele fangen klein an.', revision = 'r1') => ({
+	revision,
+	pages: [{ id: 'orchester', title: 'Orchester', texts: [{ key: 'orchester.lead', de, en: 'Many start small.' }, { key: 'orchester.join', de: 'Mitspielen', en: 'Join us' }] }]
+});
+const lead = async () => (await editorPages())![0].texts[0];
+const put = (body: string, headers: Record<string, string> = {}) =>
+	PUT({ request: new Request('https://noten/api/website-texte', { method: 'PUT', body, headers }) } as Parameters<typeof PUT>[0]);
+
+beforeEach(async () => {
+	state.clear();
+	await saveOutline(outline());
+});
+
+describe('the website’s texts', () => {
+	it('has no pages for the editor until the website sent them', async () => {
+		state.clear();
+		expect(await editorPages()).toBeNull();
+		expect(await websiteTexts()).toEqual({ version: 1, outline: null, texts: {} });
+	});
+
+	it('gives the website only what an editor changed, in the changed language', async () => {
+		expect(await saveText('orchester.lead', ' Alle fangen\nklein an. ', 'Many start small.')).toBeNull();
+		expect(await websiteTexts()).toEqual({ version: 1, outline: 'r1', texts: { 'orchester.lead': { de: 'Alle fangen klein an.' } } });
+	});
+
+	it('asks to check the other language when only one was changed', async () => {
+		await saveText('orchester.lead', 'Alle fangen klein an.', 'Many start small.');
+		expect((await lead()).check).toBe('en');
+		await saveText('orchester.lead', 'Alle fangen klein an.', 'Everyone starts small.');
+		expect((await lead()).check).toBe('de');
+		await saveText('orchester.lead', 'Neu.', 'New.');
+		expect((await lead()).check).toBeUndefined();
+	});
+
+	it('goes back to the version before the last save, and forward again', async () => {
+		await saveText('orchester.lead', 'Eins.', 'One.');
+		await saveText('orchester.lead', 'Zwei.', 'Two.');
+		await undoText('orchester.lead');
+		expect((await lead()).now).toEqual({ de: 'Eins.', en: 'One.' });
+		await undoText('orchester.lead');
+		expect((await lead()).now).toEqual({ de: 'Zwei.', en: 'Two.' });
+	});
+
+	it('goes back to the website’s own words, which then follow the website', async () => {
+		await saveText('orchester.lead', 'Eins.', 'One.');
+		await resetText('orchester.lead');
+		expect((await websiteTexts()).texts).toEqual({});
+		await saveOutline(outline('Neu gebaut.', 'r2'));
+		expect(await lead()).toMatchObject({ now: { de: 'Neu gebaut.', en: 'Many start small.' }, changed: false });
+	});
+
+	it('keeps both changes when two editors save at once', async () => {
+		await Promise.all([saveText('orchester.lead', 'Eins.', 'One.'), saveText('orchester.join', 'Komm dazu', 'Come along')]);
+		expect(Object.keys((await websiteTexts()).texts).sort()).toEqual(['orchester.join', 'orchester.lead']);
+	});
+
+	it.each([
+		['orchester.lead', '', 'x', 'empty'],
+		['orchester.lead', 'x', ' \n ', 'empty'],
+		['orchester.lead', 'x'.repeat(3001), 'x', 'tooLong'],
+		['orchester.weg', 'x', 'x', 'gone']
+	])('refuses to save %s as "%.5s" / "%.5s": %4$s', async (key, de, en, problem) => {
+		expect(await saveText(key, de, en)).toBe(problem);
+		expect((await websiteTexts()).texts).toEqual({});
+	});
+});
+
+describe('the outline the website sends', () => {
+	it('refuses what is no outline, and a key used twice', () => {
+		const [page] = outline().pages;
+		for (const bad of [null, [], { revision: 'r' }, { revision: '', pages: [page] }, { revision: 'r', pages: [page, page] }, { revision: 'r', pages: [{ ...page, texts: [{ key: 'a', de: 1, en: '' }] }] }]) expect(readOutline(bad)).toBeNull();
+	});
+
+	it('is taken from the website’s Worker, never from the internet', async () => {
+		const body = JSON.stringify(outline('Fremd.', 'r9'));
+		expect((await put(body, { 'cf-connecting-ip': '203.0.113.7' })).status).toBe(403);
+		expect((await websiteTexts()).outline).toBe('r1');
+		expect((await put('kein JSON')).status).toBe(400);
+		expect((await put(body)).status).toBe(204);
+		expect((await websiteTexts()).outline).toBe('r9');
+	});
+});

@@ -26,6 +26,8 @@ export const RIGHTS = [
 	'dienste.verwalten',
 	// The photo album (#66): approve what members upload, decide what the website may show.
 	'fotos.freigeben',
+	// The orchestra's own website: change its texts, live straight away.
+	'website.bearbeiten',
 	'mitglieder.verwalten'
 ] as const;
 export type Right = (typeof RIGHTS)[number];
