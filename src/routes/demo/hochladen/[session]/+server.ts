@@ -6,8 +6,7 @@ import type { RequestHandler } from './$types';
 /** Where the demo's uploads go instead of Google (#193). The content isn't kept: a sample PDF stands in. Demo mode only. */
 export const PUT: RequestHandler = async ({ params, request }) => {
 	if (!isDemo()) error(404, 'Not found');
-	await request.arrayBuffer();
-	const file = finishDemoUpload(params.session);
+	const file = finishDemoUpload(params.session, new Uint8Array(await request.arrayBuffer()));
 	if (!file) error(404, 'Upload not found');
 	return json({ ...file, mimeType: 'application/pdf' });
 };

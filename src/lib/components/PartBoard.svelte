@@ -5,6 +5,7 @@
 	import { readInstrumentation, writeInstrumentation } from '#lib/music/instrumentation.ts';
 	import { evenPages, parsePages, rangesText } from '#lib/music/page-ranges.ts';
 	import type { Board, BoardFile, BoardSlot } from '#lib/music/part-board.ts';
+	import type { PagePlan } from '#lib/music/scan-fix.ts';
 	import Icon from './Icon.svelte';
 
 	/**
@@ -101,12 +102,12 @@
 	/**
 	 * Uploads a PDF under a part's convention name; the browser sends it to Drive itself.
 	 * `replace`: the files it may take the place of; another file already on the row is refused.
-	 * `revise`: the file this is a new version of; it keeps its name.
+	 * `revise`: the file this is a new version of; it keeps its name. With `restore` its original comes back.
 	 */
-	async function send(blob: Blob, part: string, fileName: string, replace: string[] = [], revise?: string): Promise<string | undefined> {
+	async function send(blob: Blob, part: string, fileName: string, replace: string[] = [], revise?: { id: string; restore?: boolean }): Promise<string | undefined> {
 		if (!(blob.size > 0) || blob.size > maxBytes) throw new Error(t.pieceFolder.tooLarge);
 		// No part yet (a name the app couldn't read): the server names it from the file's own name.
-		const { url, replacedId } = await post<{ url: string; replacedId?: string }>({ step: 'start', name: fileName, size: blob.size, part: part.trim() || undefined, replace, revise });
+		const { url, replacedId } = await post<{ url: string; replacedId?: string }>({ step: 'start', name: fileName, size: blob.size, part: part.trim() || undefined, replace, revise: revise?.id, restore: revise?.restore });
 		const sent = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/pdf' }, body: blob });
 		if (!sent.ok) {
 			const answer = (await sent.json().catch(() => null)) as { error?: { message?: string; errors?: { reason?: string }[] } } | null;
@@ -236,55 +237,74 @@
 
 	/** The scan being straightened (#455). */
 	let fixing = $state<BoardFile | null>(null);
-	/** The pages found crooked or on their side, per file, once "Scans prüfen" looked. */
+	/** The whole piece being looked through, to straighten it in one go. */
+	let fixingAll = $state(false);
+	/** The pages found crooked or on their side, per file, once the whole piece was looked through. */
 	let crooked = $state<Record<string, number[]>>({});
-	let checking = $state(false);
+	/** Work on several files that can end after the current one. */
+	let stoppable = $state(false);
 	const scans = $derived([...allFiles.values()].filter((file) => file.status !== 'missing' && file.mimeType === 'application/pdf'));
+	const straightened = $derived(scans.filter((file) => file.straightened));
+
+	/** The browser keeps a part for ten minutes; whoever opens it now should see the new one. */
+	const reread = (files: { id: string }[]) => Promise.all(files.map((file) => fetch(`/api/noten/${encodeURIComponent(file.id)}`, { cache: 'reload' }).catch(() => null)));
 
 	function saveStraight(file: BoardFile, pdf: Blob) {
 		fixing = null;
 		run(s.saving, async () => {
-			await send(pdf, '', file.fileName, [], file.id);
+			await send(pdf, '', file.fileName, [], { id: file.id });
 			delete crooked[file.id];
 			await post({ step: 'done' });
-			// The browser keeps a part for ten minutes; whoever opens it now should see the new one.
-			await fetch(`/api/noten/${encodeURIComponent(file.id)}`, { cache: 'reload' }).catch(() => null);
+			await reread([file]);
 			return s.saved(file.fileName);
 		});
 	}
 
-	async function checkScans() {
-		const files = scans;
-		checking = true;
-		message = null;
-		crooked = {};
-		const unread: string[] = [];
-		let done = 0;
-		try {
-			const { checkScan } = await import('#lib/music/scan-reader.ts');
-			for (const file of files) {
-				if (!checking) break;
-				busy = s.checking(done + 1, files.length);
-				try {
-					const pages = await checkScan(file.id);
-					if (pages.length) crooked[file.id] = pages;
-				} catch (error) {
-					console.error('Checking a scan failed:', error);
-					unread.push(file.fileName);
+	/**
+	 * Gives several files a new version, one after the other so a phone's memory holds one at a
+	 * time. One that fails stays as it is and is named at the end; the others go on.
+	 */
+	function reviseAll<F extends { id: string; fileName: string }>(files: F[], restore: boolean, label: (file: number, files: number) => string, done: (files: number) => string, pdfOf: (file: F) => Promise<Blob>) {
+		run(label(1, files.length), async () => {
+			const revised: F[] = [];
+			const failed: string[] = [];
+			stoppable = true;
+			try {
+				for (const [i, file] of files.entries()) {
+					if (!stoppable) break;
+					busy = label(i + 1, files.length);
+					try {
+						await send(await pdfOf(file), '', file.fileName, [], { id: file.id, restore });
+						revised.push(file);
+						delete crooked[file.id];
+					} catch (error) {
+						console.error(error);
+						failed.push(`${file.fileName} (${(error as Error).message})`);
+					}
 				}
-				done++;
+			} finally {
+				stoppable = false;
 			}
-			const wrong = Object.keys(crooked).length;
-			const found = wrong ? s.checkedWrong(wrong) : s.checkedFine(done - unread.length);
-			if (wrong || done > unread.length) message = { ok: !unread.length, text: unread.length ? `${found} ${s.unreadable(unread.join(', '))}` : found };
-			else if (unread.length) message = { ok: false, text: s.unreadable(unread.join(', ')) };
-		} catch (error) {
-			console.error(error);
-			message = { ok: false, text: t.pieceFolder.failed };
-		} finally {
-			checking = false;
-			busy = '';
-		}
+			await post({ step: 'done' });
+			await reread(revised);
+			if (failed.length) throw new Error(`${revised.length ? `${done(revised.length)} ` : ''}${s.notChanged(failed.join(', '))}`);
+			return done(revised.length);
+		});
+	}
+
+	function saveAllStraight(files: { id: string; fileName: string; plans: PagePlan[] }[]) {
+		fixingAll = false;
+		reviseAll(files, false, s.savingFile, s.savedAll, async ({ id, plans }) => (await import('#lib/music/scan-reader.ts')).straightPdf(id, plans));
+	}
+
+	/** The scans as they were before they were straightened, as Drive has kept them. */
+	function restoreOriginals(files: BoardFile[]) {
+		if (files.length > 1 && !confirm(s.confirmRestoreAll(files.length))) return;
+		reviseAll(files, true, s.restoring, s.restored, async ({ id }) => {
+			const response = await fetch(`${endpoint}?original=${encodeURIComponent(id)}`);
+			if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { message?: string } | null)?.message ?? t.pieceFolder.failed);
+			return response.blob();
+		});
 	}
 
 	function toggle(fileId: string) {
@@ -488,6 +508,7 @@
 		<span class="name">{file.fileName}</span>
 		{#if file.status === 'missing'}<span class="tag missing">{b.markedMissing}</span>{/if}
 		{#if crooked[file.id]}<span class="tag warn">{s.wrong(crooked[file.id].join(', '), crooked[file.id].length)}</span>{/if}
+		{#if file.straightened}<span class="tag">{s.straightened}</span>{/if}
 		<span class="file-actions">
 			<select
 				aria-label={b.moveTo(file.fileName)}
@@ -506,6 +527,7 @@
 			{#if file.status !== 'missing' && file.mimeType === 'application/pdf'}
 				<button class="btn ghost small" type="button" disabled={!!busy} onclick={() => openSplit(file)} title={b.splitTitle(file.fileName)}>{b.splitButton}</button>
 				<button class="btn ghost small" type="button" disabled={!!busy} onclick={() => (fixing = file)} title={s.title(file.fileName)}>{s.button}</button>
+				{#if file.straightened}<button class="btn ghost small" type="button" disabled={!!busy} onclick={() => restoreOriginals([file])} title={s.restoreTitle(file.fileName)}>{s.restore}</button>{/if}
 			{/if}
 		</span>
 	</li>
@@ -528,7 +550,8 @@
 				}}
 			/>
 		</label>
-		{#if scans.length}<button class="btn" type="button" disabled={!!busy} title={s.checkTitle} onclick={checkScans}><Icon name="search" size={16} />{s.check}</button>{/if}
+		{#if scans.length}<button class="btn ghost" type="button" disabled={!!busy} title={s.allTitle} onclick={() => (fixingAll = true)}><Icon name="sparkle" size={16} />{s.allButton}</button>{/if}
+		{#if straightened.length > 1}<button class="btn ghost" type="button" disabled={!!busy} onclick={() => restoreOriginals(straightened)}>{s.restoreAll(straightened.length)}</button>{/if}
 	</div>
 
 	{#if shown.fromFiles}
@@ -538,7 +561,7 @@
 		</p>
 	{/if}
 
-	{#if busy}<p class="msg info" role="status">{busy} {#if checking}<button class="btn ghost small" type="button" onclick={() => (checking = false)}>{s.stop}</button>{/if}</p>{/if}
+	{#if busy}<p class="msg info" role="status">{busy} {#if stoppable}<button class="btn ghost small" type="button" onclick={() => (stoppable = false)}>{s.stop}</button>{/if}</p>{/if}
 	{#if message}<p class="msg {message.ok ? 'ok' : 'error'}" role={message.ok ? 'status' : 'alert'}>{#if message.ok}<Icon name="check" size={16} />{/if}{message.text}</p>{/if}
 
 	{#if conflict}
@@ -675,6 +698,14 @@
 		<ScanFix {file} onsave={(pdf) => saveStraight(file, pdf)} onclose={() => (fixing = null)} />
 	{:catch}
 		<p class="msg error" role="alert">{b.cantRead(file.fileName)}</p>
+	{/await}
+{/if}
+
+{#if fixingAll}
+	{#await import('./ScanFixAll.svelte') then { default: ScanFixAll }}
+		<ScanFixAll files={scans} onlooked={(id, pages) => (pages.length ? (crooked[id] = pages) : delete crooked[id])} onsave={saveAllStraight} onclose={() => (fixingAll = false)} />
+	{:catch}
+		<p class="msg error" role="alert">{t.pieceFolder.failed}</p>
 	{/await}
 {/if}
 
@@ -821,7 +852,7 @@
 	}
 	.row {
 		display: grid;
-		grid-template-columns: minmax(8rem, 12rem) 1fr auto;
+		grid-template-columns: minmax(6rem, 9rem) 1fr auto;
 		align-items: center;
 		gap: var(--space-2);
 		padding: var(--space-2) var(--space-3);
@@ -866,7 +897,8 @@
 		min-width: 0;
 	}
 	.file-actions {
-		display: inline-flex;
+		display: flex;
+		flex-wrap: wrap;
 		gap: 0.35rem;
 		margin-left: auto;
 	}

@@ -30,6 +30,7 @@ export interface DemoFile {
 	modifiedTime: string;
 	createdTime?: string;
 	shortcutDetails?: { targetId: string; targetMimeType: string };
+	appProperties?: Record<string, string>;
 	/** For the generated PDF. */
 	pdf?: { title: string; composer?: string; arranger?: string; part: string; pages?: number; staves?: string[]; tilts?: number[] };
 	/** For the generated Hörbeispiel (see audio.ts). */
@@ -93,8 +94,12 @@ const DEMO_FACTS: Record<string, string> = {
 	].join('\n\n')
 };
 
-/** A part scanned carelessly, for straightening it on the Stimmen board (#455). */
-const CROOKED = 'can-can violin2.pdf';
+/** Parts scanned carelessly, for straightening them on the Stimmen board (#455): how each page lies, in degrees clockwise. */
+const CROOKED: Record<string, number[]> = {
+	'can-can violin2.pdf': [2.4, -1.5, 90],
+	'Can-Can-Viola.pdf': [-1.8],
+	'Can Can - Trumpet in Bb 2.pdf': [270]
+};
 
 const PIECES: SamplePiece[] = [
 	{
@@ -256,7 +261,7 @@ export function demoFiles(): DemoFile[] {
 				parents: [piece.id],
 				modifiedTime: MODIFIED,
 				createdTime: createdFor(piece.id, piece.id),
-				pdf: { title: piece.title, composer: piece.composer, part: name.replace(/\.pdf$/i, ''), ...(name === CROOKED ? { pages: 3, tilts: [2.4, -1.5, 90] } : {}) }
+				pdf: { title: piece.title, composer: piece.composer, part: name.replace(/\.pdf$/i, ''), ...(CROOKED[name] ? { pages: CROOKED[name].length, tilts: CROOKED[name] } : {}) }
 			});
 		});
 		for (const movement of piece.movements ?? []) {

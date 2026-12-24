@@ -31,6 +31,16 @@ So ist es beim Bachkreis eingestellt; andere Orchester können eigene Regeln fes
 
 Hochladen und Umbenennen gehen nur, wenn die App in Drive schreiben darf. Sonst sagt sie es, und du machst es in Drive.
 
+### Schiefe Scans
+
+Unter **Noten in Drive** beim Stück:
+
+- **Ganzes Stück begradigen** sieht alle PDFs durch und zeigt die mit schiefen oder gedrehten Seiten, so wie sie danach aussehen. Nimm den Haken weg, was bleiben soll, oder geh auf **Anpassen**. Dann speicherst du alle zusammen.
+- **Begradigen** an einer Datei macht dasselbe nur für sie.
+- **Original zurückholen** macht es rückgängig, auch noch nach Monaten: Drive hebt den Scan von vor dem ersten Begradigen auf. Ersetzt du die Datei durch eine andere, gilt das Original als erledigt.
+
+Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf begradigten Seiten nicht mehr ganz genau. Am besten begradigst du ein Stück, bevor es in die Proben geht.
+
 ### Lücken und Meldungen
 
 - **Fehlende Stimmen** zeigt alle Lücken. Mit **Scan planen** gibst du eine Lücke weiter, mit Priorität und einer Person; sie bekommt Bescheid.

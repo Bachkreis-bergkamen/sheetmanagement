@@ -1,4 +1,5 @@
 import { GoogleClient } from '../google/client.ts';
+import { ORIGINAL } from '../google/drive.ts';
 import { DEMO_IDS, demoEvents, demoFiles, type DemoEvent, type DemoFile } from './data.ts';
 import { demoWav, rangeResponse } from './audio.ts';
 import { samplePdf } from './pdf.ts';
@@ -15,7 +16,9 @@ interface State {
 	events: DemoEvent[];
 	nextFileId: number;
 	/** Opened uploads (#193): the page sends the file to /demo/hochladen/<id> instead of to Google. */
-	uploads: Map<string, { name: string; parents: string[]; replaceId?: string }>;
+	uploads: Map<string, { name: string; parents: string[]; replaceId?: string; appProperties?: Record<string, string | null> }>;
+	/** Revisions marked to be kept: a scan as it was before it was straightened (#455). */
+	kept: Map<string, DemoFile['pdf']>;
 }
 
 let state: State | null = null;
@@ -27,10 +30,13 @@ function load(): State {
 		files: new Map(demoFiles().map((file) => [file.id, file])),
 		events: demoEvents(now),
 		nextFileId: 1,
-		uploads: new Map()
+		uploads: new Map(),
+		kept: new Map()
 	};
 	return state;
 }
+
+const sameBytes = (one: Uint8Array, two: Uint8Array) => one.length === two.length && one.every((byte, i) => byte === two[i]);
 
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -39,7 +45,7 @@ const notFound = (message = 'Not found') => json({ error: { message } }, 404);
 function drive(url: URL, method: string, body: Record<string, unknown> | undefined, range: string | null = null): Response {
 	const current = load();
 	const path = decodeURIComponent(url.pathname.replace(/^\/drive\/v3\/files\/?/, ''));
-	const [fileId, sub] = path.split('/', 2);
+	const [fileId, sub, subId] = path.split('/', 3);
 
 	if (!fileId && method === 'GET') {
 		const parents = new Set([...(url.searchParams.get('q') ?? '').matchAll(/'([^']+)' in parents/g)].map((m) => m[1]));
@@ -66,6 +72,12 @@ function drive(url: URL, method: string, body: Record<string, unknown> | undefin
 
 	const file = current.files.get(fileId);
 	if (!file) return notFound('File not found');
+	if (sub === 'revisions') {
+		if (method === 'PATCH') current.kept.set(subId, file.pdf);
+		const kept = current.kept.get(subId);
+		if (!kept) return notFound('Revision not found');
+		return method === 'PATCH' ? json({ id: subId }) : new Response(samplePdf(kept), { headers: { 'content-type': 'application/pdf' } });
+	}
 	if (sub === 'comments') return json({ id: `demo-comment-${current.nextFileId++}` });
 	if (sub) return json({ id: `demo-reply-${current.nextFileId++}` });
 	if (method === 'PATCH') {
@@ -80,7 +92,7 @@ function drive(url: URL, method: string, body: Record<string, unknown> | undefin
 		return new Response(samplePdf(file.pdf), { headers: { 'content-type': 'application/pdf' } });
 	}
 	const { pdf, audio, ...metadata } = file;
-	return json(metadata);
+	return json({ ...metadata, headRevisionId: `${file.id}@${file.modifiedTime}` });
 }
 
 /** A resumable upload as Drive opens it: the session address in "Location". */
@@ -89,12 +101,15 @@ function upload(url: URL, body: Record<string, unknown> | undefined, origin: str
 	const replaceId = decodeURIComponent(url.pathname.replace(/^\/upload\/drive\/v3\/files\/?/, '')) || undefined;
 	if (replaceId && !current.files.has(replaceId)) return notFound('File not found');
 	const id = crypto.randomUUID();
-	current.uploads.set(id, { name: String(body?.name ?? ''), parents: (body?.parents as string[]) ?? [], replaceId });
+	current.uploads.set(id, { name: String(body?.name ?? ''), parents: (body?.parents as string[]) ?? [], replaceId, appProperties: body?.appProperties as Record<string, string | null> | undefined });
 	return new Response(null, { status: 200, headers: { location: `${origin}/demo/hochladen/${id}` } });
 }
 
-/** The upload's content arrived: the file is in the folder, a sample PDF standing in for it. */
-export function finishDemoUpload(sessionId: string): { id: string; name: string } | undefined {
+/**
+ * The upload's content arrived: the file is in the folder, a sample PDF standing in for it. A
+ * straightened scan stays the same sample, now lying straight; its original, coming back, is known by its bytes.
+ */
+export function finishDemoUpload(sessionId: string, content: Uint8Array = new Uint8Array()): { id: string; name: string } | undefined {
 	const current = load();
 	const session = current.uploads.get(sessionId);
 	if (!session) return undefined;
@@ -104,7 +119,13 @@ export function finishDemoUpload(sessionId: string): { id: string; name: string 
 	file.name = session.name || file.name;
 	file.modifiedTime = new Date().toISOString();
 	file.createdTime ??= file.modifiedTime;
-	file.pdf = { title: file.name.replace(/\.pdf$/i, ''), part: '' };
+	const before = current.kept.get(file.appProperties?.[ORIGINAL] ?? '');
+	const straightened = !!session.appProperties?.[ORIGINAL];
+	if (straightened && file.pdf) file.pdf = { ...file.pdf, tilts: undefined };
+	else if (before && sameBytes(samplePdf(before), content)) file.pdf = before;
+	else file.pdf = { title: file.name.replace(/\.pdf$/i, ''), part: '' };
+	const notes = Object.entries({ ...file.appProperties, ...session.appProperties }).filter((entry): entry is [string, string] => entry[1] !== null);
+	file.appProperties = Object.fromEntries(notes);
 	current.files.set(file.id, file);
 	return { id: file.id, name: file.name };
 }

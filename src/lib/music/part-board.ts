@@ -16,6 +16,8 @@ export interface BoardFile {
 	label: string;
 	status: Part['status'];
 	mimeType: string;
+	/** Straightened by the app: its original can be brought back (#455). */
+	straightened?: boolean;
 }
 
 export interface BoardSlot {
@@ -40,7 +42,7 @@ export interface Board {
 
 const PARTITUR = 'Partitur';
 
-const fileOf = ({ id, fileName, label, status, mimeType }: Part): BoardFile => ({ id, fileName, label, status, mimeType });
+const fileOf = ({ id, fileName, label, status, mimeType, straightened }: Part): BoardFile => ({ id, fileName, label, status, mimeType, ...(straightened ? { straightened } : {}) });
 
 /** One row per number: "Flöte 1 & 2" → Flöte 1, Flöte 2. A generic part naming instruments stays one row. */
 export function slotVoices(voices: ScoredVoice[]): ScoredVoice[] {
