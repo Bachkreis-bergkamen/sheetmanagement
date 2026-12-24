@@ -12,7 +12,7 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 <img src="https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/phone-my-parts.png" width="300" alt="My parts on a phone">
 
-**Calendar and sign-ups.** Rehearsals and concerts from Google Calendar. "I'm coming", "Maybe" or "I can't" in one tap, with a +1 for concerts. Reminders about unanswered dates by push notification or email.
+**Calendar and sign-ups.** Rehearsals and concerts from Google Calendar. "I'm coming", "Maybe" or "I can't" in one tap, with a +1 for concerts. Reminders about unanswered dates by push notification or email, and a message to everyone who said yes when a date moves or is called off.
 
 **Practice.** A metronome, a tuner and a drone next to the part.
 

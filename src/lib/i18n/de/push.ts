@@ -1,7 +1,7 @@
 /** Allowing notifications on /profil (#157). */
 export const push = {
 	title: 'Benachrichtigungen',
-	lead: 'Erinnert dich auf diesem Gerät an Proben und Konzerte, auf die du noch nicht geantwortet hast, schreibt dir am Tag vor einem Konzert das Wichtigste und sagt Bescheid, wenn deine Wünsche eine Antwort bekommen. Wer Leihmaterial betreut oder die App verwaltet, hört auch von Rückgaben, neuen Wünschen und Störungen.',
+	lead: 'Erinnert dich auf diesem Gerät an Proben und Konzerte, auf die du noch nicht geantwortet hast, schreibt dir am Tag vor einem Konzert das Wichtigste, meldet, wenn ein Termin verlegt wird oder ausfällt, und sagt Bescheid, wenn deine Wünsche eine Antwort bekommen. Wer Leihmaterial betreut oder die App verwaltet, hört auch von Rückgaben, neuen Wünschen und Störungen.',
 	enable: 'Benachrichtigungen erlauben',
 	disable: 'Ausschalten',
 	test: 'Test senden',

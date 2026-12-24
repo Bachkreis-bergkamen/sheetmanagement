@@ -12,6 +12,14 @@ export const reminders: Texts['reminders'] = {
 	sent: (n: number, left: number) => `${n === 1 ? '1 reminder' : `${n} reminders`} sent${left ? `, ${left} next time` : ''}.`,
 	signupTitle: (event: string) => `${event}: are you coming?`,
 	signupBody: (when: string) => `${when}. You haven't answered yet.`,
+	/** A date people said yes to moved, changed place or is gone (#594). */
+	changed: {
+		moved: (event: string) => `Moved: ${event}`,
+		place: (event: string) => `New place: ${event}`,
+		off: (event: string) => `Called off: ${event}`
+	},
+	changedBody: (now: string, before: string, again: boolean) => `Now: ${now}\nBefore: ${before}\n${again ? 'Please answer again for the new date.' : "Doesn't suit you any more? Then change your answer."}`,
+	offBody: (before: string) => `This date isn't happening: ${before}`,
 	/** The afternoon before a concert (#578). */
 	eveTitle: (event: string) => `Tomorrow: ${event}`,
 	loanDueTitle: (piece: string) => `Return ${piece} soon`,
