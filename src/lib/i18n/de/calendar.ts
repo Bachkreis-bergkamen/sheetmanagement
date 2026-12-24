@@ -61,7 +61,8 @@ export const calendar = {
 			'read-only':
 				'Termine eintragen ist aus: Die App darf den Kalender nur lesen. Dafür CALENDAR_WRITE="true" setzen und den Kalender für das Dienstkonto mit „Änderungen an Terminen vornehmen“ freigeben.',
 			refused: 'Google hat abgelehnt: Das Dienstkonto darf in diesem Kalender keine Termine ändern. Bitte den Kalender mit „Änderungen an Terminen vornehmen“ freigeben.',
-			failed: 'Der Termin konnte gerade nicht eingetragen werden. Bitte versuch es gleich noch einmal.'
+			rejected: (detail: string) => `Der Google Kalender hat das nicht angenommen, der Termin ist unverändert. Seine Antwort: „${detail}“`,
+			failed: 'Der Google Kalender hat gerade nicht geantwortet, der Termin ist nicht gespeichert. Bitte versuch es gleich noch einmal.'
 		}
 	}
 } as const;

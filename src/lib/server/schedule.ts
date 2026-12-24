@@ -3,6 +3,7 @@ import { dateParts, daysUntil, isPast, type DateParts } from '#lib/events/format
 import { buildSchedule, type ScheduleEvent, type ShownEvent } from '#lib/events/schedule.ts';
 import { cached } from './cache.ts';
 import { appEnv, runInBackground } from './env.ts';
+import { messageOf, recordError } from './errors.ts';
 import { insertEvent, listEvents, patchEvent, patchEventOrchestras, type CalendarEvent, type EventChange } from './google/calendar.ts';
 import { calendarWriteEnabled, getGoogle, NotConfiguredError, requireSetting } from './services.ts';
 import type { NewEventBody } from '#lib/events/new-event.ts';
@@ -87,7 +88,23 @@ export async function getSchedule(now = Date.now()): Promise<ScheduleResult> {
 	}
 }
 
-export type AddEventResult = { ok: true; event: CalendarEvent } | { ok: false; reason: 'not-configured' | 'read-only' | 'refused' | 'failed' };
+export type AddEventResult = { ok: true; event: CalendarEvent } | { ok: false; reason: 'not-configured' | 'read-only' | 'refused' | 'failed' } | { ok: false; reason: 'rejected'; detail: string };
+
+/**
+ * Why a change didn't reach the calendar. It goes into the error log too, since people see a
+ * sentence rather than an error page. 403/404: the calendar isn't shared with the service account
+ * for changes. Any other 4xx is Google turning down what was sent: trying again won't help, so
+ * its own words are shown.
+ */
+async function writeFailed(what: string, error: unknown): Promise<Extract<AddEventResult, { ok: false }>> {
+	if (error instanceof NotConfiguredError) return { ok: false, reason: 'not-configured' };
+	const status = (error as { status?: number }).status;
+	console.error(`${what} in the calendar failed:`, error);
+	await recordError({ source: 'server', place: 'calendar-write', message: `${what}: ${messageOf(error)}`, status });
+	if (status === 403 || status === 404) return { ok: false, reason: 'refused' };
+	if (status && status >= 400 && status < 500 && status !== 429) return { ok: false, reason: 'rejected', detail: `${status}: ${(error as Error).message}` };
+	return { ok: false, reason: 'failed' };
+}
 
 /**
  * Adds a concert or rehearsal to the calendar (CALENDAR_WRITE), then reloads the calendar so
@@ -102,11 +119,7 @@ export async function addCalendarEvent(event: NewEventBody, now = Date.now()): P
 		await calendarEvents(now, true).catch((error) => console.error('Reloading the calendar after adding an event failed:', error));
 		return { ok: true, event: created };
 	} catch (error) {
-		if (error instanceof NotConfiguredError) return { ok: false, reason: 'not-configured' };
-		// 403/404: the calendar isn't shared with the service account for changes.
-		const status = (error as { status?: number }).status;
-		console.error('Adding an event to the calendar failed:', error);
-		return { ok: false, reason: status === 403 || status === 404 ? 'refused' : 'failed' };
+		return writeFailed('Adding an event', error);
 	}
 }
 
@@ -122,10 +135,7 @@ export async function setEventOrchestras(eventId: string, change: { summary: str
 		await calendarEvents(now, true).catch((error) => console.error('Reloading the calendar after changing an event failed:', error));
 		return { ok: true };
 	} catch (error) {
-		if (error instanceof NotConfiguredError) return { ok: false, reason: 'not-configured' };
-		const status = (error as { status?: number }).status;
-		console.error('Changing an event in the calendar failed:', error);
-		return { ok: false, reason: status === 403 || status === 404 ? 'refused' : 'failed' };
+		return writeFailed('Changing an event', error);
 	}
 }
 
@@ -141,9 +151,6 @@ export async function changeCalendarEvent(eventId: string, change: EventChange, 
 		await calendarEvents(now, true).catch((error) => console.error('Reloading the calendar after changing an event failed:', error));
 		return { ok: true, event: changed };
 	} catch (error) {
-		if (error instanceof NotConfiguredError) return { ok: false, reason: 'not-configured' };
-		const status = (error as { status?: number }).status;
-		console.error('Changing an event in the calendar failed:', error);
-		return { ok: false, reason: status === 403 || status === 404 ? 'refused' : 'failed' };
+		return writeFailed('Changing an event', error);
 	}
 }
