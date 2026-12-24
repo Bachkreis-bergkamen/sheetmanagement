@@ -32,7 +32,7 @@ export interface DemoFile {
 	shortcutDetails?: { targetId: string; targetMimeType: string };
 	appProperties?: Record<string, string>;
 	/** For the generated PDF. */
-	pdf?: { title: string; composer?: string; arranger?: string; part: string; pages?: number; staves?: string[]; tilts?: number[] };
+	pdf?: { title: string; composer?: string; arranger?: string; part: string; pages?: number; staves?: string[]; tilts?: number[]; specks?: boolean };
 	/** For the generated Hörbeispiel (see audio.ts). */
 	audio?: true;
 }
@@ -94,11 +94,12 @@ const DEMO_FACTS: Record<string, string> = {
 	].join('\n\n')
 };
 
-/** Parts scanned carelessly, for straightening them on the Stimmen board (#455): how each page lies, in degrees clockwise. */
-const CROOKED: Record<string, number[]> = {
-	'can-can violin2.pdf': [2.4, -1.5, 90],
-	'Can-Can-Viola.pdf': [-1.8],
-	'Can Can - Trumpet in Bb 2.pdf': [270]
+/** Parts scanned carelessly, for straightening and cleaning them on the Stimmen board (#455): how each page lies, in degrees clockwise. */
+const BAD_SCANS: Record<string, { tilts: number[]; specks?: boolean }> = {
+	'can-can violin2.pdf': { tilts: [2.4, -1.5, 90] },
+	'Can-Can-Viola.pdf': { tilts: [-1.8], specks: true },
+	'Can Can - Trumpet in Bb 2.pdf': { tilts: [270] },
+	'Can-Can-Cello.pdf': { tilts: [0], specks: true }
 };
 
 const PIECES: SamplePiece[] = [
@@ -261,7 +262,7 @@ export function demoFiles(): DemoFile[] {
 				parents: [piece.id],
 				modifiedTime: MODIFIED,
 				createdTime: createdFor(piece.id, piece.id),
-				pdf: { title: piece.title, composer: piece.composer, part: name.replace(/\.pdf$/i, ''), ...(CROOKED[name] ? { pages: CROOKED[name].length, tilts: CROOKED[name] } : {}) }
+				pdf: { title: piece.title, composer: piece.composer, part: name.replace(/\.pdf$/i, ''), ...(BAD_SCANS[name] && { pages: BAD_SCANS[name].tilts.length, ...BAD_SCANS[name] }) }
 			});
 		});
 		for (const movement of piece.movements ?? []) {

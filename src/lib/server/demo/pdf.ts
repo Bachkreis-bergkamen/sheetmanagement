@@ -13,6 +13,19 @@ function turnAbout(x: number, y: number, degrees: number): string {
 	return [cos, -sin, sin, cos, x - x * cos - y * sin, y + x * sin - y * cos].map((n) => n.toFixed(5)).join(' ') + ' cm';
 }
 
+/** A page of specks at 75 dots per inch, one bit each; the same ones every time. */
+const SPECKLED = { width: 620, height: 877 };
+function speckled(): string {
+	const stride = Math.ceil(SPECKLED.width / 8);
+	const bytes = new Uint8Array(stride * SPECKLED.height).fill(255);
+	let seed = 5;
+	const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+	for (let i = 0; i < 1500; i++) bytes[Math.floor(random() * bytes.length)] &= ~(1 << Math.floor(random() * 8));
+	let out = '';
+	for (const byte of bytes) out += String.fromCharCode(byte);
+	return out;
+}
+
 export function samplePdf({
 	title,
 	composer,
@@ -20,7 +33,8 @@ export function samplePdf({
 	part,
 	pages = 1,
 	staves = [],
-	tilts = []
+	tilts = [],
+	specks = false
 }: {
 	title: string;
 	composer?: string;
@@ -32,6 +46,8 @@ export function samplePdf({
 	staves?: string[];
 	/** How crooked each page was scanned, in degrees clockwise; 90 or more lies on its side (#455). */
 	tilts?: number[];
+	/** Scanned through a dirty copier: a picture full of specks lies over every page. */
+	specks?: boolean;
 }): Uint8Array<ArrayBuffer> {
 	const width = 595;
 	const height = 842;
@@ -52,6 +68,7 @@ export function samplePdf({
 		if (staves[staff]) text(56, top - 20, 8, staves[staff]);
 		for (let line = 0; line < 5; line++) lines.push(`${left} ${top - line * 7} m ${width - 56} ${top - line * 7} l S`);
 	}
+	if (specks) lines.push(`q ${width} 0 0 ${height} 0 0 cm /Specks Do Q`);
 	const content = `0.4 w\n${lines.join('\n')}`;
 
 	// Catalog, page tree, content and fonts first; then per page its object and how it lies, all drawing the same content.
@@ -67,11 +84,16 @@ export function samplePdf({
 			const onSide = Math.round(tilt / 90) * 90;
 			const lies = turnAbout(width / 2, height / 2, tilt - onSide);
 			return [
-				`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Rotate ${onSide} /Contents [${7 + 2 * i} 0 R 3 0 R] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> >>`,
+				`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Rotate ${onSide} /Contents [${7 + 2 * i} 0 R 3 0 R] /Resources << ${specks ? `/XObject << /Specks ${6 + 2 * pages} 0 R >> ` : ''}/Font << /F1 4 0 R /F2 5 0 R >> >> >>`,
 				`<< /Length ${lies.length} >>\nstream\n${lies}\nendstream`
 			];
 		}).flat()
 	];
+	// Last, so the pages' numbers stay as they are.
+	if (specks) {
+		const picture = speckled();
+		objects.push(`<< /Type /XObject /Subtype /Image /ImageMask true /Width ${SPECKLED.width} /Height ${SPECKLED.height} /BitsPerComponent 1 /Length ${picture.length} >>\nstream\n${picture}\nendstream`);
+	}
 	let out = '%PDF-1.4\n';
 	const offsets: number[] = [];
 	objects.forEach((object, i) => {

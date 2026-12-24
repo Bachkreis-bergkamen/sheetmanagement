@@ -83,4 +83,17 @@ describe('the new PDF', () => {
 		const doc = await PDFDocument.load(await fixPdf(loaded, plans));
 		expect(doc.getPages().map((page) => [page.getWidth(), page.getHeight(), page.getRotation().angle])).toEqual([[width, height, 0], [width, height, 0], [width, height, 0]]);
 	});
+
+	it('puts a cleaned page in place of the scan, and only of that one', async () => {
+		const source = await PDFDocument.create();
+		for (let i = 0; i < 2; i++) source.addPage([595, 842]);
+		const clean = { width: 8, height: 1, data: new Uint8Array([1, 2, 3]) };
+		const plans = planPages([A4, A4], [{ turn: 0, angle: 0, clean }, { turn: 0, angle: 0 }], false);
+		expect(plans.map((plan) => plan.changed)).toEqual([true, false]);
+		const doc = await PDFDocument.load(await fixPdf(await PDFDocument.load(await source.save()), plans));
+		const pictures = doc.context.enumerateIndirectObjects().filter(([, object]) => String(object).includes('/Subtype /Image'));
+		expect(pictures).toHaveLength(1);
+		expect(String(pictures[0][1])).toMatch(/\/BitsPerComponent 1[^]*\/Filter \/FlateDecode|\/Filter \/FlateDecode[^]*\/BitsPerComponent 1/);
+		expect(doc.getPages().map((page) => page.getSize())).toEqual([A4, A4]);
+	});
 });

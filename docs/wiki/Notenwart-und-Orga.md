@@ -31,15 +31,16 @@ So ist es beim Bachkreis eingestellt; andere Orchester können eigene Regeln fes
 
 Hochladen und Umbenennen gehen nur, wenn die App in Drive schreiben darf. Sonst sagt sie es, und du machst es in Drive.
 
-### Schiefe Scans
+### Schiefe und unsaubere Scans
 
 Unter **Noten in Drive** beim Stück:
 
-- **Ganzes Stück begradigen** sieht alle PDFs durch und zeigt die mit schiefen oder gedrehten Seiten, so wie sie danach aussehen. Nimm den Haken weg, was bleiben soll, oder geh auf **Anpassen**. Dann speicherst du alle zusammen.
+- **Ganzes Stück begradigen und bereinigen** sieht alle PDFs durch und zeigt die mit schiefen, gedrehten oder unsauberen Seiten, so wie sie danach aussehen. Nimm den Haken weg, was bleiben soll, oder geh auf **Anpassen**. Dann speicherst du alle zusammen.
 - **Begradigen** an einer Datei macht dasselbe nur für sie.
-- **Original zurückholen** macht es rückgängig, auch noch nach Monaten: Drive hebt den Scan von vor dem ersten Begradigen auf. Ersetzt du die Datei durch eine andere, gilt das Original als erledigt.
+- **Bereinigen** entfernt Flecken, Grauschleier und schwarze Kopierränder und macht Noten und Linien kräftig schwarz. Die App schlägt es nur bei Scans vor, die es nötig haben. Tippe unter **Anpassen** auf eine Seite und wechsle zwischen **Vorher** und **Nachher**, um zu prüfen, dass kein Punkt fehlt. Der Haken unter einer Seite nimmt sie aus. Farbige Seiten bleiben, wie sie sind; Bleistift und Buntstift werden schwarz.
+- **Original zurückholen** macht es rückgängig, auch noch nach Monaten: Drive hebt den Scan von vor dem ersten Überarbeiten auf. Ersetzt du die Datei durch eine andere, gilt das Original als erledigt.
 
-Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf begradigten Seiten nicht mehr ganz genau. Am besten begradigst du ein Stück, bevor es in die Proben geht.
+Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf begradigten Seiten nicht mehr ganz genau. Am besten überarbeitest du ein Stück, bevor es in die Proben geht.
 
 ### Lücken und Meldungen
 
