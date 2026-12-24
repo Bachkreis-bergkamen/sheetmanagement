@@ -95,6 +95,22 @@ Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), n
 
 `size` is `klein` (thumbnail) or `gross`. Anyone can load a photo approved for the website. Other photos load only for members who can see them in the album. Everything else answers 404, so nobody can learn which ids exist.
 
+### `GET`, `PUT /api/website-texte`: the website's texts
+
+`GET` returns the texts someone changed on **Website** (right *website.bearbeiten*); everything else stays as the website has it. Cached for 1 minute.
+
+```json
+{ "version": 1, "outline": "3f9a…", "texts": { "orchester.pathLead": { "de": "…", "en": "…" } } }
+```
+
+`outline` is the `revision` of the last outline the website sent, `null` before the first. When it differs from the website's own, the website sends its texts with `PUT`, so editors see them:
+
+```json
+{ "revision": "3f9a…", "pages": [{ "id": "orchester", "title": "Orchester", "texts": [{ "key": "orchester.pathLead", "de": "…", "en": "…" }] }] }
+```
+
+`PUT` works only from Worker to Worker, through a service binding in the same Cloudflare account; from the internet it answers 403.
+
 ### `GET`, `POST /api/karten/{concert}`: concert tickets
 
 Feature *tickets* (opt-in, see `docs/tickets-plan.md`). 404 while off, or when the concert has no open sale.

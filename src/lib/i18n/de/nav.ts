@@ -13,6 +13,7 @@ export const nav = {
 	lending: 'Leihinstrumente',
 	duties: 'Dienste',
 	ensembles: 'Ensembles',
+	website: 'Website',
 	kummer: 'Kummerkasten',
 	/** The parents' area (/eltern) and what parent accounts see in the menu. */
 	parents: 'Elternbereich',

@@ -54,6 +54,7 @@ export const home = {
 		'/admin': 'Mitglieder, Rollen und Anfragen.',
 		'/einstellungen': 'Orchester, Daten, Status.',
 		'/termine': 'Termine mit dem Orga-Team abstimmen.',
-		'/ensembles': 'Chöre und Orchester, mit denen wir auftreten.'
+		'/ensembles': 'Chöre und Orchester, mit denen wir auftreten.',
+		'/website': 'Die Texte unserer Website ändern.'
 	} as Record<string, string>
 } as const;

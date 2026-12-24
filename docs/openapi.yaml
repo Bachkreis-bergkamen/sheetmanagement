@@ -96,6 +96,33 @@ paths:
           content:
             image/*: { schema: { type: string, format: binary } }
         '404': { description: Unknown, not public, or the feature is off }
+  /api/website-texte:
+    get:
+      tags: [Website]
+      summary: Changed texts of the website
+      description: Only the texts an editor changed, by key. Cached 1 minute.
+      operationId: getWebsiteTexts
+      responses:
+        '200':
+          description: The texts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebsiteTexts' }
+    put:
+      tags: [Website]
+      summary: Say which texts the website has
+      description: Only from Worker to Worker through a service binding; 403 from the internet.
+      operationId: putWebsiteOutline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebsiteOutline' }
+      responses:
+        '204': { description: Saved }
+        '400': { description: Not an outline }
+        '403': { description: Sent from the internet }
+        '413': { description: Too large }
   /api/karten/{concert}:
     parameters:
       - { name: concert, in: path, required: true, description: The concert id from /api/konzerte, schema: { type: string } }
@@ -533,6 +560,37 @@ components:
         ticketUrl: { type: string }
         ticketNote: { $ref: '#/components/schemas/Bilingual' }
         tickets: { type: boolean, description: 'Reserve through /api/karten/{id}' }
+    WebsiteTexts:
+      type: object
+      required: [version, outline, texts]
+      properties:
+        version: { type: integer, const: 1 }
+        outline: { type: [string, 'null'], description: The revision of the last outline the website sent }
+        texts:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/Bilingual' }
+    WebsiteOutline:
+      type: object
+      required: [revision, pages]
+      properties:
+        revision: { type: string, maxLength: 100 }
+        pages:
+          type: array
+          items:
+            type: object
+            required: [id, title, texts]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              texts:
+                type: array
+                items:
+                  type: object
+                  required: [key, de, en]
+                  properties:
+                    key: { type: string }
+                    de: { type: string, maxLength: 3000 }
+                    en: { type: string, maxLength: 3000 }
     PhotoFeed:
       type: object
       required: [version, orchestra, photos]
