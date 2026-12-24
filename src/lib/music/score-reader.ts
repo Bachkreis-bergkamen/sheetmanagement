@@ -64,10 +64,6 @@ export async function openScore(fileId: string) {
 
 export type OpenScore = Awaited<ReturnType<typeof openScore>>;
 
-export async function readScoreLines(fileId: string, pages = 2): Promise<string[]> {
-	return (await readScorePages(fileId, pages)).lines;
-}
-
 /** How far into the page the names at the left of the first system reach. */
 const LABEL_STRIP = 0.22;
 

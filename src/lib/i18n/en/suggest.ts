@@ -21,7 +21,6 @@ export const suggest: Texts['suggest'] = {
 	youtube: 'Search for a recording on YouTube',
 	youtubeHint: 'Open a fitting recording, copy the link, paste it into “Recording”.',
 	videoLength: 'Duration from the video',
-	videoLooking: 'Asking YouTube …',
 	videoNoLength: "YouTube doesn't give a length for this video.",
 	videoFailed: "YouTube can't be reached just now.",
 	whichWork: 'Which work is it?',

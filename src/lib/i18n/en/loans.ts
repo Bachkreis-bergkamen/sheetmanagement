@@ -12,7 +12,6 @@ export const loans: Texts['loans'] = {
 	dueUnknown: 'no return date',
 	due: (days: number) =>
 		days < -1 ? `${-days} days overdue` : days === -1 ? 'overdue since yesterday' : days === 0 ? 'due today' : days === 1 ? 'due tomorrow' : `due in ${days} days`,
-	returnedAt: 'returned',
 	markReturned: 'Returned',
 	reopen: 'Still here after all',
 	add: 'Enter rented music',

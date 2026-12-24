@@ -104,6 +104,5 @@ export const reports = {
 	suggested: 'Vorschlag',
 	useSuggestion: 'Vorschlag übernehmen',
 	useSuggestionHint: 'Trägt den Link als Hörbeispiel des Stücks ein und schließt die Meldung.',
-	suggestionUsed: 'Als Hörbeispiel übernommen.',
-	reportRecording: 'Hörbeispiel melden'
+	suggestionUsed: 'Als Hörbeispiel übernommen.'
 } as const;

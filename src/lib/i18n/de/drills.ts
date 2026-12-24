@@ -341,7 +341,6 @@ export const drills = {
 	doneHeard: (count: number) => (count === 1 ? '1 erst nach dem Vorspielen: ein halber Punkt' : `${count} erst nach dem Vorspielen: je ein halber Punkt`),
 	doneTime: (seconds: string) => `meist ${seconds} s pro Antwort`,
 	doneNew: (count: number) => (count === 1 ? '1 Neues dazugelernt' : `${count} Neue dazugelernt`),
-	doneMastered: (count: number) => `${count} sicher`,
 	noPlay: 'Für dieses Instrument gibt es noch keine Spielübung.',
 	how: 'So funktioniert es',
 	howItems: [
@@ -373,7 +372,6 @@ export const drills = {
 	ladder: 'Schlüssel nach und nach',
 	clefLocked: (clef: string, before: string, have: number, need: number) => `${clef}: kommt, wenn ${need} Töne im ${before} sicher sitzen (jetzt ${have}).`,
 	newClef: (clef: string) => `Neu freigeschaltet: ${clef}!`,
-	treeOn: 'Deine Zeit in den Runden zählt auch für deinen Übebaum.',
 	whichMelody: 'Welche Melodie hast du gehört?',
 	melodyLabel: (n: number) => `Melodie ${n}`,
 	melodyWas: (n: number) => `Es war Melodie ${n}. Hör noch einmal hin, wo sie sich unterscheiden.`,

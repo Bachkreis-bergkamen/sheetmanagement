@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canInstall, detectDevice, dismissal, hintDue, SNOOZE_DAYS } from './install.ts';
+import { detectDevice, dismissal, hintDue, SNOOZE_DAYS } from './install.ts';
 
 const UA = {
 	iphoneSafari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
@@ -37,11 +37,8 @@ describe('detectDevice', () => {
 		expect(detectDevice({ userAgent: UA.androidWebView }).browser).toBe('other');
 	});
 
-	it('knows desktop browsers, and which can install', () => {
+	it('knows desktop browsers', () => {
 		expect(detectDevice({ userAgent: UA.windowsEdge }).browser).toBe('edge');
-		expect(canInstall(detectDevice({ userAgent: UA.windowsEdge }))).toBe(true);
-		expect(canInstall(detectDevice({ userAgent: UA.windowsFirefox }))).toBe(false);
-		expect(canInstall(detectDevice({ userAgent: UA.iphoneInstagram }))).toBe(false);
 	});
 });
 

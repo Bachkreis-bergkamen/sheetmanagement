@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampBpm, clicksOf, detectPitch, isCompound, meterById, METERS, nearestNote, noteFrequency, PitchSmoother, tapTempo, tempoName, TEMPI } from './audio.ts';
+import { clampBpm, clicksOf, detectPitch, isCompound, meterById, METERS, noteFrequency, PitchSmoother, tapTempo, tempoName, TEMPI } from './audio.ts';
 
 const RATE = 24_000;
 /** A tone with a few overtones, as instruments have, and some noise; `level` is its loudness. */
@@ -46,21 +46,6 @@ describe('detectPitch', () => {
 		let seed = 7;
 		const white = Float32Array.from({ length: 2048 }, () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647 - 0.5) * 0.2);
 		expect(detectPitch(white, RATE)).toBeNull();
-	});
-});
-
-describe('nearestNote', () => {
-	it('names the note, its octave and how far off it is', () => {
-		expect(nearestNote(440)).toEqual({ pitchClass: 9, octave: 4, cents: 0 });
-		expect(nearestNote(261.63)).toEqual({ pitchClass: 0, octave: 4, cents: 0 });
-		expect(nearestNote(41.2)).toMatchObject({ pitchClass: 4, octave: 1 });
-		expect(nearestNote(446).cents).toBe(23);
-		expect(nearestNote(435).cents).toBe(-20);
-		// Tuned to 442 Hz, 442 is spot on.
-		expect(nearestNote(442, 442)).toEqual({ pitchClass: 9, octave: 4, cents: 0 });
-		// B flat below, B (German H) above.
-		expect(nearestNote(466.16).pitchClass).toBe(10);
-		expect(nearestNote(493.88)).toMatchObject({ pitchClass: 11, octave: 4 });
 	});
 });
 

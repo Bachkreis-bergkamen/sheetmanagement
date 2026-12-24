@@ -45,7 +45,6 @@ export const myParts = {
 		inPiece: (piece: string) => `Deine Stimme in ${piece}`,
 		forAll: 'Gilt für alle Stücke; einzelne Stücke stellst du unten um.',
 		all: 'Alle',
-		allHint: 'Alle deine Stimmen zeigen',
 		pick: (part: string) => `Nur ${part} zeigen`,
 		/** Without an answer the pick is only theirs (#505); the answer is given on the concert's page. */
 		savedOwn: 'Gemerkt. Zu- oder absagen kannst du beim Konzert.',

@@ -47,7 +47,6 @@ export const album = {
 	page: {
 		toEvent: 'To the date',
 		toTrip: 'To the trip',
-		toAlbum: 'All photos',
 		noPhotos: 'No photos in this album yet.',
 		pending: 'Waiting for approval',
 		public: 'On the website',

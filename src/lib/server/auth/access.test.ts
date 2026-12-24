@@ -11,7 +11,7 @@ vi.mock('../repertoire.ts', () => ({ readAccessList: () => readAccessList() }));
 const accountOf = vi.fn();
 vi.mock('../db/index.ts', () => ({ getStore: () => ({ accountOf }) }));
 
-const { accessForEmail, accessFromCookies, authConfig, requireAdminWhenSignInIsOn, requireRight, SESSION_COOKIE, startSession } = await import('./index.ts');
+const { accessForEmail, accessFromCookies, authConfig, requireRight, SESSION_COOKIE, startSession } = await import('./index.ts');
 
 const SECRET = 's'.repeat(32);
 const ADMIN = 'vera@example.org';
@@ -176,11 +176,5 @@ describe('requireRight', () => {
 		expect(status(() => requireRight(locals({ user: { email: 'mia@example.org', name: 'Mia' } }), 'stuecke.bearbeiten'))).toBe(403);
 		// Sign-in off: nobody is signed in, and still nobody may change anything.
 		expect(status(() => requireRight(locals({}, 'off'), 'stuecke.bearbeiten'))).toBe(403);
-	});
-
-	it('leaves the setup pages open while sign-in is off, for admins afterwards', () => {
-		expect(status(() => requireAdminWhenSignInIsOn(locals({}, 'off')))).toBe('passes');
-		expect(status(() => requireAdminWhenSignInIsOn(locals({ user: { email: 'mia@example.org', name: 'Mia' } })))).toBe(403);
-		expect(status(() => requireAdminWhenSignInIsOn(locals({ rights: new Set(['mitglieder.verwalten']) })))).toBe('passes');
 	});
 });

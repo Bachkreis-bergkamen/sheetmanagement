@@ -40,7 +40,6 @@ export const myParts: Texts['myParts'] = {
 		inPiece: (piece: string) => `Your part in ${piece}`,
 		forAll: 'For every piece; switch single pieces below.',
 		all: 'All',
-		allHint: 'Show all your parts',
 		pick: (part: string) => `Show only ${part}`,
 		savedOwn: 'Saved. You answer whether you’re coming on the concert’s page.',
 		answerFirst: 'Please answer the concert first, then you can choose the part.',

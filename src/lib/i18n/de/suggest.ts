@@ -20,7 +20,6 @@ export const suggest = {
 	youtube: 'Hörbeispiel auf YouTube suchen',
 	youtubeHint: 'Passende Aufnahme öffnen, Link kopieren, bei „Hörbeispiel“ einfügen.',
 	videoLength: 'Dauer aus dem Video',
-	videoLooking: 'Frage YouTube …',
 	videoNoLength: 'YouTube nennt für dieses Video keine Länge.',
 	videoFailed: 'YouTube ist gerade nicht erreichbar.',
 	whichWork: 'Welches Werk ist es?',

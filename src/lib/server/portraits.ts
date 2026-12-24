@@ -38,23 +38,6 @@ async function call(params: Record<string, string>): Promise<Json> {
 	return response.json();
 }
 
-/** The year someone died (P570), when Wikidata knows it to the year. */
-export function deathYear(claims: Json): number | undefined {
-	for (const claim of claims.P570 ?? []) {
-		const value = claim.mainsnak?.datavalue?.value;
-		if (value?.time && value.precision >= 9) return Number(value.time.slice(1, 5)) * (value.time.startsWith('-') ? -1 : 1);
-	}
-	return undefined;
-}
-
-/** A portrait from an entity: its image (P18), if the person died before 1900. */
-export function portraitOf(entity: Json | undefined): Portrait | null {
-	const claims = entity?.claims ?? {};
-	const file = claims.P18?.[0]?.mainsnak?.datavalue?.value;
-	const labels = Object.fromEntries(Object.entries(entity?.labels ?? {}).map(([language, label]) => [language, (label as Json)?.value]));
-	return portraitFrom({ file: typeof file === 'string' ? file : undefined, died: deathYear(claims), labels });
-}
-
 /** A portrait from the few facts it needs: the image, the year of death and the names by language. */
 export function portraitFrom({ file, died, labels }: { file?: string; died?: number; labels: Record<string, string | undefined> }): Portrait | null {
 	if (!file || died === undefined || died >= DIED_BEFORE) return null;

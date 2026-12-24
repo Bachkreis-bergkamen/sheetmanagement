@@ -98,9 +98,11 @@
 		}
 	}
 
-	/** Uploads a PDF under a part's convention name; the browser sends it to Drive itself. */
-	/** `replace`: the files it may take the place of; another file already on the row is refused. */
-	/** `revise`: the file this is a new version of; it keeps its name. */
+	/**
+	 * Uploads a PDF under a part's convention name; the browser sends it to Drive itself.
+	 * `replace`: the files it may take the place of; another file already on the row is refused.
+	 * `revise`: the file this is a new version of; it keeps its name.
+	 */
 	async function send(blob: Blob, part: string, fileName: string, replace: string[] = [], revise?: string): Promise<string | undefined> {
 		if (!(blob.size > 0) || blob.size > maxBytes) throw new Error(t.pieceFolder.tooLarge);
 		// No part yet (a name the app couldn't read): the server names it from the file's own name.
@@ -160,8 +162,10 @@
 		});
 	}
 
-	/** A single PDF dropped on a row goes up at once: the row says which part it is. */
-	/** `replace`: chosen with "Ersetzen", so the row's file may be replaced; a drop on a taken row is refused. */
+	/**
+	 * A single PDF dropped on a row goes up at once: the row says which part it is.
+	 * `replace`: chosen with "Ersetzen", so the row's file may be replaced; a drop on a taken row is refused.
+	 */
 	function uploadTo(slot: BoardSlot, file: File, replace = false) {
 		run(b.uploadingTo(slot.text), async () => {
 			await send(file, slot.text, file.name, replace ? slot.files.map((own) => own.id) : []);
@@ -692,7 +696,8 @@
 		<p class="muted">{b.splitLead(job.pages)} {b.pageHint}</p>
 		{#if looking !== null}
 			{@const owner = owners[looking]}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<!-- The keys turn pages for whoever is in the reader; every one has its button in the bar. -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 			<section class="reader" aria-label={b.pageOf(looking + 1, job.pages)} tabindex="0" onkeydown={lookKeys} {@attach (node) => node.focus()}>
 				<div class="reader-bar">
 					<button class="btn ghost small" type="button" onclick={() => look(null)}><Icon name="back" size={14} />{b.allPages}</button>
