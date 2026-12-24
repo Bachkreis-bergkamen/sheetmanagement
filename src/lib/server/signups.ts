@@ -6,7 +6,7 @@ import type { Answer, Signups } from '#lib/signups/signups.ts';
 import { isOn } from './env.ts';
 import { feedbackUser } from './feedback.ts';
 import { getSignups } from './repertoire.ts';
-import { appendRecords, deleteRows, readTab, refreshAfterWrite, updateRecord, withSheetLock } from './sheet-writes.ts';
+import { appendRecords, deleteRows, readTab, refreshAfterWrite, updateRecords, withSheetLock } from './sheet-writes.ts';
 
 /**
  * Writes for sign-ups. One row per person and event: answering again changes that row,
@@ -16,33 +16,48 @@ import { appendRecords, deleteRows, readTab, refreshAfterWrite, updateRecord, wi
 
 const today = () => eventDay({ start: new Date().toISOString(), allDay: false }, config.timeZone);
 
-export async function saveSignup(
+export function saveSignup(
 	event: { id: string; label: string },
 	user: User,
 	values: { answer: Answer; instrument?: string; comment?: string }
 ): Promise<void> {
+	return saveSignups([{ event, ...values }], user);
+}
+
+/** One person's answers to several dates (#569), in one write; instrument and comment stay where they aren't given. */
+export async function saveSignups(
+	answers: { event: { id: string; label: string }; answer: Answer; instrument?: string; comment?: string }[],
+	user: User
+): Promise<void> {
+	if (!answers.length) return;
 	// Read and write in one turn: two answers in the same second each find the other's row.
 	await withSheetLock(async () => {
 		const table = await readTab('signups');
 		const email = normalizeEmail(user.email);
-		const rows = table.rows.filter((row) => row.values.eventId === event.id && normalizeEmail(row.values.who) === email);
-		const record = {
-			event: event.label,
-			who: email,
-			name: user.name,
-			answer: t.signups.answerValues[values.answer],
-			...(values.instrument !== undefined ? { instrument: values.instrument } : {}),
-			...(values.comment !== undefined ? { comment: values.comment } : {}),
-			answeredAt: today(),
-			eventId: event.id
-		};
-		if (rows.length) {
-			await updateRecord('signups', table, rows[rows.length - 1].row, record);
-			// Rows entered twice by hand: the newest wins, the rest go.
-			await deleteRows('signups', table, rows.slice(0, -1).map((row) => row.row));
-		} else {
-			await appendRecords('signups', table, [record]);
+		const added: Record<string, string>[] = [];
+		const updates: { row: number; values: Record<string, string> }[] = [];
+		const doubled: number[] = [];
+		for (const { event, answer, instrument, comment } of answers) {
+			const rows = table.rows.filter((row) => row.values.eventId === event.id && normalizeEmail(row.values.who) === email).map((row) => row.row);
+			const values = {
+				event: event.label,
+				who: email,
+				name: user.name,
+				answer: t.signups.answerValues[answer],
+				...(instrument !== undefined ? { instrument } : {}),
+				...(comment !== undefined ? { comment } : {}),
+				answeredAt: today(),
+				eventId: event.id
+			};
+			if (rows.length) {
+				updates.push({ row: rows[rows.length - 1], values });
+				// Rows entered twice by hand: the newest wins, the rest go.
+				doubled.push(...rows.slice(0, -1));
+			} else added.push(values);
 		}
+		await updateRecords('signups', table, updates);
+		await appendRecords('signups', table, added);
+		await deleteRows('signups', table, doubled);
 	});
 	await refreshAfterWrite();
 }

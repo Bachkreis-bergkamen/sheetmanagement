@@ -24,6 +24,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/meine-noten': 'The member’s parts for the current programmes.',
 	'/kalender': 'Calendar: rehearsals, concerts and other dates. Organisers (termine.planen) add dates here.',
 	'/kalender/[id]': 'One date: details, sign-up answer and comment, who comes (anmeldungen.sehen), photo consents. Links to its subpages below.',
+	'/kalender/antworten': 'Every date ahead with the member’s answer, to answer several at once.',
 	'/kalender/[id]/programm': 'A concert’s programme per orchestra, to edit.',
 	'/kalender/[id]/probenplan': 'The rehearsal plan of a concert: which pieces in which rehearsal.',
 	'/kalender/[id]/drucken': 'Print views of a concert’s programme; the GEMA music list.',
