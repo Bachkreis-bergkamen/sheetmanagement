@@ -28,7 +28,7 @@ export function offlineFiles() {
 	const manifest = read('server/manifest.js');
 	const pages = new Set(strings(manifest.match(/client: \{[^}]*\}/)[0]).filter((file) => file.startsWith('_app/')));
 	for (const id of PAGES) {
-		const found = manifest.match(new RegExp(`id: "${id.replace(/[[\]]/g, '\\$&')}",[\\s\\S]*?page: \\{ layouts: \\[([^\\]]*)\\], errors: \\[([^\\]]*)\\], leaf: (\\d+) \\}`));
+		const found = manifest.match(new RegExp(`id: "${id.replace(/[\\[\](){}.*+?^$|]/g, '\\$&')}",[\\s\\S]*?page: \\{ layouts: \\[([^\\]]*)\\], errors: \\[([^\\]]*)\\], leaf: (\\d+) \\}`));
 		if (!found) throw new Error(`No page ${id} in the build: update PAGES in scripts/offline-files.mjs.`);
 		const nodes = `${found[1]},${found[2]},${found[3]}`.split(',').map((node) => node.trim()).filter(Boolean);
 		for (const node of nodes) for (const name of ['imports', 'stylesheets', 'fonts']) for (const file of strings(read(`server/nodes/${node}.js`).match(new RegExp(`export const ${name} = \\[([^\\]]*)\\]`))[1])) pages.add(file);
