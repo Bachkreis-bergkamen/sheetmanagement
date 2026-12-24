@@ -132,24 +132,27 @@ export function uploadName(name: string): string | undefined {
 
 /**
  * Opens an upload into the piece folder. A file of the same name there is replaced (a new
- * revision in Drive) instead of getting a second one next to it.
+ * revision in Drive) instead of getting a second one next to it. With `revise`, it becomes a
+ * new revision of that very file, whatever its name (a straightened scan, #455).
  */
 export async function beginUpload(
 	locals: App.Locals,
 	pieceId: string,
-	file: { name: string; size: number; part?: string; replace?: string[] },
+	file: { name: string; size: number; part?: string; replace?: string[]; revise?: string },
 	origin: string
 ) {
 	const piece = await pieceFor(locals, pieceId);
 	if (!piece.detail) throw new FolderError(409, t.pieceFolder.noFolder);
 	// Dropped on a row of the board (or made there by splitting or merging): that part's name.
 	// No part (a name the app couldn't read): named from the file's own name, as without the board.
-	const name = file.part ? partName(piece, file.part) : uploadName(file.name);
+	const revised = file.revise ? piece.detail.parts.find((part) => part.section === '' && part.mimeType === PDF && part.id === file.revise) : undefined;
+	if (file.revise && !revised) throw new FolderError(404, t.messages.noFile);
+	const name = revised?.fileName ?? (file.part ? partName(piece, file.part) : uploadName(file.name));
 	if (!name) throw new FolderError(400, t.pieceFolder.nameMissing);
 	if (!(file.size > 0) || file.size > MAX_UPLOAD_BYTES) throw new FolderError(400, t.pieceFolder.tooLarge);
-	const same = piece.detail.parts.find((part) => part.section === '' && part.mimeType === PDF && part.fileName.toLowerCase() === name.toLowerCase());
+	const same = revised ?? piece.detail.parts.find((part) => part.section === '' && part.mimeType === PDF && part.fileName.toLowerCase() === name.toLowerCase());
 	// On the board a row's file is replaced only when asked ("Ersetzen", or the originals of a split or merge).
-	if (same && file.part && !file.replace?.includes(same.id)) throw new FolderError(409, t.pieceFolder.board.taken(file.part, same.fileName));
+	if (!revised && same && file.part && !file.replace?.includes(same.id)) throw new FolderError(409, t.pieceFolder.board.taken(file.part, same.fileName));
 	// A new file belongs to whoever uploads it, and the service account has no storage: the
 	// connected account (the archive's owner) uploads it. Replacing keeps the file's owner.
 	const client = (!same && (await driveAccountClient())) || getGoogle().client;

@@ -31,7 +31,7 @@ export interface DemoFile {
 	createdTime?: string;
 	shortcutDetails?: { targetId: string; targetMimeType: string };
 	/** For the generated PDF. */
-	pdf?: { title: string; composer?: string; arranger?: string; part: string; pages?: number; staves?: string[] };
+	pdf?: { title: string; composer?: string; arranger?: string; part: string; pages?: number; staves?: string[]; tilts?: number[] };
 	/** For the generated Hörbeispiel (see audio.ts). */
 	audio?: true;
 }
@@ -92,6 +92,9 @@ const DEMO_FACTS: Record<string, string> = {
 		'Ursprünglich hatte sie fünf Sätze, ein Menuett ist verloren gegangen.'
 	].join('\n\n')
 };
+
+/** A part scanned carelessly, for straightening it on the Stimmen board (#455). */
+const CROOKED = 'can-can violin2.pdf';
 
 const PIECES: SamplePiece[] = [
 	{
@@ -253,7 +256,7 @@ export function demoFiles(): DemoFile[] {
 				parents: [piece.id],
 				modifiedTime: MODIFIED,
 				createdTime: createdFor(piece.id, piece.id),
-				pdf: { title: piece.title, composer: piece.composer, part: name.replace(/\.pdf$/i, '') }
+				pdf: { title: piece.title, composer: piece.composer, part: name.replace(/\.pdf$/i, ''), ...(name === CROOKED ? { pages: 3, tilts: [2.4, -1.5, 90] } : {}) }
 			});
 		});
 		for (const movement of piece.movements ?? []) {

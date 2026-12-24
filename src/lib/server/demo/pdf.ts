@@ -7,13 +7,20 @@
 /** PDF text strings: brackets and backslashes escaped; Latin-1, so umlauts work with WinAnsi. */
 const pdfText = (text: string) => text.replace(/[\\()]/g, (c) => `\\${c}`).replace(/[^\x20-\xff]/g, '?');
 
+/** Turns everything drawn after it, clockwise about a point. */
+function turnAbout(x: number, y: number, degrees: number): string {
+	const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+	return [cos, -sin, sin, cos, x - x * cos - y * sin, y + x * sin - y * cos].map((n) => n.toFixed(5)).join(' ') + ' cm';
+}
+
 export function samplePdf({
 	title,
 	composer,
 	arranger,
 	part,
 	pages = 1,
-	staves = []
+	staves = [],
+	tilts = []
 }: {
 	title: string;
 	composer?: string;
@@ -23,6 +30,8 @@ export function samplePdf({
 	pages?: number;
 	/** A score's instruments, one staff each with its name at the left, as scores print them (#249). */
 	staves?: string[];
+	/** How crooked each page was scanned, in degrees clockwise; 90 or more lies on its side (#455). */
+	tilts?: number[];
 }): Uint8Array<ArrayBuffer> {
 	const width = 595;
 	const height = 842;
@@ -45,18 +54,23 @@ export function samplePdf({
 	}
 	const content = `0.4 w\n${lines.join('\n')}`;
 
-	// Catalog, page tree, content and fonts first; then one page object per page, all drawing the same content.
-	const kids = Array.from({ length: pages }, (_, i) => `${6 + i} 0 R`).join(' ');
+	// Catalog, page tree, content and fonts first; then per page its object and how it lies, all drawing the same content.
+	const kids = Array.from({ length: pages }, (_, i) => `${6 + 2 * i} 0 R`).join(' ');
 	const objects = [
 		'<< /Type /Catalog /Pages 2 0 R >>',
 		`<< /Type /Pages /Kids [${kids}] /Count ${pages} >>`,
 		`<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
 		'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
 		'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-		...Array.from(
-			{ length: pages },
-			() => `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Contents 3 0 R /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> >>`
-		)
+		...Array.from({ length: pages }, (_, i) => {
+			const tilt = tilts[i] ?? 0;
+			const onSide = Math.round(tilt / 90) * 90;
+			const lies = turnAbout(width / 2, height / 2, tilt - onSide);
+			return [
+				`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Rotate ${onSide} /Contents [${7 + 2 * i} 0 R 3 0 R] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> >>`,
+				`<< /Length ${lies.length} >>\nstream\n${lies}\nendstream`
+			];
+		}).flat()
 	];
 	let out = '%PDF-1.4\n';
 	const offsets: number[] = [];

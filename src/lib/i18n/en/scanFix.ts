@@ -1,0 +1,35 @@
+import type { Texts } from '../types.ts';
+
+/** Straightening scans on the parts board (#455). */
+export const scanFix: Texts['scanFix'] = {
+	button: 'Straighten',
+	title: (name: string) => `Straighten “${name}”`,
+	lead: 'The app looks for the staves and suggests how each page lies straight. The picture itself is only turned and moved, so it stays as sharp as the scan.',
+	measuring: (page: number, pages: number) => `Looking at page ${page} of ${pages} …`,
+	allStraight: 'All pages already lie right.',
+	suggested: (pages: number) => (pages === 1 ? '1 page will be changed.' : `${pages} pages will be changed.`),
+	unchanged: 'No page will be changed.',
+	page: (page: number) => `Page ${page}`,
+	noStaves: 'no staves found',
+	turnLeft: (page: number) => `Turn page ${page} left`,
+	turnRight: (page: number) => `Turn page ${page} right`,
+	angle: (page: number) => `Fine-tune page ${page}, in degrees`,
+	degrees: (angle: number) => `${angle.toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}°`,
+	even: 'Even margins: the music the same size on every page, as large as possible and centred',
+	reset: 'Back to the suggestion',
+	keepsOld: 'The file keeps its name and link. Drive keeps the previous version for a while under “Manage versions”.',
+	marksShift: 'Notes members have already drawn into this part will no longer sit exactly right on changed pages.',
+	save: 'Save straightened',
+	saving: 'Straightening and uploading …',
+	saved: (name: string) => `“${name}” is straightened.`,
+	cancel: 'Cancel',
+	failed: "The file couldn't be straightened.",
+	check: 'Check scans',
+	checkTitle: 'Look through all PDFs for crooked or turned pages',
+	checking: (file: number, files: number) => `Checking file ${file} of ${files} …`,
+	stop: 'Stop',
+	checkedFine: (files: number) => (files === 1 ? 'The file lies straight.' : `All ${files} files lie straight.`),
+	checkedWrong: (files: number) => (files === 1 ? 'One file has crooked or turned pages.' : `${files} files have crooked or turned pages.`),
+	unreadable: (names: string) => `Couldn't be read: ${names}`,
+	wrong: (pages: string, count: number) => `${count === 1 ? 'page' : 'pages'} ${pages} crooked`
+};

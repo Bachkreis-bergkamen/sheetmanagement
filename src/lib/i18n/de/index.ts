@@ -14,6 +14,7 @@ export { calendar } from './calendar.ts';
 export { concert } from './concert.ts';
 export { rehearsalNotes } from './rehearsalNotes.ts';
 export { pieceFolder } from './pieceFolder.ts';
+export { scanFix } from './scanFix.ts';
 export { driveAccount } from './driveAccount.ts';
 export { pieceNotes } from './pieceNotes.ts';
 export { partAssignments } from './partAssignments.ts';
