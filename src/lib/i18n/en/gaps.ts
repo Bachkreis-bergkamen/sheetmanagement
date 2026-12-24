@@ -11,8 +11,11 @@ export const gaps: Texts['gaps'] = {
 	scores: {
 		title: 'Read the instrumentation from the scores',
 		lead: (count: number) =>
-			`${count === 1 ? '1 piece has' : `${count} pieces have`} a score but no instrumentation yet. The browser reads the instrument names at the left of the first page, one score after another. Only what you take over is saved; an instrumentation already entered stays.`,
+			`${count === 1 ? '1 piece has' : `${count} pieces have`} a score but no instrumentation yet. The browser reads the list of parts on the cover or the instrument names beside the staves, one score after another, and completes them from the parts there are. Only what you take over is saved.`,
 		ocr: 'Read scans without text by text recognition (slower; the first time it loads a few MB from jsDelivr, the music stays in the browser)',
+		recheck: (count: number) => `Also check the ${count === 1 ? 'instrumentation' : `${count} instrumentations`} already entered and show what differs`,
+		before: 'so far',
+		same: 'matches the instrumentation entered',
 		start: 'Read the scores',
 		stop: 'Stop',
 		progress: (done: number, total: number) => `${done} of ${total} read`,

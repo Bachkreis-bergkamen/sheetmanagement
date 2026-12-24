@@ -33,7 +33,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	// The score first: its title page names composer and arranger most often.
 	const files = [...pdfs.filter((part) => part.kind === 'partitur'), ...pdfs.filter((part) => part.kind !== 'partitur')]
 		.slice(0, 12)
-		.map((part) => ({ id: part.id, label: part.label }));
+		.map((part) => ({ id: part.id, label: part.label, score: part.kind === 'partitur' }));
 	// Working through "Angaben ergänzen": where "Speichern & weiter" goes next.
 	const list = parseGapFilter(url.searchParams.get('liste'));
 	return {

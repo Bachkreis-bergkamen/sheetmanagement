@@ -5,6 +5,10 @@
  * small CPU budget. Scans without a text layer give no lines.
  */
 
+import type { OrchestraConfig } from '#lib/config/index.ts';
+import type { ScoredVoice } from './instrumentation.ts';
+import { voicesFromPage } from './score-instrumentation.ts';
+import type { ScorePage, Word } from './score-names.ts';
 // The legacy build: pdf.js 6's modern one uses JavaScript Safari doesn't have yet
 // (Math.sumPrecise, Map.getOrInsert, Promise.try), so iPhones, iPads and Macs showed no pages.
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
@@ -64,34 +68,29 @@ export async function openScore(fileId: string) {
 
 export type OpenScore = Awaited<ReturnType<typeof openScore>>;
 
-/** How far into the page the names at the left of the first system reach. */
-const LABEL_STRIP = 0.22;
+type TextItem = { str: string; transform: number[]; width: number };
 
-/**
- * The text lines of the first pages, and the first page's left strip on its own: there a
- * score names the instruments of its first system ("Flauto I, II", "Violino I"), for the
- * Besetzung (#249).
- */
-export async function readScorePages(fileId: string, pages = 2): Promise<{ lines: string[]; labels: string[] }> {
-	const { doc, destroy } = await openScore(fileId);
-	try {
-		const lines: string[] = [];
-		let labels: string[] = [];
-		for (let number = 1; number <= Math.min(pages, doc.numPages); number++) {
-			const page = await doc.getPage(number);
-			const items = (await page.getTextContent()).items as { str: string; transform: number[] }[];
-			lines.push(...groupLines(items));
-			if (number === 1) {
-				const [left, , right] = page.view;
-				labels = groupLines(items.filter((item) => item.transform?.[4] - left < (right - left) * LABEL_STRIP));
-			}
-		}
-		return { lines, labels };
-	} catch {
-		throw new ScoreReadError('unreadable');
-	} finally {
-		await destroy();
-	}
+/** The page's printed text with its places as the page is shown, turned pages included. */
+async function printedWords(doc: OpenScore['doc'], number: number): Promise<{ lines: string[]; page: ScorePage }> {
+	const source = await doc.getPage(number);
+	const items = ((await source.getTextContent()).items as TextItem[]).filter((item) => item.str?.trim());
+	const view = source.getViewport({ scale: 1 });
+	const [a, b, c, d, e, f] = view.transform as number[];
+	const words = items.flatMap(({ str, transform: [ta, tb, tc, td, te, tf], width }): Word[] => {
+		// Text running up the page (a copyright note at the edge) names no staff.
+		if (Math.abs(b * ta + d * tb) > Math.abs(a * ta + c * tb)) return [];
+		const height = Math.hypot(a * tc + c * td, b * tc + d * td);
+		const [x, y] = [a * te + c * tf + e, b * te + d * tf + f];
+		return [{ text: str, x0: x, y0: y - height, x1: x + width, y1: y }];
+	});
+	return { lines: groupLines(items), page: { width: view.width, height: view.height, words } };
+}
+
+/** The text lines of the first pages: title, composer, arranger. A scan without a text layer has none. */
+export async function readScoreLines(score: OpenScore, pages = 2): Promise<string[]> {
+	const lines: string[] = [];
+	for (let number = 1; number <= Math.min(pages, score.doc.numPages); number++) lines.push(...(await printedWords(score.doc, number)).lines);
+	return lines;
 }
 
 const MAX_PIXELS = 8_000_000;
@@ -120,38 +119,89 @@ export async function renderPage({ doc }: OpenScore, number: number, canvas: HTM
 	await page.render({ canvas, viewport }).promise;
 }
 
-/** The left strip of page 1 is drawn this wide for text recognition: about 240 dpi on A4. */
-const OCR_WIDTH = 2000;
+/** A page is drawn this high for text recognition: about 240 dpi on A4. */
+const OCR_HEIGHT = 2800;
+/** How far into the page the names beside the staves reach; further in, notes are read as letters. */
+const NAMES_STRIP = 0.2;
+/** Music starts within the first pages: after a cover, a title page and a preface. */
+const NAMES_PAGES = 4;
+/** The list of parts stands on the cover or behind it. */
+const LIST_PAGES = 2;
 
 /**
- * Text recognition for scans without a text layer (#249), in the browser with Tesseract: only
- * the left strip of the first page, where the instruments are named. Loaded on first use; its
- * engine and the language data come from Tesseract's own servers (jsDelivr, tessdata), the
- * score itself never leaves the browser. One reader for many scores; close() when done.
+ * Text recognition for scans without a text layer (#249), in the browser with Tesseract. Loaded
+ * on first use; its engine and the language data come from Tesseract's own servers (jsDelivr,
+ * tessdata), the score itself never leaves the browser. One for many scores; close() when done.
  */
-export async function createLabelReader() {
-	const { createWorker } = await import('tesseract.js');
-	const worker = await createWorker('deu');
+export async function createTextRecognition() {
+	const { createWorker, PSM } = await import('tesseract.js');
+	const worker = await createWorker('eng');
 	return {
-		async labels(fileId: string): Promise<string[]> {
-			const score = await openScore(fileId);
-			try {
-				const page = document.createElement('canvas');
-				await renderPage(score, 1, page, OCR_WIDTH / (window.devicePixelRatio || 1));
-				const strip = document.createElement('canvas');
-				strip.width = Math.round(page.width * LABEL_STRIP);
-				strip.height = page.height;
-				strip.getContext('2d')!.drawImage(page, 0, 0);
-				const { data } = await worker.recognize(strip);
-				const { tidyRecognised } = await import('./instrumentation.ts');
-				return data.text
-					.split('\n')
-					.map((line) => tidyRecognised(line.trim()))
-					.filter(Boolean);
-			} finally {
-				await score.destroy();
+		/** The words of a page, or of its left strip only, where the staves are named. */
+		async words(score: OpenScore, number: number, strip: boolean): Promise<ScorePage> {
+			const { width, height } = await pageSize(score, number);
+			const page = document.createElement('canvas');
+			await renderPage(score, number, page, (OCR_HEIGHT * Math.min(1, width / height)) / (window.devicePixelRatio || 1));
+			let source = page;
+			if (strip) {
+				source = document.createElement('canvas');
+				source.width = Math.round(page.width * NAMES_STRIP);
+				source.height = page.height;
+				source.getContext('2d')!.drawImage(page, 0, 0);
 			}
+			// The names stand apart from each other: looked for as such, not as lines of a text.
+			await worker.setParameters({ tessedit_pageseg_mode: strip ? PSM.SPARSE_TEXT : PSM.AUTO });
+			const { data } = await worker.recognize(source, {}, { blocks: true, text: false });
+			const words = (data.blocks ?? [])
+				.flatMap((block) => block.paragraphs.flatMap((paragraph) => paragraph.lines.flatMap((line) => line.words)))
+				.map(({ text, confidence, bbox }): Word => ({ text, confidence, ...bbox }));
+			return { width: page.width, height: page.height, words };
 		},
 		close: () => worker.terminate()
 	};
+}
+
+export type TextRecognition = Awaited<ReturnType<typeof createTextRecognition>>;
+
+export interface ReadVoices {
+	voices: ScoredVoice[];
+	/** The score has a text layer; without one, only text recognition reads it. */
+	printed: boolean;
+	/** Text recognition was used. */
+	recognised: boolean;
+}
+
+/** Whether a page is a picture, to recognise text in: a scan, also one with a printed note at the edge. */
+async function isPicture({ doc }: OpenScore, number: number): Promise<boolean> {
+	const { OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+	const { fnArray } = await (await doc.getPage(number)).getOperatorList();
+	return fnArray.some((fn: number) => fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject || fn === OPS.paintImageMaskXObject);
+}
+
+/**
+ * The Besetzung a score names on its first pages (#249): from the printed text, else by text
+ * recognition when it's given. First page by page the names beside the staves, quick to
+ * recognise; a cover's list of parts needs the whole page.
+ */
+export async function readVoices(score: OpenScore, config: OrchestraConfig, recognition?: () => Promise<TextRecognition>): Promise<ReadVoices> {
+	const pages = Math.min(NAMES_PAGES, score.doc.numPages);
+	let printed = false;
+	for (let number = 1; number <= pages; number++) {
+		const { page } = await printedWords(score.doc, number);
+		printed ||= page.words.length > 0;
+		const found = voicesFromPage(page, config);
+		if (found) return { voices: found.voices, printed, recognised: false };
+	}
+	if (!recognition) return { voices: [], printed, recognised: false };
+
+	let reader: TextRecognition | undefined;
+	for (let number = 1; number <= pages; number++) {
+		if (!(await isPicture(score, number))) continue;
+		reader ??= await recognition();
+		const staves = voicesFromPage(await reader.words(score, number, true), config);
+		if (staves?.kind === 'staves') return { voices: staves.voices, printed, recognised: true };
+		const list = number <= LIST_PAGES ? voicesFromPage(await reader.words(score, number, false), config) : undefined;
+		if (list) return { voices: list.voices, printed, recognised: true };
+	}
+	return { voices: [], printed, recognised: !!reader };
 }
