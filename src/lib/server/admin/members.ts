@@ -2,8 +2,10 @@ import { formatRoles, locksOutManagers, memberAddresses, normalizeEmail, parseEm
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
+import { announceApproval, dropJoins, joinsOf, openAccounts } from '#lib/server/auth/joins.ts';
+import { runInBackground } from '#lib/server/env.ts';
 import { readMemberForm, writable } from '#lib/server/members.ts';
-import { appendRecords, deleteRows, readTab, updateRecord } from '#lib/server/sheet-writes.ts';
+import { appendRecords, deleteRows, readTab, updateRecord, withSheetLock } from '#lib/server/sheet-writes.ts';
 import { change, EMAIL, field, valuesOf } from './change.ts';
 
 /** The members on /admin: letting people in, editing them, taking them off the list. */
@@ -43,7 +45,7 @@ function checkAliases(text: string, email: string, members: { rows: { values: { 
 	return aliases;
 }
 
-async function approve(list: string[]) {
+async function approve(list: string[], origin: string) {
 	const [members, requests] = await Promise.all([readTab('members'), readTab('requests')]);
 	// Aliases count as taken too: a new row with a member's other address would take that sign-in (#461).
 	const plan = planApproval(
@@ -52,8 +54,15 @@ async function approve(list: string[]) {
 		list
 	);
 	if (!plan.remove.length) return t.admin.requestGone;
-	if (plan.add.length) await appendRecords('members', members, plan.add);
+	// Who came with a group link brought instruments, orchestras and a password (auth/joins.ts).
+	const joins = await joinsOf(plan.add.map(({ email }) => email));
+	if (plan.add.length) {
+		await appendRecords('members', members, plan.add.map((added) => ({ ...writable(members, joins.get(added.email)?.values ?? {}), ...added })));
+	}
+	await openAccounts(joins);
 	await deleteRows('requests', requests, plan.remove);
+	await dropJoins(list);
+	if (joins.size) runInBackground(announceApproval([...joins.values()], origin));
 }
 
 async function decline(list: string[]) {
@@ -64,10 +73,20 @@ async function decline(list: string[]) {
 		requests,
 		requests.rows.filter((row) => wanted.has(normalizeEmail(row.values.email))).map((row) => row.row)
 	);
+	await dropJoins(list);
 }
 
-export const approveRequests = (request: Request) => change(async () => approve(emails(await request.formData())));
-export const declineRequests = (request: Request) => change(async () => decline(emails(await request.formData())));
+// In the sheet's turn: someone joining with a group link meanwhile must not lose what they entered.
+export const approveRequests = (request: Request, origin: string) =>
+	change(async () => {
+		const list = emails(await request.formData());
+		return withSheetLock(() => approve(list, origin));
+	});
+export const declineRequests = (request: Request) =>
+	change(async () => {
+		const list = emails(await request.formData());
+		return withSheetLock(() => decline(list));
+	});
 
 export const addMember = (request: Request) =>
 	change(async () => {

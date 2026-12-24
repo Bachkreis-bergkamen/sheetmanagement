@@ -28,7 +28,7 @@ export const legal = {
 				list: [
 					'Members: email address and any other addresses you sign in with, name, instruments, orchestras, status (active, paused with a date, inactive), groups and roles (e.g. “Committee”) and the rights given; for parents also which children belong to them. You can change your name, instruments, orchestras and status yourself on your profile.',
 					'Access by link: for members without a Google account, an admin can create a personal sign-in link. Only a version number is stored for it; a new link makes the old one invalid.',
-					'Access requests: email address, name and date of the request. They are deleted once the request is decided.',
+					'Access requests: email address, name and date of the request; if you sign up with a group link, also instruments, orchestras and a checksum of your password that it can’t be read from. They are deleted once the request is decided.',
 					'Member data is deleted when you leave or ask for it.'
 				]
 			},

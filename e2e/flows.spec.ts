@@ -419,3 +419,33 @@ test('photos that did not arrive stay selected, to send again', async ({ page })
 	await expect(page.getByRole('status').filter({ hasText: 'Foto hochgeladen.' })).toBeVisible();
 	await expect(page.locator('#hochladen .previews')).toHaveCount(0);
 });
+
+test('a whole orchestra joins with one link, and the admin approves each person', async ({ page, browser, baseURL }) => {
+	await resetDemo(page);
+	await open(page, '/admin');
+	await page.getByText('Per Link einladen').click();
+	await page.getByRole('button', { name: 'Link und QR-Code erzeugen' }).click();
+	await expect(page.getByRole('img', { name: 'QR-Code zum Eintragen' }).first()).toBeVisible();
+	const link = await page.getByRole('textbox', { name: 'Ein ganzes Orchester einladen' }).inputValue();
+	expect(link).toContain('/auth/einladung/');
+
+	const context = await browser.newContext({ baseURL });
+	const phone = await context.newPage();
+	await open(phone, new URL(link).pathname);
+	await phone.getByLabel('Vor- und Nachname').fill('Gerda Gruppe');
+	await phone.locator('.chooser .trigger').first().click();
+	await phone.locator('.tile[data-name="Geige"]').first().click();
+	await phone.getByLabel('E-Mail-Adresse').fill('gerda@example.org');
+	await phone.locator('input[name="password"]').fill('ein langes Passwort 42');
+	await phone.locator('input[name="repeat"]').fill('ein langes Passwort 42');
+	await phone.getByRole('button', { name: 'Eintragen', exact: true }).click();
+	await expect(phone.getByRole('heading', { name: 'Du bist eingetragen!' })).toBeVisible();
+	await context.close();
+
+	await open(page, '/admin');
+	const request = page.getByRole('listitem').filter({ hasText: 'Gerda Gruppe' });
+	await expect(request).toContainText('Per Gruppenlink eingetragen');
+	await request.getByRole('button', { name: 'Freischalten' }).click();
+	await expect(request.getByRole('button', { name: 'Freischalten' })).toHaveCount(0);
+	await expect(page.getByRole('listitem').filter({ hasText: 'Gerda Gruppe' })).toContainText('Geige');
+});

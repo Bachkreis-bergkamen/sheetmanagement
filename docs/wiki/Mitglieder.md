@@ -7,6 +7,7 @@ Das Wichtigste auf einer Seite. Die Wörter in **fett** stehen so in der App. Ni
 - **Mit Google:** auf „Mit Google anmelden“ tippen.
 - **Mit E-Mail und Passwort:** Über **Konto anlegen oder Passwort vergessen?** kommt ein Link per E-Mail, mit dem du ein Passwort festlegst. Er gilt eine Stunde.
 - **Mit einem Einladungslink:** Name, Instrument und Passwort eintragen, fertig. Der Link gilt einmal und 14 Tage.
+- **Mit dem Gruppenlink oder QR-Code deines Orchesters:** genauso eintragen. Danach schaltet dich die Verwaltung frei, und du meldest dich mit E-Mail und Passwort an.
 - **Mit einem persönlichen Zugangslink:** öffnen und **Anmelden**. Wer den Link hat, ist als du angemeldet, also nicht weitergeben.
 
 Steht dort **Zugang beantragen**, kennt die App deine Adresse noch nicht. Schick die Anfrage ab; die Verwaltung schaltet dich frei.

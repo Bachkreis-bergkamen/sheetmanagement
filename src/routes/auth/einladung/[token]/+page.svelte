@@ -13,15 +13,22 @@
 	let email = $state('');
 	// svelte-ignore state_referenced_locally
 	if (form && 'email' in form && form.email) email = form.email;
+	/** Signed up with a group link: now an admin approves them. */
+	const asked = $derived(form && 'asked' in form ? form.asked : null);
 	const field = $derived(form && 'field' in form ? form.field : null);
 </script>
 
 <Title title={t.invite.title} />
 
 <AuthCard>
-	<h1>{t.invite.title}</h1>
-	{#if data.valid && !form?.invalid}
-		<p>{t.invite.lead}</p>
+	<h1>{asked ? t.invite.askedTitle : t.invite.title}</h1>
+	{#if asked}
+		<div class="asked" role="status">
+			<p>{t.invite.asked}</p>
+			<p>{asked.mail ? t.invite.askedMail(asked.email) : t.invite.askedNoMail(asked.email)}</p>
+		</div>
+	{:else if data.valid && !(form && 'invalid' in form)}
+		<p>{data.group ? (data.orchestra ? t.invite.groupLeadFor(data.orchestra) : t.invite.groupLead) : t.invite.lead}</p>
 		<form class="stack" method="POST" use:enhance={joining.submit()}>
 			<div class="step">
 				<h2>{t.invite.aboutYou}</h2>
@@ -38,7 +45,7 @@
 						<legend class="caption">{t.profile.orchestras}</legend>
 						<div class="checks">
 							{#each data.orchestras as orchestra (orchestra)}
-								<label class="check"><input type="checkbox" name="orchestra" value={orchestra} />{orchestra}</label>
+								<label class="check"><input type="checkbox" name="orchestra" value={orchestra} checked={orchestra === data.orchestra} />{orchestra}</label>
 							{/each}
 						</div>
 						<span class="hint">{t.profile.orchestrasHint}</span>
@@ -48,7 +55,7 @@
 
 			<div class="step">
 				<h2>{t.invite.signIn}</h2>
-				<p class="hint">{t.invite.signInLead}</p>
+				<p class="hint">{data.group ? t.invite.groupSignInLead : t.invite.signInLead}</p>
 				<label class="field">
 					{t.password.email}
 					<input name="email" type="email" autocomplete="email" required maxlength="200" bind:value={email} aria-invalid={field === 'email'} />
@@ -62,7 +69,7 @@
 					{#if 'exists' in form && form.exists}<a class="link" href="/anmelden">{t.password.toSignIn}</a>{/if}
 				</p>
 			{/if}
-			<button class="btn" disabled={joining.busy}><Icon name="check" size={16} />{t.invite.join}</button>
+			<button class="btn" disabled={joining.busy}><Icon name="check" size={16} />{data.group ? t.invite.askToJoin : t.invite.join}</button>
 		</form>
 	{:else}
 		<p class="msg error" role="alert">{t.invite.invalid}</p>
@@ -71,6 +78,15 @@
 </AuthCard>
 
 <style>
+	.asked {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.asked p {
+		margin: 0;
+	}
+
 	.step {
 		display: grid;
 		gap: var(--space-3);

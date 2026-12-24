@@ -4,17 +4,19 @@ import * as t from '#lib/i18n/texts.ts';
 import { commonInstruments, parseInstruments, playableInstruments } from '#lib/music/my-parts.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { authConfig } from '#lib/server/auth/index.ts';
-import { INVITE_DAYS, inviteUrl, openInvites } from '#lib/server/auth/invites.ts';
+import { GROUP_INVITE_DAYS, INVITE_DAYS, inviteUrl, openInvites } from '#lib/server/auth/invites.ts';
+import { joinDetails } from '#lib/server/auth/joins.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { isOn } from '#lib/server/env.ts';
 import { today } from '#lib/server/members.ts';
 import { getAccessList, getInstrumentGroups } from '#lib/server/repertoire.ts';
+import { qrPath } from '#lib/tickets/qr.ts';
 
 /** Everything /admin shows: requests, members with their rights, roles, invitations and instrument groups. */
 export async function adminOverview(locals: App.Locals, origin: string) {
 	if (locals.auth === 'off') return { state: 'off' as const };
 
-	const [list, groups] = await Promise.all([getAccessList(), getInstrumentGroups()]);
+	const [list, groups, joins] = await Promise.all([getAccessList(), getInstrumentGroups(), joinDetails().catch(() => new Map())]);
 	const day = today();
 	const auth = authConfig();
 	const ready = !!(list?.tables.members && list.tables.rights && list.tables.requests);
@@ -23,9 +25,10 @@ export async function adminOverview(locals: App.Locals, origin: string) {
 		drillUnlocks: isOn('drills') ? Object.fromEntries(await getStore().drillUnlocksAll().catch(() => new Map<string, string[]>())) : null,
 		invites: await invites(auth, origin, !!locals.app),
 		inviteDays: INVITE_DAYS,
+		groupInviteDays: GROUP_INVITE_DAYS,
 		state: ready ? ('ready' as const) : ('not-set-up' as const),
 		bootstrapAdmins: auth.mode === 'on' ? auth.bootstrapAdmins : [],
-		requests: list?.requests.map(({ email, name, requestedAt }) => ({ email, name, requestedAt })) ?? [],
+		requests: list?.requests.map(({ email, name, requestedAt }) => ({ email, name, requestedAt, join: joins.get(email) ?? null })) ?? [],
 		members:
 			list?.members.map(({ email, name, instrument, groups, roles, orchestras, status, pausedUntil, linkVersion, children, aliases }) => {
 				return {
@@ -96,9 +99,12 @@ async function invites(auth: ReturnType<typeof authConfig>, origin: string, forA
 	if (auth.mode !== 'on') return null;
 	try {
 		await getStore().accountOf('');
-		return (await openInvites()).map(({ id, label, groups, expiresAt }, index) =>
-			forApp ? { id: `withheld-${index + 1}`, label, groups, expiresAt, url: '' } : { id, label, groups, expiresAt, url: inviteUrl(origin, id) }
-		);
+		return (await openInvites()).map(({ id, label, groups, expiresAt, group = false, orchestra = '' }, index) => {
+			const shown = { label, groups, expiresAt, group, orchestra };
+			if (forApp) return { ...shown, id: `withheld-${index + 1}`, url: '', qr: null };
+			const url = inviteUrl(origin, id);
+			return { ...shown, id, url, qr: group ? qrPath(url) : null };
+		});
 	} catch {
 		return null;
 	}
