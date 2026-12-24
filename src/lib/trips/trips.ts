@@ -507,6 +507,23 @@ export const localDay = (iso: string, timeZone: string) => new Intl.DateTimeForm
 export const formatWeekday = (day: string, locale: string) =>
 	new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(utc(day));
 
+/** "Di., 8. Dez.": a day to tap or to fit beside a label. */
+export const formatShortDay = (day: string, locale: string) =>
+	new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(utc(day));
+
+/** How many days from one day to another; negative when it's before. */
+export const daysBetween = (from: string, to: string) => Math.round((utc(to).getTime() - utc(from).getTime()) / 86_400_000);
+
+/**
+ * How far off the trip is: `until` counts the days to the first one (0 on the day itself), `day`
+ * is the trip's day while it runs (2 of 3). Null once it's over.
+ */
+export function countdownTo(trip: Pick<Trip, 'firstDay' | 'lastDay'>, today: string): { until: number; day?: undefined } | { day: number; of: number } | null {
+	const until = daysBetween(today, trip.firstDay);
+	if (until >= 0) return { until };
+	return today <= trip.lastDay ? { day: 1 - until, of: daysBetween(trip.firstDay, trip.lastDay) + 1 } : null;
+}
+
 /**
  * What to say under a place's name, without saying it twice: "Peking / Peking / China" becomes
  * "China", "Xi'an / Shaanxi, China" becomes "Shaanxi, China".
