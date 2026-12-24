@@ -43,6 +43,8 @@ export interface OutlinePage {
 export interface Outline {
 	/** The website's own mark for this state of its texts; it sends the outline again when it differs. */
 	revision: string;
+	/** The website's own address, for the live editor. */
+	url?: string;
 	pages: OutlinePage[];
 }
 
@@ -66,9 +68,12 @@ export const OUTLINE_MAX = 400_000;
 
 const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value.length <= max;
 
+/** An address the live editor may open: https, or a website on this computer. */
+const isSiteUrl = (url: string) => URL.canParse(url) && (new URL(url).protocol === 'https:' || new URL(url).hostname === 'localhost');
+
 /** The outline as the website sends it, or null when it isn't one. */
 export function readOutline(value: unknown): Outline | null {
-	const { revision, pages } = recordIn<unknown>(value);
+	const { revision, url, pages } = recordIn<unknown>(value);
 	if (!isText(revision, 100) || !revision || !Array.isArray(pages) || !pages.length) return null;
 	const seen = new Set<string>();
 	const placesSeen = new Set<string>();
@@ -92,7 +97,7 @@ export function readOutline(value: unknown): Outline | null {
 		}
 		read.push({ id, title, texts: own, photos: places });
 	}
-	return { revision, pages: read };
+	return { revision, ...(isText(url, 200) && isSiteUrl(url) ? { url } : {}), pages: read };
 }
 
 const storedOutline = () => readState(OUTLINE_KEY, readOutline);
@@ -121,6 +126,9 @@ export interface EditorText extends OutlineText {
 
 const shownBy = (text: OutlineText, edit: Edit | undefined): Words => ({ de: edit?.de ?? text.de, en: edit?.en ?? text.en });
 const same = (a: Words, b: Words) => a.de === b.de && a.en === b.en;
+
+/** Where the website is, for the live editor; null until it has said so. */
+export const websiteUrl = async () => (await storedOutline())?.url ?? null;
 
 /** The website's pages for the editor; null until the website has sent its outline. */
 export async function editorPages(): Promise<{ id: string; title: string; texts: EditorText[]; photos: OutlinePhoto[] }[] | null> {
@@ -173,11 +181,43 @@ function change(key: string, next: (text: OutlineText, now: Words, edit: Edit | 
 	});
 }
 
+const cleaned = (de: string, en: string): Words => ({ de: oneLine(de), en: oneLine(en) });
+
+function problemWith({ de, en }: Words): TextProblem | null {
+	if (!de || !en) return 'empty';
+	return de.length > TEXT_MAX || en.length > TEXT_MAX ? 'tooLong' : null;
+}
+
 export async function saveText(key: string, de: string, en: string): Promise<TextProblem | null> {
-	const words = { de: oneLine(de), en: oneLine(en) };
-	if (!words.de || !words.en) return 'empty';
-	if (words.de.length > TEXT_MAX || words.en.length > TEXT_MAX) return 'tooLong';
-	return change(key, () => words);
+	const words = cleaned(de, en);
+	return problemWith(words) ?? change(key, () => words);
+}
+
+/** Saves several texts, or none when one of them can't be: what is wrong, and with which. */
+export async function saveTexts(changes: { key: string; de: string; en: string }[]): Promise<{ key: string; problem: TextProblem } | null> {
+	const known = new Set((await editorPages())?.flatMap((page) => page.texts.map((text) => text.key)));
+	for (const { key, de, en } of changes) {
+		const problem = known.has(key) ? problemWith(cleaned(de, en)) : 'gone';
+		if (problem) return { key, problem };
+	}
+	for (const { key, de, en } of changes) {
+		const problem = await saveText(key, de, en);
+		if (problem) return { key, problem };
+	}
+	return null;
+}
+
+/** The live editor's changes as its form sends them; null when they aren't any. */
+export function readChanges(json: unknown): { key: string; de: string; en: string }[] | null {
+	let list: unknown;
+	try {
+		list = JSON.parse(String(json));
+	} catch {
+		return null;
+	}
+	if (!Array.isArray(list) || !list.length || list.length > 500) return null;
+	const read = list.map((change) => recordIn<unknown>(change));
+	return read.every(({ key, de, en }) => [key, de, en].every((value) => typeof value === 'string')) ? (read as { key: string; de: string; en: string }[]) : null;
 }
 
 /** Back to what was shown before the last save; doing it twice brings the change back. */

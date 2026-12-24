@@ -138,6 +138,23 @@ paths:
         '400': { description: Not an outline }
         '403': { description: Sent from the internet }
         '413': { description: Too large }
+    post:
+      tags: [Website]
+      summary: Check the live editor's pass
+      description: Lets the editor's frame into a website behind a preview password. Only from Worker to Worker through a service binding; 403 from the internet.
+      operationId: checkEditorPass
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pass]
+              properties:
+                pass: { type: string }
+      responses:
+        '204': { description: The pass is good }
+        '403': { description: It isn't, or sent from the internet }
   /api/karten/{concert}:
     parameters:
       - { name: concert, in: path, required: true, description: The concert id from /api/konzerte, schema: { type: string } }
@@ -648,6 +665,7 @@ components:
       required: [revision, pages]
       properties:
         revision: { type: string, maxLength: 100 }
+        url: { type: string, format: uri, maxLength: 200, description: 'The website''s address, for the live editor' }
         pages:
           type: array
           items:

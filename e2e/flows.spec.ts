@@ -507,6 +507,50 @@ test('an editor changes a text of the website, and takes it back', async ({ page
 	expect((await page.request.get('/website')).status()).toBe(403);
 });
 
+test('an editor clicks a text in the website itself and sees the change while typing', async ({ page }) => {
+	const outline = {
+		revision: 'e2e-live',
+		url: 'https://website.test',
+		pages: [
+			{ id: 'start', title: 'Startseite', texts: [{ key: 'home.lead', de: 'Musik seit 1969.', en: 'Music since 1969.' }] },
+			{ id: 'orchester', title: 'Orchester', texts: [{ key: 'orchester.lead', de: 'Viele fangen klein an.', en: 'Many start small.' }] }
+		]
+	};
+	expect((await page.request.put('/api/website-texte', { data: outline })).status()).toBe(204);
+	// The website's side of the conversation (its src/lib/live/editor.ts), as little as this takes.
+	const website = `<p id="lead">…</p><script>
+		const lead = document.getElementById('lead');
+		const tell = (message) => parent.postMessage(message, '*');
+		addEventListener('message', ({ data }) => {
+			if (data.live === 'state') lead.textContent = data.texts['home.lead'].de;
+			if (data.live === 'text' && data.key === 'home.lead') lead.textContent = data.de;
+			if (data.live === 'go') document.title = data.page + ' ' + data.lang, document.body.dataset.page = data.page;
+		});
+		lead.onclick = () => tell({ live: 'select', kind: 'text', key: 'home.lead' });
+		tell({ live: 'ready' });
+	</script>`;
+	await page.route('https://website.test/**', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: website }));
+	await open(page, '/website');
+	const site = page.frameLocator('iframe');
+	await site.getByText('Musik seit 1969.').click();
+	await page.getByLabel('Deutsch', { exact: true }).fill('Musik für alle.');
+	await expect(site.getByText('Musik für alle.')).toBeVisible();
+	const texts = async () => (await (await page.request.get('/api/website-texte')).json()).texts;
+	expect(await texts()).toEqual({});
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Änderung speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
+	expect(await texts()).toEqual({ 'home.lead': { de: 'Musik für alle.' } });
+	await page.getByRole('button', { name: 'Vorherige Fassung' }).click();
+	await expect(site.getByText('Musik seit 1969.')).toBeVisible();
+	await page.getByRole('button', { name: 'Orchester', exact: true }).click();
+	await expect(site.locator('body')).toHaveAttribute('data-page', 'orchester');
+
+	// The same texts without the preview.
+	await page.getByRole('radio', { name: 'Liste' }).click();
+	await expect(page.getByRole('button', { name: /^Bearbeiten: Viele fangen/ })).toBeVisible();
+});
+
 test('an album photo takes a place on the website, with its photographer', async ({ page }) => {
 	const outline = { revision: 'e2e', pages: [{ id: 'start', title: 'Startseite', texts: [], photos: [{ key: 'start.band', label: 'Das ganze Orchester' }] }] };
 	expect((await page.request.put('/api/website-texte', { data: outline })).status()).toBe(204);
