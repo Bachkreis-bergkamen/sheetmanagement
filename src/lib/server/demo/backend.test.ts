@@ -5,8 +5,8 @@ import { gridOf } from '../data-source.ts';
 import { memoryStore } from '../db/memory.ts';
 import { prepareImport } from '../db/schema.ts';
 import { insertEvent, listEvents } from '../google/calendar.ts';
-import { downloadFile, getFile, listChildren } from '../google/drive.ts';
-import { demoClient, resetDemo } from './backend.ts';
+import { downloadFile, downloadRevision, getFile, keepRevision, listChildren, originalRevision, startUpload } from '../google/drive.ts';
+import { demoClient, finishDemoUpload, resetDemo } from './backend.ts';
 import { DEMO_IDS, demoData } from './data.ts';
 import { seedDemoData } from './seed.ts';
 
@@ -48,6 +48,36 @@ describe('the fake Drive and Calendar', () => {
 
 		const events = await listEvents(client, DEMO_IDS.calendar, { from: new Date(Date.now() - 365 * 86_400_000) });
 		expect(events.map((e) => e.title)).toContain('Herbstkonzert');
+	});
+});
+
+describe('straightening a scan and undoing it (#455)', () => {
+	const id = 'demo-cancan-raw-5';
+	const bytes = async (response: Response) => new Uint8Array(await response.arrayBuffer());
+	const upload = async (content: Uint8Array, original?: string) => {
+		const url = await startUpload(client, { name: 'can-can violin2.pdf', mimeType: 'application/pdf', size: content.length, folderId: 'demo-cancan', replaceId: id, original }, 'http://app');
+		finishDemoUpload(url.split('/').at(-1)!, content);
+	};
+
+	it('keeps the original and gives it back', async () => {
+		const scan = await bytes(await downloadFile(client, id));
+		expect(await originalRevision(client, id)).toBeUndefined();
+		const kept = await keepRevision(client, id);
+		await upload(new Uint8Array([1]), kept);
+		expect(await originalRevision(client, id)).toBe(kept);
+		expect(await bytes(await downloadFile(client, id))).not.toEqual(scan);
+
+		const original = await bytes(await downloadRevision(client, id, kept));
+		expect(original).toEqual(scan);
+		await upload(original);
+		expect(await bytes(await downloadFile(client, id))).toEqual(scan);
+		expect(await originalRevision(client, id)).toBeUndefined();
+	});
+
+	it('forgets the original once another file takes its place', async () => {
+		await upload(new Uint8Array([1]), await keepRevision(client, id));
+		await upload(new Uint8Array([2]));
+		expect(await originalRevision(client, id)).toBeUndefined();
 	});
 });
 

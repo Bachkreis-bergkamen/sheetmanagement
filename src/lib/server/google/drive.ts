@@ -15,6 +15,8 @@ export interface DriveFile {
 	size?: string;
 	parents?: string[];
 	shortcutDetails?: { targetId: string; targetMimeType: string };
+	/** The app's own notes on a file, which nobody else sees; see ORIGINAL. */
+	appProperties?: Record<string, string>;
 }
 
 interface FileListPage {
@@ -23,7 +25,7 @@ interface FileListPage {
 }
 
 const FIELDS =
-	'nextPageToken, files(id, name, mimeType, modifiedTime, createdTime, size, parents, shortcutDetails(targetId, targetMimeType))';
+	'nextPageToken, files(id, name, mimeType, modifiedTime, createdTime, size, parents, appProperties, shortcutDetails(targetId, targetMimeType))';
 
 /**
  * Drive's query language has no "descendants of" filter, and Workers on the free plan
@@ -227,6 +229,33 @@ export function downloadFile(client: GoogleClient, fileId: string, range?: strin
 	return client.fetchRaw(`${FILES_URL}/${encodeURIComponent(fileId)}`, { alt: 'media', supportsAllDrives: true }, range ? { range } : {});
 }
 
+/** The app property naming the revision a scan had before the app straightened it (#455). */
+export const ORIGINAL = 'straightenedFrom';
+
+const revisionUrl = (fileId: string, revisionId: string) => `${FILES_URL}/${encodeURIComponent(fileId)}/revisions/${encodeURIComponent(revisionId)}`;
+
+/** The revision with the file as it was before it was first straightened, if it was. */
+export async function originalRevision(client: GoogleClient, fileId: string): Promise<string | undefined> {
+	const file = await client.request<DriveFile>(`${FILES_URL}/${encodeURIComponent(fileId)}`, { params: { fields: 'id, appProperties', supportsAllDrives: true } });
+	return file.appProperties?.[ORIGINAL];
+}
+
+/**
+ * Makes sure Drive keeps the file as it is now, and returns that revision. Drive throws old
+ * revisions away after 30 days unless they are marked, and only marked ones can be downloaded.
+ */
+export async function keepRevision(client: GoogleClient, fileId: string): Promise<string> {
+	const { headRevisionId } = await client.request<{ headRevisionId?: string }>(`${FILES_URL}/${encodeURIComponent(fileId)}`, {
+		params: { fields: 'headRevisionId', supportsAllDrives: true }
+	});
+	if (!headRevisionId) throw new Error('Drive names no revision of the file');
+	await client.request(revisionUrl(fileId, headRevisionId), { method: 'PATCH', params: { fields: 'id' }, body: { keepForever: true } });
+	return headRevisionId;
+}
+
+/** A kept revision's content, as a response to stream on. */
+export const downloadRevision = (client: GoogleClient, fileId: string, revisionId: string): Promise<Response> => client.fetchRaw(revisionUrl(fileId, revisionId), { alt: 'media' });
+
 const UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
 
 /**
@@ -257,18 +286,20 @@ export function uploadFile(
  * Opens a resumable upload (#193) and returns its session address. The browser sends the
  * file there itself, so it never passes through the Worker; the address is the permission,
  * and Google lets the page's origin use it. With `replaceId`, the upload is a new revision
- * of that file (history kept in Drive), else a new file in `folderId`.
+ * of that file (history kept in Drive), else a new file in `folderId`. `original` is written
+ * with the new revision, so it is never there without the straightened content; without it,
+ * an earlier note is cleared, as the new content has nothing to do with it.
  */
 export async function startUpload(
 	client: GoogleClient,
-	file: { name: string; mimeType: string; size: number; folderId: string; replaceId?: string },
+	file: { name: string; mimeType: string; size: number; folderId: string; replaceId?: string; original?: string },
 	origin: string
 ): Promise<string> {
 	const replace = file.replaceId ? `/${encodeURIComponent(file.replaceId)}` : '';
 	const response = await client.send(UPLOAD_URL + replace, {
 		method: replace ? 'PATCH' : 'POST',
 		params: { uploadType: 'resumable', supportsAllDrives: true, fields: 'id, name, mimeType' },
-		body: replace ? { name: file.name } : { name: file.name, mimeType: file.mimeType, parents: [file.folderId] },
+		body: replace ? { name: file.name, appProperties: { [ORIGINAL]: file.original ?? null } } : { name: file.name, mimeType: file.mimeType, parents: [file.folderId] },
 		headers: { origin, 'x-upload-content-type': file.mimeType, 'x-upload-content-length': String(file.size) }
 	});
 	const location = response.headers.get('location');

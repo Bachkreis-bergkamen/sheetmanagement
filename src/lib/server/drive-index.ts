@@ -6,6 +6,7 @@ import {
 	isFolderLike,
 	listChanges,
 	listChildren,
+	ORIGINAL,
 	SHORTCUT_MIME,
 	type DriveChange,
 	type DriveFile
@@ -77,6 +78,8 @@ export interface IndexedFile {
 	 */
 	createdTime?: string;
 	size?: number;
+	/** Straightened by the app, with the original kept in Drive (#455). */
+	straightened?: true;
 	/** Name of the subfolder inside the piece folder, if the file is not directly in it. */
 	subfolder?: string;
 	subfolderId?: string;
@@ -116,6 +119,7 @@ function toIndexedFile(file: DriveFile, subfolder?: { id: string; name: string }
 		modifiedTime: file.modifiedTime,
 		...(file.createdTime ? { createdTime: file.createdTime } : {}),
 		size: file.size ? Number(file.size) : undefined,
+		...(file.appProperties?.[ORIGINAL] ? { straightened: true as const } : {}),
 		...(subfolder ? { subfolder: subfolder.name, subfolderId: subfolder.id } : {})
 	};
 }

@@ -11,7 +11,7 @@ import { requireRight } from './auth/index.ts';
 import { canConnectDrive, driveAccount, driveAccountClient } from './drive-account.ts';
 import type { IndexedFile, IndexedPiece } from './drive-index.ts';
 import { GoogleApiError } from './google/client.ts';
-import { createFolder, createGoogleDoc, isFolderLike, listChildren, liveFile, renameFile, startUpload, trashFile } from './google/drive.ts';
+import { createFolder, createGoogleDoc, downloadRevision, isFolderLike, keepRevision, listChildren, liveFile, ORIGINAL, originalRevision, renameFile, startUpload, trashFile } from './google/drive.ts';
 import { getLibrary, type LibraryPiece } from './library.ts';
 import { checkUploadNames, partOfName, slotName } from './naming.ts';
 import { getMusicConfig } from './repertoire.ts';
@@ -133,12 +133,13 @@ export function uploadName(name: string): string | undefined {
 /**
  * Opens an upload into the piece folder. A file of the same name there is replaced (a new
  * revision in Drive) instead of getting a second one next to it. With `revise`, it becomes a
- * new revision of that very file, whatever its name (a straightened scan, #455).
+ * new revision of that very file, whatever its name (a straightened scan, #455): Drive then
+ * keeps the original for good. With `restore` it is that original coming back.
  */
 export async function beginUpload(
 	locals: App.Locals,
 	pieceId: string,
-	file: { name: string; size: number; part?: string; replace?: string[]; revise?: string },
+	file: { name: string; size: number; part?: string; replace?: string[]; revise?: string; restore?: boolean },
 	origin: string
 ) {
 	const piece = await pieceFor(locals, pieceId);
@@ -156,9 +157,20 @@ export async function beginUpload(
 	// A new file belongs to whoever uploads it, and the service account has no storage: the
 	// connected account (the archive's owner) uploads it. Replacing keeps the file's owner.
 	const client = (!same && (await driveAccountClient())) || getGoogle().client;
-	const url = await startUpload(client, { name, mimeType: PDF, size: file.size, folderId: piece.detail.id, replaceId: same?.id }, origin);
+	// Straightened a second time, the original is still the scan from before the first.
+	const original = revised && !file.restore ? ((await originalRevision(client, revised.id)) ?? (await keepRevision(client, revised.id))) : undefined;
+	const url = await startUpload(client, { name, mimeType: PDF, size: file.size, folderId: piece.detail.id, replaceId: same?.id, original }, origin);
 	// Which file it replaces: splitting or merging must not bin the file that now holds the result.
 	return { url, name, replaces: !!same, replacedId: same?.id };
+}
+
+/** The scan as it was before the app straightened it, to stream on; the browser uploads it again with `restore`. */
+export async function originalScan(locals: App.Locals, pieceId: string, fileId: string): Promise<Response> {
+	const file = ownFile(await pieceFor(locals, pieceId), fileId);
+	const { client } = getGoogle();
+	const revision = await originalRevision(client, file.id);
+	if (!revision) throw new FolderError(404, t.scanFix.noOriginal);
+	return downloadRevision(client, file.id, revision);
 }
 
 /**
@@ -183,7 +195,7 @@ export async function refreshPieceFolder(locals: App.Locals, pieceId: string): P
 	const gone = new Set(filled.map((entry) => entry.id));
 	const files: IndexedFile[] = entries
 		.filter((entry) => !gone.has(entry.id))
-		.map((entry) => ({ id: entry.id, name: entry.name, mimeType: entry.mimeType, modifiedTime: entry.modifiedTime, ...(entry.createdTime ? { createdTime: entry.createdTime } : {}), size: entry.size ? Number(entry.size) : undefined }));
+		.map((entry) => ({ id: entry.id, name: entry.name, mimeType: entry.mimeType, modifiedTime: entry.modifiedTime, ...(entry.createdTime ? { createdTime: entry.createdTime } : {}), size: entry.size ? Number(entry.size) : undefined, ...(entry.appProperties?.[ORIGINAL] ? { straightened: true as const } : {}) }));
 	const now = { ...indexed, files: [...files, ...indexed.files.filter((file) => file.subfolder)] };
 	await putInArchiveIndex(now).catch((cause) => console.error('Updating the cached archive failed:', cause));
 	return now;
