@@ -8,6 +8,7 @@ import { requireRight } from '#lib/server/auth/index.ts';
 import { addWish, deleteWish, feedbackUser, formText, setWishStatus, voteOnWish } from '#lib/server/feedback.ts';
 import { getLibrary, isPastConcert } from '#lib/server/library.ts';
 import { getFeedback } from '#lib/server/repertoire.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -74,8 +75,8 @@ async function save(work: () => Promise<boolean | void>) {
 		return { saved: true };
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { message: t.wishes.notSetUp });
-		console.error('Saving a wish failed:', cause);
-		return fail(503, { message: t.wishes.failed });
+		const { status, message } = notSaved('Saving a wish', cause, t.wishes.failed);
+		return fail(status, { message });
 	}
 }
 

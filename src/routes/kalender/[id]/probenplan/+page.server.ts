@@ -5,6 +5,7 @@ import { parsePlanEdit, planRehearsalSave, planVersion } from '#lib/rehearsals/p
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { getLibrary, namedItem, type Library } from '#lib/server/library.ts';
 import { getRehearsalPlan } from '#lib/server/repertoire.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -81,8 +82,8 @@ export const actions: Actions = {
 			await refreshAfterWrite();
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { message: t.rehearsalPlan.notSetUp });
-			console.error('Saving a rehearsal plan failed:', cause);
-			return fail(503, { message: t.messages.sheetFailed });
+			const { status, message } = notSaved('Saving a rehearsal plan', cause, t.messages.sheetFailed);
+			return fail(status, { message });
 		}
 		redirect(303, `/kalender/${encodeURIComponent(params.id)}?probenplan`);
 	}

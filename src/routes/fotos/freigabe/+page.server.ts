@@ -2,7 +2,8 @@ import { fail } from '@sveltejs/kit';
 import { albumHref, formatBytes, watchUrl } from '#lib/album/album.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { albumStorage, consentGaps, resolveAlbumKey, storageUse } from '#lib/server/album.ts';
+import { albumStorage, consentGaps, deletePhoto, resolveAlbumKey, storageUse } from '#lib/server/album.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const stamp = (iso: string) => new Intl.DateTimeFormat(config.locale, { day: 'numeric', month: 'short', timeZone: config.timeZone }).format(new Date(iso));
@@ -71,8 +72,13 @@ export const actions: Actions = {
 		const storage = await albumStorage();
 		if (!storage) return fail(503, { message: t.album.notSetUp });
 		const id = String((await request.formData()).get('id') ?? '');
-		if (!(await storage.store.removePhoto(id))) return fail(404, { message: t.album.problems.gone });
-		await storage.files.remove(id).catch((cause) => console.error('Deleting a rejected photo’s images failed:', cause));
+		if (!(await storage.store.photo(id))) return fail(404, { message: t.album.problems.gone });
+		try {
+			await deletePhoto(storage, id);
+		} catch (cause) {
+			const { status, message } = notSaved('Rejecting a photo', cause, t.album.problems.failed);
+			return fail(status, { message });
+		}
 		return { rejected: true };
 	}
 };

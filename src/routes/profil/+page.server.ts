@@ -24,6 +24,7 @@ import { vapidKeys } from '#lib/server/push/index.ts';
 import { mailReady } from '#lib/server/mail/index.ts';
 import { linkToken, nextLinkVersion, revokedLinkVersion } from '#lib/server/auth/links.ts';
 import { readOutcome } from '#lib/tour/tour.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -208,8 +209,8 @@ async function changeFeed(locals: App.Locals, next: (current: number) => number)
 		return { feedSaved: true };
 	} catch (error) {
 		if (error instanceof SheetLayoutError) return fail(409, { feedMessage: t.feed.notSetUp });
-		console.error('Changing a calendar link failed:', error);
-		return fail(503, { feedMessage: t.feed.failed });
+		const { status, message } = notSaved('Changing a calendar link', error, t.feed.failed);
+		return fail(status, { feedMessage: message });
 	}
 }
 
@@ -273,8 +274,8 @@ export const actions: Actions = {
 			}
 		} catch (error) {
 			if (error instanceof SheetLayoutError) return fail(409, { linkMessage: t.feed.notSetUp });
-			console.error('Changing an access link failed:', error);
-			return fail(503, { linkMessage: t.feed.failed });
+			const { status, message } = notSaved('Changing an access link', error, t.feed.failed);
+			return fail(status, { linkMessage: message });
 		}
 		// Signed in with the old link: this session goes on with the new one.
 		const session = await currentSession(cookies);
@@ -411,8 +412,8 @@ export const actions: Actions = {
 			return { saved: true };
 		} catch (error) {
 			if (error instanceof SheetLayoutError) return fail(409, { message: error.message });
-			console.error('Saving a profile failed:', error);
-			return fail(503, { message: t.profile.failed });
+			const { status, message } = notSaved('Saving a profile', error, t.profile.failed);
+			return fail(status, { message });
 		}
 	}
 };

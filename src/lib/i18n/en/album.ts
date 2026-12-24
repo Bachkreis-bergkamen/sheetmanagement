@@ -75,6 +75,8 @@ export const album = {
 		unreadable: (name: string) => `“${name}” couldn’t be opened and is skipped.`,
 		sent: (n: number) => (n === 1 ? 'Photo uploaded. It appears once approved.' : `${n} photos uploaded. They appear once approved.`),
 		sentApproved: (n: number) => (n === 1 ? 'Photo uploaded.' : `${n} photos uploaded.`),
+		/** The connection to the storage broke off partway. */
+		partly: (sent: number, left: number) => `Only ${sent} of ${sent + left} photos arrived. The ${left === 1 ? 'one' : 'ones'} left ${left === 1 ? 'is' : 'are'} still selected: please upload ${left === 1 ? 'it' : 'them'} again.`,
 		notOpen: 'Photos can be added once the date has begun.'
 	},
 

@@ -103,7 +103,8 @@ export async function once(key: string, save: () => Promise<Response>, store: St
 	}
 	if (claim === 'running') {
 		// Still saving after all that: the client says "try again", and the retry gets the answer.
-		return new Response(t.common.stillSaving, { status: 409, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+		// In the shape of SvelteKit's errors, so the page gets this text and not just "Conflict".
+		return Response.json({ message: t.common.stillSaving }, { status: 409 });
 	}
 	if (claim !== 'claimed') return replay(claim);
 

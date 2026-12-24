@@ -7,6 +7,7 @@ import { getPieceNotes } from '#lib/server/repertoire.ts';
 import { checkNote, notesOf, sectionOptions } from '#lib/notes/piece-notes.ts';
 import { today } from '#lib/server/members.ts';
 import { formatDay } from '#lib/events/format.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, deleteRows, ensureTab, readTab, refreshAfterWrite, SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import { getLibrary, isPastConcert, type Library, type LibraryPiece } from '#lib/server/library.ts';
 import * as t from '#lib/i18n/texts.ts';
@@ -77,8 +78,8 @@ export async function addNote(locals: App.Locals, id: string, request: Request) 
 		await refreshAfterWrite();
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { noteError: t.pieceNotes.notSetUp, noteValues: input });
-		console.error('Saving a note on a piece failed:', cause);
-		return fail(503, { noteError: t.pieceNotes.failed, noteValues: input });
+		const { status, message } = notSaved('Saving a note on a piece', cause, t.pieceNotes.failed);
+		return fail(status, { noteError: message, noteValues: input });
 	}
 	return { noteSaved: true };
 }
@@ -95,8 +96,8 @@ export async function deleteNote(locals: App.Locals, request: Request) {
 		await refreshAfterWrite();
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { noteError: t.pieceNotes.notSetUp });
-		console.error('Deleting a note on a piece failed:', cause);
-		return fail(503, { noteError: t.pieceNotes.failed });
+		const { status, message } = notSaved('Deleting a note on a piece', cause, t.pieceNotes.failed);
+		return fail(status, { noteError: message });
 	}
 	return { noteDeleted: true };
 }

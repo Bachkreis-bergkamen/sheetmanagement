@@ -65,10 +65,12 @@
 		preparing = false;
 		if (picker) picker.value = '';
 	}
-	function clear() {
-		for (const photo of prepared) URL.revokeObjectURL(photo.preview);
-		prepared = [];
+	/** Takes the first `count` photos out of the selection. */
+	function drop(count: number) {
+		for (const photo of prepared.slice(0, count)) URL.revokeObjectURL(photo.preview);
+		prepared = prepared.slice(count);
 	}
+	const clear = () => drop(prepared.length);
 	onDestroy(clear);
 	/** Names the chosen photos in the form, so the same photos sent again keep their request id and new ones get another. */
 	const signature = $derived(prepared.map((photo) => `${photo.name}:${photo.full.size}`).join('|'));
@@ -81,7 +83,8 @@
 					formData.append('size', `${photo.width},${photo.height}`);
 				}
 			},
-			onSuccess: clear
+			// What didn't arrive stays selected, to send again.
+			onSuccess: (answer) => drop(typeof answer?.uploaded === 'number' ? answer.uploaded : prepared.length)
 		})
 	);
 </script>
@@ -103,7 +106,9 @@
 	</header>
 
 	{#if form?.message}<p class="msg error" role="alert">{form.message}</p>{/if}
-	{#if form && 'uploaded' in form}
+	{#if form && 'uploaded' in form && form.missed}
+		<p class="msg error" role="alert">{u.partly(Number(form.uploaded), Number(form.missed))}</p>
+	{:else if form && 'uploaded' in form}
 		<p class="msg ok" role="status"><Icon name="check" size={16} />{form.approved ? u.sentApproved(Number(form.uploaded)) : u.sent(Number(form.uploaded))}</p>
 	{/if}
 	{#if form && 'removed' in form}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.album.page.removed}</p>{/if}

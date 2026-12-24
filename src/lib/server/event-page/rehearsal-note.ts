@@ -6,6 +6,7 @@ import { getLibrary } from '#lib/server/library.ts';
 import { getRehearsalNotes } from '#lib/server/repertoire.ts';
 import { checkRehearsalNote, isEmptyNote, type RehearsalNote } from '#lib/notes/rehearsal-notes.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, deleteRows, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecord, withSheetLock } from '#lib/server/sheet-writes.ts';
 import { formatDay } from '#lib/events/format.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
@@ -73,8 +74,8 @@ export async function saveRehearsalNote(id: string, request: Request, locals: Ap
 		await refreshAfterWrite();
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return fail(409, { rehearsalNoteError: t.rehearsalNotes.notSetUp, rehearsalNoteValues: input });
-		console.error('Saving a rehearsal note failed:', cause);
-		return fail(503, { rehearsalNoteError: t.rehearsalNotes.failed, rehearsalNoteValues: input });
+		const { status, message } = notSaved('Saving a rehearsal note', cause, t.rehearsalNotes.failed);
+		return fail(status, { rehearsalNoteError: message, rehearsalNoteValues: input });
 	}
 	return { rehearsalNoteSaved: true };
 }

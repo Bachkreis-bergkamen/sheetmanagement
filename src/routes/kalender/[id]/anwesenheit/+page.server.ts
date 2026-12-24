@@ -9,6 +9,7 @@ import { sectionOf } from '#lib/signups/signups.ts';
 import { isOn } from '#lib/server/env.ts';
 import { getLibrary, orchestraOf, type Library } from '#lib/server/library.ts';
 import { getAccessList, getAttendance, getSignups } from '#lib/server/repertoire.ts';
+import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, deleteRows, readTab, refreshAfterWrite, SheetLayoutError, updateRecords, withSheetLock } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -111,8 +112,8 @@ export const actions: Actions = {
 			await refreshAfterWrite();
 		} catch (cause) {
 			if (cause instanceof SheetLayoutError) return fail(409, { message: t.attendance.notSetUp });
-			console.error('Saving attendance failed:', cause);
-			return fail(503, { message: t.attendance.failed });
+			const { status, message } = notSaved('Saving attendance', cause, t.attendance.failed);
+			return fail(status, { message });
 		}
 		redirect(303, `/kalender/${encodeURIComponent(params.id)}?anwesenheit`);
 	}

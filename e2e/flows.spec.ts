@@ -403,3 +403,19 @@ test('a borrower asks to keep an instrument longer, and hears yes (#549)', async
 	await expect(mine).toContainText('2031');
 	await expect(mine.getByText('noch keine Antwort')).toBeHidden();
 });
+
+test('photos that did not arrive stay selected, to send again', async ({ page }) => {
+	await open(page, '/fotos');
+	await page.locator('a[href^="/fotos/termin/"]').first().click();
+	await page.locator('#hochladen input[type="file"]').setInputFiles(['static/logo.png', 'static/favicon.png']);
+	// The storage fails after the first photo; the demo's never does, so the answer is played here.
+	await page.route(/\/upload/, (route) =>
+		route.fulfill({ json: { type: 'success', status: 200, data: '[{"uploaded":1,"missed":1,"approved":2},1,true]' } })
+	);
+	await page.getByRole('button', { name: '2 Fotos hochladen' }).click();
+	await expect(page.getByRole('alert')).toHaveText(/Nur 1 von 2 Fotos sind angekommen/);
+	await page.unroute(/\/upload/);
+	await page.getByRole('button', { name: '1 Foto hochladen' }).click();
+	await expect(page.getByRole('status').filter({ hasText: 'Foto hochgeladen.' })).toBeVisible();
+	await expect(page.locator('#hochladen .previews')).toHaveCount(0);
+});
