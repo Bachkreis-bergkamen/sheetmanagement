@@ -1,0 +1,45 @@
+import { pieceArt } from '#lib/music/piece-art.ts';
+import { bandFor, filmArt, filmSourceUrl, musicalArt } from '#lib/server/film-art.ts';
+import { portraitFor, portraitPageUrl } from '#lib/server/portraits.ts';
+import { manyComposers } from '#lib/repertoire/contents.ts';
+import type { LibraryPiece } from '#lib/server/library.ts';
+
+/** The picture over the piece's page, and where it comes from. */
+export async function bannerOf(piece: LibraryPiece) {
+	// The banner's picture: for film music and musicals the film's logo or an icon for it (#312),
+	// else the composer's portrait, else their band's logo (#319), else a drawing for the genre or the title.
+	const art = pieceArt({ genre: piece.sheet?.genre, title: piece.title });
+	const screen = art === 'filmmusik' || art === 'musical';
+	const film = screen ? await filmArt(piece.title, art === 'musical') : null;
+	// A medley's many composers: no one face stands for it, the drawing does. A piece from a
+	// musical without the genre is found by its composers, before their portrait or band.
+	const [portrait, band, stage] =
+		film || manyComposers(piece.composer)
+			? [null, null, null]
+			: await Promise.all([portraitFor(piece.composer), bandFor(piece.composer), screen ? null : musicalArt(piece.title, piece.composer)]);
+	const logo = film ?? stage ?? (portrait ? null : band);
+	return {
+		art: stage ? ('musical' as const) : art,
+		film: logo && {
+			// The picture's file in the address too: the browser keeps each answer for a month, so another picture needs another address.
+			src: `/api/filmbild?${new URLSearchParams({
+				...(film
+					? { titel: piece.title, ...(art === 'musical' ? { musical: '' } : {}) }
+					: stage
+						? { titel: piece.title, komponist: piece.composer ?? '' }
+						: { band: band!.query }),
+				bild: logo.logo ?? logo.icon ?? ''
+			})}`,
+			name: logo.name,
+			band: !film && !stage,
+			musical: art === 'musical' || !!stage,
+			kind: logo.logo ? ('logo' as const) : ('icon' as const),
+			source: filmSourceUrl(logo)
+		},
+		portrait: portrait && {
+			src: `/api/portraet?komponist=${encodeURIComponent(portrait.query)}`,
+			name: portrait.name,
+			source: portraitPageUrl(portrait.file)
+		}
+	};
+}
