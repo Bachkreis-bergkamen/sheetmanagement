@@ -52,6 +52,8 @@ Im **Profil** unter **Benachrichtigungen & Kalender**. Benachrichtigungen gelten
 
 Am Nachmittag vor einem Konzert, für das du zugesagt hast, kommt eine Nachricht mit Treffzeit, Beginn, Ort, Kleidung und Mitbringen.
 
+Wird ein Termin verlegt oder fällt er aus, hörst du davon, wenn du zugesagt oder **Vielleicht** gesagt hast. Das dauert tagsüber etwa eine halbe bis ganze Stunde; nachts wird nichts verschickt.
+
 ## Was ziehe ich an, wann muss ich da sein?
 
 Steht beim Termin unter **Gut zu wissen**, für den nächsten Termin auch auf der **Übersicht**: Treffzeit und Treffpunkt, Kleidung, Mitbringen. Es kommt auch in den eigenen Kalender.

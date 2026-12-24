@@ -10,6 +10,14 @@ export const reminders = {
 	sent: (n: number, left: number) => `${n === 1 ? '1 Erinnerung' : `${n} Erinnerungen`} verschickt${left ? `, ${left} beim nächsten Mal` : ''}.`,
 	signupTitle: (event: string) => `${event}: Kommst du?`,
 	signupBody: (when: string) => `${when}. Du hast noch nicht zu- oder abgesagt.`,
+	/** A date people said yes to moved, changed place or is gone (#594). */
+	changed: {
+		moved: (event: string) => `Verschoben: ${event}`,
+		place: (event: string) => `Neuer Ort: ${event}`,
+		off: (event: string) => `Fällt aus: ${event}`
+	},
+	changedBody: (now: string, before: string, again: boolean) => `Jetzt: ${now}\nBisher: ${before}\n${again ? 'Bitte antworte für den neuen Termin noch einmal.' : 'Passt es dir nicht mehr? Dann ändere deine Antwort.'}`,
+	offBody: (before: string) => `Der Termin findet nicht statt: ${before}`,
 	/** The afternoon before a concert (#578). */
 	eveTitle: (event: string) => `Morgen: ${event}`,
 	loanDueTitle: (piece: string) => `${piece} bald zurückgeben`,
