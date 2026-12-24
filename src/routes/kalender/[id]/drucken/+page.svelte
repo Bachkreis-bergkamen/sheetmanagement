@@ -7,7 +7,6 @@
 	import FactsText from '#lib/components/FactsText.svelte';
 	import ArchTitle from '#lib/components/print/ArchTitle.svelte';
 	import Cover, { COVERS } from '#lib/components/print/Cover.svelte';
-	import Emblem from '#lib/components/print/Emblem.svelte';
 	import Vine from '#lib/components/print/Vine.svelte';
 	import { formatDuration, programLength, roundMinutes, startTimes } from '#lib/repertoire/duration.ts';
 
@@ -213,9 +212,8 @@
 	<article class="sheet handout">
 		{#if page.data.brand.look === 'bold'}<Vine /><Vine end />{/if}
 		<header>
-			<div class="emblem"><Emblem /></div>
-			<ArchTitle title={data.concert.title} />
 			<p class="orchestra">{page.data.orchestraName}</p>
+			<ArchTitle title={data.concert.title} />
 			{#if data.concert.partners.length}<p class="with">{t.partners.with(data.concert.partners)}</p>{/if}
 			{#if data.concert.date || data.concert.starts}
 				<p class="when">{[data.concert.date, data.concert.starts && t.factsPrint.startTime(data.concert.starts)].filter(Boolean).join(', ')}</p>
@@ -497,18 +495,26 @@
 		padding-block: var(--space-7);
 	}
 
+	.handout {
+		--vine-x: 1%;
+		--vine-y: 1%;
+		--vine-width: 15%;
+	}
+
 	.handout header {
 		margin-bottom: var(--space-6);
 		font-family: var(--font-display);
 		text-align: center;
 	}
 
-	.emblem {
-		width: 84px;
-		margin: 0 auto var(--space-3);
+	.orchestra {
+		margin-bottom: var(--space-6);
+		font-size: var(--text-xl);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
 	}
 
-	.orchestra,
 	.when {
 		font-size: var(--text-2xl);
 		font-weight: 700;

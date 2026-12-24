@@ -6,13 +6,13 @@
 export const WIDTH = 1000;
 /** The room for the text, and its largest size. */
 const ROOM = 860;
-const LARGEST = 190;
+const LARGEST = 211;
 /** The circle the lines stand on. */
-const RADIUS = 1065;
+const RADIUS = 1944;
 /** The script's letters are about this wide for their size; the page measures the real width later. */
 const LETTER = 0.42;
 /** A title that would get smaller than this on one line takes two. */
-const SMALLEST_ON_ONE = LARGEST * 0.7;
+const SMALLEST_ON_ONE = LARGEST * 0.62;
 
 /** The size at which lines take the room, from their width at `at`. */
 export const fitSize = (width: number, at: number) => Math.min(LARGEST, (ROOM / width) * at);
@@ -41,8 +41,6 @@ export interface Arch {
 	height: number;
 	/** An arc to write each line on. */
 	arcs: string[];
-	/** The stroke below the title. */
-	rule: string;
 }
 
 export function arch(lines: string[], size = estimate(lines)): Arch {
@@ -50,9 +48,8 @@ export function arch(lines: string[], size = estimate(lines)): Arch {
 	const last = first + (lines.length - 1) * size * 0.95;
 	return {
 		size,
-		height: Math.round(last + size * 0.44 + 60),
+		height: Math.round(last + size * 0.46),
 		// Wider than the drawing: a swash at the end must not fall off its arc.
-		arcs: lines.map((_, i) => arc(first + i * size * 0.95, WIDTH * 0.6)),
-		rule: arc(last + size * 0.44, WIDTH * 0.32)
+		arcs: lines.map((_, i) => arc(first + i * size * 0.95, WIDTH * 0.6))
 	};
 }

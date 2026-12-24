@@ -15,15 +15,16 @@
 <style>
 	svg {
 		position: absolute;
-		top: 2.6%;
-		left: 3.6%;
-		width: 23%;
+		top: var(--vine-y, 2%);
+		left: var(--vine-x, 2.6%);
+		width: var(--vine-width, 19%);
 		overflow: visible;
+		color: var(--vine, currentColor);
 		fill: currentColor;
 	}
 
 	.end {
-		inset: auto 3.6% 2.6% auto;
+		inset: auto var(--vine-x, 2.6%) var(--vine-y, 2%) auto;
 		rotate: 180deg;
 	}
 

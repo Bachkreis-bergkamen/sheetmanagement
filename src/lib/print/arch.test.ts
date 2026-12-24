@@ -28,6 +28,6 @@ describe('arch', () => {
 	it('makes long lines smaller, short ones no larger than the largest', () => {
 		expect(arch(['Weihnachtsoratoriumskonzert']).size).toBeLessThan(arch(['Gala']).size);
 		expect(fitSize(1720, 100)).toBe(50);
-		expect(fitSize(10, 100)).toBe(190);
+		expect(fitSize(10, 100)).toBe(211);
 	});
 });

@@ -26,6 +26,12 @@
 		concert: { title: string; date?: string; starts?: string; location?: string; partners: string[] };
 	} = $props();
 	const bold = $derived(page.data.brand.look === 'bold');
+	/** "Montag, 18. Januar 2027": the day is written large, its name goes with the time. */
+	const when = $derived.by(() => {
+		const [, weekday, day] = /^(\p{L}+),? (\d{1,2}\.? \p{L}+ \d{4})$/u.exec(concert.date ?? '') ?? [];
+		const starts = concert.starts && t.factsPrint.startTime(concert.starts);
+		return { day: day ?? concert.date, time: [weekday, starts].filter(Boolean).join(', ') };
+	});
 	const place = $derived(concert.location?.split(/\s*,\s*/) ?? []);
 </script>
 
@@ -35,16 +41,13 @@
 		<Vine />
 		<Vine end />
 	{/if}
-	<div class="badge"><Emblem /></div>
+	<p class="orchestra">{page.data.orchestraName}</p>
 	<div class="title"><ArchTitle title={concert.title} /></div>
-	<div class="who">
-		<p class="orchestra">{page.data.orchestraName}</p>
-		{#if concert.partners.length}<p>{t.partners.with(concert.partners)}</p>{/if}
-	</div>
+	{#if concert.partners.length}<p class="with">{t.partners.with(concert.partners)}</p>{/if}
 	{#if concert.date || concert.starts}
 		<div class="when">
-			{#if concert.date}<p>{concert.date}</p>{/if}
-			{#if concert.starts}<p>{t.factsPrint.startTime(concert.starts)}</p>{/if}
+			{#if when.day}<p class="day" class:long={when.day.length > 16}>{when.day}</p>{/if}
+			{#if when.time}<p>{when.time}</p>{/if}
 		</div>
 	{/if}
 	{#if place.length}
@@ -86,13 +89,15 @@
 		--accent-ink: var(--cover-ink);
 		--cover-text: var(--cover-ink);
 		--watermark: color-mix(in oklab, var(--cover-field) 93%, #000);
+		--vine: color-mix(in oklab, var(--cover-field) 55%, var(--cover-ink));
 	}
 
 	.black {
 		--field: #0b0b0a;
 		--accent-ink: var(--accent-dark, var(--brand));
 		--cover-text: #f2eee4;
-		--watermark: color-mix(in oklab, var(--accent-ink) 14%, var(--field));
+		--watermark: color-mix(in oklab, var(--accent-ink) 18%, var(--field));
+		--vine: color-mix(in oklab, var(--accent-ink) 55%, var(--field));
 	}
 
 	.copy {
@@ -108,11 +113,24 @@
 	.watermark {
 		position: absolute;
 		z-index: -1;
-		top: 50%;
-		left: 50%;
-		width: 133%;
+		/* Behind the title, fading out below the date: nothing runs behind the smaller text. */
+		inset: 0;
 		color: var(--watermark);
-		translate: -50% -50%;
+	}
+
+	.watermark :global(:is(svg, img)) {
+		position: absolute;
+		top: -5%;
+		left: -6.5%;
+		width: 113%;
+		max-width: none;
+	}
+
+	.watermark::after {
+		position: absolute;
+		inset: 30% 0 0;
+		background: linear-gradient(transparent, var(--field) 38%);
+		content: '';
 	}
 
 	/* A logo with colours of its own can't be drawn in a shade of the sheet. */
@@ -120,44 +138,55 @@
 		opacity: 0.12;
 	}
 
-	.badge {
-		width: 13cqw;
-	}
-
 	.title {
 		width: 100cqw;
-		margin-top: 3cqw;
+		margin-top: 7cqw;
 	}
 
-	.who,
+	.orchestra,
+	.with,
 	.when,
 	.where {
 		color: var(--cover-text);
 	}
 
-	.who {
-		margin-top: 1cqw;
-		font-size: 3.6cqw;
+	.orchestra {
+		font-size: 4cqw;
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
 	}
 
-	.orchestra {
+	.with {
+		margin-top: 1cqw;
 		font-size: 4.6cqw;
-		font-weight: 700;
 	}
 
 	.when {
 		margin-top: auto;
-		font-size: 8.4cqw;
+		font-size: 7.4cqw;
 		font-weight: 700;
 	}
 
+	.day {
+		color: var(--accent-ink);
+		font-size: 13.4cqw;
+		line-height: 1;
+		text-transform: uppercase;
+	}
+
+	/* "14. September 2027", or two days. */
+	.day.long {
+		font-size: 10.4cqw;
+	}
+
 	.where {
-		margin-block: 5cqw auto;
-		font-size: 3.4cqw;
+		margin-block: 6cqw auto;
+		font-size: 4cqw;
 	}
 
 	.place {
-		font-size: 5cqw;
+		font-size: 5.6cqw;
 		font-weight: 700;
 	}
 
