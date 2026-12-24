@@ -12,6 +12,7 @@ export const todo = {
 		loan: 'Leihmaterial zurückgeben',
 		instrument: 'Leihinstrumente',
 		duty: 'Dienste besetzen',
+		website: 'Fehlt auf der Website',
 		photo: 'Fotos und Aufnahmen freigeben',
 		attendance: 'Anwesenheit eintragen',
 		poll: 'Terminumfragen beantworten',

@@ -4,6 +4,7 @@ import { features } from '#lib/server/env.ts';
 import { navGroups } from '#lib/server/nav-groups.ts';
 import { organiserDashboard } from '#lib/server/organise.ts';
 import { countsByPage, openWork } from '#lib/server/todo.ts';
+import { websiteGaps } from '#lib/server/website-gaps.ts';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -13,6 +14,6 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	const groups = organiserGroups(navGroups({ auth: locals.auth, rights: locals.access.rights, features: features() }));
 	if (!groups.length) redirect(303, '/');
-	const [work, dashboard] = await Promise.all([openWork(locals).catch(() => null), organiserDashboard(locals)]);
-	return { counts: countsByPage(work), ...dashboard };
+	const [work, dashboard, website] = await Promise.all([openWork(locals).catch(() => null), organiserDashboard(locals), websiteGaps(locals).catch(() => null)]);
+	return { counts: countsByPage(work), ...dashboard, website: website ?? [] };
 };

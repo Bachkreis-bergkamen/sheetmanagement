@@ -2,6 +2,12 @@ export const concert = {
 	/** In the public feed for the orchestra's website (#197). */
 	publish: {
 		title: 'Website',
+		/** What the website still lacks about a concert ahead (#640), as links to the field. */
+		gaps: { publish: 'Veröffentlichen', text: 'Text', textEn: 'Englischer Text', admission: 'Eintritt', programme: 'Programm', time: 'Uhrzeit' },
+		missing: (concert: string) => `${concert}: fehlt noch auf der Website`,
+		gapsTitle: 'Das fehlt der Website noch',
+		gapsLead: 'Tippe an, was fehlt, dann landest du gleich beim richtigen Feld.',
+		gapsNone: 'Für die kommenden Konzerte steht alles auf der Website.',
 		on: 'Auf der Website des Orchesters',
 		off: 'Nicht auf der Website des Orchesters',
 		publish: 'Veröffentlichen',

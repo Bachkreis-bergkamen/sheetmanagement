@@ -557,6 +557,22 @@ test('a photo of the condition, seen by the keeper and the borrower only (#296)'
 	await expectAccessible(page);
 });
 
+test('what the website lacks about a concert is one click from its field (#640)', async ({ page }) => {
+	await open(page, '/verwaltung');
+	const missing = page.getByRole('list', { name: 'Herbstkonzert: fehlt noch auf der Website' });
+	await expect(missing.getByRole('link', { name: 'Eintritt' })).toHaveCount(0);
+	await missing.getByRole('link', { name: 'Englischer Text' }).click();
+	const text = page.getByLabel('Text (englisch)');
+	await expect(text).toBeFocused();
+	await text.fill('An evening with Beethoven.');
+	await page.locator('#website').getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.locator('#website').getByRole('status')).toHaveText('Gespeichert');
+
+	await open(page, '/website');
+	await expect(missing.getByRole('link', { name: 'Text', exact: true })).toBeVisible();
+	await expect(missing.getByRole('link', { name: 'Englischer Text' })).toHaveCount(0);
+});
+
 test('an editor changes a text of the website, and takes it back', async ({ page }) => {
 	const outline = { revision: 'e2e', pages: [{ id: 'orchester', title: 'Orchester', texts: [{ key: 'orchester.lead', de: 'Viele fangen klein an.', en: 'Many start small.' }] }] };
 	// The website sends its texts itself, from Worker to Worker.

@@ -2,10 +2,10 @@
 	import type { Snippet } from 'svelte';
 
 	/** One part of a date's page under its small heading, with the quiet actions that belong to it. */
-	let { title, actions, children }: { title: string; actions?: Snippet; children: Snippet } = $props();
+	let { title, id, actions, children }: { title: string; id?: string; actions?: Snippet; children: Snippet } = $props();
 </script>
 
-<section>
+<section {id}>
 	{#if actions}
 		<div class="head">
 			<h2 class="ui-label">{title}</h2>

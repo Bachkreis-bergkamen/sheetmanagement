@@ -29,7 +29,8 @@
 
 	let { data, form } = $props();
 	/** The form that changes this date, for those who plan dates, or an archive concert, for those who keep the archive. */
-	let editing = $state(false);
+	// svelte-ignore state_referenced_locally
+	let editing = $state(page.url.searchParams.has('bearbeiten'));
 	let editSaved = $state(false);
 	/** The orchestra whose Drive folder is being synced. */
 	let syncing = $state<string | null>(null);

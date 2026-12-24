@@ -5,20 +5,23 @@ import { editorPages, readChanges, resetText, saveText, saveTexts, TEXT_MAX, und
 import { editorPass } from '#lib/server/website-pass.ts';
 import { confirmWanted, saveWanted, wantedForEditor } from '#lib/server/website-wanted.ts';
 import { clearPlace, DESCRIPTION_MAX, placedPhotos, placePhoto, publicPhotos, type PhotoProblem } from '#lib/server/website-photos.ts';
+import { websiteGaps } from '#lib/server/website-gaps.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
  * The orchestra's website: its texts and photos, to change without touching its code, in the live
  * editor or as a list. All pages at once, so moving between them in the preview needs no request.
  */
-export const load: PageServerLoad = async () => {
-	const pages = await editorPages();
-	if (!pages) return { state: 'not-connected' as const };
+export const load: PageServerLoad = async ({ locals }) => {
+	/** What it still lacks about the concerts ahead (#640); null for those who don't plan them. */
+	const [pages, concerts] = await Promise.all([editorPages(), websiteGaps(locals).catch(() => null)]);
+	if (!pages) return { state: 'not-connected' as const, concerts };
 	const [placed, choices, url, pass, wanted] = await Promise.all([placedPhotos(), publicPhotos(), websiteUrl(), editorPass(), wantedForEditor()]);
 	const stamp = new Intl.DateTimeFormat(config.locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: config.timeZone });
 	return {
 		state: 'ready' as const,
 		wanted,
+		concerts,
 		/** The website's address for the live editor's frame; null for one that doesn't say it. */
 		site: url === null ? null : { url, src: `${url.replace(/\/+$/, '')}/${pass ? `?bearbeiten=${encodeURIComponent(pass)}` : ''}` },
 		max: TEXT_MAX,
