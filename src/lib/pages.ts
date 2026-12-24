@@ -36,7 +36,7 @@ export interface Page {
 	nav?: readonly NavPlace[];
 }
 
-export type NavGroupKey = 'musik' | 'mitmachen' | 'pflege' | 'verwaltung' | 'eltern';
+export type NavGroupKey = 'musik' | 'mitmachen' | 'pflege' | 'mitglieder' | 'verwaltung' | 'eltern';
 
 /**
  * Conditions the menu knows beyond rights and features: "signedIn" and "signInOff" for the
@@ -161,13 +161,13 @@ export const PAGES = {
 	// The choirs and orchestras concerts are given with, for those who plan the programmes.
 	'/ensembles': { rights: PROGRAMMES, nav: [{ group: 'pflege', label: t.nav.ensembles, icon: 'users' }] },
 
-	// ------------------------------------------------------------ the Verwaltung: the organisers' work
+	// ------------------------------------------------------------ the Verwaltung: the organisers' work (the members, then the orchestra and the app)
 	'/verwaltung': {},
 	// The error page `handle` renders for a refused Seite; parents may be refused too.
 	'/verweigert/[status]': { parents: 'open', apps: false },
-	'/admin': { rights: ADMIN, closedToApps: ['link', 'invite', 'inviteGroup', 'inviteRevoke', 'addMember', 'approve'], nav: [{ group: 'verwaltung', label: t.nav.admin, icon: 'shield', when: 'signedIn' }] },
+	'/admin': { rights: ADMIN, closedToApps: ['link', 'invite', 'inviteGroup', 'inviteRevoke', 'addMember', 'approve'], nav: [{ group: 'mitglieder', label: t.nav.admin, icon: 'shield', when: 'signedIn' }] },
 	// Notices to the parents, shown in their area.
-	'/eltern/mitteilungen': { feature: 'parents', parents: 'open', rights: ['eltern.informieren'], nav: [{ group: 'verwaltung', label: t.nav.parentNotices, icon: 'bell', when: 'signedIn' }] },
+	'/eltern/mitteilungen': { feature: 'parents', parents: 'open', rights: ['eltern.informieren'], nav: [{ group: 'mitglieder', label: t.nav.parentNotices, icon: 'bell', when: 'signedIn' }] },
 	// The instruments the orchestra lends to members (#296).
 	'/leihinstrumente': { feature: 'lending', rights: ['instrumente.verwalten'], nav: [{ group: 'verwaltung', label: t.nav.lending, icon: 'loan', when: 'signedIn' }] },
 	'/leihinstrumente/[id]': { feature: 'lending', rights: ['instrumente.verwalten'] },
@@ -176,10 +176,10 @@ export const PAGES = {
 	// The texts of the orchestra's own website, which sends them itself (/api/website-texte).
 	'/website': { rights: ['website.bearbeiten'], nav: [{ group: 'verwaltung', label: t.nav.website, icon: 'globe', when: 'signedIn' }] },
 	// Who may appear in photos and videos (#299), for those who see who comes.
-	'/fotoerlaubnis': { rights: ['anmeldungen.sehen'], nav: [{ group: 'verwaltung', label: t.nav.photos, icon: 'camera', when: 'signedIn' }] },
+	'/fotoerlaubnis': { rights: ['anmeldungen.sehen'], nav: [{ group: 'mitglieder', label: t.nav.photos, icon: 'camera', when: 'signedIn' }] },
 	// What members share from the Übebereich with their conductor and teachers (#300). The Seite
 	// answers 404 itself to everyone else, as if it weren't there.
-	'/ueben/stand': { feature: 'drills', shownTo: ['ueben.begleiten'], nav: [{ group: 'verwaltung', label: t.nav.drillsOverview, icon: 'note', when: 'signedIn' }] },
+	'/ueben/stand': { feature: 'drills', shownTo: ['ueben.begleiten'], nav: [{ group: 'mitglieder', label: t.nav.drillsOverview, icon: 'note', when: 'signedIn' }] },
 	// Every setting in one place (#185); while sign-in is off, the status is where setting up starts.
 	'/einstellungen': { ...SETUP, nav: [{ group: 'verwaltung', label: t.nav.settings, icon: 'sliders', when: 'signedIn' }] },
 	'/einstellungen/status': { ...SETUP, nav: [{ group: 'verwaltung', label: t.nav.settings, icon: 'sliders', when: 'signInOff' }] },

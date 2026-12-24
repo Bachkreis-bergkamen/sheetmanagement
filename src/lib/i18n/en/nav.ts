@@ -39,7 +39,7 @@ export const nav: Texts['nav'] = {
 	menu: 'All pages',
 	close: 'Close menu',
 	crumbs: 'Breadcrumbs',
-	groups: { musik: 'Rehearsals & music', mitmachen: 'Take part', pflege: 'Music upkeep', verwaltung: 'App & members', eltern: 'Parents' },
+	groups: { musik: 'Rehearsals & music', mitmachen: 'Take part', pflege: 'Music upkeep', mitglieder: 'Members', verwaltung: 'Orchestra & app', eltern: 'Parents' },
 	/** The organisers' area in the tab bar, the header and "Mehr" (#185). */
 	organise: 'Admin',
 	workspace: 'Area',

@@ -38,7 +38,7 @@ export const nav = {
 	menu: 'Alle Seiten',
 	close: 'Menü schließen',
 	crumbs: 'Seitenpfad',
-	groups: { musik: 'Proben & Noten', mitmachen: 'Mitmachen', pflege: 'Noten pflegen', verwaltung: 'App & Mitglieder', eltern: 'Eltern' },
+	groups: { musik: 'Proben & Noten', mitmachen: 'Mitmachen', pflege: 'Noten pflegen', mitglieder: 'Mitglieder', verwaltung: 'Orchester & App', eltern: 'Eltern' },
 	/** The organisers' area in the tab bar, the header and "Mehr" (#185). */
 	organise: 'Verwaltung',
 	workspace: 'Bereich',

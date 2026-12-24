@@ -34,7 +34,9 @@ describe('navGroups', () => {
 	});
 
 	it('gives admins every page', () => {
-		expect(hrefs('on', ['ansehen', 'stuecke.bearbeiten', 'mitglieder.verwalten']).verwaltung).toEqual(['/admin', '/einstellungen']);
+		const groups = hrefs('on', ['ansehen', 'stuecke.bearbeiten', 'mitglieder.verwalten', 'website.bearbeiten']);
+		expect(groups.mitglieder).toEqual(['/admin']);
+		expect(groups.verwaltung).toEqual(['/website', '/einstellungen']);
 	});
 
 	it('keeps the settings reachable while sign-in is off, at their status, without wishes or admin', () => {
@@ -58,7 +60,7 @@ describe('navGroups', () => {
 });
 
 describe('currentItem and workspaceOf', () => {
-	const groups = navGroups({ auth: 'on', rights: ['ansehen', 'stuecke.bearbeiten', 'mitglieder.verwalten'] });
+	const groups = navGroups({ auth: 'on', rights: ['ansehen', 'stuecke.bearbeiten', 'mitglieder.verwalten', 'website.bearbeiten'] });
 
 	it('takes the most specific page', () => {
 		expect(currentItem(groups, '/stuecke/angaben')?.item.href).toBe('/stuecke/angaben');
@@ -168,7 +170,7 @@ describe('parents', () => {
 	});
 
 	it('gives the notices to parents to those who write them, as organiser work', () => {
-		expect(hrefs('on', ['ansehen', 'eltern.informieren']).verwaltung).toEqual(['/eltern/mitteilungen']);
+		expect(hrefs('on', ['ansehen', 'eltern.informieren']).mitglieder).toEqual(['/eltern/mitteilungen']);
 	});
 
 	it('leaves out what the orchestra turned off (#395)', () => {
@@ -181,7 +183,7 @@ describe('parents', () => {
 	});
 
 	it('shows the photo consent to those who see who comes (#299)', () => {
-		expect(hrefs('on', ['ansehen', 'anmeldungen.sehen']).verwaltung).toContain('/fotoerlaubnis');
-		expect(hrefs('off', ['ansehen', 'anmeldungen.sehen']).verwaltung ?? []).not.toContain('/fotoerlaubnis');
+		expect(hrefs('on', ['ansehen', 'anmeldungen.sehen']).mitglieder).toContain('/fotoerlaubnis');
+		expect(hrefs('off', ['ansehen', 'anmeldungen.sehen']).mitglieder ?? []).not.toContain('/fotoerlaubnis');
 	});
 });

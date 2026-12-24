@@ -22,6 +22,8 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 ## For organisers
 
+**Dashboard.** `/verwaltung` opens with what is waiting, the next rehearsal and concert with their answers and tools (programme, rehearsal plan, seating, duties, tickets, attendance), shortcuts for what is added most often, and every area below. Everyone sees only what their rights allow. The logic is in `src/lib/server/organise.ts`.
+
 **Library.** The Drive archive as a searchable list. One page per piece with all parts, duration, publisher, composer portrait, rented music and notes. A background check flags parts that are missing, empty or much shorter than the others (*Missing parts*); it never renames a file by itself. The librarian gives gaps a priority and someone to scan them, one part or a whole piece at once; that person gets a push notification and sees them under *Waiting for you*. Crooked or turned scans are straightened for a whole piece in one go, with a preview first; the originals are kept in Drive and come back with one click.
 
 ![A piece](https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/piece.png)
@@ -38,7 +40,7 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 ![History](https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/history.png)
 
-**Settings.** One page with three sections: the orchestra (name, logo, colour, features), the data, and the status. The status (`/einstellungen/status`) checks every connection (Drive, Calendar, the database, Gmail, push), shows when each background job last ran and can start one by hand.
+**Settings.** One page with three sections: the orchestra (name, logo, colour, features), the data, and the status. The status (`/einstellungen/status`) checks every connection (Drive, Calendar, the database, Gmail, push), shows when each background job last ran and can start one by hand. What needs a look comes first; everything that works is folded into one line.
 
 ![Status](https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/status.png)
 

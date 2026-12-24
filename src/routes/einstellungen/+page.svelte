@@ -203,10 +203,11 @@
 			</label>
 		</section>
 
-		{#if form?.message}<p class="msg error" role="alert">{form.message}</p>{/if}
-		<div class="actions">
+		<!-- Stays in view with its answer: the form is long, and what was changed may be at its top. -->
+		<div class="actions save-bar">
 			<button class="btn" disabled={saving.busy}><Icon name="check" size={16} />{t.settings.save}</button>
 			{#if form?.saved}<span class="saved" role="status"><Icon name="check" size={16} />{t.settings.saved}</span>{/if}
+			{#if form?.message}<p class="msg error" role="alert">{form.message}</p>{/if}
 		</div>
 		<p class="hint">{t.settings.stored}</p>
 	</form>
@@ -456,7 +457,8 @@
 
 	.features {
 		display: grid;
-		gap: var(--space-1);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+		gap: var(--space-1) var(--space-5);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -575,6 +577,38 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-3);
+	}
+
+	.save-bar {
+		position: sticky;
+		bottom: var(--space-3);
+		z-index: 2;
+		justify-self: start;
+		max-width: 100%;
+		padding: var(--space-2);
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-l);
+		background: var(--surface);
+		box-shadow: var(--shadow-raised);
+	}
+
+	/* Above the tab bar. */
+	@media (max-width: 720px) {
+		.save-bar {
+			bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-2));
+		}
+	}
+
+	.save-bar .saved {
+		padding-right: var(--space-2);
+	}
+
+	.save-bar .msg {
+		margin: 0;
+	}
+
+	form + form {
+		margin-top: var(--space-5);
 	}
 
 	.saved {

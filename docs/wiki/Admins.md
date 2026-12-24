@@ -2,6 +2,15 @@
 
 Für alle mit dem Recht „Mitglieder und Rechte verwalten“. Eine neue Installation aufsetzen: [[Deploying]].
 
+## Die Verwaltung auf einen Blick
+
+**Verwaltung** (`/verwaltung`) zeigt nur, was du mit deinen Rechten erledigen darfst:
+
+- **Schnell anlegen:** Mitglied einladen, Termin eintragen, Eltern informieren.
+- **Zu erledigen:** die ersten Dinge, die warten. Jede Zeile führt direkt dorthin; **Alle ansehen** zeigt den Rest.
+- **Als Nächstes:** die nächste Probe und das nächste Konzert mit Zu- und Absagen und den Wegen zu Programm, Probenplan, Bestuhlung, Diensten, Karten und (ab dem Probentag) Anwesenheit.
+- **Alle Bereiche:** Noten pflegen, Mitglieder, Orchester & App. Eine Zahl heißt: Hier ist etwas offen.
+
 ## Mitglieder
 
 Unter **Verwaltung → Mitglieder & Rechte** (`/admin`).
@@ -26,7 +35,7 @@ Meldet sich jemand mit einer zweiten Adresse an, trag sie unter **Weitere Adress
 | nur Verwaltung | Spielt nicht mit; taucht bei Anmeldung und Anwesenheit nicht auf |
 | Eltern | Sieht nur den Elternbereich, keine Noten |
 
-**Inaktiv nimmt niemandem den Zugang.** Wer nicht mehr in die App soll, muss über **Entfernen** heraus.
+**Inaktiv nimmt niemandem den Zugang.** Wer nicht mehr in die App soll, muss heraus: **Bearbeiten → Entfernen**.
 
 ## Rollen und Rechte
 
@@ -56,6 +65,8 @@ Eine Rolle ist eine Gruppe mit Rechten. Vergib möglichst Rollen statt einzelner
 ## Einmal im Monat: der Status
 
 `/einstellungen/status` prüft jede Verbindung.
+
+Oben steht, was Aufmerksamkeit braucht. Was läuft, ist in einer Zeile zusammengefasst; Seitenaufrufe, Tempo und das Starten einzelner Aufgaben sind eingeklappt.
 
 - **Fehler** oder **Nicht eingerichtet**: Der Text daneben sagt, was zu tun ist.
 - **Hintergrundaufgaben:** wann jede zuletzt lief. Jede lässt sich dort von Hand starten.
