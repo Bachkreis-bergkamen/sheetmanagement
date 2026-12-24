@@ -5,7 +5,8 @@ import { totalSeconds } from '#lib/practice/practice.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { practisedConcerts, programFor } from '#lib/server/my-concerts.ts';
-import { getAccessList } from '#lib/server/repertoire.ts';
+import { getAccessList, getMusicConfig } from '#lib/server/repertoire.ts';
+import { listedPieces, practiceListOf } from '#lib/server/practice-list.ts';
 import { boardFor, sharingState } from '#lib/server/drills.ts';
 import type { PageServerLoad } from './$types';
 
@@ -36,7 +37,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const library = member ? await getLibrary().catch(() => null) : null;
 	const next = library ? practisedConcerts(library, member)[0] : undefined;
 	const program = next ? { title: next.title, pieces: programFor(next, member).length, url: `/meine-noten?konzert=${encodeURIComponent(next.id)}` } : null;
+	// The pieces they marked on "Meine Noten" to work on (#603).
+	const listed = library && member ? listedPieces(library, (await practiceListOf(locals)) ?? [], member.instrument ?? '', await getMusicConfig()) : [];
 	return {
+		listed,
 		// Progress is kept per account on the device, so a shared device keeps each member's own.
 		account: email ?? 'guest',
 		// A signed-in member's progress also goes to the server, for their other devices.

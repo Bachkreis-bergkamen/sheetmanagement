@@ -12,6 +12,7 @@ import { lendingStore } from './lending.ts';
 import { albumStore } from './album.ts';
 import { dutyStore } from './duties.ts';
 import { tripStore } from './trips.ts';
+import { practiceListStore } from './practice-list.ts';
 import { authorKey, kummerStore } from './kummer.ts';
 import { deleteRows, readTab, SheetLayoutError, updateRecords } from './sheet-writes.ts';
 
@@ -67,7 +68,7 @@ async function kummerCount(email: string): Promise<number> {
 
 async function storedItems(email: string): Promise<EraseItem[]> {
 	const store = getStore();
-	const [devices, reminders, optOut, tour, practiceOn, practice, marks, polls, kummer, drillSharing, drillConsent, trips, drillProgress, lent, duties, photos, album] = await Promise.all([
+	const [devices, reminders, optOut, tour, practiceOn, practice, marks, polls, kummer, drillSharing, drillConsent, trips, drillProgress, lent, duties, photos, album, practiceList] = await Promise.all([
 		store.pushOf(email),
 		store.remindersOf(email),
 		store.mailOptOuts(),
@@ -84,7 +85,8 @@ async function storedItems(email: string): Promise<EraseItem[]> {
 		lendingStore().then((lending) => lending?.countBy(email) ?? 0),
 		dutyStore().then((store) => store?.countBy(email) ?? 0),
 		store.photoConsentAll().then((all) => (all.has(email) ? 1 : 0)),
-		albumStore().then((album) => album?.countBy(email) ?? 0)
+		albumStore().then((album) => album?.countBy(email) ?? 0),
+		practiceListStore().then((list) => list?.of(email) ?? [])
 	]);
 	const items: EraseItem[] = [
 		{ where: t.erase.stored.devices, count: devices.length, how: 'remove' },
@@ -92,6 +94,7 @@ async function storedItems(email: string): Promise<EraseItem[]> {
 		{ where: t.erase.stored.settings, count: [optOut.has(email), tour, practiceOn].filter(Boolean).length, how: 'remove' },
 		{ where: t.erase.stored.practice, count: practice.length, how: 'remove' },
 		{ where: t.erase.stored.drills, count: (drillSharing ? 1 : 0) + (drillConsent ? 1 : 0) + (drillProgress ? 1 : 0), how: 'remove' },
+		{ where: t.practiceList.data, count: practiceList.length, how: 'remove' },
 		{ where: t.erase.stored.marks, count: marks.length, how: 'remove' },
 		{ where: t.erase.stored.polls, count: polls, how: 'anonymise' },
 		{ where: t.erase.stored.trips, count: trips, how: 'remove' },
@@ -163,6 +166,7 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		store.setDrillProgress(email, null),
 		store.setPhotoConsent(email, null, ''),
 		store.deleteMarks(email),
+		practiceListStore().then((list) => list?.forget(email)),
 		// Apps connected over MCP (docs/wiki/MCP.md): their tokens stop at once.
 		store.deleteGrantsOf(email),
 		...aliases.map((alias) => store.deleteGrantsOf(alias)),

@@ -27,6 +27,7 @@ import { signupsIfOn } from '#lib/server/signups.ts';
 import { feedbackUser } from '#lib/server/feedback.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { scoredFor, standInParts } from '#lib/music/instrumentation.ts';
+import { practiceListOf } from '#lib/server/practice-list.ts';
 import { rehearsalOf, soonRehearsal } from './rehearsal.ts';
 
 const PDF = 'application/pdf';
@@ -43,14 +44,15 @@ const shown = (part: Part, viaLink?: boolean, viewer = false) => ({
 
 /** The member's parts for the next concerts, or for the rehearsal asked for in the URL. */
 export async function myPartsView(locals: App.Locals, url: URL, remembered: string | undefined) {
-	const [library, access, music, pieceNotes, assignments, signups, rehearsalNotes] = await Promise.all([
+	const [library, access, music, pieceNotes, assignments, signups, rehearsalNotes, practiceList] = await Promise.all([
 		getLibrary(),
 		getAccessList(),
 		getMusicConfig(),
 		getPieceNotes(),
 		getPartAssignments(),
 		signupsIfOn(),
-		getRehearsalNotes()
+		getRehearsalNotes(),
+		practiceListOf(locals)
 	]);
 	const member = locals.access.user ? access?.membersByEmail.get(normalizeEmail(locals.access.user.email)) : undefined;
 	const rehearsal = await rehearsalOf(library, url.searchParams.get('probe') ?? (url.searchParams.has('konzert') ? null : soonRehearsal(library, member)), member);
@@ -209,6 +211,8 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 		focus: (focus && focus.id === url.searchParams.get('konzert') ? focus.id : null) ?? rehearsal?.id ?? focus?.id ?? null,
 		/** The concert that is over and only shown because nothing ahead has a programme yet. */
 		last: last?.id ?? null,
+		/** The pieces on the member's practice list (#603), by id; null for those without one. */
+		practiceList,
 		// Merging fetches the PDFs through the app, which is for signed-in members only.
 		canMerge: locals.auth === 'on' && locals.access.member
 	};

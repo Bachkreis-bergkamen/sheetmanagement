@@ -166,7 +166,7 @@
 	{#key concert.id}
 		<div class="stage" class:rise={switched}>
 			{#if concert.id === data.last}<p class="msg info">{t.myParts.lastConcert}</p>{/if}
-			<MyPartsConcert {concert} label={data.label} sections={data.sections} canMerge={data.canMerge} showDate={data.concerts.length < 2} />
+			<MyPartsConcert {concert} label={data.label} sections={data.sections} canMerge={data.canMerge} practiceList={data.practiceList} showDate={data.concerts.length < 2} />
 		</div>
 	{/key}
 {/if}

@@ -22,6 +22,7 @@ export { partAssignments } from './partAssignments.ts';
 export { season } from './season.ts';
 export { chronicle } from './chronicle.ts';
 export { myYear } from './myYear.ts';
+export { practiceList } from './practiceList.ts';
 export { attendance } from './attendance.ts';
 export { settings } from './settings.ts';
 export { features } from './features.ts';
