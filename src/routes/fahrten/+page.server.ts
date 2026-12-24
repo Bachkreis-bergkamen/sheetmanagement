@@ -5,7 +5,7 @@ import { requireRight } from '#lib/server/auth/index.ts';
 import { today } from '#lib/server/members.ts';
 import { shownPictures } from '#lib/server/trip-picture.ts';
 import { tripStore, tripViewer, visibleTrips } from '#lib/server/trips.ts';
-import { isActive, isPastTrip, signedUp, signupOpen, tripFromForm } from '#lib/trips/trips.ts';
+import { asksToCome, isActive, isPastTrip, signedUp, tripFromForm } from '#lib/trips/trips.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Konzert- and Probenfahrten (#334): the ones for you, the next first; a new one for organisers. */
@@ -34,8 +34,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			signedUp: signedUp(participants).length,
 			mine: mine?.status ?? null,
 			children: children.map((child) => child.name),
-			// Asked to answer: open, not answered, and someone who can come along.
-			yourTurn: !mine && !viewer.adminOnly && signupOpen(trip, day),
+			// Asked to answer: open, not answered, and one of those the trip is for.
+			yourTurn: asksToCome(trip, viewer, participants, day),
 			past: isPastTrip(trip, day)
 		};
 	});

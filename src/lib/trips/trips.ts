@@ -298,6 +298,14 @@ export function isInvited(trip: Pick<Trip, 'orchestras'>, viewer: Pick<TripViewe
 }
 
 /**
+ * Whether a trip waits for someone's answer: sign-up is open, they haven't answered, and the
+ * trip is for them. Seeing it isn't enough: organisers see every trip, parents their child's.
+ */
+export function asksToCome(trip: Trip, viewer: TripViewer, participants: Participant[], today: string): boolean {
+	return isInvited(trip, viewer) && signupOpen(trip, today) && !participants.some((p) => p.email === viewer.email);
+}
+
+/**
  * Whether someone sees a trip at all: organisers, those it's meant for (to sign up), those
  * who signed up, and the parents of a child who did (#299).
  */
