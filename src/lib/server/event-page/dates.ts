@@ -6,12 +6,16 @@ import { sameOrchestra } from '#lib/repertoire/orchestras.ts';
 import { splitList } from '#lib/repertoire/lists.ts';
 import { changeableTypes, eventFormValues, newEventFromForm, orchestraTitle, ORCHESTRA_PROPERTY, TYPE_PROPERTY } from '#lib/events/new-event.ts';
 import { calendarWriteEnabled } from '#lib/server/services.ts';
-import { calendarRange, changeCalendarEvent, setEventOrchestras } from '#lib/server/schedule.ts';
+import { calendarRange, changeCalendarEvent, setEventOrchestras, type AddEventResult } from '#lib/server/schedule.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { plainText } from '#lib/events/plain-text.ts';
+
+/** What to tell whoever saved when the calendar didn't take it. */
+export const writeError = (result: Extract<AddEventResult, { ok: false }>) =>
+	result.reason === 'rejected' ? t.calendar.add.errors.rejected(result.detail) : t.calendar.add.errors[result.reason];
 
 /** The last day the site shows from the calendar: a date beyond would never show. */
 function shownLast() {
@@ -95,20 +99,19 @@ export async function saveDate(id: string, request: Request, locals: App.Locals)
 	const { extendedProperties, location, description, start, end, summary } = parsed.event;
 	// The note as the calendar keeps it (it may be HTML) stays unless it was changed here.
 	const note = description ?? '';
+	// All of the orchestras, or a concert: nothing kept on the event. Nor a type its title says.
+	// Only what the event has is removed: Google may turn down the whole change otherwise.
+	const shared: Record<string, string | null> = { ...extendedProperties?.shared };
+	if (event.orchestras) shared[ORCHESTRA_PROPERTY] ??= null;
+	if (event.keptType) shared[TYPE_PROPERTY] ??= null;
 	const result = await changeCalendarEvent(event.id, {
 		summary,
 		...(sameTimes ? {} : { start, end }),
 		location: location ?? '',
 		...(note !== (plainText(event.description) ?? '') ? { description: note } : {}),
-		// All of the orchestras, or a concert: nothing kept on the event. Nor a type its title says.
-		extendedProperties: {
-			shared: {
-				[ORCHESTRA_PROPERTY]: extendedProperties?.shared[ORCHESTRA_PROPERTY] ?? null,
-				[TYPE_PROPERTY]: extendedProperties?.shared[TYPE_PROPERTY] ?? null
-			}
-		}
+		...(Object.keys(shared).length ? { extendedProperties: { shared } } : {})
 	});
-	if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { eventError: t.calendar.add.errors[result.reason], eventValues: values });
+	if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { eventError: writeError(result), eventValues: values });
 	return { eventSaved: true };
 }
 
@@ -127,6 +130,6 @@ export async function saveOrchestras(id: string, request: Request, locals: App.L
 		summary: orchestraTitle(event.title, chosen, config.orchestras),
 		orchestras: chosen.join(', ')
 	});
-	if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { orchestraError: t.calendar.add.errors[result.reason] });
+	if (!result.ok) return fail(result.reason === 'failed' ? 503 : 400, { orchestraError: writeError(result) });
 	return { orchestrasSaved: true };
 }
