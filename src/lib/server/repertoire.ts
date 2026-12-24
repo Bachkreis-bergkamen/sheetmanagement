@@ -21,7 +21,7 @@ import { runInBackground, useStoredSettings } from './env.ts';
 import { getSchedule } from './schedule.ts';
 import { appendRecords, replaceRows } from './sheet-writes.ts';
 import { isCrossRequestError } from './cross-request.ts';
-import { dataState, gridOf } from './data-source.ts';
+import { dataState, gridOf, rememberDataState } from './data-source.ts';
 import { getStore } from './db/index.ts';
 import { lazyFields } from './lazy.ts';
 
@@ -56,10 +56,11 @@ function rawFromGrids(grids: Partial<Record<TabKey, string[][]>>) {
 	};
 }
 
-/** All tabs from D1 (#186), as grids for the builders. */
+/** All tabs from D1 (#186), as grids for the builders, and the version they are. */
 async function readD1Sheet() {
-	const data = await getStore().readData();
-	return rawFromGrids(Object.fromEntries(Object.entries(data).map(([key, rows]) => [key, gridOf(key as TabKey, rows ?? [])])));
+	const { version, data } = await getStore().readAllData();
+	rememberDataState({ version });
+	return { version, value: rawFromGrids(Object.fromEntries(Object.entries(data).map(([key, rows]) => [key, gridOf(key as TabKey, rows ?? [])]))) };
 }
 
 export interface Sources {
@@ -177,13 +178,14 @@ interface SheetSnapshot {
 let d1Sheet: { version: number; value: RawSheet; storedAt: number } | undefined;
 /**
  * The read under way, by version: several saves at once (a rehearsal evening's Meldungen, #303)
- * share one read of everything instead of each starting its own.
+ * share one read of everything instead of each starting its own. Null: an instance's first read,
+ * which doesn't ask for the version beforehand, as it comes with the data (#187).
  */
-let d1Reading: { version: number; promise: Promise<{ version: number; value: RawSheet; storedAt: number }> } | undefined;
+let d1Reading: { version: number | null; promise: Promise<{ version: number; value: RawSheet; storedAt: number }> } | undefined;
 
 async function loadRawSheet(force: boolean): Promise<{ value: RawSheet; storedAt: number }> {
-	const { version } = await dataState({ force });
-	if (!force && d1Sheet?.version === version) return d1Sheet;
+	const version = !force && !d1Sheet ? null : (await dataState({ force })).version;
+	if (!force && d1Sheet && d1Sheet.version === version) return d1Sheet;
 	const reading = d1Reading?.version === version ? d1Reading : startD1Read(version);
 	try {
 		return await reading.promise;
@@ -195,8 +197,8 @@ async function loadRawSheet(force: boolean): Promise<{ value: RawSheet; storedAt
 	}
 }
 
-function startD1Read(version: number): NonNullable<typeof d1Reading> {
-	const promise = readD1Sheet().then((value) => (d1Sheet = { version, value, storedAt: Date.now() }));
+function startD1Read(version: number | null): NonNullable<typeof d1Reading> {
+	const promise = readD1Sheet().then((read) => (d1Sheet = { ...read, storedAt: Date.now() }));
 	const reading = { version, promise };
 	d1Reading = reading;
 	promise.then(

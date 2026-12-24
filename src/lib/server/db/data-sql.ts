@@ -10,7 +10,7 @@ import type { DataRow, Store } from './types.ts';
  * changed since, so a save never overwrites someone else's newer one.
  */
 
-type DataMethods = Pick<Store, 'dataState' | 'readData' | 'addDataTab' | 'appendData' | 'updateData' | 'deleteData' | 'replaceData' | 'importData'>;
+type DataMethods = Pick<Store, 'dataState' | 'readAllData' | 'readData' | 'addDataTab' | 'appendData' | 'updateData' | 'deleteData' | 'replaceData' | 'importData'>;
 
 const quote = (name: string) => `"${name}"`;
 const tableOf = (tab: TabKey) => quote(SCHEMA[tab].table);
@@ -43,6 +43,16 @@ export function sqlData(db: D1, schema: () => Promise<unknown>): DataMethods {
 		return new Map(tabs.map((tab, i) => [tab, lists[i]]));
 	}
 
+	/** Stored rows as the app reads them: links as the names of what they point to. */
+	function decoded(present: TabKey[], rows: Map<TabKey, SqlRow[]>): Partial<Record<TabKey, DataRow[]>> {
+		const byId = new Map([...rows].map(([tab, list]) => [tab, new Map(list.map((row) => [Number(row.id), row]))]));
+		const target = (tab: TabKey, id: number) => byId.get(tab)?.get(id);
+		const named = namedRowsOf(byId);
+		return Object.fromEntries(
+			present.map((tab) => [tab, (rows.get(tab) ?? []).map((row): DataRow => ({ id: Number(row.id), rev: Number(row.rev), cells: decode(tab, row, target, named) }))])
+		);
+	}
+
 	/** The rows links in `tab` can point to, by their name. */
 	async function linkIndex(tab: TabKey): Promise<LinkIndex> {
 		const index = new LinkIndex();
@@ -71,15 +81,21 @@ export function sqlData(db: D1, schema: () => Promise<unknown>): DataMethods {
 			const [row] = await all<{ value: string }>(`SELECT value FROM job_state WHERE key = 'data-version'`);
 			return { version: Number(row?.value ?? 0) };
 		},
+		async readAllData() {
+			await schema();
+			// One batch is one round trip and one transaction, so the rows are exactly this version's.
+			const [state, tabs, ...lists] = (await db.batch([
+				db.prepare(`SELECT value FROM job_state WHERE key = 'data-version'`),
+				db.prepare('SELECT tab FROM data_tabs'),
+				...TAB_ORDER.map((tab) => db.prepare(`SELECT * FROM ${tableOf(tab)} ORDER BY id`))
+			])) as { results: SqlRow[] }[];
+			const present = tabs.results.map((row) => row.tab as TabKey).filter((tab) => tab in SCHEMA);
+			return { version: Number(state.results[0]?.value ?? 0), data: decoded(present, new Map(TAB_ORDER.map((tab, i) => [tab, lists[i].results]))) };
+		},
 		async readData(tabs) {
 			const present = (await all<{ tab: TabKey }>('SELECT tab FROM data_tabs')).map((row) => row.tab).filter((tab) => tab in SCHEMA && (!tabs || tabs.includes(tab)));
 			const rows = await rowsOf(withTargets(present));
-			const byId = new Map([...rows].map(([tab, list]) => [tab, new Map(list.map((row) => [Number(row.id), row]))]));
-			const target = (tab: TabKey, id: number) => byId.get(tab)?.get(id);
-			const named = namedRowsOf(byId);
-			return Object.fromEntries(
-				present.map((tab) => [tab, (rows.get(tab) ?? []).map((row): DataRow => ({ id: Number(row.id), rev: Number(row.rev), cells: decode(tab, row, target, named) }))])
-			);
+			return decoded(present, rows);
 		},
 		async addDataTab(tab) {
 			await write(tab, [db.prepare('INSERT OR IGNORE INTO data_tabs (tab) VALUES (?)').bind(tab), bump()]);
