@@ -10,7 +10,7 @@ export const calendar = {
 		title: 'Termin bearbeiten',
 		save: 'Änderungen speichern',
 		typeHint: 'Der Name sagt nicht, was es ist. Zusagen, Programm und Proben richten sich nach dieser Wahl.',
-		lead: 'Wird direkt im Google Kalender geändert, für alle sichtbar.',
+		lead: 'Wird direkt im Google Kalender geändert, für alle sichtbar. Bei neuem Datum, neuer Uhrzeit oder neuem Ort bekommt eine Nachricht, wer zugesagt oder „Vielleicht“ gesagt hat und per Benachrichtigung oder E-Mail erreichbar ist.',
 		saved: 'Gespeichert: Der Termin ist im Kalender geändert.'
 	},
 	add: {
@@ -61,7 +61,8 @@ export const calendar = {
 			'read-only':
 				'Termine eintragen ist aus: Die App darf den Kalender nur lesen. Dafür CALENDAR_WRITE="true" setzen und den Kalender für das Dienstkonto mit „Änderungen an Terminen vornehmen“ freigeben.',
 			refused: 'Google hat abgelehnt: Das Dienstkonto darf in diesem Kalender keine Termine ändern. Bitte den Kalender mit „Änderungen an Terminen vornehmen“ freigeben.',
-			failed: 'Der Termin konnte gerade nicht eingetragen werden. Bitte versuch es gleich noch einmal.'
+			rejected: (detail: string) => `Der Google Kalender hat das nicht angenommen, der Termin ist unverändert. Seine Antwort: „${detail}“`,
+			failed: 'Der Google Kalender hat gerade nicht geantwortet, der Termin ist nicht gespeichert. Bitte versuch es gleich noch einmal.'
 		}
 	}
 } as const;
