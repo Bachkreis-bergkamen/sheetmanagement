@@ -403,6 +403,8 @@ export function demoData(now: number): Map<TabKey, DemoRow[]> {
 				duration: p.duration ?? '',
 				publisher: p.publisher ?? '',
 				...(p.instrumentation ? { instrumentation: p.instrumentation } : {}),
+				// A Hörbeispiel to practise with, slower and in a loop (#614): Blender's free "Big Buck Bunny".
+				...(p.id === 'demo-sleigh' ? { recording: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' } : {}),
 				// Film music shows the film's logo on its banner (#312).
 				...(p.id === 'demo-007' ? { genre: 'Filmmusik' } : {}),
 				// Background for the Moderation and the Programmheft (#411), for two, so the gaps show.

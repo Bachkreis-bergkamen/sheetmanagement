@@ -27,6 +27,7 @@ const FLOWS = 'e2e/flows.spec.ts';
 const TOUR = 'e2e/tour.spec.ts';
 const INSTALL = 'e2e/install.spec.ts';
 const ACCESS = 'e2e/access.spec.ts';
+const RECORDING = 'e2e/recording-loop.spec.ts';
 const MEMORIES = 'e2e/start-memories.spec.ts';
 
 /** Files no spec looks at: docs, unit tests, housekeeping, and what only production runs. */
@@ -83,7 +84,7 @@ const SHARED = [
  */
 const ROUTES = {
 	'': [PAGES, FLOWS, TOUR, INSTALL, ACCESS, MEMORIES], // the start page: greeting, the tour's first card, the install hint, a parent's data, what it remembers
-	ueben: [PRACTICE],
+	ueben: [PRACTICE, RECORDING],
 	'meine-noten': [PRACTICE, PAGES, FLOWS, TOUR],
 	install: [INSTALL, PAGES],
 	profil: [PAGES, FLOWS, TOUR, INSTALL],

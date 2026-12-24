@@ -192,8 +192,9 @@ export function clockText(seconds: number): string {
 	return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
-/** The player's address: youtube-nocookie sets no cookies until the video plays. */
-export const embedUrl = (youtube: string, start?: number) => `https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0${start ? `&start=${start}` : ''}`;
+/** The player's address: youtube-nocookie sets no cookies until the video plays. With the app's origin it also takes the app's messages (speed and loop, #614). */
+export const embedUrl = (youtube: string, start?: number, controlledFrom?: string) =>
+	`https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0${start ? `&start=${start}` : ''}${controlledFrom ? `&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(controlledFrom)}` : ''}`;
 
 /** The video on YouTube itself, at the start time. */
 export const watchUrl = (youtube: string, start?: number) => `https://www.youtube.com/watch?v=${youtube}${start ? `&t=${start}s` : ''}`;
