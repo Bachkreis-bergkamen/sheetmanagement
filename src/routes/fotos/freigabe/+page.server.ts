@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { albumHref, formatBytes, watchUrl } from '#lib/album/album.ts';
+import { albumHref, cleanText, CREDIT_MAX, formatBytes, watchUrl } from '#lib/album/album.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { albumStorage, consentGaps, deletePhoto, resolveAlbumKey, storageUse } from '#lib/server/album.ts';
@@ -31,7 +31,7 @@ export const load: PageServerLoad = async () => {
 				notShown: album ? await consentGaps(album).catch(() => null) : null,
 				photos: pending
 					.filter((photo) => photo.album === key)
-					.map((photo) => ({ id: photo.id, caption: photo.caption, by: t.album.approval.uploaded(photo.name, stamp(photo.createdAt)) })),
+					.map((photo) => ({ id: photo.id, caption: photo.caption, credit: photo.credit, by: t.album.approval.uploaded(photo.name, stamp(photo.createdAt)) })),
 				videos: films
 					.filter((video) => video.album === key)
 					.map((video) => ({ id: video.id, title: video.title, link: watchUrl(video.youtube, video.start), pieces: video.pieces.map((piece) => piece.title), by: t.album.approval.uploaded(video.name, stamp(video.createdAt)) }))
@@ -48,7 +48,15 @@ export const actions: Actions = {
 		const storage = await albumStorage();
 		if (!storage) return fail(503, { message: t.album.notSetUp });
 		const data = await request.formData();
-		const ok = await storage.store.approve(String(data.get('id') ?? ''), data.get('public') === '1', locals.access.user?.email ?? '');
+		const photo = await storage.store.photo(String(data.get('id') ?? ''));
+		if (!photo) return fail(404, { message: t.album.problems.gone });
+		const isPublic = data.get('public') === '1';
+		// Left out, the photo keeps the photographer it has.
+		const entered = data.has('credit') ? String(data.get('credit')).trim() : undefined;
+		const credit = entered ? cleanText(entered, CREDIT_MAX) : entered;
+		if (credit === null) return fail(400, { message: t.album.problems.credit(CREDIT_MAX) });
+		if (isPublic && !(credit ?? photo.credit)) return fail(400, { message: t.album.problems.creditMissing });
+		const ok = await storage.store.approve(photo.id, isPublic, locals.access.user?.email ?? '', credit);
 		return ok ? { approved: true } : fail(404, { message: t.album.problems.gone });
 	},
 

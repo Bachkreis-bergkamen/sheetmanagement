@@ -36,7 +36,7 @@ Eine Rolle ist eine Gruppe mit Rechten. Vergib möglichst Rollen statt einzelner
 | Dirigat | Programme planen, sehen, wer kommt, Anwesenheit erfassen, den Kummerkasten lesen, geteilten Übestand sehen |
 | Notenwart | Stücke, Noten und Archiv pflegen |
 | Instrumentenwart | Instrumente verleihen |
-| Fotos | Fotos freigeben, auch für die Website |
+| Fotos | Fotos freigeben, auch für die Website (dafür muss dabeistehen, wer fotografiert hat) |
 | Website | Texte der Website ändern, Deutsch und Englisch |
 | Dienstplanung | Dienste für Konzerte einteilen |
 | Orga | Termine und Fahrten planen, sehen, wer kommt, Anwesenheit erfassen, den Kummerkasten lesen |

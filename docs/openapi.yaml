@@ -605,6 +605,7 @@ components:
             properties:
               id: { type: string }
               caption: { type: string }
+              credit: { type: string, description: Who took the photo; missing on photos made public before it was asked for }
               width: { type: integer }
               height: { type: integer }
               thumbnail: { type: string, format: uri }

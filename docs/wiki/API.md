@@ -79,6 +79,7 @@ Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), n
     {
       "id": "p1",
       "caption": "Generalprobe",
+      "credit": "Mia Beispiel",
       "width": 1600,
       "height": 1067,
       "thumbnail": "https://…/api/fotos/p1/klein",

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { CREDIT_MAX } from '#lib/album/album.ts';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Crumbs from '#lib/components/Crumbs.svelte';
@@ -40,6 +41,7 @@
 							<p class="muted">{photo.by}</p>
 							<form method="POST" action="?/approve" use:enhance={saving.submit()}>
 								<input type="hidden" name="id" value={photo.id} />
+								<label class="field">{t.album.upload.credit}<input name="credit" maxlength={CREDIT_MAX} value={photo.credit ?? ''} /></label>
 								<label class="check"><input type="checkbox" name="public" value="1" />{a.approvePublic}</label>
 								<div class="ui-actions">
 									<button class="btn small secondary" disabled={saving.busy}><Icon name="check" size={16} />{a.approve}</button>

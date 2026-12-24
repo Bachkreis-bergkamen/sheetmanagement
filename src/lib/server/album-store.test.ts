@@ -93,6 +93,21 @@ describeStore('album', { sql: (db) => new SqlAlbumStore(db), memory: () => new M
 		expect(await store.removeVideo(video.id)).toBe(false);
 	});
 
+	it('keeps who took a photo, changes it on approval, and forgets it with the member it names', async () => {
+		const store = make();
+		const own = await store.addPhoto(upload('termin:herbst', '2026-11-14', 'mia@example.org', { credit: 'Mia Beispiel' }));
+		const other = await store.addPhoto(upload('termin:herbst', '2026-11-14', 'mia@example.org', { credit: 'Jan Foto' }));
+		await store.approve(own.id, true, 'vera@example.org');
+		expect(await store.photo(own.id)).toMatchObject({ credit: 'Mia Beispiel', public: true });
+		await store.approve(other.id, true, 'vera@example.org', 'Jana Foto');
+		expect((await store.photo(other.id))?.credit).toBe('Jana Foto');
+		await store.forget('mia@example.org', { email: 'x@invalid', name: 'Gelöscht' });
+		expect(await store.photo(own.id)).not.toHaveProperty('credit');
+		expect((await store.photo(other.id))?.credit).toBe('Jana Foto');
+		await store.approve(other.id, false, 'vera@example.org', '');
+		expect(await store.photo(other.id)).not.toHaveProperty('credit');
+	});
+
 	it('keeps comments per album in the order they were written', async () => {
 		const store = make();
 		const later = await store.addComment({ album: 'termin:herbst', email: 'paul@example.org', name: 'Paul', text: 'Danke!' }, '2026-11-15T12:00:00Z');

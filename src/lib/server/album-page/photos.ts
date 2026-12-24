@@ -3,6 +3,7 @@ import {
 	albumKey,
 	CAPTION_MAX,
 	cleanText,
+	CREDIT_MAX,
 	formatBytes,
 	imageType,
 	mayRemovePhoto,
@@ -45,6 +46,9 @@ export async function uploadPhotos(locals: App.Locals, params: AlbumParams, requ
 	const captionText = String(data.get('caption') ?? '').trim();
 	const caption = captionText ? cleanText(captionText, CAPTION_MAX) : undefined;
 	if (caption === null) return fail(400, { message: t.album.problems.caption(CAPTION_MAX) });
+	const creditText = String(data.get('credit') ?? '').trim();
+	const credit = creditText ? cleanText(creditText, CREDIT_MAX) : undefined;
+	if (credit === null) return fail(400, { message: t.album.problems.credit(CREDIT_MAX) });
 
 	const photos: { full: Uint8Array; thumb: Uint8Array; fullType: string; thumbType: string; width: number; height: number }[] = [];
 	for (const [i, full] of fulls.entries()) {
@@ -81,7 +85,8 @@ export async function uploadPhotos(locals: App.Locals, params: AlbumParams, requ
 				height: photo.height,
 				type: photo.fullType,
 				bytes: photo.full.length + photo.thumb.length,
-				...(caption ? { caption } : {})
+				...(caption ? { caption } : {}),
+				...(credit ? { credit } : {})
 			});
 			try {
 				await storage.files.put(record.id, 'full', photo.full, photo.fullType);
