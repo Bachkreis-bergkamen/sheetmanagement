@@ -12,6 +12,10 @@ Das Wichtigste auf einer Seite. Die Wörter in **fett** stehen so in der App. Ni
 
 Steht dort **Zugang beantragen**, kennt die App deine Adresse noch nicht. Schick die Anfrage ab; die Verwaltung schaltet dich frei.
 
+## Die App kennenlernen
+
+Beim ersten Öffnen wählst du, wie viel du erklärt haben möchtest: **Kurzeinstieg** zeigt dir die vier wichtigsten Stellen, die **Ausführliche Führung** erklärt in Ruhe jeden Schritt und stellt zuerst die Schriftgröße ein. Du kannst jederzeit aufhören. Noch einmal ansehen: im **Profil** auf **Tour noch einmal machen**.
+
 ## Aufs Handy legen
 
 Die Seite `/install` zeigt für dein Gerät, wie die App auf den Startbildschirm kommt. Auf dem iPhone klappt das am sichersten in Safari.

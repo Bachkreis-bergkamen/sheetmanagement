@@ -5,13 +5,14 @@
 	import { page } from '$app/state';
 	import * as t from '#lib/i18n/texts.ts';
 	import { readLocal, writeLocal } from '#lib/local-storage.ts';
-	import { placeCard, shouldOffer, TOUR_STORAGE_KEY, tourSteps, type Box, type TourOutcome, type TourStep } from '#lib/tour/tour.ts';
+	import { basicsCount, cardLimit, howTo, placeCard, shouldOffer, TOUR_STORAGE_KEY, tourSteps, type Box, type TourMode, type TourOutcome, type TourStep } from '#lib/tour/tour.ts';
 	import { tour } from '#lib/tour/state.svelte.ts';
 	import Icon, { type IconName } from './Icon.svelte';
+	import TextSize from './TextSize.svelte';
 
 	/**
-	 * The tour for new members: offered once, then two short chapters, the essentials and
-	 * setting the app up. Not modal: the page stays usable, so the instrument or the text size
+	 * The tour for new members: offered once, as a short start or a full guide, whichever they
+	 * choose; then two chapters, the essentials and setting the app up. Not modal: the page stays usable, so the instrument or the text size
 	 * can be set right where the card points. Escape or "Tour beenden" skip it at any step.
 	 */
 	let {
@@ -33,6 +34,7 @@
 
 	/** Each step's picture, so the cards are told apart at a glance. */
 	const ICONS: Record<TourStep['key'], IconName> = {
+		textSize: 'text',
 		home: 'home',
 		parts: 'parts',
 		calendar: 'calendar',
@@ -40,18 +42,26 @@
 		more: 'menu',
 		setupOffer: 'sliders',
 		instruments: 'user',
-		view: 'text',
+		view: 'sun',
 		notifications: 'bell',
 		install: 'download',
 		done: 'check',
 		doneOpen: 'check'
 	};
 
-	const steps = $derived(tourSteps({ account }));
+	/** The two ways through the tour, as the welcome card offers them. */
+	const MODES: { mode: TourMode; icon: IconName }[] = [
+		{ mode: 'short', icon: 'sparkle' },
+		{ mode: 'full', icon: 'book' }
+	];
+	let mode = $state<TourMode>('short');
+	/** "Genauer erklären" on this step of the short start. */
+	let explained = $state(false);
+
+	const steps = $derived(tourSteps({ account, mode }));
 	/** Optional steps whose target isn't on their page, e.g. notifications that aren't set up. */
 	let missing = $state(new Set<string>());
 	const shown = $derived(steps.filter((step) => !missing.has(step.key)));
-	const basicsCount = $derived(steps.filter((step) => step.chapter === 'basics' && step.target).length);
 	/** What setting up holds, as the break between the chapters lists it; unknown ones until seen. */
 	const setupSteps = $derived(shown.filter((step) => step.chapter === 'setup' && step.key !== 'done'));
 
@@ -67,13 +77,16 @@
 	});
 
 	// Offered on the start page only: elsewhere the card would sit over what the member came for (#219).
-	const offering = $derived(mounted && !ended && index === null && page.url.pathname === '/' && shouldOffer(status, stored));
+	/** Asked for again on the profile: the choice between the two ways, right there. */
+	let again = $state(false);
+	const offering = $derived(index === null && (again || (mounted && !ended && page.url.pathname === '/' && shouldOffer(status, stored))));
 	const step = $derived(index === null ? null : steps[index]);
-	/** Counted per chapter: five short steps, then a few more if wanted, never "1 of 11". */
+	/** Counted per chapter: a few steps, then a few more if wanted, never "1 of 11". */
 	const chapter = $derived(step ? shown.filter((each) => each.chapter === step.chapter && each.key !== 'setupOffer') : []);
 	const position = $derived(step ? chapter.indexOf(step) : -1);
 	const last = $derived(step ? shown.indexOf(step) === shown.length - 1 : false);
 	const pause = $derived(step?.key === 'setupOffer');
+	const how = $derived(step ? howTo(step.key) : []);
 
 	$effect(() => {
 		tour.showing = !!(offering || (step && ready));
@@ -82,14 +95,49 @@
 
 	// "Tour noch einmal machen" on the profile.
 	$effect(() => {
-		if (tour.requested) untrack(() => go(0, 1));
+		if (tour.requested) untrack(() => void ask());
 	});
+
+	async function ask() {
+		run++;
+		index = null;
+		targets = [];
+		ring = null;
+		placed = false;
+		again = true;
+		await settled();
+		heading?.focus({ preventScroll: true });
+	}
+
+	function start(chosen: TourMode) {
+		mode = chosen;
+		return go(0, 1);
+	}
+
+	/** The card drawn and placed: a hidden one can't take focus, and only a drawn one has a height. */
+	async function settled() {
+		await tick();
+		await new Promise(requestAnimationFrame);
+		await tick();
+	}
+
+	/** The card grows: what it points at may need to make room. */
+	async function explain() {
+		explained = true;
+		await tick();
+		reveal(targets);
+		heading?.focus({ preventScroll: true });
+	}
 
 	let card = $state<HTMLElement>();
 	let heading = $state<HTMLElement>();
 	let targets: HTMLElement[] = [];
 	let ring = $state<Box | null>(null);
 	let spot = $state({ left: 0, top: 0 });
+	/** The text between the heading and the buttons; it scrolls when the card has no room to grow. */
+	let body = $state<HTMLElement>();
+	let maxHeight = $state<number>();
+	let scrolls = $state(false);
 	/** Hidden until measured, so it doesn't flash in the corner. */
 	let placed = $state(false);
 	let run = 0;
@@ -125,6 +173,7 @@
 		if (missing.has(wanted.key)) return go(next + direction, direction);
 		ready = false;
 		placed = false;
+		explained = false;
 		index = next;
 		// The focus goes to the card below, not to the top of the new page; the page starts at its top.
 		if (wanted.path && page.url.pathname !== wanted.path) {
@@ -139,13 +188,12 @@
 		if (absent.length) missing = new Set([...missing, ...absent]);
 		if (wanted.optional && !found.length) return go(next + direction, direction);
 		targets = found;
-		reveal(found);
 		ready = true;
-		// Once it's placed: a hidden card can't take focus.
-		await tick();
-		await new Promise(requestAnimationFrame);
-		await tick();
-		if (mine === run) heading?.focus({ preventScroll: true });
+		body?.scrollTo({ top: 0 });
+		await settled();
+		if (mine !== run) return;
+		reveal(found);
+		heading?.focus({ preventScroll: true });
 	}
 
 	/** Around everything the step points at. */
@@ -157,26 +205,24 @@
 		return { left, top, width: Math.max(...boxes.map((box) => box.right)) - left, height: Math.max(...boxes.map((box) => box.bottom)) - top };
 	}
 
-	/** About as tall as a step's card, to leave room for it before it's measured. */
-	const CARD_ROOM = 280;
-
 	/**
-	 * Scrolls the target into the free space between header and tab bar, with room for the card
-	 * beside it, unless that's so already. Only the page's content scrolls: the header and the tab
-	 * bar are always in view.
+	 * Scrolls the target below the header, with the card's room under it, unless both are in view
+	 * already. Only the page's content scrolls: the header and the tab bar are always in view.
 	 */
 	function reveal(elements: HTMLElement[]) {
 		const box = union(elements);
 		if (!box || !elements[0].closest('main')) return;
 		const view = freeSpace();
+		/** The card itself with its distance to the target and to the edge. */
+		const cardRoom = (card?.offsetHeight ?? 0) + 40;
 		const bottom = box.top + box.height;
 		const inView = box.top >= view.top && bottom <= view.bottom;
-		const cardFits = bottom + CARD_ROOM <= view.bottom || box.top - CARD_ROOM >= view.top;
+		const cardFits = bottom + cardRoom <= view.bottom || box.top - cardRoom >= view.top;
 		if (inView && cardFits) return;
-		const room = view.bottom - view.top;
-		// Near the top with the card below it if both fit; something tall from its top; else in the middle.
-		const offset = box.height + CARD_ROOM + 24 <= room ? 12 : box.height > room * 0.6 ? 12 : (room - box.height) / 2;
-		const top = scrollY + box.top - view.top - offset;
+		// Near the top, the card below it. The header sticks to the top once the page scrolls,
+		// also where a notice above it (offline, the demo) holds it lower now.
+		const header = document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 0;
+		const top = scrollY + box.top - header - 18;
 		scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 	}
 
@@ -203,15 +249,19 @@
 		const box = step ? union(targets) : null;
 		const next = box ? { left: box.left - 6, top: box.top - 6, width: box.width + 12, height: box.height + 12 } : null;
 		if (JSON.stringify(next) !== JSON.stringify(ring)) ring = next;
-		const { left, top } = placeCard(next, { width: card.offsetWidth, height: card.offsetHeight }, freeSpace(), 16);
+		const view = freeSpace();
+		maxHeight = cardLimit(next, view);
+		scrolls = !!body && body.scrollHeight > body.clientHeight + 1;
+		const { left, top } = placeCard(next, { width: card.offsetWidth, height: card.offsetHeight }, view, 16);
 		if (left !== spot.left || top !== spot.top) spot = { left, top };
 		placed = true;
 	}
 
 	function end(outcome: TourOutcome) {
 		run++;
-		const wasRunning = index !== null;
+		const wasRunning = index !== null || again;
 		index = null;
+		again = false;
 		targets = [];
 		ring = null;
 		ended = true;
@@ -224,7 +274,8 @@
 		if (account) {
 			const body = new FormData();
 			body.set('outcome', outcome);
-			fetch('/profil?/tour', { method: 'POST', body, headers: { accept: 'application/json', 'x-sveltekit-action': 'true' } }).catch(() => {});
+			// Sent even when the page is left right after, or the tour would be offered again.
+			fetch('/profil?/tour', { method: 'POST', keepalive: true, body, headers: { accept: 'application/json', 'x-sveltekit-action': 'true' } }).catch(() => {});
 		}
 		if (!account || status === 'local') {
 			// Without storage it's offered again next time.
@@ -243,6 +294,11 @@
 	const texts = $derived(step && step.key !== 'setupOffer' ? t.tour.steps[step.key] : null);
 </script>
 
+{#if offering || (step && ready && !step.target)}
+	<!-- The page steps back behind a card that points at nothing, like around a step's target; it stays usable. -->
+	<div class="veil no-print" aria-hidden="true" transition:fade={{ duration: 200 }}></div>
+{/if}
+
 {#if ring}
 	<!-- Around what the card talks about, the rest of the page dimmed; clicks go through to it. -->
 	<div class="ring no-print" aria-hidden="true" style:left="{ring.left}px" style:top="{ring.top}px" style:width="{ring.width}px" style:height="{ring.height}px" transition:fade={{ duration: 200 }}></div>
@@ -253,6 +309,7 @@
 		class="card no-print"
 		class:welcome={!step}
 		class:story={!step && bold}
+		class:full={step && mode === 'full'}
 		role="dialog"
 		aria-modal="false"
 		aria-labelledby="tour-title"
@@ -261,18 +318,28 @@
 		bind:this={card}
 		style:left="{spot.left}px"
 		style:top="{spot.top}px"
+		style:max-height={maxHeight && `${maxHeight}px`}
 		style:visibility={placed ? undefined : 'hidden'}
 		{onkeydown}
 		transition:fly={{ y: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 12, duration: 220 }}
 	>
 		{#if step}
 			<!-- The words change at once; the ring gliding to its next place is the step's motion. -->
-				<div class="body">
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex: only while it scrolls, for the arrow keys -->
+				<div class="body" bind:this={body} tabindex={scrolls ? 0 : undefined}>
 					<div class="head">
 						<span class="tile" class:ok={step.key === 'done' || step.key === 'doneOpen'} aria-hidden="true"><Icon name={ICONS[step.key]} size={20} /></span>
 						<h2 id="tour-title" tabindex="-1" bind:this={heading}>{pause ? t.tour.setupOffer.title : texts?.title}</h2>
 					</div>
 					<p id="tour-text">{pause ? t.tour.setupOffer.body : texts?.body}</p>
+					{#if step.key === 'textSize'}<div class="size"><TextSize wide /></div>{/if}
+					{#if how.length && (mode === 'full' || explained)}
+						<ul class="how">
+							{#each how as line (line)}<li>{line}</li>{/each}
+						</ul>
+					{:else if how.length}
+						<button class="link explain" onclick={explain}>{t.tour.explain}</button>
+					{/if}
 					{#if pause}
 						<ul class="preview">
 							{#each setupSteps as each (each.key)}
@@ -293,32 +360,38 @@
 				{#if pause}
 					<button class="link" onclick={() => end('done')}>{t.tour.setupOffer.later}</button>
 					<span class="spacer"></span>
-					<button class="btn small" onclick={() => go(index! + 1, 1)}>{t.tour.setupOffer.start}<Icon name="chevron" size={14} /></button>
+					<button class="btn" onclick={() => go(index! + 1, 1)}>{t.tour.setupOffer.start}<Icon name="chevron" size={14} /></button>
 				{:else}
 					{#if !last}<button class="link" onclick={() => end('skipped')}>{t.tour.end}</button>{/if}
-					<span class="spacer"></span>
-					{#if position > 0}<button class="btn ghost small" onclick={() => go(index! - 1, -1)}>{t.tour.back}</button>{/if}
-					{#if last}
-						<button class="btn small" onclick={() => end('done')}><Icon name="check" size={14} />{t.tour.finish}</button>
-					{:else}
-						<button class="btn small" onclick={() => go(index! + 1, 1)}>{t.tour.next}<Icon name="chevron" size={14} /></button>
-					{/if}
+					<span class="move">
+						{#if position > 0}<button class="btn ghost" onclick={() => go(index! - 1, -1)}>{t.tour.back}</button>{/if}
+						{#if last}
+							<button class="btn" onclick={() => end('done')}><Icon name="check" size={14} />{t.tour.finish}</button>
+						{:else}
+							<button class="btn" onclick={() => go(index! + 1, 1)}>{t.tour.next}<Icon name="chevron" size={14} /></button>
+						{/if}
+					</span>
 				{/if}
 			</div>
 		{:else}
 			{#if bold}<img class="watermark" src={logo} alt="" />{/if}
-			<h2 id="tour-title">{t.tour.welcome(first)}</h2>
-			<p id="tour-text">{account ? t.tour.offer : t.tour.offerOpen}</p>
-			<ul class="chapters">
-				<li><span class="mark" aria-hidden="true"><Icon name="music" size={16} /></span><span><strong>{t.tour.chapters.basics}</strong>{t.tour.chapters.basicsHint(basicsCount)}</span></li>
-				{#if account}
-					<li><span class="mark" aria-hidden="true"><Icon name="sliders" size={16} /></span><span><strong>{t.tour.chapters.setup}</strong>{t.tour.chapters.setupHint}</span></li>
-				{/if}
-			</ul>
-			<div class="actions">
+			<div class="greeting">
+				<h2 id="tour-title" tabindex="-1" bind:this={heading}>{again ? t.tour.label : t.tour.welcome(first)}</h2>
+				<p id="tour-text">{t.tour.ask}</p>
+			</div>
+			<div class="modes">
+				{#each MODES as { mode, icon } (mode)}
+					{@const texts = t.tour.modes[mode]}
+					<button class="mode" onclick={() => start(mode)}>
+						<span class="mark" aria-hidden="true"><Icon name={icon} size={20} /></span>
+						<span class="mode-text"><strong>{texts.title}</strong><span>{texts.who}</span><small>{texts.size(basicsCount(mode))}</small></span>
+						<Icon name="chevron" size={18} />
+					</button>
+				{/each}
+			</div>
+			<div class="leave">
 				<button class="link" onclick={() => end('skipped')}>{t.tour.skip}</button>
-				<span class="spacer"></span>
-				<button class="btn start" onclick={() => go(0, 1)}>{t.tour.start}<Icon name="chevron" size={16} /></button>
+				<span class="hint">{account ? t.tour.skipHint : t.tour.skipHintOpen}</span>
 			</div>
 		{/if}
 	</div>
@@ -342,11 +415,21 @@
 			height 0.3s var(--ease);
 	}
 
+	.veil {
+		position: fixed;
+		inset: 0;
+		z-index: 15;
+		background: color-mix(in oklab, var(--scrim) 70%, transparent);
+		pointer-events: none;
+	}
+
 	.card {
 		position: fixed;
 		z-index: 16;
 		display: grid;
-		gap: var(--space-3);
+		gap: var(--space-5);
+		/* Without room to grow (large text, a small phone) the text scrolls; the buttons stay in view. */
+		grid-template-rows: minmax(0, 1fr);
 		width: min(380px, calc(100vw - 2 * var(--space-4)));
 		padding: var(--space-5);
 		border: 1px solid var(--hairline);
@@ -362,8 +445,9 @@
 	}
 
 	.body {
+		overflow: auto;
 		display: grid;
-		gap: var(--space-2);
+		gap: var(--space-3);
 	}
 
 	.head {
@@ -406,20 +490,61 @@
 
 	#tour-text {
 		color: var(--text-muted);
-		font-size: var(--text-md);
+		font-size: var(--text-base);
 		line-height: 1.5;
+	}
+
+	/* The full guide: wider and, on its own ground, where to tap, one line for each tap. */
+	.full {
+		width: min(440px, calc(100vw - 2 * var(--space-4)));
+	}
+
+	.how {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: var(--space-4);
+		border-radius: var(--radius-m);
+		background: var(--surface-2);
+		list-style: none;
+		font-size: var(--text-md);
+		line-height: 1.45;
+	}
+
+	.how li {
+		position: relative;
+		padding-left: var(--space-4);
+	}
+
+	.how li::before {
+		content: '';
+		position: absolute;
+		top: 0.55em;
+		left: 0;
+		width: 6px;
+		height: 6px;
+		border-radius: var(--radius-pill);
+		background: var(--accent);
+	}
+
+	.explain {
+		justify-self: start;
+	}
+
+	.size {
+		margin-top: var(--space-1);
 	}
 
 	/* What setting up holds, so "Einrichten" is a known minute, not an open end. */
 	.preview {
 		display: grid;
-		gap: var(--space-1);
-		margin: var(--space-1) 0 0;
-		padding: var(--space-3);
+		gap: var(--space-3);
+		margin: 0;
+		padding: var(--space-4);
 		border-radius: var(--radius-m);
 		background: var(--surface-2);
 		list-style: none;
-		font-size: var(--text-sm);
+		font-size: var(--text-md);
 	}
 
 	.preview li {
@@ -470,13 +595,24 @@
 		gap: var(--space-2);
 	}
 
+	/* Back and on stay side by side; with large text they move below "Tour beenden" together. */
+	.move {
+		display: flex;
+		gap: var(--space-2);
+		margin-left: auto;
+	}
+
+	.actions .btn {
+		padding: 0 var(--space-4);
+	}
+
 	.spacer {
 		flex: 1;
 	}
 
 	.link {
-		min-height: 32px;
-		padding: var(--space-1) 0;
+		min-height: var(--tap);
+		padding: 0;
 		border: 0;
 		background: none;
 		color: var(--text-muted);
@@ -491,67 +627,97 @@
 		color: var(--text);
 	}
 
-	/* The welcome: the greeting in the display face, what the tour holds, one clear start. */
+	/* The welcome: the greeting in the display face, then the one question with its two answers. */
 	.welcome {
-		overflow: hidden;
-		gap: var(--space-4);
-		padding: var(--space-5) var(--space-5) var(--space-4);
+		overflow: hidden auto;
+		grid-template-rows: none;
+		gap: var(--space-5);
+		width: min(440px, calc(100vw - 2 * var(--space-4)));
+	}
+
+	.greeting {
+		position: relative;
+		display: grid;
+		gap: var(--space-2);
 	}
 
 	.welcome h2 {
-		position: relative;
 		font-family: var(--font-display);
 		font-size: var(--text-3xl);
 		font-weight: 700;
 		line-height: 1.05;
 	}
 
-	.welcome #tour-text {
-		position: relative;
-		max-width: 30ch;
-	}
-
-	.chapters {
+	.modes {
 		position: relative;
 		display: grid;
 		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
 
-	.chapters li {
+	/* Two equal ways in, neither the "right" one: each a large button that says who it's for. */
+	.mode {
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
+		padding: var(--space-4);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-m);
+		background: var(--surface);
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			border-color var(--fast) var(--ease),
+			background var(--fast) var(--ease);
 	}
 
-	.chapters li > span:last-child {
+	.mode:hover {
+		border-color: var(--accent);
+		background: var(--surface-2);
+	}
+
+	.mode-text {
 		display: grid;
+		flex: 1;
+		gap: var(--space-1);
+		font-size: var(--text-md);
+		line-height: 1.4;
+	}
+
+	.mode strong {
+		font-size: var(--text-lg);
+		font-weight: 600;
+		line-height: 1.25;
+	}
+
+	.mode small {
 		color: var(--text-muted);
 		font-size: var(--text-sm);
-	}
-
-	.chapters strong {
-		color: var(--text);
-		font-size: var(--text-md);
-		font-weight: 600;
 	}
 
 	.mark {
 		display: grid;
 		flex: none;
 		place-items: center;
-		width: 32px;
-		height: 32px;
+		width: 40px;
+		height: 40px;
 		border-radius: var(--radius-pill);
 		background: var(--accent-soft);
 		color: var(--accent);
 	}
 
-	.welcome .actions {
+	.leave {
 		position: relative;
-		margin-top: var(--space-1);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--space-3);
+	}
+
+	.hint {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
 	}
 
 	/* In the bold look the start page's story card in small: Poster Black, the greeting in the
@@ -568,14 +734,25 @@
 	}
 
 	.story #tour-text,
-	.story .chapters li > span:last-child,
+	.story .mode small,
+	.story .hint,
 	.story .link {
 		color: color-mix(in oklab, #f2eee4 78%, transparent);
 	}
 
-	.story .chapters strong,
 	.story .link:hover {
 		color: #f2eee4;
+	}
+
+	.story .mode {
+		border-color: color-mix(in oklab, var(--brand) 32%, transparent);
+		background: color-mix(in oklab, #f2eee4 7%, var(--brand-ink));
+		color: #f2eee4;
+	}
+
+	.story .mode:hover {
+		border-color: var(--accent-dark, var(--brand));
+		background: color-mix(in oklab, #f2eee4 12%, var(--brand-ink));
 	}
 
 	.story .mark {
@@ -583,13 +760,8 @@
 		color: var(--accent-dark, var(--brand));
 	}
 
-	.story .start {
-		background: var(--accent-dark, var(--brand));
-		color: var(--brand-ink);
-	}
-
 	.story .link:focus-visible,
-	.story .start:focus-visible {
+	.story .mode:focus-visible {
 		outline-color: var(--brand);
 	}
 
