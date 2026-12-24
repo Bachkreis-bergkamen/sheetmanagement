@@ -47,6 +47,7 @@ Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf b
 - **Archiv:** Fehlen Stimmen, zeigt ein Balken, wie viel Prozent der Besetzung da sind. Die Partitur zählt nicht mit; fehlt sie, steht **Partitur fehlt** daneben. Ohne eingetragene Besetzung bleibt es bei **Stimmen fehlen**.
 - **Fehlende Stimmen** zeigt alle Lücken. Mit **Scan planen** gibst du eine Lücke weiter, mit Priorität und einer Person; sie bekommt Bescheid.
 - **Meldungen** sammelt, was Mitglieder gemeldet haben.
+- **Scan-Wünsche** von Mitgliedern (eine Stimme oder ein ganzes Stück fehlt) stehen dort gleich unter **Zum Scannen**, ohne Priorität und ohne Person, bis jemand sie einplant. **Gescannt** gibt dem Mitglied Bescheid; unter **Auftrag ändern** kannst du mit **Geht nicht** absagen und einen Grund dazuschreiben.
 - **Angaben ergänzen** führt dich durch Stücke, bei denen noch etwas fehlt, zum Beispiel die Dauer.
 
 ### Drucken

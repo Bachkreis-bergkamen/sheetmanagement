@@ -806,3 +806,42 @@ test('a member signs up for a trip, changes it and calls off again (#334)', asyn
 	await expect(page.getByRole('link', { name: /Deine Listen/ })).toHaveCount(0);
 	await expect(page.locator('#answer-title')).not.toHaveText('Du bist angemeldet.');
 });
+
+test('a scan wish lands on the scanning team\'s board', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	// A piece the archive doesn't have: from the empty search.
+	await open(page, '/stuecke?suche=Bolero');
+	await page.getByRole('link', { name: 'Scan wünschen' }).click();
+	await expect(page.getByLabel('Welches Stück?')).toHaveValue('Bolero');
+	await expect(page.getByText('Nicht im Archiv: Du wünschst dir das ganze Stück.')).toBeVisible();
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Scan wünschen' }).click();
+	await expect(page.getByRole('status').filter({ hasText: 'Danke!' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Deine Wünsche' })).toContainText('Bolero');
+
+	// A part of one it has: typing its title offers the piece.
+	await page.getByLabel('Welches Stück?').fill('nachtmusik');
+	await page.getByRole('link', { name: /Nachtmusik/ }).first().click();
+	await page.getByLabel('Welche Stimme fehlt?').selectOption('Oboe');
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Scan wünschen' }).click();
+	await expect(page.getByRole('region', { name: 'Deine Wünsche' })).toContainText('Oboe');
+});
+
+test('scan wishes on the board: planned, declined with a reason', async ({ page }) => {
+	await open(page, '/scan-wunsch?titel=Bolero');
+	await page.getByRole('button', { name: 'Scan wünschen' }).click();
+	await expect(page.getByRole('status').filter({ hasText: 'Danke!' })).toBeVisible();
+	await open(page, '/meldungen?ansicht=scannen');
+	const board = page.getByRole('region', { name: /^Zum Scannen/ });
+	await expect(board).toContainText('Bolero');
+	await expect(board).toContainText('Stück fehlt');
+	await expect(board).toContainText('Gewünscht von');
+	await expectAccessible(page);
+	await board.getByText('Auftrag ändern').click();
+	await board.getByLabel('Warum es nicht geht', { exact: false }).fill('Haben wir nicht');
+	await board.getByRole('button', { name: 'Geht nicht' }).click();
+	await expect(board).not.toContainText('Bolero');
+	await open(page, '/scan-wunsch');
+	await expect(page.getByRole('region', { name: 'Deine Wünsche' })).toContainText('Haben wir nicht');
+});
