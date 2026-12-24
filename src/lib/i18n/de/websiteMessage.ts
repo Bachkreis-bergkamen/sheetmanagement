@@ -7,6 +7,7 @@ export const websiteMessage = {
 		name: 'Bitte gib deinen Namen an.',
 		email: 'Bitte gib eine gültige E-Mail-Adresse an.',
 		message: 'Bitte schreib eine Nachricht mit höchstens 5000 Zeichen.',
+		file: 'Diese Datei wird nicht angenommen.',
 		rate: 'Zu viele Nachrichten in kurzer Zeit. Versuch es später noch einmal.',
 		unavailable: 'Die Nachricht konnte gerade nicht verschickt werden.'
 	}

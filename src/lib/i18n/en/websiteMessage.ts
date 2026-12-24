@@ -9,6 +9,7 @@ export const websiteMessage: Texts['websiteMessage'] = {
 		name: 'Please enter your name.',
 		email: 'Please enter a valid email address.',
 		message: 'Please write a message of at most 5000 characters.',
+		file: 'This file isn’t accepted.',
 		rate: 'Too many messages in a short time. Please try again later.',
 		unavailable: 'The message couldn’t be sent right now.'
 	}

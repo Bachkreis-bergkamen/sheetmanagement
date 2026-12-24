@@ -12,3 +12,6 @@ export function visitorAddress(request: Request, getClientAddress: () => string)
 		return 'unknown';
 	}
 }
+
+/** Cloudflare puts this header on every request from the internet, and not on a service binding's. */
+export const fromInternet = (request: Request) => request.headers.has('cf-connecting-ip');

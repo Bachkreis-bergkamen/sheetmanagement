@@ -158,6 +158,7 @@ paths:
                 email: { type: string, format: email, maxLength: 200 }
                 subject: { type: string, maxLength: 150 }
                 message: { type: string, maxLength: 5000 }
+                pdf: { type: string, contentEncoding: base64, maxLength: 200000, description: 'A password-locked PDF; only with topic mitgliedschaft and only through the service binding' }
       responses:
         '200':
           description: Mailed
@@ -465,7 +466,7 @@ components:
             type: object
             properties:
               ok: { const: false }
-              problem: { type: string, enum: [name, email, message, rate, unavailable] }
+              problem: { type: string, enum: [name, email, message, file, rate, unavailable] }
               message: { type: string, description: Ready to show, in the deployment's language }
     TicketProblem:
       description: Not reserved

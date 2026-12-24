@@ -31,6 +31,18 @@ describe('Gmail (#123)', () => {
 		expect(() => buildMessage({ ...mail, replyTo: 'c@x.org\r\nBcc: d@x.org' })).toThrow(MailError);
 	});
 
+	it('takes one file along', () => {
+		const mail = { from: { name: 'A', email: 'a@x.org' }, to: 'b@x.org', subject: 's', text: 'Hallo' };
+		const message = buildMessage({ ...mail, attachment: { name: 'antrag.pdf', type: 'application/pdf', base64: btoa('%PDF-') } });
+		const boundary = /boundary="(.+)"/.exec(message)![1];
+		const [, text, file, end] = message.split(`--${boundary}`);
+		expect(decode(text.split('\r\n\r\n')[1].trim())).toBe('Hallo');
+		expect(file).toContain('filename="antrag.pdf"');
+		expect(decode(file.split('\r\n\r\n')[1].trim())).toBe('%PDF-');
+		expect(end).toBe('--\r\n');
+		expect(() => buildMessage({ ...mail, attachment: { name: 'a"\r\nX: y', type: 'application/pdf', base64: 'AAAA' } })).toThrow(MailError);
+	});
+
 	it('says when Google took the permission back', async () => {
 		const revoked = (async () => Response.json({ error: 'invalid_grant' }, { status: 400 })) as typeof fetch;
 		await expect(accessToken({ clientId: 'id', clientSecret: 'secret' }, 'refresh', revoked)).rejects.toMatchObject({ revoked: true });

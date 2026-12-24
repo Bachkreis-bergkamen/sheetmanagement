@@ -21,7 +21,25 @@ export const MAX_TEXT = 5000;
 export const TOPICS = ['kontakt', 'mitgliedschaft'] as const;
 type Topic = (typeof TOPICS)[number];
 
-export type MessageProblem = 'name' | 'email' | 'message' | 'rate' | 'unavailable';
+/** A locked PDF of a page or two is far smaller (base64 characters). */
+const MAX_PDF = 200_000;
+const PDF_NAME = 'beitrittserklaerung.pdf';
+
+/**
+ * The PDF of a membership application, which holds bank details: only one locked with a password
+ * (the website locks it), so none ever lies readable in a mailbox. Null when it isn't.
+ */
+function lockedPdf(value: unknown): { name: string; type: string; base64: string } | null {
+	if (typeof value !== 'string' || value.length > MAX_PDF || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return null;
+	try {
+		const pdf = atob(value);
+		return pdf.startsWith('%PDF-') && /\/Encrypt \d+ 0 R/.test(pdf) ? { name: PDF_NAME, type: 'application/pdf', base64: value } : null;
+	} catch {
+		return null;
+	}
+}
+
+export type MessageProblem = 'name' | 'email' | 'message' | 'file' | 'rate' | 'unavailable';
 export type MessageResult = { ok: true } | { ok: false; status: number; problem: MessageProblem };
 
 const refused = (status: number, problem: MessageProblem): MessageResult => ({ ok: false, status, problem });
@@ -33,13 +51,16 @@ async function recipient(topic: Topic): Promise<string | undefined> {
 	return own || contact || (await mailAccount())?.email;
 }
 
-export async function sendWebsiteMessage(body: Record<string, unknown>, caller: string): Promise<MessageResult> {
+/** `fromWebsite`: the call came through the website's service binding; only then may it bring a file. */
+export async function sendWebsiteMessage(body: Record<string, unknown>, caller: string, fromWebsite = false): Promise<MessageResult> {
 	const person = buyer(body.name, body.email);
 	if (typeof person === 'string') return refused(400, person === 'email' ? 'email' : 'name');
 	const subject = typeof body.subject === 'string' ? body.subject.trim().replace(/\s+/g, ' ') : '';
 	const text = typeof body.message === 'string' ? body.message.trim() : '';
 	if (!subject || subject.length > MAX_SUBJECT || !text || text.length > MAX_TEXT) return refused(400, 'message');
 	const topic = TOPICS.find((known) => known === body.topic) ?? 'kontakt';
+	const attachment = body.pdf === undefined ? undefined : fromWebsite && topic === 'mitgliedschaft' ? lockedPdf(body.pdf) : null;
+	if (attachment === null) return refused(400, 'file');
 
 	const store = getStore();
 	const [byCaller, bySender] = await Promise.all([store.hit(`website:ip:${caller}`, 60), store.hit(`website:mail:${person.email}`, 60)]);
@@ -49,6 +70,6 @@ export async function sendWebsiteMessage(body: Record<string, unknown>, caller: 
 
 	const to = await recipient(topic);
 	if (!to) return refused(503, 'unavailable');
-	const sent = await sendMail(to, t.websiteMessage.subject(subject), t.websiteMessage.body(person.name, person.email, text), { replyTo: person.email });
+	const sent = await sendMail(to, t.websiteMessage.subject(subject), t.websiteMessage.body(person.name, person.email, text), { replyTo: person.email, attachment });
 	return sent ? { ok: true } : refused(503, 'unavailable');
 }

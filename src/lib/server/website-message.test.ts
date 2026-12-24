@@ -6,14 +6,14 @@ let store: Store;
 let env: Record<string, string>;
 let works = true;
 let account: { email: string } | null;
-const sent: { to: string; subject: string; text: string; replyTo?: string }[] = [];
+const sent: { to: string; subject: string; text: string; replyTo?: string; attachment?: object }[] = [];
 
 vi.mock('./db/index.ts', () => ({ getStore: () => store }));
 vi.mock('./env.ts', () => ({ appEnv: () => env }));
 vi.mock('./mail/index.ts', () => ({
 	mailAccount: async () => account,
-	sendMail: async (to: string, subject: string, text: string, { replyTo }: { replyTo?: string } = {}) => {
-		if (works) sent.push({ to, subject, text, replyTo });
+	sendMail: async (to: string, subject: string, text: string, { replyTo, attachment }: { replyTo?: string; attachment?: object } = {}) => {
+		if (works) sent.push({ to, subject, text, replyTo, attachment });
 		return works;
 	}
 }));
@@ -54,6 +54,18 @@ describe('messages from the website', () => {
 		expect(await problem({ message: 'x'.repeat(5001) })).toMatchObject({ status: 400, problem: 'message' });
 		expect(await problem({ subject: ['x'] })).toMatchObject({ status: 400, problem: 'message' });
 		expect(sent).toEqual([]);
+	});
+
+	it('bring a membership’s PDF only when locked, and only from the website itself', async () => {
+		const pdf = btoa('%PDF-2.0 … trailer << /Encrypt 5 0 R >>'.replace('…', '.'));
+		const membership = { ...message, topic: 'mitgliedschaft', pdf };
+		expect(await sendWebsiteMessage(membership, '1.1.1.1', true)).toEqual({ ok: true });
+		expect(sent[0].attachment).toEqual({ name: 'beitrittserklaerung.pdf', type: 'application/pdf', base64: pdf });
+		const file = { status: 400, problem: 'file' };
+		expect(await sendWebsiteMessage(membership, '1.1.1.1')).toMatchObject(file);
+		expect(await sendWebsiteMessage({ ...membership, topic: 'kontakt' }, '1.1.1.1', true)).toMatchObject(file);
+		expect(await sendWebsiteMessage({ ...membership, pdf: btoa('%PDF-1.7 offen') }, '1.1.1.1', true)).toMatchObject(file);
+		expect(sent).toHaveLength(1);
 	});
 
 	it('are limited per caller and per sender', async () => {
