@@ -6,6 +6,7 @@
 	import { replaceState } from '$app/navigation';
 	import * as t from '#lib/i18n/texts.ts';
 	import Crumbs from '#lib/components/Crumbs.svelte';
+	import DateInfoCard from '#lib/components/DateInfoCard.svelte';
 	import EventRow from '#lib/components/EventRow.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InstrumentationMatrix from '#lib/components/InstrumentationMatrix.svelte';
@@ -196,6 +197,10 @@
 	{:else}
 		<p class="placeholder block">{data.signups.state === 'sign-in' ? t.signups.signInNeeded : t.signups.notSetUp}</p>
 	{/if}
+{/if}
+
+{#if data.kind === 'event' && data.dateInfo}
+	<DateInfoCard {...data.dateInfo} result={form} />
 {/if}
 
 <!-- The facts as one calm list: when, where, what it belongs to. -->

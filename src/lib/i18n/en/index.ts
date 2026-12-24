@@ -13,6 +13,7 @@ export { concerts } from './concerts.ts';
 export { calendar } from './calendar.ts';
 export { concert } from './concert.ts';
 export { rehearsalNotes } from './rehearsalNotes.ts';
+export { dateInfo } from './dateInfo.ts';
 export { pieceFolder } from './pieceFolder.ts';
 export { scanFix } from './scanFix.ts';
 export { driveAccount } from './driveAccount.ts';

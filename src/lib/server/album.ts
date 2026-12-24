@@ -278,9 +278,9 @@ function demoPicture(hue: number, label: string): Uint8Array {
 async function demoAlbum(): Promise<{ store: MemoryAlbumStore; files: MemoryPhotoFiles }> {
 	const store = new MemoryAlbumStore();
 	const files = new MemoryPhotoFiles();
-	const add = async (snapshot: AlbumSnapshot, hue: number, label: string, who: { email: string; name: string }, approved: boolean, caption?: string) => {
+	const add = async (snapshot: AlbumSnapshot, hue: number, label: string, who: { email: string; name: string }, approved: boolean, caption?: string, credit?: string) => {
 		const bytes = demoPicture(hue, label);
-		const photo = await store.addPhoto({ ...snapshot, email: who.email, name: who.name, width: 1200, height: 800, type: 'image/svg+xml', bytes: bytes.length * 2, ...(caption ? { caption } : {}) });
+		const photo = await store.addPhoto({ ...snapshot, email: who.email, name: who.name, width: 1200, height: 800, type: 'image/svg+xml', bytes: bytes.length * 2, ...(caption ? { caption } : {}), ...(credit ? { credit } : {}) });
 		await files.put(photo.id, 'full', bytes, 'image/svg+xml');
 		await files.put(photo.id, 'thumb', bytes, 'image/svg+xml');
 		if (approved) await store.approve(photo.id, false, DEMO_ADMIN.email);
@@ -310,7 +310,7 @@ async function demoAlbum(): Promise<{ store: MemoryAlbumStore; files: MemoryPhot
 	}
 	const party = await store.addOwnAlbum({ title: 'Sommerfest im Pfarrgarten', day: '1975-06', email: DEMO_ADMIN.email });
 	const snapshot: AlbumSnapshot = { album: albumKey('album', party.id), kind: 'sonstiges', title: party.title, day: party.day };
-	await add(snapshot, 35, 'Sommerfest 1975', DEMO_ADMIN, true, 'Aus dem Fotokasten von damals, eingescannt');
+	await add(snapshot, 35, 'Sommerfest 1975', DEMO_ADMIN, true, 'Aus dem Fotokasten von damals, eingescannt', DEMO_ADMIN.name);
 	await add(snapshot, 55, 'Sommerfest 1975', DEMO_ADMIN, true);
 	return { store, files };
 }

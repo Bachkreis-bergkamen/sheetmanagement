@@ -12,8 +12,8 @@ export interface AlbumStore {
 	photos(filter?: { album?: string; status?: AlbumPhoto['status']; public?: boolean; email?: string }): Promise<AlbumPhoto[]>;
 	photo(id: string): Promise<AlbumPhoto | null>;
 	addPhoto(photo: NewAlbumPhoto, now?: string): Promise<AlbumPhoto>;
-	/** Approves a waiting photo, or changes whether an approved one is public; false when it's gone. */
-	approve(id: string, isPublic: boolean, by: string): Promise<boolean>;
+	/** Approves a waiting photo, or changes whether an approved one is public; false when it's gone. A `credit` replaces the photo's, an empty one takes it off. */
+	approve(id: string, isPublic: boolean, by: string, credit?: string): Promise<boolean>;
 	removePhoto(id: string): Promise<boolean>;
 	/** How many photos and recordings wait for approval: one query for the to-do counts on every page. */
 	pendingCount(): Promise<number>;
@@ -43,7 +43,7 @@ export interface AlbumStore {
 
 	/** For "Mitglied löschen" (#158): their photos and comments. */
 	countBy(email: string): Promise<number>;
-	/** Their photos stay, under a pseudonym; their comments go. */
+	/** Their photos stay, under a pseudonym and no longer credited to them; their comments go. */
 	forget(email: string, stand: { email: string; name: string }): Promise<void>;
 }
 
@@ -169,7 +169,7 @@ interface OwnRow {
 }
 
 /** What isn't a column of its own goes into `data`. */
-type PhotoData = Pick<AlbumPhoto, 'caption' | 'width' | 'height' | 'type' | 'approvedBy'>;
+type PhotoData = Pick<AlbumPhoto, 'caption' | 'credit' | 'width' | 'height' | 'type' | 'approvedBy'>;
 
 const toPhoto = (row: PhotoRow): AlbumPhoto => {
 	const data = JSON.parse(row.data) as PhotoData;
@@ -184,6 +184,7 @@ const toPhoto = (row: PhotoRow): AlbumPhoto => {
 		email: row.email,
 		name: row.name,
 		...(data.caption ? { caption: data.caption } : {}),
+		...(data.credit ? { credit: data.credit } : {}),
 		width: data.width,
 		height: data.height,
 		type: data.type,
@@ -195,8 +196,9 @@ const toPhoto = (row: PhotoRow): AlbumPhoto => {
 
 const toComment = (row: CommentRow): AlbumComment => ({ id: row.id, album: row.album, email: row.email, name: row.name, text: row.text, createdAt: row.created_at });
 const toOwn = (row: OwnRow): OwnAlbum => ({ id: row.id, title: row.title, day: row.day, email: row.email, createdAt: row.created_at });
-const photoData = (photo: Pick<AlbumPhoto, 'caption' | 'width' | 'height' | 'type' | 'approvedBy'>): PhotoData => ({
+const photoData = (photo: Pick<AlbumPhoto, 'caption' | 'credit' | 'width' | 'height' | 'type' | 'approvedBy'>): PhotoData => ({
 	...(photo.caption ? { caption: photo.caption } : {}),
+	...(photo.credit ? { credit: photo.credit } : {}),
 	width: photo.width,
 	height: photo.height,
 	type: photo.type,
@@ -248,12 +250,12 @@ export class SqlAlbumStore implements AlbumStore {
 		return (await this.photo(id))!;
 	}
 
-	async approve(id: string, isPublic: boolean, by: string): Promise<boolean> {
+	async approve(id: string, isPublic: boolean, by: string, credit?: string): Promise<boolean> {
 		const photo = await this.photo(id);
 		if (!photo) return false;
 		await this.db
 			.prepare("UPDATE album_photos SET status = 'approved', public = ?, data = ? WHERE id = ?")
-			.bind(isPublic ? 1 : 0, JSON.stringify(photoData({ ...photo, approvedBy: photo.approvedBy ?? by })), id)
+			.bind(isPublic ? 1 : 0, JSON.stringify(photoData({ ...photo, credit: credit ?? photo.credit, approvedBy: photo.approvedBy ?? by })), id)
 			.run();
 		return true;
 	}
@@ -403,6 +405,7 @@ export class SqlAlbumStore implements AlbumStore {
 		await this.ready();
 		// Together (#351): nobody is left half forgotten.
 		await this.db.batch([
+			this.db.prepare("UPDATE album_photos SET data = json_remove(data, '$.credit') WHERE email = ? AND json_extract(data, '$.credit') = name").bind(email),
 			this.db.prepare('UPDATE album_photos SET email = ?, name = ? WHERE email = ?').bind(stand.email, stand.name, email),
 			this.db.prepare('UPDATE album_videos SET email = ?, name = ? WHERE email = ?').bind(stand.email, stand.name, email),
 			this.db.prepare('UPDATE album_own SET email = ? WHERE email = ?').bind(stand.email, email),
@@ -436,16 +439,18 @@ export class MemoryAlbumStore implements AlbumStore {
 	}
 
 	async addPhoto(photo: NewAlbumPhoto, now = new Date().toISOString()) {
-		const { caption, ...rest } = structuredClone(photo);
-		const added: AlbumPhoto = { ...rest, ...(caption ? { caption } : {}), id: newId(), status: 'pending', public: false, createdAt: now };
+		const { caption, credit, ...rest } = structuredClone(photo);
+		const added: AlbumPhoto = { ...rest, ...(caption ? { caption } : {}), ...(credit ? { credit } : {}), id: newId(), status: 'pending', public: false, createdAt: now };
 		this.kept.push(added);
 		return structuredClone(added);
 	}
 
-	async approve(id: string, isPublic: boolean, by: string) {
+	async approve(id: string, isPublic: boolean, by: string, credit?: string) {
 		const photo = this.kept.find((one) => one.id === id);
 		if (!photo) return false;
 		Object.assign(photo, { status: 'approved', public: isPublic, approvedBy: photo.approvedBy ?? by });
+		if (credit) photo.credit = credit;
+		else if (credit === '') delete photo.credit;
 		return true;
 	}
 
@@ -555,6 +560,7 @@ export class MemoryAlbumStore implements AlbumStore {
 	}
 
 	async forget(email: string, stand: { email: string; name: string }) {
+		for (const photo of this.kept) if (photo.email === email && photo.credit === photo.name) delete photo.credit;
 		for (const entry of [...this.kept, ...this.films]) if (entry.email === email) Object.assign(entry, stand);
 		for (const album of this.own) if (album.email === email) album.email = stand.email;
 		this.said = this.said.filter((comment) => comment.email !== email);

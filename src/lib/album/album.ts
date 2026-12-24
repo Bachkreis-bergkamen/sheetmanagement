@@ -52,6 +52,8 @@ export interface AlbumPhoto extends AlbumSnapshot {
 	email: string;
 	name: string;
 	caption?: string;
+	/** Who took it, as printed next to it on the website; required there. */
+	credit?: string;
 	width: number;
 	height: number;
 	/** The image's media type, as checked on upload. */
@@ -118,6 +120,7 @@ export interface OwnAlbum {
 }
 
 export const CAPTION_MAX = 300;
+export const CREDIT_MAX = 120;
 export const COMMENT_MAX = 1000;
 export const TITLE_MAX = 120;
 /** Per upload; the browser makes each photo smaller first (resize.ts), so these are generous. */

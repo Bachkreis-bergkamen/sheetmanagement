@@ -85,6 +85,8 @@
 	const pollById = $derived(new Map(data.polls.map((poll) => [poll.id, poll])));
 	/** Polls still waiting for your answer: one quiet line above the dates. */
 	const waiting = $derived(data.polls.filter((poll) => !poll.answered));
+	/** Dates still waiting for "Bist du dabei?" (#569): from two on, answering them together is quicker. */
+	const unanswered = $derived(data.answers ? data.upcoming.filter((event) => !data.answers?.[event.id]).length : 0);
 
 	const monthLabel = (key: string) => dateFormat(config.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${key}-01T00:00:00Z`));
 	const shortDay = (day: string) => dateFormat(config.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
@@ -137,6 +139,14 @@
 	<a class="waiting" href={waiting.length === 1 ? `/termine/${encodeURIComponent(waiting[0].id)}` : '/termine'}>
 		<Icon name="poll" size={18} />
 		<span>{t.calendar.polls.waiting(waiting.length, waiting[0].title)}</span>
+		<Icon name="chevron" size={16} />
+	</a>
+{/if}
+
+{#if !data.error && data.answers && data.upcoming.length > 1}
+	<a class="waiting" class:quiet={unanswered < 2} href="/kalender/antworten">
+		<Icon name={unanswered > 1 ? 'bell' : 'list'} size={18} />
+		<span>{unanswered > 1 ? t.signups.many.waiting(unanswered) : t.signups.many.link}</span>
 		<Icon name="chevron" size={16} />
 	</a>
 {/if}
@@ -249,6 +259,12 @@
 
 	.waiting span {
 		flex: 1;
+	}
+
+	/* Nothing waits: only the way there, for an absence. */
+	.waiting.quiet {
+		background: none;
+		padding-inline: 0;
 	}
 
 	.toolbar-end {

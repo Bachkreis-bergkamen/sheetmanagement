@@ -79,6 +79,7 @@ Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), n
     {
       "id": "p1",
       "caption": "Generalprobe",
+      "credit": "Mia Beispiel",
       "width": 1600,
       "height": 1067,
       "thumbnail": "https://…/api/fotos/p1/klein",
@@ -99,14 +100,17 @@ Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), n
 
 `GET` returns the texts someone changed on **Website** (right *website.bearbeiten*); everything else stays as the website has it. Cached for 1 minute.
 
+`photos` holds the album photos chosen for places on the website, by place: only photos that are public now and say who took them. The image is at `/api/fotos/{id}/gross`; `de` and `en` say what it shows, `focus` (`center`, `top`, `bottom`, `left`, `right`) what stays in view when it is cropped.
+
 ```json
-{ "version": 1, "outline": "3f9a…", "texts": { "orchester.pathLead": { "de": "…", "en": "…" } } }
+{ "version": 1, "outline": "3f9a…", "texts": { "orchester.pathLead": { "de": "…", "en": "…" } },
+  "photos": { "start.band": { "id": "p1", "credit": "Mia Beispiel", "width": 1600, "height": 1067, "de": "Das ganze Orchester", "en": "The whole orchestra", "focus": "center" } } }
 ```
 
 `outline` is the `revision` of the last outline the website sent, `null` before the first. When it differs from the website's own, the website sends its texts with `PUT`, so editors see them:
 
 ```json
-{ "revision": "3f9a…", "pages": [{ "id": "orchester", "title": "Orchester", "texts": [{ "key": "orchester.pathLead", "de": "…", "en": "…" }] }] }
+{ "revision": "3f9a…", "pages": [{ "id": "orchester", "title": "Orchester", "texts": [{ "key": "orchester.pathLead", "de": "…", "en": "…" }], "photos": [{ "key": "start.band", "label": "Das ganze Orchester" }] }] }
 ```
 
 `PUT` works only from Worker to Worker, through a service binding in the same Cloudflare account; from the internet it answers 403.

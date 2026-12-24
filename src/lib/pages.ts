@@ -70,6 +70,8 @@ export const PAGES = {
 	'/meine-noten': { nav: [{ group: 'musik', label: t.nav.myParts, icon: 'parts', primary: true }] },
 	'/kalender': { nav: [{ group: 'musik', label: t.nav.concerts, icon: 'calendar', primary: true }] },
 	'/kalender/[id]': {},
+	// Every date ahead answered on one page (#569).
+	'/kalender/antworten': { feature: 'signups' },
 	'/kalender/[id]/programm': { rights: PROGRAMMES },
 	'/kalender/[id]/probenplan': { rights: PROGRAMMES },
 	'/kalender/[id]/drucken': { shownTo: PROGRAMMES },

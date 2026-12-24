@@ -8,6 +8,7 @@ import { config } from '#lib/config/index.ts';
 import { formatDay } from '#lib/events/format.ts';
 import { today } from '#lib/server/members.ts';
 import { homeNews } from '#lib/server/archive-news.ts';
+import { allDateInfo } from '#lib/server/date-info.ts';
 import { timed } from '#lib/server/timing.ts';
 import type { PageServerLoad } from './$types';
 
@@ -28,7 +29,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		console.error('Reading what is new in the archive failed:', error);
 		return { pieces: [] };
 	});
-	const [library, { shown, upcoming }, open, plan, notes, answers, wanted, news] = await Promise.all([
+	const [library, { shown, upcoming }, open, plan, notes, answers, wanted, news, info] = await Promise.all([
 		libraryRead,
 		seenRead,
 		timed(locals, 'work', openWork(locals)),
@@ -36,11 +37,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 		timed(locals, 'notes', getRehearsalNotes()),
 		timed(locals, 'answers', myAnswers(locals)),
 		helpRead,
-		newsRead
+		newsRead,
+		timed(locals, 'info', allDateInfo())
 	]);
 	const result = library.schedule;
 	if (!result.ok)
-		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [], news };
+		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [], news, info: {} };
 
 	const nextConcert = upcoming.find((event) => event.type === 'konzert') ?? null;
 	const nextRehearsal = upcoming.find((event) => event.type === 'probe' || event.type === 'generalprobe') ?? null;
@@ -83,6 +85,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		todo: open,
 		help,
 		news,
+		// When to be there, what to wear and bring on the two dates shown (#570).
+		info: Object.fromEntries([nextRehearsal, nextConcert].flatMap((event) => (event && info.has(event.id) ? [[event.id, info.get(event.id)!]] : []))),
 		// "Bist du dabei?" right on the cards: the member's answers, null without sign-ups.
 		answers
 	};

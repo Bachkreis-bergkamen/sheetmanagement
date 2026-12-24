@@ -7,6 +7,8 @@ import { buildCalendar } from '#lib/events/ical.ts';
 import { linkValid } from '#lib/server/auth/links.ts';
 import { authConfig } from '#lib/server/auth/index.ts';
 import { readFeedToken } from '#lib/server/auth/feed.ts';
+import { allDateInfo } from '#lib/server/date-info.ts';
+import { dateInfoLines } from '#lib/events/date-info.ts';
 import { getLibrary, namedItem, orchestraOf } from '#lib/server/library.ts';
 import { getAccessList, getRehearsalPlan, getSignups } from '#lib/server/repertoire.ts';
 import type { RequestHandler } from './$types';
@@ -24,7 +26,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
 	if (auth.mode !== 'on') error(404, t.messages.signInOff);
 	const token = await readFeedToken(params.token, auth.sessionSecret);
 	if (!token) error(404, t.messages.noCalendar);
-	const [access, library, plan, signups] = await Promise.all([getAccessList(), getLibrary(), getRehearsalPlan(), isOn('signups') ? getSignups() : null]);
+	const [access, library, plan, signups, info] = await Promise.all([getAccessList(), getLibrary(), getRehearsalPlan(), isOn('signups') ? getSignups() : null, allDateInfo()]);
 	const member = access?.membersByEmail.get(token.email);
 	// Same answer for a revoked link and an unknown one.
 	if (!member || !linkValid(member.feedVersion, token.version)) error(404, t.messages.noCalendar);
@@ -40,6 +42,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
 				? (library.concertsById.get(event.id)?.program ?? []).map((item) => item.title)
 				: (plan?.byEvent.get(event.id) ?? []).map((entry) => namedItem(library, entry.pieceName).title),
 		answer: (event) => answers.get(event.id),
+		info: (event) => dateInfoLines(info.get(event.id) ?? {}).map((line) => `${line.label}: ${line.text}`),
 		origin: url.origin,
 		since: Date.now() - PAST_DAYS * 86_400_000
 	});

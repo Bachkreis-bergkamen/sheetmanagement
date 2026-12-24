@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { onDestroy } from 'svelte';
-	import { CAPTION_MAX, clockText, COMMENT_MAX, PHOTOS_PER_UPLOAD, TITLE_MAX } from '#lib/album/album.ts';
+	import { CAPTION_MAX, clockText, COMMENT_MAX, CREDIT_MAX, PHOTOS_PER_UPLOAD, TITLE_MAX } from '#lib/album/album.ts';
 	import { preparePhoto, type PreparedPhoto } from '#lib/album/resize.ts';
 	import { FormState, showError } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
@@ -223,6 +223,10 @@
 						<span>{u.caption} <span class="muted">({u.captionHint})</span></span>
 						<input name="caption" maxlength={CAPTION_MAX} />
 					</label>
+					<label class="field">
+						<span>{u.credit} <span class="muted">({u.creditHint})</span></span>
+						<input name="credit" maxlength={CREDIT_MAX} />
+					</label>
 					<div class="ui-actions">
 						<button class="btn" disabled={uploading.busy || preparing}><Icon name="check" size={16} />{u.send(prepared.length)}</button>
 						<button type="button" class="btn ghost" onclick={clear} disabled={uploading.busy}>{u.clear}</button>
@@ -269,7 +273,7 @@
 				<img src={image(shown.id, 'gross')} alt={shown.caption ?? ''} width={shown.width} height={shown.height} />
 				<figcaption>
 					{#if shown.caption}<span class="caption">{shown.caption}</span>{/if}
-					<span class="muted">{t.album.page.by(shown.by)}{shown.pending ? ` · ${t.album.page.pending}` : ''}{shown.public ? ` · ${t.album.page.public}` : ''}</span>
+					<span class="muted">{t.album.page.by(shown.by)}{shown.credit ? ` · ${t.album.page.credit(shown.credit)}` : ''}{shown.pending ? ` · ${t.album.page.pending}` : ''}{shown.public ? ` · ${t.album.page.public}` : ''}</span>
 				</figcaption>
 			</figure>
 			<div class="bar">
@@ -285,6 +289,7 @@
 							<button class="btn ghost" disabled={moderating.busy}><Icon name="check" size={16} />{t.album.approval.approve}</button>
 						{:else}
 							<input type="hidden" name="public" value={shown.public ? '' : '1'} />
+							{#if !shown.public && !shown.credit}<input name="credit" required maxlength={CREDIT_MAX} placeholder={u.credit} aria-label={u.credit} />{/if}
 							<button class="btn ghost" disabled={moderating.busy}><Icon name="globe" size={16} />{shown.public ? t.album.approval.makePrivate : t.album.approval.makePublic}</button>
 						{/if}
 					</form>

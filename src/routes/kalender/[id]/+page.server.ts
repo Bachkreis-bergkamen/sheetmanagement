@@ -15,6 +15,7 @@ import { dateForm, orchestraChoice, saveDate, saveOrchestras } from '#lib/server
 import { archiveEdit, eventProgram, savePartners, savePublicDetails, savePublished, syncProgramFolder } from '#lib/server/event-page/program.ts';
 import { eventRehearsalNote, saveRehearsalNote } from '#lib/server/event-page/rehearsal-note.ts';
 import { answerEvent, eventSignups, withdrawAnswer } from '#lib/server/event-page/signups.ts';
+import { eventDateInfo, saveDateInfo } from '#lib/server/date-info.ts';
 import { plainText } from '#lib/events/plain-text.ts';
 
 const mapUrl = (location: string | undefined) =>
@@ -110,6 +111,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 					: undefined
 		},
 		concert: event.concertId ? lookup(event.concertId) : undefined,
+		// When to be there, what to wear and bring (#570).
+		dateInfo: await eventDateInfo(event, locals),
 		// The Konzert- or Probenfahrt this date belongs to (#334).
 		trip: await tripLink(locals, event.id),
 		// Its Dienste (#298): free places, and the viewer's own.
@@ -136,5 +139,6 @@ export const actions: Actions = {
 	editEvent: ({ request, locals, params }) => saveDate(params.id, request, locals),
 	orchestras: ({ request, locals, params }) => saveOrchestras(params.id, request, locals),
 	currentProgram: ({ request, locals, params }) => syncProgramFolder(params.id, request, locals),
+	dateInfo: ({ request, locals, params }) => saveDateInfo(params.id, request, locals),
 	rehearsalNote: ({ request, locals, params }) => saveRehearsalNote(params.id, request, locals)
 };

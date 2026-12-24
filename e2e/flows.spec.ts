@@ -454,6 +454,32 @@ test('an editor changes a text of the website, and takes it back', async ({ page
 	expect((await page.request.get('/website')).status()).toBe(403);
 });
 
+test('an album photo takes a place on the website, with its photographer', async ({ page }) => {
+	const outline = { revision: 'e2e', pages: [{ id: 'start', title: 'Startseite', texts: [], photos: [{ key: 'start.band', label: 'Das ganze Orchester' }] }] };
+	expect((await page.request.put('/api/website-texte', { data: outline })).status()).toBe(204);
+	const photos = async () => (await (await page.request.get('/api/website-texte')).json()).photos;
+	await open(page, '/fotos');
+	await page.locator('a[href^="/fotos/termin/"]').first().click();
+	await page.getByRole('button', { name: /^Foto 1 von/ }).click();
+	const box = page.getByRole('dialog');
+	await box.getByRole('textbox', { name: 'Wer hat fotografiert?' }).fill('Jan Foto');
+	await box.getByRole('button', { name: 'Auf die Website' }).click();
+	await expect(box.getByRole('button', { name: 'Von der Website nehmen' })).toBeVisible();
+
+	await open(page, '/website');
+	await page.getByRole('button', { name: 'Foto aussuchen: Das ganze Orchester' }).click();
+	await page.getByRole('radio').first().check();
+	await page.getByLabel('Was ist zu sehen? (Deutsch)').fill('Schlussapplaus');
+	await page.getByLabel('Was ist zu sehen? (Englisch)').fill('Final applause');
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
+	expect(await photos()).toMatchObject({ 'start.band': { credit: 'Jan Foto', de: 'Schlussapplaus', focus: 'center' } });
+	await page.getByRole('button', { name: 'Ursprüngliches Bild' }).click();
+	await expect(page.getByText('Hier ist das Bild, mit dem die Website gebaut wurde.')).toBeVisible();
+	expect(await photos()).toEqual({});
+});
+
 test('photos that did not arrive stay selected, to send again', async ({ page }) => {
 	await open(page, '/fotos');
 	await page.locator('a[href^="/fotos/termin/"]').first().click();
@@ -498,4 +524,49 @@ test('a whole orchestra joins with one link, and the admin approves each person'
 	await request.getByRole('button', { name: 'Freischalten' }).click();
 	await expect(request.getByRole('button', { name: 'Freischalten' })).toHaveCount(0);
 	await expect(page.getByRole('listitem').filter({ hasText: 'Gerda Gruppe' })).toContainText('Geige');
+});
+
+test('a member answers every open date at once, and is away for a while (#569)', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/kalender');
+	await page.getByRole('link', { name: /Termine warten auf deine Antwort/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Termine beantworten' })).toBeVisible();
+	const dates = page.getByRole('group').filter({ has: page.getByRole('radio') });
+	const all = await dates.count();
+	await page.getByRole('button', { name: 'Alle offenen zusagen' }).click();
+	await expect(page.getByRole('radio', { name: 'Ich komme', checked: true })).toHaveCount(all);
+
+	// Away on the first date only: that one turns to a no.
+	await page.getByText('Ich bin länger weg').click();
+	const first = (await page.getByLabel('Von').getAttribute('min'))!;
+	await page.getByLabel('Von').fill(first);
+	await page.getByLabel('Bis').fill(first);
+	await page.getByRole('button', { name: 'Absagen eintragen' }).click();
+	await expect(dates.first().getByRole('radio', { name: 'Ich kann nicht' })).toBeChecked();
+	await expectAccessible(page);
+	await page.getByRole('button', { name: /Antworten speichern/ }).click();
+	await expect(page.getByText('Antworten sind gespeichert.')).toBeVisible();
+
+	await open(page, '/kalender');
+	await expect(page.getByRole('listitem').getByText('Antwort fehlt')).toHaveCount(0);
+	await expect(page.getByRole('listitem').getByText('Abgesagt')).toHaveCount(1);
+});
+
+test('what to know on the concert day: written once, seen by members (#570)', async ({ page }) => {
+	await open(page, '/kalender/demo-herbstkonzert');
+	const card = page.getByRole('region', { name: 'Gut zu wissen' });
+	await expect(card).toContainText('bis 16:15 Uhr · Bühneneingang, Hofseite');
+	await card.getByText('Ändern').click();
+	await card.getByLabel('Da sein bis').fill('16:30');
+	await card.getByLabel('Kleidung').fill('Schwarz mit rotem Schal');
+	await card.getByRole('button', { name: 'Speichern' }).click();
+	await expect(card.getByText('Gespeichert.')).toBeVisible();
+	await expectAccessible(page);
+
+	await switchRole(page, 'mitglied');
+	await open(page, '/');
+	await expect(page.getByRole('list', { name: 'Gut zu wissen' }).filter({ hasText: 'Schwarz mit rotem Schal' })).toContainText('bis 16:30 Uhr');
+	await open(page, '/kalender/demo-herbstkonzert');
+	await expect(card).toContainText('Schwarz mit rotem Schal');
+	await expect(card.getByText('Ändern')).toHaveCount(0);
 });

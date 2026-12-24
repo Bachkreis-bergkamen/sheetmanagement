@@ -343,7 +343,7 @@ export const bachkreis: OrchestraConfig = {
 		{ name: 'Notenwart', description: 'Pflegt Noten, Stücke und das Archiv.', rights: ['stuecke.bearbeiten', 'archiv.bearbeiten'] },
 		{ name: 'Instrumentenwart', description: 'Verleiht die Instrumente des Orchesters und behält im Blick, wer welches hat.', rights: ['instrumente.verwalten'] },
 		{ name: 'Fotos', description: 'Gibt Fotos frei, die Mitglieder hochladen, und entscheidet, welche auf die Website dürfen.', rights: ['fotos.freigeben'] },
-		{ name: 'Website', description: 'Ändert die Texte der Website, auf Deutsch und Englisch.', rights: ['website.bearbeiten'] },
+		{ name: 'Website', description: 'Ändert die Texte der Website, auf Deutsch und Englisch, und wählt ihre Fotos aus.', rights: ['website.bearbeiten'] },
 		{ name: 'Dienstplanung', description: 'Teilt die Dienste für Konzerte ein: Aufbau, Abendkasse, Kuchenverkauf, Abbau.', rights: ['dienste.verwalten'] },
 		{
 			name: 'Orga',

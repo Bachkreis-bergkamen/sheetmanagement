@@ -9,6 +9,25 @@ export const signups: Texts['signups'] = {
 	/** On the start page, after the short line "You're coming" (#214): shows the buttons again. */
 	change: 'change',
 	status: { yes: "You're coming", maybe: 'Maybe', no: "Can't come", open: 'Not answered' } as Record<string, string>,
+	/** "Answer several" (#569): every date ahead on one page. */
+	many: {
+		title: 'Answer your dates',
+		lead: 'Every date ahead at a glance. Nothing is saved until you press the button below.',
+		link: 'Answer several',
+		waiting: (n: number) => `${n} ${n === 1 ? 'date is' : 'dates are'} waiting for your answer`,
+		allYes: 'Say yes to all open ones',
+		away: "I'm away for a while",
+		awayHint: 'Sets every date in that time to “I can’t come”, including the first and last day.',
+		from: 'From',
+		to: 'Until',
+		setAway: 'Mark as away',
+		set: (n: number) => (n === 0 ? 'There is no date in that time.' : `${n} ${n === 1 ? 'date' : 'dates'} filled in, not saved yet.`),
+		save: (n: number) => (n === 0 ? 'Save answers' : `Save ${n} ${n === 1 ? 'answer' : 'answers'}`),
+		saved: (n: number) => (n === 1 ? 'One answer is saved.' : `${n} answers are saved.`),
+		nothing: 'Nothing has changed.',
+		none: 'There are no dates coming up.',
+		back: 'To the calendar'
+	},
 	instrument: 'Instrument for this date',
 	ownInstrument: (instrument: string) => (instrument ? `as on your profile (${instrument})` : 'as on your profile'),
 	comment: 'Comment (optional)',
