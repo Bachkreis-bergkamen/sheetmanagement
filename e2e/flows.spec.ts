@@ -426,6 +426,32 @@ test('an editor changes a text of the website, and takes it back', async ({ page
 	expect((await page.request.get('/website')).status()).toBe(403);
 });
 
+test('an album photo takes a place on the website, with its photographer', async ({ page }) => {
+	const outline = { revision: 'e2e', pages: [{ id: 'start', title: 'Startseite', texts: [], photos: [{ key: 'start.band', label: 'Das ganze Orchester' }] }] };
+	expect((await page.request.put('/api/website-texte', { data: outline })).status()).toBe(204);
+	const photos = async () => (await (await page.request.get('/api/website-texte')).json()).photos;
+	await open(page, '/fotos');
+	await page.locator('a[href^="/fotos/termin/"]').first().click();
+	await page.getByRole('button', { name: /^Foto 1 von/ }).click();
+	const box = page.getByRole('dialog');
+	await box.getByRole('textbox', { name: 'Wer hat fotografiert?' }).fill('Jan Foto');
+	await box.getByRole('button', { name: 'Auf die Website' }).click();
+	await expect(box.getByRole('button', { name: 'Von der Website nehmen' })).toBeVisible();
+
+	await open(page, '/website');
+	await page.getByRole('button', { name: 'Foto aussuchen: Das ganze Orchester' }).click();
+	await page.getByRole('radio').first().check();
+	await page.getByLabel('Was ist zu sehen? (Deutsch)').fill('Schlussapplaus');
+	await page.getByLabel('Was ist zu sehen? (Englisch)').fill('Final applause');
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
+	expect(await photos()).toMatchObject({ 'start.band': { credit: 'Jan Foto', de: 'Schlussapplaus', focus: 'center' } });
+	await page.getByRole('button', { name: 'Ursprüngliches Bild' }).click();
+	await expect(page.getByText('Hier ist das Bild, mit dem die Website gebaut wurde.')).toBeVisible();
+	expect(await photos()).toEqual({});
+});
+
 test('photos that did not arrive stay selected, to send again', async ({ page }) => {
 	await open(page, '/fotos');
 	await page.locator('a[href^="/fotos/termin/"]').first().click();

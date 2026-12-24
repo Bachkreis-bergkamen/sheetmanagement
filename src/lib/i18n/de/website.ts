@@ -1,6 +1,6 @@
 export const website = {
 	title: 'Website',
-	lead: 'Die Texte unserer Website, auf Deutsch und Englisch. Was du speicherst, ist nach wenigen Minuten für alle zu sehen.',
+	lead: 'Die Texte und Fotos unserer Website. Was du speicherst, ist nach wenigen Minuten für alle zu sehen.',
 	notConnected: 'Die Website hat ihre Texte noch nicht geschickt. Sobald sie verbunden ist und jemand sie aufruft, erscheinen sie hier.',
 	pages: 'Seiten der Website',
 	german: 'Deutsch',
@@ -16,7 +16,26 @@ export const website = {
 	changedCount: (n: number) => `${n} geändert`,
 	checkEnglish: 'Zuletzt wurde nur der deutsche Text geändert. Passt der englische noch?',
 	checkGerman: 'Zuletzt wurde nur der englische Text geändert. Passt der deutsche noch?',
+	texts: 'Texte',
+	photos: 'Fotos',
+	photo: {
+		own: 'Hier ist das Bild, mit dem die Website gebaut wurde.',
+		choose: 'Foto aussuchen',
+		chooseFor: (place: string) => `Foto aussuchen: ${place}`,
+		none: 'Es gibt noch kein Foto dafür. Lade eins unter „Fotos & Eindrücke“ hoch und gib es dort für die Website frei.',
+		toAlbum: 'Zu den Fotos',
+		which: 'Welches Foto?',
+		describeGerman: 'Was ist zu sehen? (Deutsch)',
+		describeEnglish: 'Was ist zu sehen? (Englisch)',
+		describeHint: 'Für Menschen, die das Foto nicht sehen können.',
+		focus: 'Was soll beim Zuschneiden zu sehen bleiben?',
+		focuses: { center: 'Die Mitte', top: 'Oben', bottom: 'Unten', left: 'Links', right: 'Rechts' },
+		clear: 'Ursprüngliches Bild',
+		credit: (name: string) => `Foto: ${name}`
+	},
 	problems: {
+		photoGone: 'Bitte ein Foto auswählen, das für die Website freigegeben ist.',
+		description: 'Bitte in beiden Sprachen kurz beschreiben, was zu sehen ist (höchstens 200 Zeichen).',
 		gone: 'Diesen Text gibt es auf der Website nicht mehr. Bitte die Seite neu laden.',
 		empty: 'Bitte beide Sprachen ausfüllen.',
 		tooLong: 'Das ist zu lang (höchstens 3000 Zeichen je Sprache).'

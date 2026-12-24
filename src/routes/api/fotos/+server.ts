@@ -31,6 +31,7 @@ export const GET: RequestHandler = async ({ url }) => {
 			return {
 				id: photo.id,
 				...(photo.caption ? { caption: photo.caption } : {}),
+				...(photo.credit ? { credit: photo.credit } : {}),
 				width: photo.width,
 				height: photo.height,
 				thumbnail: image(photo.id, 'klein'),

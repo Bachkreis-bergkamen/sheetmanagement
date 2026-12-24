@@ -29,6 +29,7 @@ export async function albumPageView(locals: App.Locals, params: AlbumParams) {
 		photos: visiblePhotos(photos, viewer).map((photo) => ({
 			id: photo.id,
 			caption: photo.caption,
+			credit: photo.credit,
 			width: photo.width,
 			height: photo.height,
 			by: photo.name,

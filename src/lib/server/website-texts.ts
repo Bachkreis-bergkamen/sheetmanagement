@@ -1,5 +1,6 @@
 import { readState, recordIn, sortedByKey, writeState } from './app-state.ts';
 import { withSheetLock } from './sheet-lock.ts';
+import { placedPhotos } from './website-photos.ts';
 
 /**
  * The texts of the orchestra's own website, edited here by people who never see its code. The
@@ -23,10 +24,20 @@ export interface OutlineText {
 	en: string;
 }
 
+/** A place for a photo on a page. */
+export interface OutlinePhoto {
+	/** Stable on the website's side, e.g. "start.band". */
+	key: string;
+	/** What belongs there. */
+	label: string;
+}
+
 export interface OutlinePage {
 	id: string;
 	title: string;
 	texts: OutlineText[];
+	/** Left out by a website that doesn't take photos from here. */
+	photos?: OutlinePhoto[];
 }
 
 export interface Outline {
@@ -60,10 +71,11 @@ export function readOutline(value: unknown): Outline | null {
 	const { revision, pages } = recordIn<unknown>(value);
 	if (!isText(revision, 100) || !revision || !Array.isArray(pages) || !pages.length) return null;
 	const seen = new Set<string>();
+	const placesSeen = new Set<string>();
 	const read: OutlinePage[] = [];
 	for (const page of pages) {
-		const { id, title, texts } = recordIn<unknown>(page);
-		if (!isText(id, 100) || !isText(title, 200) || !Array.isArray(texts)) return null;
+		const { id, title, texts, photos = [] } = recordIn<unknown>(page);
+		if (!isText(id, 100) || !isText(title, 200) || !Array.isArray(texts) || !Array.isArray(photos)) return null;
 		const own: OutlineText[] = [];
 		for (const text of texts) {
 			const { key, de, en } = recordIn<unknown>(text);
@@ -71,7 +83,14 @@ export function readOutline(value: unknown): Outline | null {
 			seen.add(key);
 			own.push({ key, de, en });
 		}
-		read.push({ id, title, texts: own });
+		const places: OutlinePhoto[] = [];
+		for (const photo of photos) {
+			const { key, label } = recordIn<unknown>(photo);
+			if (!isText(key, 200) || !key || placesSeen.has(key) || !isText(label, 300)) return null;
+			placesSeen.add(key);
+			places.push({ key, label });
+		}
+		read.push({ id, title, texts: own, photos: places });
 	}
 	return { revision, pages: read };
 }
@@ -81,11 +100,11 @@ const storedEdits = () => readState(EDITS_KEY, (value) => new Map(Object.entries
 
 export const saveOutline = (outline: Outline): Promise<void> => writeState(OUTLINE_KEY, outline);
 
-/** What the website reads: which outline the app has, and the changed texts only. */
+/** What the website reads: which outline the app has, the changed texts only, and the photos put in its places. */
 export async function websiteTexts() {
-	const [outline, edits] = await Promise.all([storedOutline(), storedEdits()]);
+	const [outline, edits, photos] = await Promise.all([storedOutline(), storedEdits(), placedPhotos()]);
 	const texts = [...edits].flatMap(([key, { de, en }]) => (de || en ? [[key, { ...(de ? { de } : {}), ...(en ? { en } : {}) }] as const] : []));
-	return { version: TEXTS_VERSION, outline: outline?.revision ?? null, texts: Object.fromEntries(texts) };
+	return { version: TEXTS_VERSION, outline: outline?.revision ?? null, texts: Object.fromEntries(texts), photos };
 }
 
 export interface EditorText extends OutlineText {
@@ -104,11 +123,12 @@ const shownBy = (text: OutlineText, edit: Edit | undefined): Words => ({ de: edi
 const same = (a: Words, b: Words) => a.de === b.de && a.en === b.en;
 
 /** The website's pages for the editor; null until the website has sent its outline. */
-export async function editorPages(): Promise<{ id: string; title: string; texts: EditorText[] }[] | null> {
+export async function editorPages(): Promise<{ id: string; title: string; texts: EditorText[]; photos: OutlinePhoto[] }[] | null> {
 	const [outline, edits] = await Promise.all([storedOutline(), storedEdits()]);
 	if (!outline) return null;
 	return outline.pages.map((page) => ({
 		...page,
+		photos: page.photos ?? [],
 		texts: page.texts.map((text) => {
 			const edit = edits.get(text.key);
 			const now = shownBy(text, edit);
