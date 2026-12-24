@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GoogleClient } from './client.ts';
-import { createComment, liveFile, queryString, renameFile, replyToComment, uploadFile } from './drive.ts';
+import { createComment, downloadRevision, keepRevision, liveFile, queryString, renameFile, replyToComment, uploadFile } from './drive.ts';
 
 describe('queryString', () => {
 	it('quotes a plain folder id as is', () => {
@@ -42,6 +42,26 @@ describe('writing to Drive', () => {
 		await renameFile(client, 'f1', 'Elegie - Viola - LEER.pdf');
 		expect(calls[0]).toMatchObject({ method: 'PATCH', body: { name: 'Elegie - Viola - LEER.pdf' } });
 		expect(calls[0].url.searchParams.get('supportsAllDrives')).toBe('true');
+	});
+});
+
+describe('keeping the original of a straightened scan (#455)', () => {
+	it('marks the current revision before anything replaces it, since Drive drops others after 30 days', async () => {
+		const calls: { method: string; url: URL; body: unknown }[] = [];
+		const client = new GoogleClient({ getToken: async () => 'token' }, (async (input: URL, init: RequestInit) => {
+			calls.push({ method: init.method ?? 'GET', url: new URL(input), body: init.body ? JSON.parse(String(init.body)) : undefined });
+			return Response.json({ headRevisionId: 'r/1' });
+		}) as typeof fetch);
+		expect(await keepRevision(client, 'f1')).toBe('r/1');
+		expect(calls[1]).toMatchObject({ method: 'PATCH', body: { keepForever: true } });
+		expect(calls[1].url.pathname).toBe('/drive/v3/files/f1/revisions/r%2F1');
+		await downloadRevision(client, 'f1', 'r/1');
+		expect(calls[2].url.href).toBe('https://www.googleapis.com/drive/v3/files/f1/revisions/r%2F1?alt=media');
+	});
+
+	it('does not go on when Drive names no revision', async () => {
+		const client = new GoogleClient({ getToken: async () => 'token' }, (async () => Response.json({})) as typeof fetch);
+		await expect(keepRevision(client, 'f1')).rejects.toThrow('no revision');
 	});
 });
 

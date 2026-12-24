@@ -5,6 +5,7 @@
 	import { SERVICE_KINDS } from '#lib/lending/service.ts';
 	import { INSTRUMENT_STATUSES } from '#lib/lending/lending.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import InstrumentPhotos from '#lib/components/InstrumentPhotos.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
 
@@ -191,6 +192,8 @@
 	</form>
 </details>
 
+{#if data.photos}<InstrumentPhotos photos={data.photos} today={data.today} {form} />{/if}
+
 <!-- Repairs and regular care (service.ts): what was done, where, what it cost, and when the next check is due. -->
 <section class="section" aria-labelledby="service-title">
 	<h2 id="service-title" class="ui-label">{s.title}</h2>
@@ -266,7 +269,7 @@
 	{/if}
 </section>
 
-{#if !data.open && !data.history.length && !data.services.length}
+{#if !data.open && !data.history.length && !data.services.length && !data.photos?.length}
 	<form method="POST" action="?/remove" class="remove" use:enhance={saving.submit()} onsubmit={(event) => confirm(t.lending.removeQuestion) || event.preventDefault()}>
 		<button class="btn small ghost danger" disabled={saving.busy}><Icon name="trash" size={14} />{t.lending.remove}</button>
 	</form>

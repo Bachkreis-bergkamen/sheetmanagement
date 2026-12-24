@@ -15,16 +15,17 @@ import type { Notice } from '../push/index.ts';
 import { getAccessList, getLoans, getSignups } from '../repertoire.ts';
 import { channels, channelsSetUp, deliver, reachable } from './deliver.ts';
 import { dutyReminders } from './duty-reminders.ts';
+import { concertEveReminders } from './concert-eve.ts';
 import type { JobResult } from './index.ts';
 import { lendingReminders } from './lending-reminders.ts';
 
 /**
  * Reminders on members' devices or by email (#157, #144, #123): a rehearsal or concert in the
  * next days that someone hasn't answered, rented music and lent instruments (#296) that are due
- * or overdue, and Dienste (#298): the day before a job, and the organisers' call for help. Each
- * reminder goes out once (logged in the store), whichever way reaches the person (see
- * deliver.ts); a few per run, the rest on the next one, so a run stays small. Nobody is woken
- * up: nothing is sent at night.
+ * or overdue, Dienste (#298): the day before a job, and the organisers' call for help, and what to
+ * know the afternoon before a concert (#578). Each reminder goes out once (logged in the store),
+ * whichever way reaches the person (see deliver.ts); a few per run, the rest on the next one, so
+ * a run stays small. Nobody is woken up: nothing is sent at night.
  */
 
 /** Messages per run; the job runs every half hour. */
@@ -65,14 +66,15 @@ export async function sendReminders(now = Date.now()): Promise<JobResult> {
 	if (on.signups && library && !library.schedule.ok) return { ok: false, summary: t.reminders.noCalendar };
 
 	const pending: Pending[] = [];
+	const startOf = (event: ShownEvent) => (event.allDay ? allDayDate : eventDate).format(new Date(event.start));
 	if (library?.schedule.ok && signups && access) {
+		pending.push(...(await concertEveReminders(library.schedule.events, signups.byEvent, access, startOf, now)));
 		const forEvent = (event: ShownEvent) => eventOrchestra(event, (id) => library.concertsById.get(id)?.orchestra);
 		for (const reminder of signupReminders(library.schedule.events, signups.byEvent, access.members, { orchestraOf: forEvent, today })) {
 			const event = reminder.about;
-			const when = event.allDay ? allDayDate.format(new Date(event.start)) : eventDate.format(new Date(event.start));
 			pending.push({
 				...reminder,
-				notice: { title: t.reminders.signupTitle(event.displayTitle), body: t.reminders.signupBody(when), url: `/kalender/${encodeURIComponent(event.id)}`, tag: `signup-${event.id}` },
+				notice: { title: t.reminders.signupTitle(event.displayTitle), body: t.reminders.signupBody(startOf(event)), url: `/kalender/${encodeURIComponent(event.id)}`, tag: `signup-${event.id}` },
 				answers: { eventId: event.id, until: Date.parse(event.start) + 86_400_000 }
 			});
 		}

@@ -212,7 +212,8 @@ const videoData = (video: Pick<AlbumVideo, 'title' | 'start' | 'pieces' | 'appro
 	pieces: video.pieces,
 	...(video.approvedBy ? { approvedBy: video.approvedBy } : {})
 });
-const ORDER = 'ORDER BY day DESC, album, created_at, id';
+/** The rowid last: several added within one millisecond stay in the order they were added; the ids are random. */
+const ORDER = 'ORDER BY day DESC, album, created_at, rowid';
 
 export class SqlAlbumStore implements AlbumStore {
 	private readonly ready: () => Promise<void>;
@@ -335,13 +336,13 @@ export class SqlAlbumStore implements AlbumStore {
 
 	async comments(album: string): Promise<AlbumComment[]> {
 		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM album_comments WHERE album = ? ORDER BY created_at, id').bind(album).all<CommentRow>();
+		const { results } = await this.db.prepare('SELECT * FROM album_comments WHERE album = ? ORDER BY created_at, rowid').bind(album).all<CommentRow>();
 		return results.map(toComment);
 	}
 
 	async commentsBy(email: string): Promise<AlbumComment[]> {
 		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM album_comments WHERE email = ? ORDER BY created_at, id').bind(email).all<CommentRow>();
+		const { results } = await this.db.prepare('SELECT * FROM album_comments WHERE email = ? ORDER BY created_at, rowid').bind(email).all<CommentRow>();
 		return results.map(toComment);
 	}
 
@@ -429,7 +430,7 @@ export class MemoryAlbumStore implements AlbumStore {
 					(filter.public === undefined || photo.public === filter.public) &&
 					(filter.email === undefined || photo.email === filter.email)
 			)
-			.sort((a, b) => b.day.localeCompare(a.day) || a.album.localeCompare(b.album) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+			.sort((a, b) => b.day.localeCompare(a.day) || a.album.localeCompare(b.album) || a.createdAt.localeCompare(b.createdAt))
 			.map((photo) => structuredClone(photo));
 	}
 
@@ -476,7 +477,7 @@ export class MemoryAlbumStore implements AlbumStore {
 	async videos(filter: { album?: string; status?: AlbumVideo['status']; email?: string } = {}) {
 		return this.films
 			.filter((video) => (filter.album === undefined || video.album === filter.album) && (!filter.status || video.status === filter.status) && (filter.email === undefined || video.email === filter.email))
-			.sort((a, b) => b.day.localeCompare(a.day) || a.album.localeCompare(b.album) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+			.sort((a, b) => b.day.localeCompare(a.day) || a.album.localeCompare(b.album) || a.createdAt.localeCompare(b.createdAt))
 			.map((video) => structuredClone(video));
 	}
 
@@ -506,7 +507,7 @@ export class MemoryAlbumStore implements AlbumStore {
 	}
 
 	private ordered(comments: AlbumComment[]) {
-		return comments.map((comment) => structuredClone(comment)).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+		return comments.map((comment) => structuredClone(comment)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 	}
 
 	async comments(album: string) {

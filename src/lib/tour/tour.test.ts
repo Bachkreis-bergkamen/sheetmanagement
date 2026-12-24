@@ -1,28 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import * as t from '#lib/i18n/texts.ts';
-import { placeCard, readOutcome, shouldOffer, tourSteps } from './tour.ts';
+import { basicsCount, cardLimit, howTo, placeCard, readOutcome, shouldOffer, tourSteps } from './tour.ts';
 
 describe('tourSteps', () => {
-	it('shows the essentials, pauses, then offers setting up on the profile', () => {
-		const steps = tourSteps({ account: true });
-		expect(steps.map((step) => step.key)).toEqual(['home', 'parts', 'calendar', 'pieces', 'more', 'setupOffer', 'instruments', 'view', 'notifications', 'install', 'done']);
-		expect(steps.filter((step) => step.chapter === 'basics' && step.key !== 'setupOffer').map((step) => step.path)).toEqual(['/', '/meine-noten', '/kalender', '/stuecke', '/stuecke']);
+	it('keeps the short start to the four places, pauses, then offers setting up', () => {
+		const steps = tourSteps({ account: true, mode: 'short' });
+		expect(steps.map((step) => step.key)).toEqual(['home', 'parts', 'calendar', 'more', 'setupOffer', 'instruments', 'view', 'notifications', 'install', 'done']);
+		expect(basicsCount('short')).toBe(4);
+	});
+
+	it('begins the full guide with the text size and adds the archive', () => {
+		const steps = tourSteps({ account: true, mode: 'full' });
+		expect(basicsCount('full')).toBe(6);
+		expect(steps.map((step) => step.key)).toEqual(['textSize', 'home', 'parts', 'calendar', 'pieces', 'more', 'setupOffer', 'instruments', 'view', 'notifications', 'install', 'done']);
+		expect(steps.filter((step) => step.chapter === 'basics' && step.key !== 'setupOffer').map((step) => step.path)).toEqual(['/', '/', '/meine-noten', '/kalender', '/stuecke', undefined]);
 		expect(steps.filter((step) => step.chapter === 'setup').every((step) => step.path === '/profil')).toBe(true);
 		// The pause stays where the tour is.
 		expect(steps.find((step) => step.key === 'setupOffer')?.path).toBeUndefined();
 	});
 
 	it('leaves out setting up without an account', () => {
-		const steps = tourSteps({ account: false });
-		expect(steps.map((step) => step.key)).toEqual(['home', 'parts', 'calendar', 'pieces', 'more', 'doneOpen']);
+		const steps = tourSteps({ account: false, mode: 'short' });
+		expect(steps.map((step) => step.key)).toEqual(['home', 'parts', 'calendar', 'more', 'doneOpen']);
 		expect(steps.some((step) => step.path === '/profil')).toBe(false);
 	});
 
 	it('has a title and a text for every step', () => {
-		for (const step of [...tourSteps({ account: true }), ...tourSteps({ account: false })]) {
+		for (const step of [...tourSteps({ account: true, mode: 'full' }), ...tourSteps({ account: false, mode: 'full' })]) {
 			const texts = step.key === 'setupOffer' ? t.tour.setupOffer : t.tour.steps[step.key];
 			expect(texts.title).toBeTruthy();
 			expect(texts.body).toBeTruthy();
+		}
+	});
+
+	it('says where to tap on every step that points at something, except the last', () => {
+		const steps = tourSteps({ account: true, mode: 'full' });
+		expect(steps.filter((step) => step.target && !howTo(step.key).length).map((step) => step.key)).toEqual(['done']);
+		expect(howTo('textSize')).toEqual([]);
+	});
+
+	it('quotes the app’s own words, so nobody looks for a button that isn’t there', () => {
+		const said = Object.values(t.tour.how).flat().join(' ');
+		for (const word of [...Object.values(t.signups.answers), t.pwa.save, t.myParts.change, t.signups.status.open, t.nav.home, t.nav.more, t.profile.save]) {
+			expect(said).toContain(`„${word}“`);
 		}
 	});
 });
@@ -42,6 +62,21 @@ describe('readOutcome and shouldOffer', () => {
 		expect(shouldOffer('local', null)).toBe(true);
 		expect(shouldOffer('local', 'skipped')).toBe(false);
 		expect(shouldOffer('local', 'something else')).toBe(true);
+	});
+});
+
+describe('cardLimit', () => {
+	const view = { top: 60, bottom: 780 };
+
+	it('leaves room for the target, unless the card would get too low to read', () => {
+		expect(cardLimit(null, view)).toBe(688);
+		expect(cardLimit({ left: 0, top: 100, width: 300, height: 200 }, view)).toBe(472);
+		expect(cardLimit({ left: 0, top: 100, width: 300, height: 600 }, view)).toBe(688);
+	});
+
+	it('takes the whole space for a target in the header or the tab bar', () => {
+		expect(cardLimit({ left: 0, top: 6, width: 90, height: 48 }, view)).toBe(688);
+		expect(cardLimit({ left: 0, top: 776, width: 90, height: 64 }, view)).toBe(688);
 	});
 });
 

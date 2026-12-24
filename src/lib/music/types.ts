@@ -39,6 +39,8 @@ export interface Part {
 	subfolder?: string;
 	/** When the file was put in Drive (its createdTime), for what's new in the archive. */
 	addedAt?: string;
+	/** Straightened by the app, with the original kept in Drive (#455). */
+	straightened?: boolean;
 	/** Key of the section it belongs to (see PieceDetail.sections). */
 	section: string;
 	/** For sorting within a piece. */

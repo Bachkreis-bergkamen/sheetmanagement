@@ -1,17 +1,21 @@
-/** The tour for new members: the essentials, then setting the app up on their profile; retaken from /profil. */
+/**
+ * The tour for new members, retaken from /profil. Each step says one thing in `body`; `how` holds
+ * the hand-holding ("Tippe auf …"), open in the full guide and behind "Genauer erklären" in the
+ * short one. Words in „…“ are what the app itself says: change both together.
+ */
 export const tour = {
 	label: 'Tour durch die App',
 	welcome: (name: string) => (name ? `Willkommen, ${name}!` : 'Willkommen!'),
-	offer: 'In zwei Minuten siehst du, wo deine Termine und Noten sind, und richtest die App für dich ein.',
-	offerOpen: 'In einer Minute siehst du, wo die Termine und Noten sind.',
-	chapters: {
-		basics: 'Das Wichtigste',
-		basicsHint: (n: number) => `${n} kurze Schritte`,
-		setup: 'Für dich einrichten',
-		setupHint: 'Instrument, Ansicht, Erinnerungen'
+	/** The welcome's question: how someone rates themselves decides how much is explained. */
+	ask: 'Wie möchtest du die App kennenlernen?',
+	modes: {
+		short: { title: 'Kurzeinstieg', who: 'Ich finde mich in Apps schnell zurecht.', size: (n: number) => `${n} Schritte, etwa 1 Minute` },
+		full: { title: 'Ausführliche Führung', who: 'Ich lasse mir gern alles in Ruhe zeigen.', size: (n: number) => `${n} Schritte, etwa 4 Minuten` }
 	},
-	start: 'Tour starten',
 	skip: 'Überspringen',
+	skipHint: 'Du findest die Tour jederzeit im Profil.',
+	skipHintOpen: 'Aufhören kannst du jederzeit.',
+	explain: 'Genauer erklären',
 	end: 'Tour beenden',
 	back: 'Zurück',
 	next: 'Weiter',
@@ -19,23 +23,35 @@ export const tour = {
 	step: (n: number, of: number) => `Schritt ${n} von ${of}`,
 	setupOffer: {
 		title: 'Das Wichtigste kennst du',
-		body: 'Magst du die App noch kurz für dich einrichten? Das dauert eine Minute.',
+		body: 'Magst du die App noch kurz für dich einrichten?',
 		start: 'Einrichten',
 		later: 'Später'
 	},
 	steps: {
-		home: { title: 'Dein nächster Termin', body: 'Hier steht immer, was als Nächstes ansteht. Mit einem Tipp sagst du zu oder ab und öffnest deine Noten dafür.' },
-		parts: { title: 'Meine Noten', body: 'Deine Stimmen für die nächsten Proben und Konzerte, passend zu deinem Instrument. Offline gespeichert gehen sie auch im Probenraum ohne Netz.' },
-		calendar: { title: 'Kalender', body: 'Alle Proben und Konzerte mit Zeit, Ort und Programm. Hier antwortest du auch auf spätere Termine.' },
-		pieces: { title: 'Archiv', body: 'Jedes Stück mit Noten, Hörbeispielen und Hinweisen, unter „Mehr“. Das Feld hier filtert die Liste, auch nach Stimme; die Lupe oben findet alles in der App.' },
-		more: { title: 'Mehr', body: 'Alle weiteren Seiten, zum Beispiel das Archiv und die Chronik. Ganz unten stellst du hell oder dunkel und die Schriftgröße ein.' },
-		instruments: { title: 'Dein Instrument', body: 'Trag ein, was du spielst; danach richtet sich „Meine Noten“. Mit „Speichern“ gilt es überall.' },
-		view: { title: 'Ansicht und Schrift', body: 'Hell, dunkel oder wie dein Gerät, und die Schrift größer, wenn du magst. Probier es gleich aus.' },
-		notifications: { title: 'Erinnerungen', body: 'Lass dich an Antworten, Proben und Leihmaterial erinnern: auf diesem Gerät oder per E-Mail.' },
-		install: { title: 'Aufs Handy', body: 'Als App auf dem Startbildschirm öffnet sich alles mit einem Tipp, auch ohne Netz. Die Anleitung zeigt dir, wie.' },
+		textSize: { title: 'Kannst du alles gut lesen?', body: 'Wähl die Schriftgröße, die dir angenehm ist. Sie gilt sofort und überall in der App.' },
+		home: { title: 'Dein nächster Termin', body: 'Hier steht immer, was als Nächstes ansteht. Mit einem Tipp sagst du zu oder ab.' },
+		parts: { title: 'Meine Noten', body: 'Deine Stimmen für die nächsten Proben und Konzerte, passend zu deinem Instrument.' },
+		calendar: { title: 'Kalender', body: 'Alle Proben und Konzerte. Hier antwortest du auch auf spätere Termine.' },
+		pieces: { title: 'Archiv', body: 'Alle Stücke des Orchesters mit Noten und Hörbeispielen.' },
+		more: { title: 'Mehr', body: 'Hier findest du alles Weitere, zum Beispiel das Archiv mit allen Stücken.' },
+		instruments: { title: 'Dein Instrument', body: 'Trag ein, was du spielst. Danach richtet sich „Meine Noten“.' },
+		view: { title: 'Ansicht und Schrift', body: 'Hell oder dunkel, größer oder kleiner: Probier es gleich aus.' },
+		notifications: { title: 'Erinnerungen', body: 'Lass dich an Proben und offene Antworten erinnern.' },
+		install: { title: 'Aufs Handy', body: 'Leg die App auf den Startbildschirm, dann öffnet sie sich mit einem Tipp.' },
 		done: { title: 'Fertig!', body: 'Viel Spaß beim Spielen. Die Tour findest du hier jederzeit wieder.' },
 		doneOpen: { title: 'Fertig!', body: 'Viel Spaß beim Spielen. Hell, dunkel und die Schriftgröße findest du unter „Mehr“.' }
 	},
+	how: {
+		home: ['Unter dem Termin tippst du auf „Ich komme“, „Vielleicht“ oder „Ich kann nicht“.', 'Das kannst du später jederzeit ändern.', 'Ein Tipp auf den Termin zeigt Ort, Zeit und Programm.'],
+		parts: ['Tippe auf den Knopf mit deiner Stimme, um die Noten zu öffnen.', 'Mit „Offline speichern“ hast du sie auch im Probenraum ohne Netz.', 'Falsches Instrument? Tippe oben auf „Ändern“.'],
+		calendar: ['Tippe in der Leiste auf „Kalender“.', 'Tippe auf einen Termin, um ihn zu öffnen und zu antworten.', '„Antwort fehlt“ heißt: Wir wissen noch nicht, ob du kommst.'],
+		pieces: ['Tippe in das Feld und schreib den Titel oder Komponisten.', 'Tippe auf ein Stück, um Noten und Hörbeispiele zu sehen.', 'Du findest das Archiv unter „Mehr“.'],
+		more: ['Tippe auf „Mehr“, dann öffnet sich eine Liste mit allen Seiten.', 'Ganz unten stellst du hell oder dunkel und die Schriftgröße ein.', 'Verlaufen? „Übersicht“ bringt dich immer zum Anfang zurück.'],
+		instruments: ['Wähl dein Instrument aus.', 'Tippe danach auf „Speichern“.'],
+		view: ['Oben wählst du hell, dunkel oder wie dein Gerät.', 'Darunter wählst du die Schriftgröße.'],
+		notifications: ['Schalte ein, woran du erinnert werden möchtest.', 'Fragt dein Gerät nach, tippe auf „Erlauben“.'],
+		install: ['Tippe auf diese Zeile, wenn du die Tour beendet hast.', 'Eine Anleitung mit Bildern zeigt dir jeden Schritt für dein Gerät.']
+	},
 	retake: 'Tour noch einmal machen',
-	retakeHint: 'Das Wichtigste und deine Einstellungen, Schritt für Schritt.'
+	retakeHint: 'Als Kurzeinstieg oder als ausführliche Führung.'
 } as const;

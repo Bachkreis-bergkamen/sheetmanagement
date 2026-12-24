@@ -577,8 +577,9 @@ a.back {
 	gap: var(--space-1) var(--space-4);
 }
 
-.ui-actions a,
-.ui-actions button {
+/* Quiet text links in a row; a .btn among them keeps its own look. */
+.ui-actions a:where(:not(.btn)),
+.ui-actions button:where(:not(.btn)) {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1);
@@ -593,8 +594,8 @@ a.back {
 	cursor: pointer;
 }
 
-.ui-actions a:hover,
-.ui-actions button:hover {
+.ui-actions a:where(:not(.btn)):hover,
+.ui-actions button:where(:not(.btn)):hover {
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }

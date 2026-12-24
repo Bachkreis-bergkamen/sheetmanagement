@@ -10,6 +10,8 @@ export const reminders = {
 	sent: (n: number, left: number) => `${n === 1 ? '1 Erinnerung' : `${n} Erinnerungen`} verschickt${left ? `, ${left} beim nächsten Mal` : ''}.`,
 	signupTitle: (event: string) => `${event}: Kommst du?`,
 	signupBody: (when: string) => `${when}. Du hast noch nicht zu- oder abgesagt.`,
+	/** The afternoon before a concert (#578). */
+	eveTitle: (event: string) => `Morgen: ${event}`,
 	loanDueTitle: (piece: string) => `${piece} bald zurückgeben`,
 	loanOverdueTitle: (piece: string) => `${piece} ist überfällig`,
 	loanBody: (from: string, due: string) => `Leihmaterial${from ? ` von ${from}` : ''}, Rückgabe bis ${due}.`,

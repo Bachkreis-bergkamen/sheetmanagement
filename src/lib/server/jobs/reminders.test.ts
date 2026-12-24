@@ -26,6 +26,7 @@ const access = buildAccessList({
 });
 const probe = { id: 'probe-1', type: 'probe', past: false, tentative: false, daysUntil: 1, displayTitle: 'Probe', start: '2026-10-24T17:00:00Z', allDay: false, rehearsalIds: [] } as unknown as ShownEvent;
 
+vi.mock('../date-info.ts', () => ({ allDateInfo: async () => new Map() }));
 vi.mock('../library.ts', () => ({ getLibrary: async () => ({ schedule: { ok: true, events: [probe] }, concertsById: new Map() }) }));
 vi.mock('../repertoire.ts', () => ({
 	getAccessList: async () => access,

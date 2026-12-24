@@ -3,7 +3,7 @@ import type { Texts } from '../types.ts';
 /** Allowing notifications on /profil (#157). */
 export const push: Texts['push'] = {
 	title: 'Notifications',
-	lead: "Reminds you on this device of rehearsals and concerts you haven't answered yet, and tells you when your wishes get an answer. If you look after rented music or run the app, you also hear about returns, new wishes and outages.",
+	lead: "Reminds you on this device of rehearsals and concerts you haven't answered yet, sends you the essentials the day before a concert, and tells you when your wishes get an answer. If you look after rented music or run the app, you also hear about returns, new wishes and outages.",
 	enable: 'Allow notifications',
 	disable: 'Turn off',
 	test: 'Send a test',

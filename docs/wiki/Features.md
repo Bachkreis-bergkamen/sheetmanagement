@@ -6,6 +6,8 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 **Overview.** The next rehearsal with what's rehearsed and the notes from the last one, the next concert with its programme, and whatever is waiting for an answer.
 
+**A tour for new members.** On the first visit members choose how much they want explained: a *quick start* through the four main places, or a *full guide* that starts with the text size and says where to tap. Either can be stopped at any time and taken again from the profile.
+
 **My parts.** Each member's own parts, in programme order, for the next concert or any rehearsal. *Concert mode* shows them one after another full screen, *As one PDF* puts them in one file, *Save offline* keeps them for halls without reception. Notes for the member's section or instrument show next to the part. Where their own part is missing, a part that can stand in for it is offered ("Violin III for viola"); it goes into the PDF and the concert mode only if they choose so.
 
 <img src="https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/phone-my-parts.png" width="300" alt="My parts on a phone">
@@ -20,7 +22,7 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 ## For organisers
 
-**Library.** The Drive archive as a searchable list. One page per piece with all parts, duration, publisher, composer portrait, rented music and notes. A background check flags parts that are missing, empty or much shorter than the others (*Missing parts*); it never renames a file by itself. The librarian gives gaps a priority and someone to scan them, one part or a whole piece at once; that person gets a push notification and sees them under *Waiting for you*.
+**Library.** The Drive archive as a searchable list. One page per piece with all parts, duration, publisher, composer portrait, rented music and notes. A background check flags parts that are missing, empty or much shorter than the others (*Missing parts*); it never renames a file by itself. The librarian gives gaps a priority and someone to scan them, one part or a whole piece at once; that person gets a push notification and sees them under *Waiting for you*. Crooked or turned scans are straightened for a whole piece in one go, with a preview first; the originals are kept in Drive and come back with one click.
 
 ![A piece](https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/piece.png)
 
