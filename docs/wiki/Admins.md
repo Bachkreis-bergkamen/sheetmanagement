@@ -8,7 +8,7 @@ Für alle mit dem Recht „Mitglieder und Rechte verwalten“. Eine neue Install
 
 - **Schnell anlegen:** Mitglied einladen, Termin eintragen, Eltern informieren.
 - **Zu erledigen:** die ersten Dinge, die warten. Jede Zeile führt direkt dorthin; **Alle ansehen** zeigt den Rest.
-- **Als Nächstes:** die nächste Probe und das nächste Konzert mit Zu- und Absagen und den Wegen zu Programm, Probenplan, Bestuhlung, Diensten, Karten und (ab dem Probentag) Anwesenheit.
+- **Als Nächstes:** die nächste Probe und das nächste Konzert mit Zu- und Absagen und den Wegen zu Programm, Probenplan, Bestuhlung, Diensten, Karten und (ab dem Probentag) Anwesenheit. Offene Stückwünsche stehen beim Konzert neben dem Programm. Als „Zu erledigen“ zählen sie nicht, weil du sie erst beim Planen brauchst.
 - **Alle Bereiche:** Noten pflegen, Mitglieder, Orchester & App. Eine Zahl heißt: Hier ist etwas offen.
 
 ## Mitglieder

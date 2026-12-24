@@ -382,7 +382,7 @@
 	{/if}
 
 	{#if data.suggestions.wished.length || data.suggestions.longAgo.length}
-		<details class="suggestions" open={data.suggestions.wished.length > 0}>
+		<details class="suggestions" id="vorschlaege" open={data.suggestions.wished.length > 0}>
 			<summary>
 				<Icon name="bulb" size={16} />{t.editor.suggestions}
 				{#if data.suggestions.wished.length}<span class="count">{data.suggestions.wished.length}</span>{/if}

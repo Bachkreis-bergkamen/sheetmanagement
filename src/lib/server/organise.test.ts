@@ -7,6 +7,7 @@ import { PAGES } from '#lib/pages.ts';
 
 const features = { ...ALL_ON };
 vi.mock('./env.ts', () => ({ features: () => features }));
+vi.mock('./event-page/check.ts', () => ({}));
 vi.mock('./duties.ts', () => ({ DUTY_RIGHT: 'dienste.verwalten' }));
 vi.mock('./library.ts', () => ({}));
 vi.mock('./members.ts', () => ({}));
@@ -25,6 +26,13 @@ describe('dateTools', () => {
 	it('gives a concert its own tools', () => {
 		expect(pages(dateTools(concert, all))).toEqual(['programm', 'probenplan', 'bestuhlung', 'dienste', 'karten']);
 		expect(dateTools(concert, all)[0].href).toBe('/kalender/k%201/programm');
+	});
+
+	it('puts open piece wishes beside the programme, for whoever plans it', () => {
+		const wishes = '/kalender/k%201/programm#vorschlaege';
+		expect(dateTools(concert, all, 2)[1]).toMatchObject({ href: wishes, label: '2 Stückwünsche' });
+		expect(dateTools(concert, new Set<Right>(['anmeldungen.sehen']), 2).map((tool) => tool.href)).not.toContain(wishes);
+		expect(dateTools(concert, all).map((tool) => tool.href)).not.toContain(wishes);
 	});
 
 	it("gives a rehearsal its concert's plan, and attendance from the day itself", () => {
