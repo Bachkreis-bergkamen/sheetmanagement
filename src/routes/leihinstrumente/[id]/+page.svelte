@@ -54,6 +54,21 @@
 			{/if}
 		</p>
 		{#if data.open.handover}<p class="note"><span class="muted">{t.lending.handedOver}:</span> {data.open.handover}</p>{/if}
+		<!-- The borrower asks to keep it longer (#549): one tap agrees, or decline with a sentence. -->
+		{#if data.open.wish}
+			<form method="POST" action="?/wish" class="wish" use:enhance={saving.submit({ reset: true })}>
+				<input type="hidden" name="loan" value={data.open.id} />
+				<input type="hidden" name="due" value={data.open.wish.due} />
+				<p><strong>{t.lending.wish.title(data.open.who, data.open.wish.dueText)}</strong></p>
+				{#if data.open.wish.note}<p class="note">{data.open.wish.note}</p>{/if}
+				<button class="btn" name="answer" value="yes" disabled={saving.busy}><Icon name="check" size={16} />{t.lending.wish.agree}</button>
+				<label class="field">
+					{t.lending.wish.declineNote}
+					<input name="declineNote" maxlength="300" />
+				</label>
+				<button class="btn ghost" name="answer" value="no" disabled={saving.busy}>{t.lending.wish.decline}</button>
+			</form>
+		{/if}
 		<!-- Kept longer than agreed: a new date also starts the reminders afresh. -->
 		<details class="due">
 			<summary><Icon name="edit" size={16} />{t.lending.changeDue}</summary>
@@ -316,6 +331,24 @@
 
 	.wide {
 		grid-column: 1 / -1;
+	}
+
+	.wish {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-3);
+		margin: var(--space-3) 0;
+		padding: var(--space-4);
+		border-radius: var(--radius-control);
+		background: color-mix(in oklab, var(--accent) 8%, transparent);
+	}
+
+	.wish p {
+		margin: 0;
+	}
+
+	.wish .field {
+		width: 100%;
 	}
 
 	.due {

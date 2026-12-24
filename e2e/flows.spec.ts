@@ -1,4 +1,4 @@
-import { expect, open, resetDemo, test } from './demo.ts';
+import { expect, open, resetDemo, switchRole, test } from './demo.ts';
 
 /** What members and the orga team do every week; a change that breaks one fails its pull request (#142). */
 test.beforeEach(async ({ page }) => resetDemo(page));
@@ -377,4 +377,29 @@ test('a member downloads their own data (#158)', async ({ page }) => {
 	await expect(page.getByText('Abgeschickt.')).toBeVisible();
 	const after = await (await page.request.get('/profil/daten.json')).json();
 	expect(after.data['Kummerkasten']).toEqual([expect.objectContaining({ Betreff: 'Lautstärke', Von: 'Du', Nachricht: 'Die Bläser sind zu laut.' })]);
+});
+
+test('a borrower asks to keep an instrument longer, and hears yes (#549)', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/profil');
+	const mine = page.locator('#leihinstrumente');
+	await mine.getByText('Länger behalten').click();
+	await mine.getByLabel('Behalten bis').fill('2031-07-15');
+	await mine.getByLabel('Warum?').fill('Für die Musikschule');
+	await mine.getByRole('button', { name: 'Anfragen' }).click();
+	await expect(mine.getByText('noch keine Antwort')).toBeVisible();
+
+	// It waits for whoever looks after the instruments, though the loan itself isn't due yet.
+	await switchRole(page, 'verwaltung');
+	await open(page, '/zu-erledigen');
+	await page.getByRole('link', { name: /Violine 3\/4/ }).click();
+	await expect(page.getByText('Für die Musikschule')).toBeVisible();
+	await page.getByRole('button', { name: 'Einverstanden' }).click();
+	await expect(page.getByText('Neues Rückgabedatum')).toContainText('2031');
+	await expect(page.getByRole('button', { name: 'Einverstanden' })).toBeHidden();
+
+	await switchRole(page, 'mitglied');
+	await open(page, '/profil');
+	await expect(mine).toContainText('2031');
+	await expect(mine.getByText('noch keine Antwort')).toBeHidden();
 });

@@ -75,7 +75,34 @@ export const lending = {
 	/** On /profil, for the member who has one. */
 	mine: 'Instruments on loan to you',
 	mineLead: "The orchestra's instruments you have right now. For questions or damage, contact the person who lends them.",
+	/** "Keep it longer" (#549): the borrower asks, the keepers answer. */
+	wish: {
+		ask: 'Keep it longer',
+		askAgain: 'Ask for another date',
+		until: 'Keep until',
+		note: 'Why? (optional)',
+		send: 'Ask',
+		sent: "Asked. You'll hear as soon as someone answers.",
+		waiting: (due: string) => `Asked to keep it until ${due}, no answer yet.`,
+		refused: (due: string) => `Sorry, keeping it until ${due} isn't possible.`,
+		title: (name: string, due: string) => `${name} would like to keep it until ${due}.`,
+		short: (name: string, due: string) => `${name} would like to keep it longer, until ${due}`,
+		agree: 'Agree',
+		decline: 'Decline',
+		declineNote: 'A short reason (optional)',
+		agreed: (due: string) => `New return date: ${due}.`,
+		declined: 'Declined.',
+		changed: 'The request has changed or was already answered. Reload the page.',
+		problems: { 'bad-date': 'Until when would you like to keep it?', 'not-later': 'The date must be after the current return date.' },
+		notice: {
+			agreedTitle: (instrument: string) => `${instrument}: return date changed`,
+			agreedBody: (due: string) => `You can keep the instrument until ${due}.`,
+			openBody: 'You can keep the instrument; there is no return date for now.',
+			declinedTitle: (instrument: string) => `${instrument}: can't be extended`,
+			declinedBody: (wished: string, due?: string, note?: string) => [`Sorry, keeping it until ${wished} isn't possible.`, due && `Please return it by ${due}.`, note].filter(Boolean).join(' ')
+		}
+	},
 	/** In the data export and "Mitglied löschen". */
-	exported: { instrument: 'Instrument', from: 'Handed over', due: 'Due back', returned: 'Returned on', handover: 'State on handover', returnNote: 'State on return' },
+	exported: { instrument: 'Instrument', from: 'Handed over', due: 'Due back', returned: 'Returned on', handover: 'State on handover', returnNote: 'State on return', wish: 'Asked to keep until', wishNote: 'Reason', declined: 'Declined until', declineNote: 'Answer' },
 	erased: 'Instrument loans (the loans stay, without the name)'
 } as const;

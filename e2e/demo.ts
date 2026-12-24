@@ -26,6 +26,13 @@ export async function resetDemo(page: Page, role: 'verwaltung' | 'mitglied' | 'e
 	expect(skipped.ok()).toBe(true);
 }
 
+/** The other demo user with the data as it is, e.g. to answer what the first one asked. */
+export async function switchRole(page: Page, role: 'verwaltung' | 'mitglied') {
+	const origin = `http://localhost:${DEMO_PORT + test.info().parallelIndex}`;
+	const response = await page.request.post('/demo', { form: { rolle: role, weiter: '/' }, headers: { origin }, maxRedirects: 0 });
+	expect(response.status()).toBe(303);
+}
+
 /** Opens a page and waits until it's interactive, so a click isn't lost before the app has started. */
 export async function open(page: Page, path: string) {
 	await page.goto(path);

@@ -157,6 +157,14 @@ describe('instruments, duties and photos', () => {
 		expect(await openWork(member())).toBeNull();
 	});
 
+	it('include a wish to keep an instrument longer, however far off its date (#549)', async () => {
+		data.lending.mockResolvedValue({
+			loans: async () => [{ instrumentId: 'v1', name: 'Mia', from: '2026-01-01', due: '2027-12-01', wish: { due: '2028-07-15', at: '2026-12-01T10:00:00Z' } }],
+			instruments: async () => [{ id: 'v1', kind: 'Horn' }]
+		});
+		expect((await openItems(member(rights))).map((item) => [item.kind, item.title, item.detail])).toEqual([['instrument', 'Horn', expect.stringContaining('Mia möchte es länger behalten')]]);
+	});
+
 	it('leave the rest standing when their store fails', async () => {
 		for (const store of [data.lending, data.duties, data.album]) store.mockRejectedValue(new Error('D1 down'));
 		data.kummer.mockRejectedValue(new Error('D1 down'));

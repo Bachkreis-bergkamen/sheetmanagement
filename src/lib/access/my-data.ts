@@ -168,7 +168,9 @@ export function lendingData(entries: { loan: InstrumentLoan; instrument: LendIns
 		[e.due]: loan.due ?? '',
 		[e.returned]: loan.returned ?? '',
 		[e.handover]: loan.handover ?? '',
-		[e.returnNote]: loan.returnNote ?? ''
+		[e.returnNote]: loan.returnNote ?? '',
+		...(loan.wish ? { [e.wish]: loan.wish.due, [e.wishNote]: loan.wish.note ?? '' } : {}),
+		...(loan.declined ? { [e.declined]: loan.declined.due, [e.declineNote]: loan.declined.note ?? '' } : {})
 	}));
 	return rows.length ? { [t.lending.title]: rows } : {};
 }

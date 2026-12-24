@@ -17,7 +17,7 @@ export const reminders: Texts['reminders'] = {
 	loanBody: (from: string, due: string) => `Rented music${from ? ` from ${from}` : ''}, due back by ${due}.`,
 	instrumentDueTitle: (instrument: string) => `Return ${instrument} soon`,
 	instrumentOverdueTitle: (instrument: string) => `${instrument} is overdue`,
-	instrumentOwnBody: (due: string) => `The instrument you borrowed, due back by ${due}. If you need it longer, just let us know.`,
+	instrumentOwnBody: (due: string) => `The instrument you borrowed, due back by ${due}. If you need it longer, ask in your profile.`,
 	instrumentKeeperBody: (who: string, due: string) => `Lent to ${who}, due back by ${due}.`,
 	checkOk: 'Archive and calendar reachable.',
 	checkFailed: (names: string) => `Not reachable: ${names}.`,
