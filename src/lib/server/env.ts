@@ -69,6 +69,10 @@ export interface AppEnv {
 	LEGAL_ADDRESS?: string;
 	/** Contact email for privacy questions. */
 	LEGAL_EMAIL?: string;
+	/** Where messages from the website's forms go. Default: LEGAL_EMAIL, else the connected mail account. */
+	CONTACT_EMAIL?: string;
+	/** Where membership applications from the website go, e.g. the club behind the orchestra. Default: like CONTACT_EMAIL. */
+	MEMBERSHIP_EMAIL?: string;
 	/** YouTube Data API key: suggests a piece's duration from its Hörbeispiel (#133). Optional. */
 	YOUTUBE_API_KEY?: string;
 	/** The photo album's storage budget in GB (#408), at most 9.5 so R2 stays in its free 10 GB. Default: 9. */

@@ -128,6 +128,23 @@ Feature *tickets* (opt-in, see `docs/tickets-plan.md`). 404 while off, or when t
 | `404` / `409` | No sale, or `closed`, `ended`, `soldout`, `full` |
 | `429` | Too many orders from one address, buyer or concert in an hour |
 
+### `POST /api/nachricht`: a message from the website
+
+For the forms on the orchestra's website. The app mails the message to the orchestra, with the visitor's address as the reply address, and stores nothing. The recipient is set in the app (`CONTACT_EMAIL`, `MEMBERSHIP_EMAIL`), never by the caller. The visitor gets no copy, so the form can't be used to mail strangers. Needs a connected mail account. Call it from the website's server; there are no CORS headers.
+
+```json
+{ "topic": "kontakt", "name": "Erika Mustermann", "email": "erika@example.org", "subject": "Austausch", "message": "Hallo …" }
+```
+
+`topic` is `kontakt` (default) or `mitgliedschaft`. The subject takes up to 150 characters, the message up to 5000. Never send bank details this way.
+
+| Answer | |
+|---|---|
+| `200 { ok: true }` | Mailed |
+| `400 { ok: false, problem, message }` | `problem` is `name`, `email` or `message` |
+| `429` | `rate`: more than 6 an hour from one address or sender, or 60 in all |
+| `503` | `unavailable`: no mail account connected, or sending failed. Show the visitor an email address instead |
+
 ### `GET /kalender/{token}.ics`: a member's personal calendar
 
 The feed a member creates under **Profil → Termine im eigenen Kalender**. The token in the address is the key, and it ends when the member makes a new link or revokes it. It's not for websites; it's listed here because calendar apps call it without a session.

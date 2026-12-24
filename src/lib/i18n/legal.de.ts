@@ -143,6 +143,12 @@ export const legal = {
 				]
 			},
 			{
+				heading: 'Nachrichten über die Website',
+				paragraphs: [
+					'Falls die Website des Orchesters ihre Formulare über die App verschickt: Die App leitet Name, E-Mail-Adresse und Nachricht per E-Mail über Gmail (Google Ireland Ltd.) an das Orchester oder seinen Verein weiter und speichert die Nachricht nicht. Gegen Missbrauch zählt sie etwa einen Tag lang, wie viele Nachrichten von einer E-Mail-Adresse und einer IP-Adresse kamen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (deine Anfrage) und lit. f DSGVO (Schutz vor Missbrauch).'
+				]
+			},
+			{
 				heading: 'Verbundene Apps',
 				paragraphs: [
 					'Falls das Orchester es erlaubt, kannst du einen KI-Assistenten wie Claude mit deinem Konto verbinden. Er kann dann alles lesen, was du selbst in der App siehst, auch Daten anderer Mitglieder, und, wenn du zustimmst, in deinem Namen handeln. Was er liest, geht an seinen Anbieter; dort gilt dessen Datenschutzerklärung.',

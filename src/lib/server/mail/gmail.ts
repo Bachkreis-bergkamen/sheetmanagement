@@ -22,6 +22,8 @@ export class MailError extends Error {
 export interface MailMessage {
 	from: { name: string; email: string };
 	to: string;
+	/** Where answers go, when not to the sending account: a visitor who wrote through the website. */
+	replyTo?: string;
 	subject: string;
 	/** Plain text; links on lines of their own, so every mail program makes them clickable. */
 	text: string;
@@ -52,11 +54,12 @@ function mailbox(name: string, email: string): string {
 
 /** The message as Gmail wants it: RFC 5322 with CRLF, the body in base64. */
 export function buildMessage(message: MailMessage): string {
-	if (/[\r\n<>,]/.test(message.to) || /[\r\n<>,]/.test(message.from.email)) throw new MailError('Invalid address');
+	if ([message.to, message.from.email, message.replyTo ?? ''].some((address) => /[\r\n<>,]/.test(address))) throw new MailError('Invalid address');
 	const body = base64(message.text.replace(/\r?\n/g, '\r\n')).replace(/.{76}/g, '$&\r\n');
 	return [
 		`From: ${mailbox(message.from.name, message.from.email)}`,
 		`To: ${message.to}`,
+		...(message.replyTo ? [`Reply-To: ${message.replyTo}`] : []),
 		`Subject: ${encodeHeader(message.subject)}`,
 		'MIME-Version: 1.0',
 		'Content-Type: text/plain; charset=UTF-8',

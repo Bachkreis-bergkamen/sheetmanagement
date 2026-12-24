@@ -234,6 +234,8 @@ export const PAGES = {
 	'/api/konzerte.ics': { public: true, endpoint: true },
 	'/api/fotos': { feature: 'album', public: true, endpoint: true },
 	'/api/fotos/[id]/[size]': { feature: 'album', public: true, endpoint: true },
+	// Messages from the website's forms: mailed to the orchestra, never stored.
+	'/api/nachricht': { public: true, endpoint: true },
 	// Browsers fetch the manifest without cookies; pdf.js's WebAssembly files only redirect to the bundled ones.
 	'/manifest.webmanifest': { public: true, endpoint: true },
 	'/pdfjs-wasm/[file]': { public: true, endpoint: true },

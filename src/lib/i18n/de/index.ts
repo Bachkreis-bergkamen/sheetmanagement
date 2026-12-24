@@ -96,6 +96,7 @@ export { feedbackValues } from './feedbackValues.ts';
 export { reports } from './reports.ts';
 export { loans } from './loans.ts';
 export { wishes } from './wishes.ts';
+export { websiteMessage } from './websiteMessage.ts';
 export { legal } from '../legal.de.ts';
 export { legalPage } from './legalPage.ts';
 export { common } from './common.ts';
