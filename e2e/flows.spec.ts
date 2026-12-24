@@ -26,6 +26,38 @@ test('renaming a concert to a name without "Konzert"', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Programm', exact: true })).toBeVisible();
 });
 
+test('a concert and a rehearsal without those words in their names', async ({ page }) => {
+	const add = async (type: string, name: string) => {
+		await open(page, '/kalender?neu=probe#termin');
+		await page.getByRole('radio', { name: type, exact: true }).click();
+		await page.getByLabel('Titel').fill(name);
+		const date = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+		await page.getByRole('textbox', { name: 'Datum' }).fill(date.split('-').reverse().join('.'));
+		await page.getByRole('button', { name: 'In den Kalender eintragen' }).click();
+		await page.getByRole('link', { name: 'Ansehen' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${name}`));
+	};
+	await add('Probe', 'Durchlauf');
+	await expect(page.locator('header.head.probe')).toBeVisible();
+	await add('Konzert', 'Sommerfest');
+	await expect(page.locator('header.head.konzert')).toBeVisible();
+
+	// Like a date from the Google Calendar whose name says nothing: its type is chosen on its page.
+	const choose = async (type: string) => {
+		await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+		await page.getByRole('radio', { name: type, exact: true }).click();
+		await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+		await expect(page.getByText('Der Termin ist im Kalender geändert.')).toBeVisible();
+	};
+	await choose('Termin');
+	await expect(page.locator('header.head.sonstiges')).toContainText('Sommerfest');
+	await open(page, new URL(page.url()).pathname);
+	await choose('Konzert');
+	await expect(page.locator('header.head.konzert')).toContainText('Sommerfest');
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await expectAccessible(page);
+});
+
 test('answering from the start page', async ({ page }) => {
 	// Right on the next date's card, without opening it; the page stays where it is.
 	await open(page, '/');

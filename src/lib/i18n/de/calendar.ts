@@ -9,6 +9,7 @@ export const calendar = {
 		open: 'Bearbeiten',
 		title: 'Termin bearbeiten',
 		save: 'Änderungen speichern',
+		typeHint: 'Der Name sagt nicht, was es ist. Zusagen, Programm und Proben richten sich nach dieser Wahl.',
 		lead: 'Wird direkt im Google Kalender geändert, für alle sichtbar.',
 		saved: 'Gespeichert: Der Termin ist im Kalender geändert.'
 	},

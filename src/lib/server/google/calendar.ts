@@ -30,7 +30,7 @@ export interface CalendarEvent {
 	url?: string;
 	/** The orchestras the app set for it ("EO, A"); ahead of what the title names. */
 	orchestras?: string;
-	/** What the app kept it as ("konzert") when its title doesn't say; the title goes first. */
+	/** What the app kept it as ("konzert") when its title doesn't say (see eventType in events/schedule.ts). */
 	keptType?: string;
 }
 
@@ -97,7 +97,10 @@ export async function patchEventOrchestras(
 }
 
 /** What a change on an event's page sends: empty texts clear a field, a null property removes it. */
-export interface EventChange extends Omit<NewEventBody, 'extendedProperties' | 'location' | 'description'> {
+export interface EventChange extends Omit<NewEventBody, 'extendedProperties' | 'location' | 'description' | 'start' | 'end'> {
+	/** Only when changed: the form shows one day, an event over several keeps its end. */
+	start?: NewEventBody['start'];
+	end?: NewEventBody['end'];
 	location: string;
 	description?: string;
 	extendedProperties: { shared: Record<string, string | null> };

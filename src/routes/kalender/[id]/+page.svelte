@@ -123,6 +123,7 @@
 			editing
 			calendar
 			archive={false}
+			changeable={data.editing.types}
 			writable={data.editing.writable}
 			orchestras={data.editing.orchestras}
 			concerts={data.editing.concerts}

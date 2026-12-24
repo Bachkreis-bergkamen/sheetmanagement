@@ -11,6 +11,7 @@ export const calendar: Texts['calendar'] = {
 		open: 'Edit',
 		title: 'Edit date',
 		save: 'Save changes',
+		typeHint: "The name doesn't say what it is. Sign-ups, programme and rehearsals follow this choice.",
 		lead: 'Changed straight in the Google Calendar, for everyone to see.',
 		saved: 'Saved: the date is changed in the calendar.'
 	},

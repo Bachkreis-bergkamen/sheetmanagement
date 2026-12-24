@@ -44,10 +44,15 @@ export function classify(title: string, keywords: EventKeywords): EventType {
 	return 'sonstiges';
 }
 
-/** What the title says; when it names no type, what the app kept on the event as it was renamed. */
-function eventType(event: CalendarEvent, keywords: EventKeywords): EventType {
+/**
+ * What an event is: what its title says, or what the app kept on it ("Fördervereinsfest" is a
+ * concert). "Probe" in the title always counts; "Konzert" doesn't make a concert of a kept
+ * rehearsal, since rehearsals name their concert ("Durchlauf Herbstkonzert").
+ */
+export function eventType(event: Pick<CalendarEvent, 'title' | 'keptType'>, keywords: EventKeywords): EventType {
 	const said = classify(event.title, keywords);
-	return said === 'sonstiges' ? (KEPT_TYPES.find((type) => type === event.keptType) ?? said) : said;
+	const kept = KEPT_TYPES.find((type) => type === event.keptType);
+	return kept && (said === 'sonstiges' || said === 'konzert') ? kept : said;
 }
 
 /** Distinctive words of a title, e.g. "Probe Herbstkonzert 🎶🍂" → ["herbstkonzert"]. */

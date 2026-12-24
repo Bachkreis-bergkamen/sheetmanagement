@@ -76,10 +76,10 @@ describe('buildSchedule', () => {
 		expect(set[0]).toMatchObject({ orchestra: 'EO, A', concertId: 'autumn' });
 	});
 
-	it('takes the type kept on a renamed event, unless its title says another', () => {
+	it('takes the type kept on an event, unless its title says it is a rehearsal', () => {
 		const set = buildSchedule(
 			[
-				{ ...allDay('p', 'Durchlauf Fördervereinsfest', '2027-03-10'), keptType: 'probe' },
+				{ ...allDay('p', 'Durchlauf Konzert Fördervereinsfest', '2027-03-10'), keptType: 'probe' },
 				{ ...allDay('k', 'Fördervereinsfest', '2027-03-13'), keptType: 'konzert' },
 				{ ...allDay('g', 'Generalprobe', '2027-03-14'), keptType: 'konzert' },
 				{ ...allDay('x', 'Sommerfest', '2027-07-01'), keptType: 'unsinn' }
