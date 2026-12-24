@@ -247,6 +247,8 @@ export const PAGES = {
 	'/api/fahrten': { feature: 'trips', public: true, endpoint: true },
 	// The instruments the website says the orchestras are looking for, ticked on /website.
 	'/api/gesucht': { public: true, endpoint: true },
+	// Rehearsals of the grown-ups' orchestras anyone may come and try, opened on their page.
+	'/api/offene-proben': { public: true, endpoint: true },
 	// The website's texts: read by anyone, sent only by the website itself (checked there).
 	'/api/website-texte': { public: true, endpoint: true },
 	'/api/fotos': { feature: 'album', public: true, endpoint: true },

@@ -594,6 +594,23 @@ test('an editor ticks the instruments the website asks for', async ({ page }) =>
 	expect((await wanted()).map((seat: { instrument: string }) => seat.instrument)).toEqual(['Fagott', 'Bratsche']);
 });
 
+test('a planner opens a rehearsal of the grown-ups to visitors of the website', async ({ page }) => {
+	const invited = async () => (await (await page.request.get('/api/offene-proben')).json()).rehearsals;
+	expect(await invited()).toEqual([]);
+	await open(page, '/kalender/demo-probe-weihnacht-1');
+	await page.getByRole('button', { name: 'Auf der Website einladen' }).click();
+	await expect(page.getByText('Steht auf der Website')).toBeVisible();
+	await expectAccessible(page);
+	expect(await invited()).toMatchObject([{ id: 'demo-probe-weihnacht-1', orchestras: ['EO'] }]);
+	await page.getByRole('button', { name: 'Wieder schließen' }).click();
+	await expect(page.getByText('Nur für Mitglieder')).toBeVisible();
+	expect(await invited()).toEqual([]);
+
+	// Where young players take part, there is nothing to open.
+	await open(page, '/kalender/demo-probe-a');
+	await expect(page.getByRole('heading', { name: 'Offene Probe' })).toHaveCount(0);
+});
+
 test('an editor clicks a text in the website itself and sees the change while typing', async ({ page }) => {
 	const outline = {
 		revision: 'e2e-live',
