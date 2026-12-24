@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { arriving } from '#lib/arriving.svelte.ts';
 	import { logoLook, type LogoLook } from '#lib/music/logo-look.ts';
 	import { shortComposers } from '#lib/repertoire/contents.ts';
 	import { splitList } from '#lib/repertoire/lists.ts';
@@ -17,12 +18,17 @@
 		return allComposers === piece.id ? { names: splitList(piece.composer), more: 0, total: short.names.length + short.more } : { ...short, total: short.names.length + short.more };
 	});
 
+	// A picture that has to be looked up first comes after the page (#634); until then, the drawing.
+	const picture = arriving(
+		() => banner.picture,
+		() => piece.id
+	);
 	// A portrait that doesn't load (Wikimedia unreachable) gives way to the drawing.
 	let portraitFailed = $state<string | null>(null);
-	const portrait = $derived(portraitFailed === piece.id ? null : banner.portrait);
+	const portrait = $derived(portraitFailed === piece.id ? null : (picture.value?.portrait ?? null));
 	// The same for a film's logo or icon (#312).
 	let filmFailed = $state<string | null>(null);
-	const film = $derived(filmFailed === piece.id ? null : banner.film);
+	const film = $derived(filmFailed === piece.id ? null : (picture.value?.film ?? null));
 	/** How the logo sits on the banner, measured once it has loaded. */
 	let look = $state<LogoLook | null>(null);
 	/** Measures the logo when it has loaded, also when it was already there before the page woke up. */
@@ -51,6 +57,7 @@
 <header class="hero">
 	{#if film}
 		<img
+			data-decoration
 			class="film {film.kind} {film.kind === 'logo' ? (look ?? 'measuring') : ''}"
 			src={film.src}
 			alt={film.band ? t.piece.bandPicture(film.name) : film.musical ? t.piece.musicalPicture(film.name) : t.piece.filmPicture(film.name)}
@@ -59,10 +66,10 @@
 		/>
 		<a class="credit" href={film.source} target="_blank" rel="noopener noreferrer">{film.kind === 'icon' ? t.piece.iconCredit : t.piece.portraitCredit}</a>
 	{:else if portrait}
-		<img class="portrait" src={portrait.src} alt={t.piece.portrait(portrait.name)} onerror={() => (portraitFailed = piece.id)} />
+		<img data-decoration class="portrait" src={portrait.src} alt={t.piece.portrait(portrait.name)} onerror={() => (portraitFailed = piece.id)} />
 		<a class="credit" href={portrait.source} target="_blank" rel="noopener noreferrer">{t.piece.portraitCredit}</a>
 	{:else}
-		<div class="art"><PieceArt art={banner.art} /></div>
+		<div class="art"><PieceArt art={picture.value?.film?.musical ? 'musical' : banner.art} /></div>
 	{/if}
 	<div class="hero-text">
 		{#if piece.composer || piece.catalogue}

@@ -80,10 +80,11 @@ export async function pieceView(locals: App.Locals, id: string, url: URL) {
 		const { own, shared } = matchParts(played, choice, music);
 		return [...own.map((part) => ({ part, shared: false })), ...shared.map((part) => ({ part, shared: true }))];
 	});
+	const [recordings, banner, folder] = await Promise.all([recordingsOfPiece(locals, piece.id), bannerOf(piece), folderTools(locals, piece)]);
 	return {
 		// Our own recordings of it from concerts (#408), for members, starting where it starts.
-		recordings: await recordingsOfPiece(locals, piece.id),
-		banner: await bannerOf(piece),
+		recordings,
+		banner,
 		canEdit: locals.access.rights.has('stuecke.bearbeiten') && !!sheet,
 		scans:
 			gaps.length && people.length
@@ -231,7 +232,7 @@ export async function pieceView(locals: App.Locals, id: string, url: URL) {
 		moreByComposer: byComposer.filter((other) => !work || workKey(other.title) !== work).map(summary),
 		sheet: library.sheet,
 		// New sheet music from the app (#193): the folder to create, or uploads into it.
-		folder: await folderTools(locals, piece),
+		folder,
 		// The Stimmen board: the Besetzung row by row with the files that fill it.
 		board: detail && locals.access.rights.has('archiv.bearbeiten') ? partBoard(detail.parts, sheet?.instrumentation, music) : null,
 		canEditBesetzung: canClose,

@@ -183,7 +183,7 @@ export const legal = {
 					'„tour_seen“: merkt sich, dass du die Tour durch die App schon kennst. Enthält eine Prüfsumme deiner E-Mail-Adresse und läuft nach 30 Tagen ab.',
 					'„instrument“: merkt sich auf „Meine Noten“, welches Instrument du spielst, wenn du nicht angemeldet bist. Läuft nach einem Jahr ab.',
 					'„konzerte-ansicht“: merkt sich, ob du den Kalender als Liste oder als Monat sehen willst. Läuft nach einem Jahr ab.',
-					'Im Speicher deines Browsers (localStorage) merkt sich die App, wie du die App eingestellt hast, zum Beispiel Farbschema und Schriftgröße, und welche Stücke und Konzerte du zuletzt über die Schnellsuche geöffnet hast. Diese Angaben verlassen deinen Browser nicht. Speicherst du Stimmen für unterwegs, liegen auch sie in deinem Browser. Zu- und Absagen und Übezeit, die ohne Verbindung entstehen, warten dort, bis dein Gerät wieder online ist.'
+					'Im Speicher deines Browsers (localStorage) merkt sich die App, wie du die App eingestellt hast, zum Beispiel Farbschema und Schriftgröße, und welche Stücke und Konzerte du zuletzt über die Schnellsuche geöffnet hast und welche Stellen eines Hörbeispiels du dir gemerkt hast. Diese Angaben verlassen deinen Browser nicht. Speicherst du Stimmen für unterwegs, liegen auch sie in deinem Browser. Zu- und Absagen und Übezeit, die ohne Verbindung entstehen, warten dort, bis dein Gerät wieder online ist.'
 				]
 			},
 			{

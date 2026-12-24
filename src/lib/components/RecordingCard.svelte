@@ -3,14 +3,17 @@
 	import type { AudioFile } from '#lib/music/listen.ts';
 	import { formatDuration } from '#lib/repertoire/duration.ts';
 	import { recordingName, recordingsTotal, type Recording } from '#lib/repertoire/recordings.ts';
+	import { AudioRemote, YoutubeRemote } from '#lib/practice/recording-remote.svelte.ts';
 	import Icon from './Icon.svelte';
+	import PassageLoop from './PassageLoop.svelte';
 	import YoutubePlayer from './YoutubePlayer.svelte';
 
 	/**
 	 * The piece's Hörbeispiele to hear and watch in the page: one chip per movement, section or
 	 * version, the chosen one below. A YouTube video plays here (nothing loads before it's
 	 * played); any other link opens on its site. Audio files from the piece's folder play below
-	 * in the browser's own player.
+	 * in the browser's own player. Once one plays, its speed and a passage to repeat are set
+	 * under it (#614).
 	 */
 	let { recordings, audio = [], title }: { recordings: Recording[]; audio?: AudioFile[]; title: string } = $props();
 
@@ -20,6 +23,8 @@
 	const index = $derived(chosen.key === key && chosen.index < recordings.length ? chosen.index : 0);
 	const recording = $derived(recordings[index]);
 	const name = (i: number) => recordingName(recordings, i, t.piece.recording);
+	/** The audio files that were played, by address: only those show the controls. */
+	let played = $state<Record<string, HTMLAudioElement>>({});
 	// Per movement on its chip; all together under the player, once each has its length.
 	const total = $derived(recordingsTotal(recordings));
 </script>
@@ -38,7 +43,11 @@
 		{#if !recording}
 			<!-- Only audio files in the folder. -->
 		{:else if recording.youtube}
-			<YoutubePlayer youtube={recording.youtube} start={recording.start} title={`${title} · ${name(index)}`} />
+			<YoutubePlayer youtube={recording.youtube} start={recording.start} title={`${title} · ${name(index)}`}>
+				{#snippet controls(frame)}
+					{#key `${recording.youtube} ${recording.start}`}<PassageLoop recording={recording.youtube!} connect={() => new YoutubeRemote(frame)} />{/key}
+				{/snippet}
+			</YoutubePlayer>
 		{:else}
 			<a class="external" href={recording.url} target="_blank" rel="noopener noreferrer nofollow"><Icon name="headphones" size={16} />{t.practice.recording.open}</a>
 		{/if}
@@ -51,7 +60,8 @@
 			<!-- Loads only what's played: the file streams in parts as it goes. -->
 			<figure class="audio">
 				{#if audio.length > 1 || recordings.length}<figcaption>{file.label}</figcaption>{/if}
-				<audio controls preload="none" src={file.src} title={file.label}></audio>
+				<audio controls preload="none" src={file.src} title={file.label} onplay={(event) => (played[file.src] = event.currentTarget)}></audio>
+				{#if played[file.src]}<PassageLoop recording={file.src} connect={() => new AudioRemote(played[file.src])} />{/if}
 			</figure>
 		{/each}
 	</div>
