@@ -14,10 +14,14 @@
  * The budget is the size at --update plus HEADROOM, rounded up to a whole STEP, so small changes pass
  * and a new library on a page doesn't. A route without its own budget uses "default". When a change
  * is meant to grow a page, run --update and commit the new file with it, so the review sees it.
+ *
+ * The same goes for what a device downloads ahead for offline use (#635, scripts/offline-files.mjs):
+ * `pages` when the app is first opened, `viewer` once a member's own pages are kept.
  */
-import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { offlineFiles } from '../../scripts/offline-files.mjs';
 
 const OUT = '.svelte-kit/output';
 const BUDGETS = '.github/js-budget.json';
@@ -86,7 +90,15 @@ function measure() {
 
 const budgetFor = (bytes) => Math.ceil((kb(bytes) * HEADROOM) / STEP) * STEP;
 
-const measured = measure();
+/** What a device keeps ahead, as { id, bytes } like a route; fonts and pictures are compressed already. */
+function ahead() {
+	return Object.entries(offlineFiles()).map(([part, files]) => ({
+		id: `offline: ${part}`,
+		bytes: files.reduce((sum, file) => sum + (/\.(woff2|png)$/.test(file) ? statSync(join(OUT, 'client', file)).size : size(file)), 0)
+	}));
+}
+
+const measured = [...ahead(), ...measure()];
 
 if (process.argv.includes('--update')) {
 	const routesBudget = Object.fromEntries(
@@ -151,4 +163,4 @@ if (over.length) {
 	);
 	process.exit(1);
 }
-console.log(`\nAll ${rows.length} routes within budget.`);
+console.log(`\nAll ${rows.length} within budget.`);

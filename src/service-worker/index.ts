@@ -9,7 +9,7 @@ import qcms from 'pdfjs-dist/wasm/qcms_bg.wasm?url';
 
 /**
  * Offline mode for rehearsal halls with bad reception (#62). The app's own files come from
- * the cache; pages are fetched fresh and kept, so the last version of every page a member
+ * the cache: those of the pages for the hall from the start, the others once used (#635); pages are fetched fresh and kept, so the last version of every page a member
  * opened still shows without a connection. The music table, every piece's page and "Meine Noten"
  * are kept ahead of time, once a day, so they open offline without having been opened. Parts
  * saved on "Meine Noten" or a piece page are kept too, and the member's parts for their next two
@@ -48,11 +48,39 @@ const RETRY_WARM = 60 * 60 * 1000;
 const DECODERS = [jbig2, openjpeg, qcms].map((url) => ({ path: new URL(url, sw.location.href).pathname }));
 /** Paths come relative to the base path; requests are matched by their absolute path. */
 const ASSETS = new Set([...immutable, ...assets, ...DECODERS].map(({ path }) => `/${path.replace(/^\//, '')}`));
-/** Big files only the door's phones need (the code reader for iPhones): kept once fetched, not on install. */
-const onDemand = (path: string) => path.includes('zxing_reader');
+/**
+ * Which of them are kept ahead of time (#635), written by scripts/offline-files.mjs after the
+ * build: what the pages for the hall need, and the viewer that draws the parts. The other files
+ * are kept once they were used. Without the list (the dev server) nothing is kept ahead.
+ */
+const LIST = '/_app/offline-files.json';
+async function keepAhead(which: 'pages' | 'viewer') {
+	const response = await fetch(LIST, { cache: 'no-store' });
+	if (response.status === 404 || (response.ok && !response.headers.get('content-type')?.includes('json'))) return;
+	if (!response.ok) throw new Error(`${LIST}: ${response.status}`);
+	const files = ((await response.json()) as Record<typeof which, string[]>)[which];
+	// A newer version may be going live: its files aren't this worker's to keep.
+	const missing = (await Promise.all(files.filter((path) => ASSETS.has(path)).map(keepFile))).filter((kept) => !kept);
+	if (missing.length) throw new Error(`${missing.length} files of the app didn't come`);
+}
+
+/** Puts one of the app's files in this version's cache; an unchanged one is taken over from the version before. */
+async function keepFile(path: string): Promise<boolean> {
+	const cache = await caches.open(APP);
+	if (await cache.match(path)) return true;
+	// Only names with a hash say that nothing changed.
+	const before = path.startsWith('/_app/immutable/') ? await caches.match(path) : undefined;
+	const file = before ?? (await fetch(path).catch(() => null));
+	if (!file?.ok) return false;
+	await cache.put(path, file);
+	return true;
+}
+
+/** The app's files a page links: with the page kept, they must be on the device too. */
+const linkedFiles = (html: string) => [...new Set([...html.matchAll(/\/?(_app\/immutable\/[\w./-]+)/g)].map((match) => `/${match[1]}`))].filter((path) => ASSETS.has(path));
 
 sw.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(APP).then((cache) => cache.addAll([...ASSETS].filter((path) => !onDemand(path)))));
+	event.waitUntil(keepAhead('pages'));
 });
 
 // An older version's files aren't deleted here: pages kept by it still link them (see sweep()).
@@ -144,7 +172,9 @@ async function keep(cache: Cache, key: string, response: Response) {
 	const headers = new Headers(response.headers);
 	headers.set(MADE_BY, version);
 	headers.set(KEPT_AT, String(Date.now()));
-	await cache.put(key, new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers }));
+	const body = await response.blob();
+	await cache.put(key, new Response(body, { status: response.status, statusText: response.statusText, headers }));
+	if (headers.get('content-type')?.includes('text/html')) await Promise.all(linkedFiles(await body.text()).map(keepFile));
 }
 /** Entries of the worker's own, kept next to the pages. */
 const own = (path: string) => path.startsWith('/__offline-');
@@ -235,6 +265,8 @@ function tidy() {
  * elsewhere) is left out, not retried.
  */
 async function keepViewers(ids: string[]) {
+	if (!ids.length) return;
+	await keepAhead('viewer').catch(() => undefined);
 	const cache = await caches.open(LIBRARY);
 	await twoAtATime(ids, async (id) => {
 		const path = `/ueben/${encodeURIComponent(id)}`;
@@ -397,7 +429,11 @@ sw.addEventListener('fetch', (event) => {
 				(cached) =>
 					cached ??
 					fetch(request).then(async (response) => {
-						if (response.ok && onDemand(url.pathname)) await (await caches.open(APP)).put(url.pathname, response.clone());
+						// Kept for next time, next to answering; without room on the device it just isn't.
+						if (response.ok) {
+							const copy = response.clone();
+							event.waitUntil(caches.open(APP).then((cache) => cache.put(url.pathname, copy)).catch(() => undefined));
+						}
 						return response;
 					})
 			)
@@ -418,7 +454,7 @@ sw.addEventListener('fetch', (event) => {
 		// Bundled as e.g. "_app/immutable/assets/jbig2.BUnLb-NU.wasm".
 		const asset = [...ASSETS].find((path) => path.endsWith('.wasm') && path.split('/').pop()!.startsWith(`${name}.`));
 		if (asset) {
-			event.respondWith(inApp(asset).then((cached) => cached ?? fetch(request)));
+			event.respondWith(keepFile(asset).then(async (there) => (there && (await inApp(asset))) || fetch(request)));
 			return;
 		}
 	}

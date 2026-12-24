@@ -2,6 +2,8 @@
 	"$comment": "JS per route on a first visit, KB gzip. Written by `pnpm budget --update` after `pnpm build`; checked in CI.",
 	"default": 215,
 	"routes": {
+		"offline: pages": 470,
+		"offline: viewer": 725,
 		"/": 150,
 		"/admin": 175,
 		"/anmelden": 140,

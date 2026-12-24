@@ -9,8 +9,8 @@
 	"scripts": {
 		"dev": "vite dev",
 		"dev:demo": "vite dev --mode demo",
-		"build": "vite build && node scripts/wrap-worker.mjs",
-		"build:demo": "vite build --mode demo && node scripts/wrap-worker.mjs",
+		"build": "vite build && node scripts/wrap-worker.mjs && node scripts/offline-files.mjs",
+		"build:demo": "vite build --mode demo && node scripts/wrap-worker.mjs && node scripts/offline-files.mjs",
 		"preview": "pnpm build && vite preview",
 		"deploy": "pnpm build && cf deploy --prebuilt",
 		"secret": "cf workers secrets update --worker noten --type secret_text",
