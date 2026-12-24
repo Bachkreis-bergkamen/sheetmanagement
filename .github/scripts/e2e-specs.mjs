@@ -26,6 +26,7 @@ const FLOWS = 'e2e/flows.spec.ts';
 const TOUR = 'e2e/tour.spec.ts';
 const INSTALL = 'e2e/install.spec.ts';
 const ACCESS = 'e2e/access.spec.ts';
+const MEMORIES = 'e2e/start-memories.spec.ts';
 
 /** Files no spec looks at: docs, unit tests, housekeeping, and what only production runs. */
 const IGNORED = [
@@ -79,7 +80,7 @@ const SHARED = [
  * a route not listed here runs PAGES and FLOWS, which between them open most pages.
  */
 const ROUTES = {
-	'': [PAGES, FLOWS, TOUR, INSTALL, ACCESS], // the start page: greeting, the tour's first card, the install hint, a parent's data
+	'': [PAGES, FLOWS, TOUR, INSTALL, ACCESS, MEMORIES], // the start page: greeting, the tour's first card, the install hint, a parent's data, what it remembers
 	ueben: [PRACTICE],
 	'meine-noten': [PRACTICE, PAGES, FLOWS, TOUR],
 	install: [INSTALL, PAGES],
