@@ -74,6 +74,8 @@ interface SamplePiece {
 	movements?: number[];
 	/** Parts with a status word: a placeholder doc for FEHLT, a PDF otherwise. */
 	gaps?: Record<string, 'FEHLT' | 'LEER' | 'UNVOLLSTÄNDIG'>;
+	/** The Besetzung in the sheet; most have none, so there is something to read from the scores. */
+	instrumentation?: string;
 	/** A score's instrument names, at the left of its staves (#249). */
 	staves?: string[];
 	/** Old file names as scanned years ago, for trying the naming check on /namen. */
@@ -137,7 +139,9 @@ const PIECES: SamplePiece[] = [
 		composer: 'Wolfgang Amadeus Mozart',
 		duration: '17:30',
 		publisher: 'Bärenreiter',
-		parts: ['Partitur', ...STRINGS]
+		parts: ['Partitur', ...STRINGS],
+		// Strings only, so a flute player sees "spielt hier nicht mit" (#506).
+		instrumentation: 'Geige 1 & 2, Bratsche, Cello, Kontrabass'
 	},
 	{
 		id: 'demo-egmont',
@@ -218,6 +222,18 @@ const PIECES: SamplePiece[] = [
 		duration: '42:00',
 		parts: ['Partitur', 'Flöte', 'Klarinette in B', 'Horn in F', ...STRINGS],
 		movements: [1, 2, 4]
+	},
+	{
+		// No score, and two voices of its Besetzung missing: the archive shows how much is there.
+		id: 'demo-donau',
+		folder: 'Strauss Op. 314 - An der schönen blauen Donau',
+		short: 'Donauwalzer',
+		title: 'An der schönen blauen Donau',
+		composer: 'Johann Strauss',
+		duration: '10:00',
+		parts: ['Flöte', 'Oboe', 'Klarinette in B', 'Horn in F', 'Pauke', ...STRINGS],
+		gaps: { Oboe: 'FEHLT', Pauke: 'FEHLT' },
+		instrumentation: 'Flöte; Oboe; Klarinette; Horn; Pauke; Geige 1 & 2; Bratsche; Cello; Kontrabass'
 	}
 ];
 
@@ -386,8 +402,7 @@ export function demoData(now: number): Map<TabKey, DemoRow[]> {
 				arranger: p.arranger ?? '',
 				duration: p.duration ?? '',
 				publisher: p.publisher ?? '',
-				// A Besetzung for the strings-only piece, so a flute player sees "spielt hier nicht mit" (#506).
-				...(p.id === 'demo-nachtmusik' ? { instrumentation: 'Geige 1 & 2, Bratsche, Cello, Kontrabass' } : {}),
+				...(p.instrumentation ? { instrumentation: p.instrumentation } : {}),
 				// Film music shows the film's logo on its banner (#312).
 				...(p.id === 'demo-007' ? { genre: 'Filmmusik' } : {}),
 				// Background for the Moderation and the Programmheft (#411), for two, so the gaps show.

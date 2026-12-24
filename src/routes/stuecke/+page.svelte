@@ -14,6 +14,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Nothing from '#lib/components/Nothing.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import VoicesThere from '#lib/components/VoicesThere.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import { config } from '#lib/config/index.ts';
 	import { dateFormat } from '#lib/events/format.ts';
@@ -322,10 +323,16 @@
 									{/if}
 								</span>
 								<span class="side">
-									{#if piece.status !== 'ok'}
-										<span class="status {piece.status}">{t.pieces.status[piece.status]}</span>
+									{#if piece.voices || piece.status !== 'ok' || piece.noScore}
+										<span class="marks">
+											{#if piece.voices}
+												<VoicesThere voices={piece.voices} />
+											{:else if piece.status !== 'ok'}
+												<span class="status {piece.status}">{t.pieces.status[piece.status]}</span>
+											{/if}
+											{#if piece.noScore}<span class="status missing">{t.pieces.noScore}</span>{/if}
+										</span>
 									{/if}
-									{#if piece.noScore}<span class="status missing">{t.pieces.noScore}</span>{/if}
 									{#if piece.status !== 'none'}<span class="parts">{t.pieces.parts(piece.partCount)}</span>{/if}
 									<span class="chevron"><Icon name="chevron" size={16} /></span>
 								</span>
@@ -614,6 +621,12 @@
 		font-size: var(--text-sm);
 	}
 
+	.marks {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
 	.status {
 		padding: 1px var(--space-2);
 		white-space: nowrap;
@@ -668,6 +681,13 @@
 
 		.side {
 			gap: var(--space-2);
+		}
+
+		/* One above the other, so the title keeps its room. */
+		.marks {
+			flex-direction: column;
+			align-items: flex-end;
+			gap: var(--space-1);
 		}
 	}
 </style>

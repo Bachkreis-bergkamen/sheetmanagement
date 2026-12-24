@@ -12,6 +12,10 @@ export const pieces: Texts['pieces'] = {
 	needsWork: 'With gaps',
 	/** No conductor's score in the archive, beside the other status. */
 	noScore: 'Score missing',
+	/** Beside the bar for the voices of the Besetzung, in place of "Parts missing". */
+	percent: (percent: number) => `${percent}%`,
+	voicesThere: (there: number, total: number, percent: number) =>
+		`${there} of ${total} parts there (${percent}%), ${total - there} missing (${100 - percent}%)`,
 	noMusic: 'Without music',
 	byComposer: (composer: string) => `Works by ${composer}`,
 	clearComposer: 'Remove composer filter',

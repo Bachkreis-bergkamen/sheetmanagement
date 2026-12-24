@@ -10,6 +10,10 @@ export const pieces = {
 	needsWork: 'Mit Lücken',
 	/** No conductor's score in the archive, beside the other status. */
 	noScore: 'Partitur fehlt',
+	/** Beside the bar for the voices of the Besetzung, in place of "Stimmen fehlen". */
+	percent: (percent: number) => `${percent} %`,
+	voicesThere: (there: number, total: number, percent: number) =>
+		`${there} von ${total} Stimmen da (${percent} %), ${total - there} ${total - there === 1 ? 'fehlt' : 'fehlen'} (${100 - percent} %)`,
 	noMusic: 'Ohne Noten',
 	byComposer: (composer: string) => `Werke von ${composer}`,
 	clearComposer: 'Komponisten-Filter entfernen',

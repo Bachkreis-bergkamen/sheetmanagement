@@ -44,6 +44,7 @@ Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf b
 
 ### Lücken und Meldungen
 
+- **Archiv:** Fehlen Stimmen, zeigt ein Balken, wie viel Prozent der Besetzung da sind. Die Partitur zählt nicht mit; fehlt sie, steht **Partitur fehlt** daneben. Ohne eingetragene Besetzung bleibt es bei **Stimmen fehlen**.
 - **Fehlende Stimmen** zeigt alle Lücken. Mit **Scan planen** gibst du eine Lücke weiter, mit Priorität und einer Person; sie bekommt Bescheid.
 - **Laut Besetzung, keine Stimme** heißt dort: Die Besetzung nennt ein Instrument, für das es keine Datei gibt. Eine Datei **Percussion** oder **Schlagwerk** zählt für alle Schlaginstrumente, außer die Besetzung sagt genauer, was sie enthält (**Percussion: Triangel & Becken**). Eine Stimme, die nicht nötig ist, bekommt in der Besetzung **(ad lib.)** und fehlt dann nicht mehr.
 - **Meldungen** sammelt, was Mitglieder gemeldet haben.

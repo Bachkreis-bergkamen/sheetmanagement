@@ -3,7 +3,7 @@ import { config } from '#lib/config/index.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import type { OrchestraConfig } from '#lib/config/index.ts';
 import type { Catalog } from '#lib/music/catalog.ts';
-import { unscoredVoices } from '#lib/music/instrumentation.ts';
+import { voiceCount } from '#lib/music/instrumentation.ts';
 import { movementsIn } from '#lib/music/sections.ts';
 import { namedSections } from '#lib/music/section-picks.ts';
 import { searchText } from '#lib/music/text.ts';
@@ -152,7 +152,7 @@ function buildLibrary(
 		const catalogue = row?.catalogue ?? detail.catalogue;
 		pieces.push({
 			...summary(detail),
-			status: pieceStatus(detail, row?.instrumentation, music),
+			...pieceState(detail, row?.instrumentation, music),
 			title,
 			composer,
 			catalogue,
@@ -277,11 +277,12 @@ function summary({ id, title, composer, catalogue, category, programs, partCount
 
 /**
  * The status from the file names, and "Stimmen fehlen" too when the Besetzung names a voice
- * without a part to play from (#249): it outranks pages missing inside a part.
+ * without a part to play from (#249): it outranks pages missing inside a part. With `voices`,
+ * how many are there, only while some are missing.
  */
-export function pieceStatus(detail: PieceDetail, instrumentation: string | undefined, music: OrchestraConfig): PieceStatus {
-	if (detail.status !== 'ok' && detail.status !== 'incomplete') return detail.status;
-	return unscoredVoices(detail, instrumentation, music).length ? 'missing' : detail.status;
+export function pieceState(detail: PieceDetail, instrumentation: string | undefined, music: OrchestraConfig): Pick<PieceSummary, 'status' | 'voices'> {
+	const voices = detail.status === 'empty' ? undefined : voiceCount(detail, instrumentation, music);
+	return voices && voices.there < voices.total ? { status: 'missing', voices } : { status: detail.status };
 }
 
 function eventDate(event: ShownEvent): FuzzyDate {

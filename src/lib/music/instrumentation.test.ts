@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '#lib/config/index.ts';
-import { instrumentationFromParts, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, tidyRecognised, unreadEntries, voiceText, withoutReported, writeInstrumentation } from './instrumentation.ts';
+import { instrumentationFromParts, missingVoices, pickedVoices, readInstrumentation, scoredFor, scoredVoices, tidyRecognised, unreadEntries, voiceCount, voiceText, withoutReported, writeInstrumentation } from './instrumentation.ts';
+import { percentThere } from './percent-there.ts';
 import { createInstrumentMatcher, parsePartName } from './part-name.ts';
 import type { Part } from './types.ts';
 
@@ -153,6 +154,31 @@ describe('missingVoices', () => {
 		const left = (besetzung: string, ...reported: string[]) => withoutReported(readInstrumentation(besetzung, config), reported, config).map(voiceText);
 		expect(left('Klarinette 1 & 2; Oboe', 'Klarinette II')).toEqual(['Klarinette 1', 'Oboe']);
 		expect(left('Klarinette 1; Oboe', 'Klarinette', '')).toEqual(['Oboe']);
+	});
+});
+
+describe('voiceCount', () => {
+	const count = (instrumentation: string | undefined, ...names: string[]) => voiceCount({ parts: names.map((name) => part(name)), sections: [] }, instrumentation, config);
+
+	it('counts each numbered voice, but not the score or optional voices', () => {
+		expect(count('Flöte 1 & 2; Oboe; Harfe (ad lib.)', 'Partitur.pdf', 'Flöte 1.pdf')).toEqual({ there: 1, total: 3 });
+	});
+
+	it('takes placeholders and empty files as missing, incomplete ones as there', () => {
+		expect(count('Flöte; Oboe; Geige 1', 'Flöte - FEHLT', 'Oboe - LEER.pdf', 'Geige 1 - UNVOLLSTÄNDIG.pdf')).toEqual({ there: 1, total: 3 });
+	});
+
+	it('counts percussion as the completeness check does, in a collective part', () => {
+		expect(count('Flöte; Oboe; Pauke; Triangel; Becken', 'Flöte.pdf', 'Schlagwerk.pdf')).toEqual({ there: 4, total: 5 });
+	});
+
+	it('says nothing without a Besetzung it can read', () => {
+		expect(count(undefined, 'Flöte.pdf')).toBeUndefined();
+		expect(count('noch klären', 'Flöte.pdf')).toBeUndefined();
+	});
+
+	it('rounds to 0 and 100 percent only when none or all are there', () => {
+		expect([[0, 9], [1, 300], [2, 3], [299, 300], [9, 9]].map(([there, total]) => percentThere({ there, total }))).toEqual([0, 1, 67, 99, 100]);
 	});
 });
 
