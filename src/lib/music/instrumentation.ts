@@ -1,7 +1,7 @@
 import type { OrchestraConfig } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { instrumentLabel } from './instrument-label.ts';
-import { bySection, matchParts, playedParts, playsOwnVoice, standsInFor, type InstrumentChoice } from './my-parts.ts';
+import { bySection, matchParts, playedParts, playsOwnVoice, setsFor, standsInFor, type InstrumentChoice } from './my-parts.ts';
 import { AD_LIB, createInstrumentMatcher, formatBars, parsePartName, readBars, type BarRange, type InstrumentMatcher } from './part-name.ts';
 import { tokenize } from './text.ts';
 import type { Part, PieceDetail } from './types.ts';
@@ -430,17 +430,68 @@ export function standInParts(parts: Part[], choice: InstrumentChoice, config: Or
 	});
 }
 
+/** A collective instrument ("Percussion", "Mallet Percussion") and what its part may have in it. */
+interface Collective {
+	/** Any percussion, not only one set like the mallets. */
+	general: boolean;
+	instruments: string[];
+}
+
+const collectives = new WeakMap<object, Map<string, Collective>>();
+/** The orchestra's collective instruments, worked out once: every piece of the archive asks. */
+function collectivesOf(config: OrchestraConfig): Map<string, Collective> {
+	let known = collectives.get(config.instruments);
+	if (!known) {
+		known = new Map();
+		for (const { name, holds = [] } of config.instruments) {
+			const sets = setsFor(name, config);
+			if (!sets.length) continue;
+			const own = sets.filter((set) => set.instruments.includes(name));
+			const instruments = own.length ? own.flatMap((set) => set.instruments) : [...sets.flatMap((set) => set.instruments), ...holds];
+			// Never its own kind: "Mallet Percussion 1" says nothing about the second player's part.
+			known.set(name, { general: !own.length, instruments: instruments.filter((instrument) => instrument !== name) });
+		}
+		collectives.set(config.instruments, known);
+	}
+	return known;
+}
+
+/**
+ * The instruments a collective part may well have in it although its name doesn't say so: a file
+ * "Percussion" or "Schlagwerk" is where the score's triangle and bass drum are printed, one called
+ * "Mallet Percussion" has the mallets. Where the Besetzung spells what its percussion plays
+ * ("Percussion: Triangel & Becken; Mallet Percussion: Glockenspiel"), the part is only that, and
+ * the glockenspiel's is still missing.
+ */
+function heldUnnamed(voices: ScoredVoice[], parts: Part[], config: OrchestraConfig): Set<string> {
+	const known = collectivesOf(config);
+	const general = voices.filter((voice) => known.get(voice.instrument)?.general);
+	const spelled = general.length > 0 && general.every((voice) => voice.holds?.length);
+	const unnamed = parts.filter((part) => part.status !== 'missing').flatMap((part) => part.voices.filter((voice) => !voice.holds?.length));
+	return new Set(
+		unnamed.flatMap(({ instrument }) => {
+			const collective = known.get(instrument);
+			return collective?.general && spelled ? general.flatMap((voice) => voice.holds!) : (collective?.instruments ?? []);
+		})
+	);
+}
+
 /**
  * The voices of the Besetzung without a part to play from. A part for several instruments
  * ("Violoncello & Kontrabass") or a shared one ("C-Stimmen") counts for each it covers. An
  * optional voice is never missing, and one that a stand-in plays whole isn't either (#457); a
  * stand-in for some bars is named with the voice that's still missing: "Horn (auch Trompete, T. 111–144)".
+ * Percussion that a collective part may have in it isn't missing either (see heldUnnamed).
  */
 export function missingVoices(voices: ScoredVoice[], parts: Part[], config: OrchestraConfig): ScoredVoice[] {
 	const covered = (choice: InstrumentChoice) => {
 		const match = matchParts(parts, choice, config);
 		return match.own.some((part) => playsOwnVoice(part, choice)) || match.shared.length > 0;
 	};
+	const unnamed = heldUnnamed(voices, parts, config);
+	/** By a collective part, or, for a collective voice, by its instruments' own parts ("Glockenspiel"). */
+	const collected = (instrument: string, holds: string[] = []) =>
+		unnamed.has(instrument) || (holds.length > 0 && holds.every((held) => matchParts(parts, { instrument: held, numbers: [] }, config).own.length > 0));
 	/** By a part named for it ("Violine 3 für Bratsche"), or by one the Besetzung names ("Bratsche (auch Geige 3)"). */
 	const replaced = (instrument: string, number: number, subs: Substitute[] = []) =>
 		parts.some((part) => standsInFor(part, instrument, number)) ||
@@ -454,6 +505,7 @@ export function missingVoices(voices: ScoredVoice[], parts: Part[], config: Orch
 		);
 	return voices.flatMap(({ instrument, numbers, holds, solo, subs, optional }): ScoredVoice[] => {
 		if (optional) return [];
+		if (!solo && collected(instrument, holds)) return [];
 		if (solo) {
 			// The soloist's own part, or the instrument's only one when the section doesn't play.
 			const own = parts.some((part) => part.kind === 'solo' && part.instruments.includes(instrument));
@@ -464,6 +516,18 @@ export function missingVoices(voices: ScoredVoice[], parts: Part[], config: Orch
 		if (!missing.length) return [];
 		const partly = joinSubs([], inParts(instrument, missing.filter((number) => number > 0)));
 		return [{ instrument, numbers: missing.filter((number) => number > 0), ...(holds ? { holds } : {}), ...(partly.length ? { subs: partly } : {}) }];
+	});
+}
+
+/** The voices less those someone has already reported missing ("Klarinette II"), so they're listed once. */
+export function withoutReported(voices: ScoredVoice[], reported: string[], config: OrchestraConfig): ScoredVoice[] {
+	const known = reported.flatMap((label) => voicesOf(label, config));
+	return voices.flatMap((voice) => {
+		const same = known.filter((each) => each.instrument === voice.instrument && !!each.solo === !!voice.solo);
+		if (!same.length) return [voice];
+		if (!voice.numbers.length || same.some((each) => !each.numbers.length)) return [];
+		const numbers = voice.numbers.filter((number) => !same.some((each) => each.numbers.includes(number)));
+		return numbers.length ? [{ ...voice, numbers }] : [];
 	});
 }
 
