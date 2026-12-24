@@ -18,6 +18,14 @@ export const website = {
 	checkGerman: 'Zuletzt wurde nur der englische Text geändert. Passt der deutsche noch?',
 	texts: 'Texte',
 	photos: 'Fotos',
+	wanted: {
+		title: 'Gerade suchen wir',
+		none: 'nichts angekreuzt',
+		hint: 'Was du ankreuzt, steht auf der Seite „Mitspielen“ und auf der Startseite. Ist nichts angekreuzt, zeigt die Website davon nichts.',
+		save: 'Speichern',
+		ask: 'Seit drei Monaten hat sich hier nichts geändert. Sucht ihr das noch?',
+		confirm: 'Ja, stimmt noch'
+	},
 	live: {
 		view: 'Ansicht',
 		live: 'Live',

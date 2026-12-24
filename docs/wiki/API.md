@@ -56,6 +56,7 @@ The concerts an organiser published on the concert's page (box *Website*), for t
 | `organizer` | Set when another ensemble organises it. Then use its `ticketUrl`, never `/api/karten` |
 | `tickets` | `true`: reserve through [`/api/karten/{id}`](#get-post-apikartenconcert-concert-tickets) |
 | `text`, `ticketNote` | `{ de?, en? }` |
+| `program[].about` | The background to the piece, only when the organiser ticked *Texte zu den Stücken zeigen*: `paragraphs` and `sources`, each a list of `{ text }` and `{ url, label }`. In the language it was written in |
 
 ### `GET /api/konzerte.ics`: published concerts as a calendar
 
@@ -83,6 +84,14 @@ The trips an organiser published on the trip's page (box *Website*). `upcoming` 
 ```
 
 `stops` (places with days and a position rounded to about a kilometre) is there only when the organiser chose to show the places. `concerts` lists the trip's published concerts, never those of a `probenfahrt`; each of them carries `trip: { slug, title }` in `/api/konzerte`. Participants, plan, rooms and lists are never in the feed. Photos come from `/api/fotos?fahrt=<id>`.
+
+### `GET /api/gesucht`: open seats
+
+The instruments someone ticked under **Website → Gerade suchen wir** (right *website.bearbeiten*); never worked out from the member list. An empty list means there is nothing to show. Cached for 1 minute.
+
+```json
+{ "version": 1, "orchestra": "Musterorchester", "wanted": [{ "orchestra": "EO", "instrument": "Bratsche" }] }
+```
 
 ### `GET /api/fotos`: photos for the website
 
@@ -137,6 +146,8 @@ Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), n
 ```
 
 `url` (optional) is the website's address. With it, **Website** shows the website in a frame, where editors click what they want to change. The website has to allow that (`frame-ancestors`) and to answer the editor's messages; they are listed in the website's `src/lib/live/editor.ts`.
+
+`programme` (optional) is the address of a concert's programme for the phone, with `{slug}` for the concert's `slug`. The Programmheft then prints a QR code to it. Send it only once guests can open the website.
 
 A website behind a preview password can let the frame in: its address carries `?bearbeiten=<pass>`, and `POST` with `{ "pass": "…" }` answers 204 while that pass is good (10 minutes), else 403.
 

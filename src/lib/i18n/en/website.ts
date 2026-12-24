@@ -20,6 +20,14 @@ export const website: Texts['website'] = {
 	checkGerman: 'Only the English text was changed last. Does the German one still fit?',
 	texts: 'Texts',
 	photos: 'Photos',
+	wanted: {
+		title: 'We’re looking for',
+		none: 'nothing ticked',
+		hint: 'What you tick is shown on the page “Join” and on the start page. With nothing ticked, the website doesn’t mention it.',
+		save: 'Save',
+		ask: 'Nothing has changed here for three months. Are you still looking for these?',
+		confirm: 'Yes, still true'
+	},
 	live: {
 		view: 'View',
 		live: 'Live',

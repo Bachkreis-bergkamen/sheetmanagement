@@ -5,6 +5,9 @@ import { reportGaps, reportRows } from '#lib/repertoire/music-report.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import { isOn, orchestra } from '#lib/server/env.ts';
 import { getLibrary, reportPieces } from '#lib/server/library.ts';
+import { publicFeed, publishedIds } from '#lib/server/public-concerts.ts';
+import { programmeUrl } from '#lib/server/website-texts.ts';
+import { qrPath } from '#lib/tickets/qr.ts';
 import { reportScopeOf, setReportScope } from '#lib/server/report-scope.ts';
 import type { Actions, PageServerLoad } from './$types';
 import * as t from '#lib/i18n/texts.ts';
@@ -15,6 +18,16 @@ import * as t from '#lib/i18n/texts.ts';
  * "Wissenswertes" (#411): a Programmheft for the audience and a sheet for the moderation.
  */
 const KINDS = { zettel: 'handout', setlist: 'setlist', programmheft: 'booklet', moderation: 'moderation' } as const;
+
+/** The code to the programme on the website, for the Programmheft: only for a published concert, once guests can open the website. */
+async function programmeCode(id: string) {
+	const published = await publishedIds();
+	if (!published.has(id)) return null;
+	const { upcoming, past } = publicFeed(await getLibrary(), published);
+	const slug = [...upcoming, ...past].find((concert) => concert.id === id)?.slug;
+	const url = slug ? await programmeUrl(slug).catch(() => null) : null;
+	return url && qrPath(url, 0);
+}
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
 	const library = await getLibrary();
@@ -30,6 +43,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		kind,
 		canReport,
 		cover: orchestra().cover,
+		code: kind === 'booklet' ? await programmeCode(concert.id) : null,
 		concert: {
 			id: concert.id,
 			title: concert.title,

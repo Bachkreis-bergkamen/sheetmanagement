@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { memoryStore } from './db/memory.ts';
 import type { Library, LibraryConcert, LibraryPiece } from './library.ts';
+import type { PublicDetails } from './public-concerts.ts';
 
 const store = memoryStore();
 vi.mock('./db/index.ts', () => ({ getStore: () => store }));
@@ -60,6 +61,19 @@ describe('publicFeed', () => {
 			partners: [],
 			program: [{ title: 'Eine kleine Nachtmusik', composer: 'Mozart' }, { title: 'Zugabe' }]
 		});
+	});
+
+	it('has the texts on the pieces only where an organiser ticked them', () => {
+		const facts = 'Für einen Abend in Wien.\n\nQuelle: https://example.org/kv525';
+		const withFacts = { ...library, piecesById: new Map([['p1', { id: 'p1', title: 'Eine kleine Nachtmusik', composer: 'Mozart', sheet: { facts } } as unknown as LibraryPiece]]) } as Library;
+		const herbst = (details: PublicDetails) => publicFeed(withFacts, new Set(['herbst']), new Map([['herbst', details]])).upcoming[0];
+		expect(JSON.stringify(herbst({}))).not.toContain('Wien');
+		const shown = herbst({ pieceTexts: true });
+		expect(shown.program).toEqual([
+			{ title: 'Eine kleine Nachtmusik', composer: 'Mozart', about: { paragraphs: [[{ text: 'Für einen Abend in Wien.' }]], sources: [[{ url: 'https://example.org/kv525', label: 'example.org' }]] } },
+			{ title: 'Zugabe' }
+		]);
+		expect(shown).not.toHaveProperty('pieceTexts');
 	});
 
 	it('makes calendar events of the upcoming ones only', () => {
