@@ -78,6 +78,14 @@ test('the Programmheft has a cover like the poster, in three colours', async ({ 
 
 test('archive and a piece', async ({ page }) => {
 	await open(page, '/stuecke');
+	// How much of the Besetzung is there; the missing score is said on its own.
+	const waltz = page.getByRole('link', { name: /An der schönen blauen Donau/ });
+	await expect(waltz).toContainText('8 von 10 Stimmen da (80 %), 2 fehlen (20 %)');
+	await expect(waltz).toContainText('Partitur fehlt');
+	await expect(waltz).not.toContainText('Stimmen fehlen');
+	// Without a Besetzung nobody knows of how many: the label stays.
+	await expect(page.getByRole('link', { name: /Egmont Ouvertüre/ })).toContainText('Stimmen fehlen');
+	await expectAccessible(page);
 	await page.getByRole('link', { name: /Egmont Ouvertüre/ }).click();
 	await expect(page).toHaveURL(/\/stuecke\/demo-egmont$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Egmont Ouvertüre' })).toBeVisible();
