@@ -1,0 +1,70 @@
+# Für Notenwart und Orga
+
+Was du siehst, hängt von deinen Rechten ab; siehe [[Für Admins|Admins]]. Die Arbeit fürs Orchester steht unter **Verwaltung**. Was gerade auf dich wartet, steht auf der **Übersicht** unter **Wartet auf dich**.
+
+## Noten
+
+### Wie Dateien heißen
+
+In Google Drive hat jedes Stück einen Ordner und jede Stimme eine PDF:
+
+```
+<Kurztitel> - <Stimme>.pdf
+Elegie - Viola.pdf
+Elegie - Viola - UNVOLLSTÄNDIG.pdf
+```
+
+| Zeichen | Bedeutung |
+|---|---|
+| ` - FEHLT` | Platzhalter: Die Stimme gehört dazu, ist aber nicht da |
+| ` - LEER` | Die Datei hat keinen lesbaren Inhalt |
+| ` - UNVOLLSTÄNDIG` | Es fehlen Seiten |
+| `@` am Anfang | Partitur oder Solostimme; steht ganz oben |
+
+So ist es beim Bachkreis eingestellt; andere Orchester können eigene Regeln festlegen ([[Configuration]]). **Dateinamen** listet Dateien auf, die davon abweichen, mit einem Vorschlag. Umbenannt wird nur, was du anhakst.
+
+### Ein neues Stück
+
+1. Beim Stück **Ordner in Drive anlegen**, oder den Ordner selbst in Drive anlegen: Er wird von selbst ins **Archiv** eingetragen.
+2. **PDFs auswählen**. Die App schlägt für jede Datei den Namen vor; prüf ihn und lade hoch.
+3. Fehlt etwas, unter **Stimme fehlt** einen **Platzhalter anlegen**. Dann ist die Lücke überall zu sehen.
+
+Hochladen und Umbenennen gehen nur, wenn die App in Drive schreiben darf. Sonst sagt sie es, und du machst es in Drive.
+
+### Lücken und Meldungen
+
+- **Fehlende Stimmen** zeigt alle Lücken. Mit **Scan planen** gibst du eine Lücke weiter, mit Priorität und einer Person; sie bekommt Bescheid.
+- **Meldungen** sammelt, was Mitglieder gemeldet haben.
+- **Angaben ergänzen** führt dich durch Stücke, bei denen noch etwas fehlt, zum Beispiel die Dauer.
+
+### Drucken
+
+**Stimmensatz** beim Stück oder Konzert rechnet aus, wie viele Ausdrucke jede Stimme braucht, und macht daraus eine PDF. Spielt jemand eine fremde Stimme, etwa ein Saxophon das Fagott, trägst du das beim Stück unter **Stimmenzuteilung** ein.
+
+### Leihmaterial
+
+Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vorher erinnert die App daran. Instrumente, die das Orchester verleiht, stehen getrennt davon unter **Leihinstrumente**.
+
+## Ein Konzert von Anfang bis Ende
+
+1. **Termin:** in Google Calendar anlegen. Konzerte erkennt die App am Titel und trägt sie von selbst ein.
+2. **Programm:** beim Konzert **Programm bearbeiten**. Stücke suchen, sortieren, speichern. Was es noch nicht gibt, legst du dort als **neues Stück** an.
+3. **Proben:** **Probenplan bearbeiten** und für jede Probe antippen, welche Stücke dran sind. Unten steht, was noch in keiner Probe vorkommt.
+4. **Besetzung:** Beim Termin siehst du die Zusagen je Stimme. **Bestuhlung** macht daraus einen Sitzplan.
+5. **Dienste:** Aufbau, Kasse und Kuchen anlegen. Mitglieder tragen sich selbst ein. Eine gute Liste lässt sich **als Vorlage speichern**.
+6. **Konzert-Check:** zeigt beim Konzert, was steht und was fehlt.
+7. **Musikfolge (GEMA):** beim Drucken eines Konzerts, auch als CSV. Sie braucht volle Komponistennamen; **Online nachschlagen** beim Stück ergänzt sie.
+
+## Nach einer Probe
+
+- **Anwesenheit:** antippen, wer da war. Zusagen sind vorausgewählt.
+- **Aus der Probe:** kurz notieren, was dran war und was zu üben ist, für alle, die gefehlt haben.
+- **Hinweise aus den Proben** stehen beim Stück: Sprünge, Wiederholungen, Striche. Sie gelten auf Wunsch nur für ein Register oder ein Konzert.
+
+## Termin finden
+
+**Terminumfragen** → **Neue Umfrage**: mehrere Tage zur Wahl stellen, nur für die Gruppen, die es angeht.
+
+## Rückblick
+
+Die **Chronik** entsteht aus vergangenen Konzerten und ihren Programmen. Der **Saisonbericht** fasst einen Zeitraum zum Ausdrucken zusammen, zum Beispiel für die Jahreshauptversammlung. Die Anwesenheit steht dort nur als Summe.

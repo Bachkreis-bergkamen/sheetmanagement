@@ -11,6 +11,14 @@ Drive and Calendar stay fully usable on their own. The app reads them and adds o
 
 ![The overview page](https://raw.githubusercontent.com/Bachkreis-bergkamen/sheetmanagement/main/docs/screenshots/overview.png)
 
+## Anleitungen auf Deutsch
+
+| Ich bin … | Seite |
+|---|---|
+| Mitglied | [[Für Mitglieder\|Mitglieder]]: anmelden, zusagen, Noten, offline |
+| Notenwart, Dirigat oder Orga | [[Für Notenwart und Orga\|Notenwart-und-Orga]]: Noten, Programme, Proben, Konzerte |
+| Admin | [[Für Admins\|Admins]]: Mitglieder, Rechte, Status, Sicherung, Datenschutz |
+
 ## Start here
 
 | I want to … | Read |
@@ -22,6 +30,6 @@ Drive and Calendar stay fully usable on their own. The app reads them and adds o
 | build on its data (website, calendar) | [[HTTP API\|API]] |
 | connect Claude or another AI assistant | [[MCP server\|MCP]] |
 | find an answer | [[FAQ]] |
-| help build it | [CONTRIBUTING.md](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/CONTRIBUTING.md) |
+| help build it | [[Architecture]] and [CONTRIBUTING.md](https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/CONTRIBUTING.md) |
 
 > These pages are kept in the repository under `docs/wiki/` and published here on every merge. To change one, edit it there and open a pull request.
