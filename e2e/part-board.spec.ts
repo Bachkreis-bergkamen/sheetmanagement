@@ -68,7 +68,8 @@ test('a file moved onto a taken row asks first, a new one is checked before it g
 	const question = board.getByRole('alert');
 	await expect(question).toContainText('„Oboe“ hat schon eine Datei');
 	await expectAccessible(page);
-	// On a phone the question once pushed the page wider than the screen.
+	// On a phone the board once pushed the page wider than the screen. A wide font shows it on every machine.
+	await page.addStyleTag({ content: "* { font-family: 'DejaVu Sans', Verdana, sans-serif !important; }" });
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 	await question.getByRole('button', { name: 'Ersetzen (die andere in den Papierkorb)' }).click();
 	await expect(question).toHaveCount(0);
