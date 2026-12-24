@@ -16,7 +16,5 @@ export const todo = {
 		attendance: 'Anwesenheit eintragen',
 		poll: 'Terminumfragen beantworten',
 		other: 'Außerdem'
-	} as Record<string, string>,
-	/** On the organisers' hub, above the groups. */
-	hub: (n: number) => (n === 1 ? '1 Sache wartet' : `${n} Dinge warten`)
+	} as Record<string, string>
 } as const;

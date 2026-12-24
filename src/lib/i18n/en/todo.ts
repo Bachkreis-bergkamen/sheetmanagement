@@ -18,7 +18,5 @@ export const todo: Texts['todo'] = {
 		attendance: 'Take attendance',
 		poll: 'Date polls to answer',
 		other: 'Also'
-	} as Record<string, string>,
-	/** On the organisers' hub, above the groups. */
-	hub: (n: number) => (n === 1 ? '1 thing waiting' : `${n} things waiting`)
+	} as Record<string, string>
 };

@@ -16,6 +16,8 @@ const GROUPS: (Omit<NavGroup, 'items' | 'key'> & { key: NavGroupKey; signedIn?: 
 	{ key: 'mitmachen', label: t.nav.groups.mitmachen, signedIn: true },
 	// The music librarian's desk: what's broken, missing or borrowed, and the archive's details.
 	{ key: 'pflege', label: t.nav.groups.pflege, workspace: true, organiser: true },
+	// Two short groups rather than one long one, so each one's tabs fit without scrolling on a laptop.
+	{ key: 'mitglieder', label: t.nav.groups.mitglieder, workspace: true, organiser: true },
 	{ key: 'verwaltung', label: t.nav.groups.verwaltung, workspace: true, organiser: true }
 ];
 

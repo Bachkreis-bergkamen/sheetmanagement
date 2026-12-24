@@ -131,6 +131,11 @@ export const status = {
 	pushMissing: 'VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY sind nicht gesetzt.',
 	pushMissingHint: 'Mit „node scripts/vapid-keys.mjs“ erzeugen und als Secrets speichern. Bis dahin gibt es keine Erinnerungen.',
 	/** Optional services not set up yet, with the guide (docs/setup-google.md, step 10). */
+	/** The folded lines: what works, what isn't set up, the jobs by hand. */
+	fine: (n: number) => (n === 1 ? '1 Prüfung ist in Ordnung' : `${n} Prüfungen sind in Ordnung`),
+	allFine: 'Alles in Ordnung',
+	runJobs: 'Aufgaben von Hand starten',
+	extrasMissing: (n: number) => `${n} nicht eingerichtet`,
 	extras: 'Optionale Dienste',
 	extrasLead: 'Für den Start nicht nötig. Was noch fehlt, mit Anleitung:',
 	extrasAllOn: 'Alle optionalen Dienste sind eingerichtet.',

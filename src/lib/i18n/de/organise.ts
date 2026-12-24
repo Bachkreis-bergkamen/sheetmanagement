@@ -1,4 +1,12 @@
 export const organise = {
 	title: 'Verwaltung',
-	lead: 'Alles, was ihr fürs Orchester erledigt: die Noten pflegen, Mitglieder und die App.'
+	/** The dashboard's parts: what waits, the next dates with their tools, the shortcuts. */
+	all: (n: number) => `Alle ${n} ansehen`,
+	next: 'Als Nächstes',
+	noDates: 'Keine Termine im Kalender.',
+	answers: { yes: (n: number) => (n === 1 ? '1 Zusage' : `${n} Zusagen`), maybe: (n: number) => `${n} vielleicht`, no: (n: number) => (n === 1 ? '1 Absage' : `${n} Absagen`) },
+	/** The tools of one date, short enough to sit side by side. */
+	tools: { programme: 'Programm', rehearsalPlan: 'Probenplan', attendance: 'Anwesenheit', seating: 'Bestuhlung', duties: 'Dienste', tickets: 'Karten' },
+	shortcuts: 'Schnell anlegen',
+	shortcut: { invite: 'Mitglied einladen', date: 'Termin eintragen', notice: 'Eltern informieren' }
 } as const;
