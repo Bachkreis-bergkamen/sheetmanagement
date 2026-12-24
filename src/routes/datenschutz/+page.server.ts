@@ -1,4 +1,4 @@
-import { legalContact } from '#lib/server/legal.ts';
+import { legalPage } from '#lib/server/legal.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => ({ contact: legalContact() });
+export const load: PageServerLoad = () => legalPage('privacy');
