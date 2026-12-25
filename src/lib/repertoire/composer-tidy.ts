@@ -108,6 +108,21 @@ const CATALOGUES: [RegExp, string][] = [
 
 const CHRISTMAS = /weihnacht|christmas|xmas|bethlehem|rudolph|reindeer|stille nacht|silent night|merry gentlemen|sleigh|jingle|advent|\bcarol/;
 
+/** Tunes known by their title alone, with composer and genre; only where the title can't mean another work. */
+const WORKS: [RegExp, string, string][] = [
+	[/\bpink panther\b/, 'Henry Mancini', 'Filmmusik'],
+	[/\bstar wars\b/, 'John Williams', 'Filmmusik'],
+	[/\bchronicles of narnia\b/, 'Harry Gregson-Williams', 'Filmmusik'],
+	[/\bnew york,? new york\b/, 'John Kander', 'Filmmusik'],
+	[/\bover the rainbow\b/, 'Harold Arlen', 'Filmmusik'],
+	[/\bmamma mia\b/, 'ABBA', 'Musical'],
+	[/\bseven nation army\b/, 'The White Stripes', 'Rock'],
+	[/\bbeatlemania\b/, 'The Beatles', 'Pop'],
+	[/\blet it snow\b/, 'Jule Styne', 'Weihnachten'],
+	[/\brudolph the red-nosed reindeer\b/, 'Johnny Marks', 'Weihnachten'],
+	[/\brock around the clock\b/, 'Max C. Freedman, Jimmy de Knight', 'Rock']
+];
+
 /** The composers a title names in full: "The Best of Green Day". Single words mean too many other things. */
 function namedInTitle(title: string): string | undefined {
 	const text = ` ${searchText(title).replace(/[^a-z0-9]+/g, ' ')} `;
@@ -116,24 +131,29 @@ function namedInTitle(title: string): string | undefined {
 
 /** "Komponist" and "Genre" cells that are empty, with a suggestion where the archive itself gives one. */
 export function fillIns(pieces: TidyPiece[], genres: string[]): Fill[] {
-	const has = (name: string | undefined) => name && genres.find((genre) => bare(genre) === bare(name));
+	const has = (name: string | undefined) => (name ? genres.find((genre) => bare(genre) === bare(name)) : undefined);
 	// What each composer's pieces are elsewhere in the archive, most used first.
 	const used = new Map<string, string[]>();
 	const key = (name: string) => fullComposer(name) ?? name;
 	for (const piece of pieces) for (const name of splitList(piece.composer)) used.set(key(name), [...(used.get(key(name)) ?? []), ...splitList(piece.genre)]);
+	// A Christmas piece says nothing about the composer's others.
 	const usual = (name: string) => {
-		const all = used.get(key(name)) ?? [];
+		const all = (used.get(key(name)) ?? []).filter((genre) => bare(genre) !== 'weihnachten');
 		return listItems(all).sort((a, b) => all.filter((each) => each === b).length - all.filter((each) => each === a).length)[0];
 	};
+
+	// "Song" or "rock" in a title is too little to go by.
+	const byTitleOnly = genres.filter((genre) => !['pop', 'rock'].includes(bare(genre)));
 
 	return pieces.flatMap((piece) => {
 		const fills: Fill[] = [];
 		const about = { id: piece.id, title: piece.title };
+		const work = WORKS.find(([pattern]) => pattern.test(searchText(piece.title)));
 		const songs = parseContents(piece.contents).flatMap((song) => splitList(song.composer));
 		let composers = splitList(piece.composer).length ? splitList(piece.composer) : songs;
 		if (!composers.length) {
 			const byCatalogue = CATALOGUES.find(([pattern]) => pattern.test(piece.catalogue ?? ''))?.[1];
-			const byTitle = namedInTitle(piece.title);
+			const byTitle = work?.[1] ?? namedInTitle(piece.title);
 			const [value, source]: [string, FillSource?] = piece.folderComposer
 				? [joinList(splitList(piece.folderComposer).map(key)), 'folder']
 				: byCatalogue
@@ -146,9 +166,9 @@ export function fillIns(pieces: TidyPiece[], genres: string[]): Fill[] {
 		}
 		if (!piece.genre) {
 			const christmas = CHRISTMAS.test(searchText(piece.title, piece.category)) && has('Weihnachten');
+			const titled = has(work?.[2]) ?? suggestGenre({ title: piece.title, category: piece.category }, byTitleOnly);
 			const known = has(composers.map((name) => knownByName(key(name))?.genre).find(Boolean));
 			const elsewhere = composers.map(usual).find(Boolean);
-			const titled = suggestGenre({ title: piece.title, category: piece.category }, genres.filter((genre) => !['pop', 'rock'].includes(bare(genre))));
 			const [value, source]: [string, FillSource?] = christmas
 				? [christmas, 'title']
 				: known
