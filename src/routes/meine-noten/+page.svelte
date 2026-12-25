@@ -88,7 +88,7 @@
 {#if data.status === 'pausiert' || data.status === 'inaktiv'}
 	<p class="msg info status">
 		{data.status === 'pausiert' ? t.myParts.paused(data.pausedUntil && formatDay(data.pausedUntil, config.locale)) : t.myParts.inactive}
-		<a href="/profil">{t.myParts.profileHint}</a>
+		<a href="/profil/angaben">{t.myParts.profileHint}</a>
 	</p>
 {/if}
 

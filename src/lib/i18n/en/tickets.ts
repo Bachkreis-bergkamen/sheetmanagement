@@ -84,6 +84,7 @@ export const tickets: Texts['tickets'] = {
 		total: (total: string) => `Total: ${total}`,
 		feeExplained: (fees: string) => `This includes ${fees} online surcharge. It covers the fees of selling online; tickets bought at the box office don’t have it.`,
 		payAtDoor: 'You pay at the box office before you go in.',
+		open: 'See your tickets',
 		link: 'Your tickets with the codes for the door, to show on your phone or printed:',
 		codes: 'The codes of your tickets:',
 		cancel: (orchestra: string) => `Can’t come? Just reply to this email and we’ll free the seats. Enjoy the concert!\n${orchestra}`

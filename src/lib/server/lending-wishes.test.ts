@@ -47,7 +47,7 @@ describe('answering', () => {
 		expect(await answerWish(horn, post({ loan, due: '2027-07-15', answer: 'yes' }))).toHaveProperty('saved');
 		expect(await only()).toMatchObject({ due: '2027-07-15' });
 		await vi.waitFor(() => expect(deliver).toHaveBeenCalledOnce());
-		expect(deliver.mock.calls[0]).toEqual(['mia@example.org', expect.objectContaining({ url: '/profil#leihinstrumente', title: expect.stringContaining('Horn') }), {}, { name: 'Mia Beispiel' }]);
+		expect(deliver.mock.calls[0]).toEqual(['mia@example.org', expect.objectContaining({ url: '/profil/leihinstrumente', title: expect.stringContaining('Horn') }), {}, { name: 'Mia Beispiel' }]);
 	});
 
 	it('declines with a sentence, and the old date stays', async () => {

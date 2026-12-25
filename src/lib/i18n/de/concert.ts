@@ -29,6 +29,17 @@ export const concert = {
 		saved: 'Gespeichert',
 		badLink: 'Der Link zu den Karten muss mit https:// beginnen.'
 	},
+	/** The website invites anyone to come and try this rehearsal. */
+	openRehearsal: {
+		title: 'Offene Probe',
+		on: 'Steht auf der Website: Wer mag, kommt vorbei',
+		off: 'Nur für Mitglieder',
+		open: 'Auf der Website einladen',
+		close: 'Wieder schließen',
+		hint: 'Dann stehen Tag, Uhrzeit, Ort und die geplanten Stücke öffentlich unter „Mitspielen“. Wer kommen möchte, meldet sich dort an.',
+		hintOn: 'Anmeldungen kommen per E-Mail ans Orchester. Spielt ein Jugendorchester mit, verschwindet die Probe von selbst von der Website.',
+		impossible: 'Diese Probe lässt sich nicht öffnen.'
+	},
 	/** Opens the concert on the public website. */
 	asVisitor: 'So sehen es Besucher',
 	map: 'Karte',

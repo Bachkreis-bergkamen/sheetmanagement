@@ -2,6 +2,7 @@
 // Import them as `import * as t from '#lib/i18n/texts.ts'`, not from here.
 export { nav } from './nav.ts';
 export { todo } from './todo.ts';
+export { orchestraSwitch } from './orchestraSwitch.ts';
 export { organise } from './organise.ts';
 export { footer } from './footer.ts';
 export { theme } from './theme.ts';
@@ -46,6 +47,7 @@ export { filters } from './filters.ts';
 export { seating } from './seating.ts';
 export { bestuhlung } from './bestuhlung.ts';
 export { quickSearch } from './quickSearch.ts';
+export { finder } from './finder.ts';
 export { currentProgram } from './currentProgram.ts';
 export { polls } from './polls.ts';
 export { auth } from './auth.ts';
@@ -63,6 +65,7 @@ export { rights } from './rights.ts';
 export { invite } from './invite.ts';
 export { admin } from './admin.ts';
 export { profile } from './profile.ts';
+export { profileAreas } from './profileAreas.ts';
 export { tour } from './tour.ts';
 export { install } from './install.ts';
 export { myData } from './myData.ts';

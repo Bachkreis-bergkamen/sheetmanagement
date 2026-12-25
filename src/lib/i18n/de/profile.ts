@@ -1,20 +1,6 @@
 export const profile = {
 	title: 'Profil',
-	lead: 'Deine Angaben und Einstellungen, nach Themen geordnet.',
 	settings: 'Einstellungen',
-	sections: {
-		jump: 'Auf dieser Seite',
-		about: 'Über dich',
-		aboutLead: 'Was du spielst und ob du gerade dabei bist. Danach richten sich deine Noten und die Besetzung.',
-		notify: 'Benachrichtigungen & Kalender',
-		notifyLead: 'Wie du von Proben und Konzerten erfährst.',
-		app: 'Ansicht & App',
-		appLead: 'Wie die App aussieht, auf diesem Gerät.',
-		practice: 'Üben & deine Daten',
-		practiceLead: 'Was die App nur für dich speichert, und alles zum Mitnehmen.',
-		signIn: 'Anmeldung & Sicherheit',
-		signInLead: 'Womit du dich anmeldest, und abmelden.'
-	},
 	notMember: 'Das Profil gibt es für eingetragene Mitglieder.',
 	name: 'Vor- und Nachname',
 	instruments: 'Instrumente',

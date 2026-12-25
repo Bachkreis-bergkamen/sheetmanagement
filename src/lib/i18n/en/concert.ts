@@ -31,6 +31,16 @@ export const concert: Texts['concert'] = {
 		saved: 'Saved',
 		badLink: 'The ticket link must start with https://.'
 	},
+	openRehearsal: {
+		title: 'Open rehearsal',
+		on: 'On the website: anyone may drop in',
+		off: 'Members only',
+		open: 'Invite on the website',
+		close: 'Close again',
+		hint: 'Day, time, place and the planned pieces are then public under “Mitspielen”. Whoever wants to come signs up there.',
+		hintOn: 'Sign-ups reach the orchestra by email. If a youth orchestra joins in, the rehearsal leaves the website by itself.',
+		impossible: 'This rehearsal can’t be opened.'
+	},
 	asVisitor: 'What visitors see',
 	map: 'Map',
 	openInCalendar: 'In Google Calendar',

@@ -14,6 +14,7 @@
 	import EventProgram from '#lib/components/date-page/EventProgram.svelte';
 	import EventPublish from '#lib/components/date-page/EventPublish.svelte';
 	import EventRehearsals from '#lib/components/date-page/EventRehearsals.svelte';
+	import OpenRehearsal from '#lib/components/date-page/OpenRehearsal.svelte';
 	import FactRow from '#lib/components/date-page/FactRow.svelte';
 	import Section from '#lib/components/date-page/Section.svelte';
 	import ToolLinks from '#lib/components/date-page/ToolLinks.svelte';
@@ -238,6 +239,10 @@
 
 {#if data.kind === 'event' && data.rehearsalNote}
 	<RehearsalNote data={data.rehearsalNote} result={form} />
+{/if}
+
+{#if data.kind === 'event' && data.openRehearsal}
+	<OpenRehearsal open={data.openRehearsal.open} result={form} />
 {/if}
 {/if}
 

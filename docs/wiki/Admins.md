@@ -25,6 +25,10 @@ Unter **Verwaltung → Mitglieder & Rechte** (`/admin`).
 
 Meldet sich jemand mit einer zweiten Adresse an, trag sie unter **Weitere Adressen** ein.
 
+### Orchesterwechsel zum Schuljahr
+
+Über der Mitgliederliste auf **Orchesterwechsel für viele**: das bisherige und das künftige Orchester wählen (oder **inaktiv**), ankreuzen, wer wechselt, **Vorschau** ansehen, speichern. Die Vorschau nennt auch Rollen, die nur für das alte Orchester gelten; die bleiben, bis du sie änderst. **Rückgängig machen** geht 30 Tage lang. Niemand bekommt eine Nachricht.
+
 ### Status
 
 | Status | Bedeutung |

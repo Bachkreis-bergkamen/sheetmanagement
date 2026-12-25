@@ -45,34 +45,38 @@
 	const tx = t.drills;
 </script>
 
-{#if announceInstrument}
+{#if announceInstrument || offerPlacement}
+	<!-- One card for both (#626), so the first drill isn't pushed down. -->
 	<section class="ui-card chosen" aria-labelledby="chosen-title">
-		<h2 id="chosen-title"><Icon name="music" size={18} />{own === 'treble' ? tx.chosenNone : tx.chosen(tx.instruments[instrument])}</h2>
-		<p class="lead">
-			{own === 'treble' ? tx.chosenNoneLead : tx.chosenLead(clefs.map((clef) => tx.clefs[clef]).join(', '), prof.clefs.length > 1)}
-			{#if others.length}{' '}{tx.chosenOthers(others.map((id) => tx.instruments[id]).join(', '))}{/if}
-		</p>
+		{#if announceInstrument}
+			<h2 id="chosen-title"><Icon name="music" size={18} />{own === 'treble' ? tx.chosenNone : tx.chosen(tx.instruments[instrument])}</h2>
+			<p class="lead">
+				{own === 'treble' ? tx.chosenNoneLead : tx.chosenLead(clefs.map((clef) => tx.clefs[clef]).join(', '), prof.clefs.length > 1)}
+				{#if others.length}{' '}{tx.chosenOthers(others.map((id) => tx.instruments[id]).join(', '))}{/if}
+			</p>
+		{:else}
+			<h2 id="chosen-title"><Icon name="flag" size={18} />{tx.placement.offer}</h2>
+		{/if}
+		{#if offerPlacement}
+			<p class="lead">{#if announceInstrument}<strong>{tx.placement.offer}</strong>{' '}{/if}{tx.placement.offerLead}</p>
+		{/if}
 		<div class="row">
-			<button type="button" class="btn secondary" onclick={() => onsetting({ announced: instrument })}>{tx.chosenOk}</button>
-			<button
-				type="button"
-				class="btn ghost"
-				onclick={() => {
-					onsetting({ announced: instrument });
-					changing = true;
-				}}>{tx.change}</button
-			>
-		</div>
-	</section>
-{/if}
-
-{#if offerPlacement}
-	<section class="ui-card placement" aria-labelledby="placement-title">
-		<h2 id="placement-title"><Icon name="flag" size={18} />{tx.placement.offer}</h2>
-		<p class="lead">{tx.placement.offerLead}</p>
-		<div class="row">
-			<button type="button" class="btn secondary" onclick={onplacement}>{tx.placement.start}</button>
-			<button type="button" class="btn ghost" onclick={() => onsetting({ placed: 'skipped' })}>{tx.placement.skip}</button>
+			{#if offerPlacement}
+				<button type="button" class="btn secondary" onclick={onplacement}>{tx.placement.start}</button>
+				<button type="button" class="btn ghost" onclick={() => onsetting({ placed: 'skipped', announced: instrument })}>{tx.placement.skip}</button>
+			{:else}
+				<button type="button" class="btn secondary" onclick={() => onsetting({ announced: instrument })}>{tx.chosenOk}</button>
+			{/if}
+			{#if announceInstrument}
+				<button
+					type="button"
+					class="btn ghost"
+					onclick={() => {
+						onsetting({ announced: instrument });
+						changing = true;
+					}}>{tx.changeInstrument}</button
+				>
+			{/if}
 		</div>
 	</section>
 {/if}
