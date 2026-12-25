@@ -99,7 +99,7 @@ describe('notes from rehearsals', () => {
 describe('the folder in Drive', () => {
 	it('opens the new piece to upload into', async () => {
 		drive.create.mockResolvedValue('neu/1');
-		await expect(createFolder(dora, 'p1', post({ name: 'Egmont' }))).rejects.toMatchObject({ status: 303, location: '/stuecke/neu%2F1?ordner' });
+		await expect(createFolder(dora, 'p1', post({ name: 'Egmont' }))).rejects.toMatchObject({ status: 303, location: '/stuecke/neu%2F1/noten?ordner' });
 		expect(drive.create).toHaveBeenCalledExactlyOnceWith(dora, 'p1', 'Egmont');
 	});
 

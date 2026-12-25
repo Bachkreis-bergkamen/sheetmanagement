@@ -10,14 +10,14 @@
 	/** The piece's parts, a movement at a time where it has several, in one card by family. */
 	let {
 		data,
-		onopen,
-		onreport
+		gaps,
+		onopen
 	}: {
 		data: PieceData;
+		/** Parts missing, empty or without all their pages. */
+		gaps: number;
 		/** A part was tapped; offline this opens the copy kept on the device. */
 		onopen: (event: MouseEvent, part: Part) => void;
-		/** Opens the form for a problem with this part; left out where nobody can report. */
-		onreport: ((id: string) => void) | undefined;
 	} = $props();
 
 	const piece = $derived(data.piece);
@@ -32,6 +32,9 @@
 	const shown = $derived(current ? piece.parts.filter((part) => part.section === current.key) : piece.parts);
 
 	const groups = $derived(groupParts(shown));
+	/** Some of them open in Google Drive, which needs access to the folder; PDFs open in the app. */
+	const inDrive = $derived(shown.some((part) => part.status !== 'missing' && !part.url.startsWith('/')));
+	const manage = $derived(`/stuecke/${encodeURIComponent(piece.id)}/noten`);
 
 	const mineIds = $derived(new Set(data.mine.map((part) => part.id)));
 	// A part someone reported gets a quiet word beside its name, nothing louder.
@@ -87,7 +90,18 @@
 {#if groups.length}
 <!-- All parts in one card, the families as quiet heads inside it, so the eye reads one list. -->
 <section class="block" aria-labelledby="parts-title">
-	<h2 class="ui-label" id="parts-title">{t.piece.partsTitle}</h2>
+	<div class="head">
+		<h2 class="ui-label" id="parts-title">{t.piece.partsTitle}</h2>
+		<div class="ui-actions">
+			{#if piece.folderUrl}<a href={piece.folderUrl} target="_blank" rel="noopener noreferrer nofollow"><Icon name="folder" size={16} />{t.piece.folder}</a>{/if}
+			{#if data.canManageMusic}
+				<a href={manage}><Icon name="edit" size={16} />{t.piece.manageMusic}</a>
+			{:else if data.canAssign}
+				<a href="{manage}#zuteilung"><Icon name="parts" size={16} />{t.piece.assignParts}</a>
+			{/if}
+		</div>
+	</div>
+	{#if gaps > 0}<p class="gaps"><Icon name="alert" size={16} />{t.piece.missingSummary(gaps)}</p>{/if}
 	<div class="parts-card">
 	{#each groups as group (`${current?.key}:${group.key}`)}
 		<h3 class="group-head">{t.piece.groups[group.key]}</h3>
@@ -101,14 +115,13 @@
 					keepable={canKeep(part)}
 					keeping={keeping === part.id}
 					{onopen}
-					onreport={onreport && (() => onreport(part.id))}
 					onkeep={() => toggleKeep(part)}
 				/>
 			{/each}
 		</ul>
 	{/each}
 	</div>
-	{#if piece.parts.length}<p class="hint">{t.piece.driveHint}</p>{/if}
+	{#if inDrive}<p class="hint">{t.piece.driveHint}</p>{/if}
 </section>
 {/if}
 
@@ -131,7 +144,29 @@
 
 <style>
 	.block {
-		margin-bottom: var(--space-6);
+		margin-bottom: var(--space-4);
+	}
+
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0 var(--space-4);
+		margin: 0 var(--space-1) var(--space-2);
+	}
+
+	.head .ui-label {
+		margin: 0;
+	}
+
+	.gaps {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0 var(--space-1) var(--space-2);
+		color: var(--warn);
+		font-size: var(--text-sm);
 	}
 
 	.sections {

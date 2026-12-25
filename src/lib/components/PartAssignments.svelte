@@ -5,9 +5,9 @@
 	import Icon from './Icon.svelte';
 
 	/**
-	 * Who plays which part instead of their own (#262), on a piece's page: the saxophones on the
-	 * bassoon part, one member on the bass. Everyone sees them; the conductor and the librarian
-	 * add and delete them, for this piece or every piece, for one concert or always.
+	 * Who plays which part instead of their own (#262): the saxophones on the
+	 * bassoon part, one member on the bass. Everyone sees them on the piece's page; the conductor and the
+	 * librarian add and delete them on its "Noten" page, for this piece or every piece, for one concert or always.
 	 */
 
 	interface Assignment {
@@ -23,12 +23,15 @@
 
 	let {
 		assignments,
+		manage,
 		result
 	}: {
 		assignments: {
 			list: Assignment[];
 			form: { who: { instruments: Option[]; members: Option[] }; parts: Option[]; numbers: number[]; concerts: Option[] } | null;
 		};
+		/** Where they are changed, for who may; left out on that page itself. */
+		manage?: string;
 		result?: { assignError?: string; assignSaved?: boolean; assignDeleted?: boolean } | null;
 	} = $props();
 
@@ -39,7 +42,7 @@
 
 {#if assignments.list.length || assignments.form}
 	<section class="block part-assignments" aria-labelledby="part-assignments-title">
-		<h2 class="ui-label" id="part-assignments-title"><Icon name="parts" size={14} />{t.partAssignments.title}</h2>
+		<h2 class="ui-label" id="part-assignments-title"><Icon name="parts" size={14} />{t.partAssignments.title}{#if manage}<a class="manage" href={manage}>{t.partAssignments.change}</a>{/if}</h2>
 		{#if result?.assignError}<p class="msg error" role="alert">{result.assignError}</p>{/if}
 		{#if result?.assignSaved}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.partAssignments.saved}</p>{/if}
 		{#if result?.assignDeleted}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.partAssignments.deleted}</p>{/if}
@@ -142,6 +145,15 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-1);
+	}
+
+	.manage {
+		margin-left: auto;
+		color: var(--accent);
+		font-size: var(--text-sm);
+		font-weight: 600;
+		letter-spacing: normal;
+		text-transform: none;
 	}
 
 	.assignments {

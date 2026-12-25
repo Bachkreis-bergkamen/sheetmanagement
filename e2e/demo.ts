@@ -39,6 +39,14 @@ export async function open(page: Page, path: string) {
 	await page.locator('html[data-app="ready"]').waitFor({ state: 'attached' });
 }
 
+/** Opens a file's menu on the Stimmen board (/stuecke/[id]/noten), where everything one can do to it is. */
+export async function fileMenu(page: Page, name: string) {
+	await page.getByRole('button', { name: `Mehr zu „${name}“` }).click();
+	const menu = page.getByRole('group', { name: `Mehr zu „${name}“` });
+	await expect(menu).toBeVisible();
+	return menu;
+}
+
 /** No serious or critical accessibility problems (#141), in light and dark. */
 export async function expectAccessible(page: Page) {
 	// The colours change with a transition: without it, the check sees the new colours, not halfway there.

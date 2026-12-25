@@ -90,6 +90,30 @@ test('archive and a piece', async ({ page }) => {
 	await expect(page).toHaveURL(/\/stuecke\/demo-egmont$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Egmont Ouvertüre' })).toBeVisible();
 	await expectAccessible(page);
+
+	// Everything for organisers is behind "Bearbeiten": details, sheet music and printing as tabs.
+	await page.getByRole('link', { name: 'Bearbeiten', exact: true }).click();
+	const tabs = page.getByRole('navigation', { name: 'Stück bearbeiten' });
+	await expect(tabs.getByRole('link')).toHaveText(['Angaben', 'Noten', 'Drucken']);
+	for (const [tab, title] of [['Noten', 'Noten: Egmont Ouvertüre'], ['Drucken', 'Stimmensatz: Egmont Ouvertüre'], ['Angaben', 'Bearbeiten: Egmont Ouvertüre']]) {
+		await tabs.getByRole('link', { name: tab }).click();
+		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+		await expect(tabs.getByRole('link', { name: tab })).toHaveAttribute('aria-current', 'page');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+		await expectAccessible(page);
+	}
+});
+
+test('a member reports a problem with a part; the organisers’ pages stay closed', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/stuecke/demo-egmont');
+	await expect(page.getByRole('link', { name: 'Noten verwalten' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Problem melden' }).click();
+	await page.getByLabel('Art des Problems').selectOption({ label: 'Schlechter Scan' });
+	await page.getByLabel('Was ist betroffen?').selectOption('Oboe');
+	await page.getByRole('button', { name: 'Melden', exact: true }).click();
+	await expect(page.getByText('Danke! Die Meldung ist eingegangen.')).toBeVisible();
+	expect((await page.request.get('/stuecke/demo-egmont/noten')).status()).toBe(403);
 });
 
 test('Meine Noten for a member', async ({ page }) => {

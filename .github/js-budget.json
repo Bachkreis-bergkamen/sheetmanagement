@@ -58,6 +58,7 @@
 		"/stuecke": 150,
 		"/stuecke/[id]": 205,
 		"/stuecke/[id]/bearbeiten": 190,
+		"/stuecke/[id]/noten": 160,
 		"/stuecke/[id]/stimmensatz": 140,
 		"/stuecke/angaben": 140,
 		"/stuecke/komponisten": 155,

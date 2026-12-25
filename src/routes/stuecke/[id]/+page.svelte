@@ -1,9 +1,7 @@
 <script lang="ts">
 	import Crumbs from '#lib/components/Crumbs.svelte';
-	import FactsText from '#lib/components/FactsText.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PartAssignments from '#lib/components/PartAssignments.svelte';
-	import PieceFolder from '#lib/components/PieceFolder.svelte';
 	import PieceNotes from '#lib/components/PieceNotes.svelte';
 	import LoanNotice from '#lib/components/piece-page/LoanNotice.svelte';
 	import PieceActions from '#lib/components/piece-page/PieceActions.svelte';
@@ -12,7 +10,6 @@
 	import PieceDetails from '#lib/components/piece-page/PieceDetails.svelte';
 	import PieceParts from '#lib/components/piece-page/PieceParts.svelte';
 	import ProblemReports from '#lib/components/ProblemReports.svelte';
-	import ScanList from '#lib/components/ScanList.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import * as t from '#lib/i18n/texts.ts';
 	import { offlineParts, type OfflinePart } from '#lib/offline/parts.svelte.ts';
@@ -21,9 +18,7 @@
 	let { data, form } = $props();
 	const piece = $derived(data.piece);
 
-	// Reporting a single part opens the form with that part chosen.
 	let reporting = $state(false);
-	let reportFile = $state('');
 	const canReport = $derived(data.reports.state === 'ready');
 	// Reports about the whole piece or its Hörbeispiel: one muted line under the parts.
 	const pieceReports = $derived(data.reports.open.filter((report) => !report.fileId && !(report.kind === 'missing' && report.part)));
@@ -54,20 +49,10 @@
 <div class="piece-card">
 	<PieceBanner {piece} banner={data.banner} />
 	<PieceDetails {piece} />
-	<PieceActions {data} {canReport} bind:reporting onopen={openKept} />
+	<PieceActions {data} onopen={openKept} />
 </div>
 
-{#if piece.facts.paragraphs.length}
-	<!-- Background (#411): where it comes from, stories to tell; what the Moderation and the Programmheft print. -->
-	<section class="background" aria-labelledby="facts-title">
-		<h2 class="ui-label" id="facts-title">{t.facts.title}</h2>
-		<FactsText facts={piece.facts} />
-	</section>
-{:else if data.canEdit}
-	<p class="background-add"><a class="btn ghost small" href="/stuecke/{encodeURIComponent(piece.id)}/bearbeiten#facts"><Icon name="book" size={16} />{t.facts.add}</a></p>
-{/if}
-
-{#if piece.info.notes || data.saved || gaps > 0 || form?.againError || data.again?.planned}
+{#if piece.info.notes || data.saved || form?.againError || data.again?.planned}
 <div class="notices">
 	{#if piece.info.notes}
 		<p class="piece-note"><span class="sr-only">{t.piece.info.notes}: </span>{piece.info.notes}</p>
@@ -80,24 +65,35 @@
 	{/if}
 	{#if form?.againError}<p class="msg error" role="alert">{form.againError}</p>{/if}
 	{#if data.again?.planned}<p class="planned"><Icon name="check" size={14} />{t.piece.againPlanned}</p>{/if}
-	{#if gaps > 0}
-		<p class="gaps"><Icon name="alert" size={16} />{t.piece.missingSummary(gaps)}</p>
-	{/if}
 </div>
 {/if}
 
 <!-- Below the card: what one does on the left (the parts, the rehearsal notes), what one may
-     want to know beside it (where it's played next, where it was), and the organisers' tools
-     last. On a phone one column in that order. -->
+     want to know beside it (how it sounds, where it's played, its background). On a phone one
+     column in that order. The organisers' work has pages of its own, behind "Bearbeiten". -->
 <div class="piece-body">
 <div class="main">
 {#if piece.status === 'none'}
-	<p class="ui-placeholder no-music">{t.piece.noMusic}</p>
+	<div class="ui-placeholder no-music">
+		<p>{t.piece.noMusic}</p>
+		{#if data.canManageMusic}<a class="btn secondary small" href="/stuecke/{encodeURIComponent(piece.id)}/noten"><Icon name="parts" size={16} />{t.piece.manageMusic}</a>{/if}
+	</div>
 {/if}
 
 {#each data.loans as loan, i (i)}
 	<LoanNotice {loan} canManage={data.canManageLoans} />
 {/each}
+
+<PieceParts {data} {gaps} onopen={openKept} />
+
+{#if canReport}
+	<!-- One line for everything that isn't right with the sheet music. -->
+	<div class="help">
+		<span>{piece.parts.length ? t.scanWish.partMissing : t.scanWish.noMusic}</span>
+		<a href="/scan-wunsch?stueck={encodeURIComponent(piece.id)}">{t.scanWish.button}</a>
+		<button type="button" aria-expanded={reporting} onclick={() => (reporting = !reporting)}>{t.reports.report}</button>
+	</div>
+{/if}
 
 <ProblemReports
 	reports={data.reports.open}
@@ -112,14 +108,7 @@
 	result={form}
 	trigger={false}
 	bind:open={reporting}
-	bind:fileId={reportFile}
 />
-
-<PieceParts {data} onopen={openKept} onreport={canReport ? (id) => ((reportFile = id), (reporting = true)) : undefined} />
-
-{#if canReport}
-	<p class="scan-wish">{piece.parts.length ? t.scanWish.partMissing : t.scanWish.noMusic} <a href="/scan-wunsch?stueck={encodeURIComponent(piece.id)}">{t.scanWish.button}</a></p>
-{/if}
 
 {#if pieceReports.length}
 	<p class="piece-marker">
@@ -130,42 +119,14 @@
 {/if}
 
 <PieceNotes notes={data.notes} result={form} />
+<!-- Read only here; changed on the piece's "Noten" page. -->
+<PartAssignments assignments={{ list: data.assignments, form: null }} manage={data.canAssign ? `/stuecke/${encodeURIComponent(piece.id)}/noten#zuteilung` : undefined} />
 </div>
 
 <div class="side"><PieceBeside {data} /></div>
-
-<!-- The organisers' work on the piece: who plays what, what to scan, the Drive folder. -->
-<div class="tools">
-	<PartAssignments assignments={data.assignments} result={form} />
-	<ScanList scans={data.scans} />
-	{#if data.folder}
-		<PieceFolder
-			pieceId={piece.id}
-			tools={data.folder}
-			existing={piece.parts.filter((part) => !part.subfolder).map((part) => part.fileName)}
-			instruments={data.reports.instruments}
-			common={data.reports.common}
-			created={data.folderCreated}
-			result={form}
-			board={data.board}
-			canEditBesetzung={data.canEditBesetzung}
-		/>
-	{/if}
-</div>
 </div>
 
 <style>
-	.background {
-		display: grid;
-		gap: var(--space-2);
-		max-width: 720px;
-		margin: var(--space-5) 0;
-	}
-
-	.background-add {
-		margin: var(--space-3) 0;
-	}
-
 	/* The banner: the accent colour (a tinted surface in dark), deepening towards the picture on the right. */
 	.piece-card {
 		margin-bottom: var(--space-4);
@@ -182,15 +143,34 @@
 		margin-bottom: var(--space-5);
 	}
 
-	.scan-wish {
-		margin: 0 0 var(--space-5) var(--space-1);
+	.help {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--space-4);
+		margin: 0 0 var(--space-6) var(--space-1);
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 	}
 
-	.scan-wish a {
+	.help a,
+	.help button {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		padding: 0;
+		border: 0;
+		background: none;
 		color: var(--accent);
+		font: inherit;
 		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.help a:hover,
+	.help button:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.piece-note {
@@ -204,44 +184,20 @@
 		overflow-wrap: anywhere;
 	}
 
-	.gaps {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		color: var(--warn);
-		font-size: var(--text-md);
-	}
-
-	/* Below the card: doing on the left, knowing beside it, the organisers' tools last.
-	   On a phone one column in that order. */
+	/* Below the card: doing on the left, knowing beside it. On a phone one column in that order. */
 	.piece-body {
 		display: grid;
-		grid-template-areas: 'main' 'side' 'tools';
 		gap: 0 var(--space-6);
 	}
 
-	.main {
-		grid-area: main;
-		min-width: 0;
-	}
-
+	.main,
 	.side {
-		grid-area: side;
-		min-width: 0;
-	}
-
-	.tools {
-		grid-area: tools;
 		min-width: 0;
 	}
 
 	@media (min-width: 880px) {
 		.piece-body {
 			grid-template-columns: minmax(0, 1fr) 320px;
-			grid-template-rows: auto 1fr;
-			grid-template-areas:
-				'main side'
-				'tools side';
 		}
 	}
 
@@ -268,7 +224,14 @@
 		font-size: var(--text-sm);
 	}
 
+	.no-music p {
+		margin: 0;
+	}
+
 	.no-music {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-3);
 		margin-bottom: var(--space-5);
 	}
 </style>

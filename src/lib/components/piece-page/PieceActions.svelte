@@ -7,14 +7,9 @@
 	/** The card's foot: the member's own parts first, as the one strong action, then the piece's few tools. */
 	let {
 		data,
-		canReport,
-		reporting = $bindable(),
 		onopen
 	}: {
 		data: PieceData;
-		canReport: boolean;
-		/** The form for a problem with the sheet music is open. */
-		reporting: boolean;
 		/** A part was tapped; offline this opens the copy kept on the device. */
 		onopen: (event: MouseEvent, part: { id: string; label: string }) => void;
 	} = $props();
@@ -25,21 +20,18 @@
 
 	const tiles = $derived(
 		[
-			piece.folderUrl && { href: piece.folderUrl, icon: 'folder' as const, label: t.piece.folder, external: true },
 			// The Hörbeispiele (links and audio files) play in their card beside the parts; the tile leads there.
 			(piece.recordings.length > 0 || piece.audio.length > 0) && {
 				href: '#hoerbeispiel',
 				icon: 'headphones' as const,
-				label: piece.recordings.length + piece.audio.length > 1 ? t.piece.recordings : t.piece.recording,
-				external: false
+				label: piece.recordings.length + piece.audio.length > 1 ? t.piece.recordings : t.piece.recording
 			},
-			data.canEdit && { href: `/stuecke/${encodeURIComponent(piece.id)}/bearbeiten`, icon: 'edit' as const, label: t.piece.editShort, external: false },
-			data.canPrintSet && { href: `/stuecke/${encodeURIComponent(piece.id)}/stimmensatz`, icon: 'print' as const, label: t.partSet.link, external: false }
+			data.canEdit && { href: `/stuecke/${encodeURIComponent(piece.id)}/bearbeiten`, icon: 'edit' as const, label: t.piece.editShort }
 		].filter((tile) => !!tile)
 	);
 </script>
 
-{#if mine.length || tiles.length || canReport || data.again}
+{#if mine.length || tiles.length || data.again}
 	<!-- The card's foot: the member's own parts first, as the one strong action; the piece's
 	     few tools after them, quiet and small, so they never compete with the part. -->
 	<div class="card-actions">
@@ -58,20 +50,8 @@
 		{/each}
 		<div class="tools-row">
 			{#each tiles as tile (tile.icon)}
-				<a
-					class="btn ghost small"
-					href={tile.href}
-					target={tile.external ? '_blank' : undefined}
-					rel={tile.external ? 'noopener noreferrer nofollow' : undefined}
-				>
-					<Icon name={tile.icon} size={16} />{tile.label}
-				</a>
+				<a class="btn ghost small" href={tile.href}><Icon name={tile.icon} size={16} />{tile.label}</a>
 			{/each}
-			{#if canReport}
-				<button class="btn ghost small" class:active={reporting} aria-expanded={reporting} onclick={() => (reporting = !reporting)}>
-					<Icon name="flag" size={16} />{t.piece.reportShort}
-				</button>
-			{/if}
 			{#if data.again}
 				<form method="POST" action="?/again" use:enhance={() => async ({ update }) => update({ reset: false })}>
 					<button class="btn ghost small again" class:mine={data.again.mine} aria-pressed={data.again.mine} title={t.piece.againHint}>
@@ -137,7 +117,6 @@
 		color: var(--accent);
 	}
 
-	.tools-row .btn.active,
 	.tools-row .again.mine {
 		background: var(--accent-soft);
 		color: var(--accent);

@@ -13,6 +13,7 @@
 	 */
 	let {
 		data,
+		top,
 		children
 	}: {
 		data: {
@@ -22,6 +23,8 @@
 			players: number;
 			pieces: { title: string; pieceId?: string; parts: SetPart[] }[];
 		};
+		/** Above the heading instead of the way back, e.g. a piece's tabs. */
+		top?: Snippet;
 		/** Shown under the heading, e.g. a choice of orchestra. */
 		children?: Snippet;
 	} = $props();
@@ -84,7 +87,7 @@
 
 <Title title="{t.partSet.title} · {data.title}" />
 
-<a class="back" href={data.back.href}><Icon name="back" size={18} />{data.back.label}</a>
+{#if top}{@render top()}{:else}<a class="back" href={data.back.href}><Icon name="back" size={18} />{data.back.label}</a>{/if}
 
 <header class="head">
 	<h1>{t.partSet.title}{#if data.pieces.length === 1}: {data.title}{/if}</h1>
@@ -95,10 +98,13 @@
 
 {#each data.pieces as piece, i (i)}
 	<section class="block">
-		<h2 class="piece">
-			<span class="number">{i + 1}</span>
-			{#if piece.pieceId}<a href="/stuecke/{encodeURIComponent(piece.pieceId)}">{piece.title}</a>{:else}{piece.title}{/if}
-		</h2>
+		<!-- A single piece is the page's title already. -->
+		{#if data.pieces.length > 1 || piece.pieceId}
+			<h2 class="piece">
+				<span class="number">{i + 1}</span>
+				{#if piece.pieceId}<a href="/stuecke/{encodeURIComponent(piece.pieceId)}">{piece.title}</a>{:else}{piece.title}{/if}
+			</h2>
+		{/if}
 		{#if piece.parts.length}
 			<ul class="ui-list parts">
 				{#each piece.parts as part (part.id)}

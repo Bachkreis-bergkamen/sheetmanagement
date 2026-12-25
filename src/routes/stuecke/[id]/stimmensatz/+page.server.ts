@@ -26,6 +26,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		choicesAt({ email: member.email, choices: parseInstruments(member.instrument ?? '', music) }, assignments.assignments, occasion, music)
 	);
 	return {
+		piece: { id: piece.id, title: piece.title },
 		back: { href: `/stuecke/${encodeURIComponent(piece.id)}`, label: piece.title },
 		title: piece.title,
 		players: members.length,

@@ -5,12 +5,12 @@ import { formText } from '#lib/server/feedback.ts';
 import { addPlaceholder, createPieceFolder, FolderError } from '#lib/server/piece-folder.ts';
 import * as t from '#lib/i18n/texts.ts';
 
-/** The piece's folder in Drive, then its page to upload into it. */
+/** The piece's folder in Drive, then the page to upload into it. */
 export async function createFolder(locals: App.Locals, id: string, request: Request) {
 	const name = formText(await request.formData(), 'name', 150);
 	const folder = await inDrive(() => createPieceFolder(locals, id, name), 'Creating a piece folder');
 	if (typeof folder !== 'string') return fail(folder.status, { folderError: folder.message, folderName: name });
-	redirect(303, `/stuecke/${encodeURIComponent(folder)}?ordner`);
+	redirect(303, `/stuecke/${encodeURIComponent(folder)}/noten?ordner`);
 }
 
 /** A "… - FEHLT" placeholder, so the gap shows everywhere. */

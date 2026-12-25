@@ -6,7 +6,7 @@
 	import InstrumentGlyph from '../InstrumentGlyph.svelte';
 	import type { Part, PieceData } from './types.ts';
 
-	/** One part in the piece's list: opens it, reports a problem with it, keeps it on the device. */
+	/** One part in the piece's list: opens it, keeps it on the device. */
 	let {
 		part,
 		own,
@@ -15,7 +15,6 @@
 		keepable,
 		keeping,
 		onopen,
-		onreport,
 		onkeep
 	}: {
 		part: Part;
@@ -30,8 +29,6 @@
 		/** It's just being kept or removed. */
 		keeping: boolean;
 		onopen: (event: MouseEvent, part: Part) => void;
-		/** Left out where nobody can report. */
-		onreport: (() => void) | undefined;
 		onkeep: () => void;
 	} = $props();
 
@@ -44,7 +41,6 @@
 	<svelte:element
 		this={part.status === 'missing' ? 'div' : 'a'}
 		class="part"
-		class:with-flag={onreport && part.status !== 'missing'}
 		class:with-keep={keepable}
 		class:missing={part.status === 'missing'}
 		href={part.status === 'missing' ? undefined : part.url}
@@ -73,21 +69,10 @@
 		</span>
 		{#if part.status !== 'missing'}<span class="opens-elsewhere"><Icon name="external" size={14} /></span>{/if}
 	</svelte:element>
-	{#if onreport && part.status !== 'missing'}
-		<button
-			class="flag"
-			title={t.reports.reportPart(part.label)}
-			aria-label={t.reports.reportPart(part.label)}
-			onclick={() => onreport()}
-		>
-			<Icon name="flag" size={15} />
-		</button>
-	{/if}
 	{#if keepable}
 		<button
 			class="keep"
 			class:kept
-			class:beside-flag={!!onreport}
 			title={kept ? t.pwa.removePart(part.label) : t.pwa.savePart(part.label)}
 			aria-label={kept ? t.pwa.removePart(part.label) : t.pwa.savePart(part.label)}
 			aria-pressed={kept}
@@ -131,24 +116,19 @@
 		background: var(--surface-2);
 	}
 
-	.part.with-flag,
 	.part.with-keep {
 		padding-right: 48px;
 	}
 
-	.part.with-flag.with-keep {
-		padding-right: 88px;
-	}
-
-	/* Keeping the part on the device (#62): left of the flag, green once it's there. */
+	/* Keeping the part on the device (#62): on the right, green once it's there. */
 	.keep {
 		position: absolute;
 		top: 50%;
 		right: 8px;
 		display: grid;
 		place-items: center;
-		width: 34px;
-		height: 34px;
+		width: 40px;
+		height: 40px;
 		border: 0;
 		border-radius: var(--radius-control);
 		background: none;
@@ -159,10 +139,6 @@
 		transition:
 			opacity var(--fast) var(--ease),
 			background var(--fast) var(--ease);
-	}
-
-	.keep.beside-flag {
-		right: 46px;
 	}
 
 	li:hover .keep,
@@ -188,38 +164,6 @@
 	.yours.kept {
 		background: color-mix(in oklab, var(--ok) 14%, transparent);
 		color: var(--ok);
-	}
-
-	.flag {
-		position: absolute;
-		top: 50%;
-		right: 8px;
-		display: grid;
-		place-items: center;
-		width: 34px;
-		height: 34px;
-		border: 0;
-		border-radius: var(--radius-control);
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-		transform: translateY(-50%);
-		/* Quiet, but still 3:1 against the row (#141). */
-		opacity: 0.75;
-		transition:
-			opacity var(--fast) var(--ease),
-			background var(--fast) var(--ease);
-	}
-
-	li:hover .flag {
-		opacity: 1;
-	}
-
-	.flag:hover,
-	.flag:focus-visible {
-		background: var(--accent-soft);
-		color: var(--accent);
-		opacity: 1;
 	}
 
 	/* Reported: a small muted word under the name, so it's known without shouting. */

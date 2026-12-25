@@ -156,7 +156,7 @@ export async function addPiece(locals: App.Locals, request: Request) {
 		// the piece is there all the same and its page offers the folder again.
 		try {
 			const folderId = await createPieceFolder(locals, added.id, pieceFolderName(added, config.naming));
-			redirect(303, `/stuecke/${encodeURIComponent(folderId)}?ordner`);
+			redirect(303, `/stuecke/${encodeURIComponent(folderId)}/noten?ordner`);
 		} catch (cause) {
 			if (isHttpError(cause) || isRedirect(cause)) throw cause;
 			console.error('Creating the folder of a new piece failed:', cause);

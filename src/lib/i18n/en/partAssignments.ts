@@ -2,6 +2,7 @@ import type { Texts } from '../types.ts';
 
 export const partAssignments: Texts['partAssignments'] = {
 	title: 'Part assignments',
+	change: 'Change',
 	lead: 'Who plays another part instead of their own, e.g. the saxophones the bassoon part. My parts and the part set then count that one.',
 	none: 'Everyone plays their own part.',
 	add: 'Assign a part',

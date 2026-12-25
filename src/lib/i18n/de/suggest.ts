@@ -1,9 +1,8 @@
 export const suggest = {
 	title: 'Vorschläge',
-	lead: '„Übernehmen“ trägt ins Formular ein; gespeichert wird mit „Speichern“.',
 	auto: 'Automatisch ausfüllen',
 	autoBusy: (step: string) => `${step} …`,
-	autoLead: 'Liest die Noten und die Stimmen, schlägt bei Wikidata nach und fragt YouTube nach der Länge. Was es für leere Felder findet, kannst du vor dem Übernehmen prüfen; alles andere steht unten zur Wahl.',
+	autoLead: 'Sucht in den Noten, bei Wikidata und auf YouTube nach dem, was noch fehlt. Du prüfst alles, bevor es ins Formular kommt.',
 	autoDone: (n: number) => (n === 0 ? 'Nichts übernommen.' : n === 1 ? '1 Feld übernommen und im Formular markiert. Prüfen, dann speichern.' : `${n} Felder übernommen und im Formular markiert. Prüfen, dann speichern.`),
 	nothingNew: 'Nichts Neues für die leeren Felder gefunden.',
 	/** "Automatisch ausfüllen" lists what it found before anything goes into the form. */

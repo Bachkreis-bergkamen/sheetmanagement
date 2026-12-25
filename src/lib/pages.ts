@@ -91,6 +91,8 @@ export const PAGES = {
 	'/stuecke': { nav: [{ group: 'musik', label: t.nav.pieces, icon: 'music' }] },
 	'/stuecke/[id]': {},
 	'/stuecke/[id]/bearbeiten': { rights: PIECES },
+	// Its files, scans and who plays what; each section only for whose rights cover it.
+	'/stuecke/[id]/noten': { rights: ['stuecke.bearbeiten', 'archiv.bearbeiten', 'programme.bearbeiten'] },
 	'/stuecke/[id]/stimmensatz': { rights: PIECES },
 	'/stuecke/[id]/hochladen': { endpoint: true },
 	// Asking for a scan of a part or piece the archive lacks: onto the scanning team's board.

@@ -5,17 +5,13 @@ import { normalizeEmail } from '#lib/access/access.ts';
 import { commonInstruments, matchParts, parseInstruments, playableInstruments, playedParts } from '#lib/music/my-parts.ts';
 import { feedbackUser } from '#lib/server/feedback.ts';
 import { features } from '#lib/server/env.ts';
-import { getAccessList, getFeedback, getLoans, getMusicConfig, getPartAssignments, getPieceNotes, getRehearsalPlan, getScanTasks } from '#lib/server/repertoire.ts';
-import { isGap, priorityRank } from '#lib/repertoire/missing-parts.ts';
-import { scanners } from '#lib/server/scan-tasks.ts';
-import { assignmentEditor, comingConcerts } from '#lib/server/part-assignments.ts';
+import { getAccessList, getFeedback, getLoans, getMusicConfig, getPartAssignments, getPieceNotes, getRehearsalPlan } from '#lib/server/repertoire.ts';
+import { assignmentList, canAssign, comingConcerts } from '#lib/server/part-assignments.ts';
 import { choicesAt } from '#lib/music/part-assignments.ts';
 import { daysUntilDue, loanState, loansOf } from '#lib/loans/loans.ts';
 import { formatDay } from '#lib/events/format.ts';
 import { missingVoices, readInstrumentation } from '#lib/music/instrumentation.ts';
-import { partBoard } from '#lib/music/part-board.ts';
 import { folderUrl, partUrl } from '#lib/server/catalog.ts';
-import { folderTools } from '#lib/server/piece-folder.ts';
 import { listsOverlap } from '#lib/repertoire/lists.ts';
 import { parseContents } from '#lib/repertoire/contents.ts';
 import { parseFacts } from '#lib/repertoire/facts.ts';
@@ -71,44 +67,17 @@ export async function pieceView(locals: App.Locals, id: string, url: URL) {
 			)
 		: [];
 	const played = detail && choices.length ? playedParts(detail) : [];
-	// "Zu scannen": the piece's gaps with their planned scans, for whoever plans them.
-	const gaps = canClose ? (detail?.parts ?? []).filter(isGap) : [];
-	const [tasks, people] = gaps.length ? await Promise.all([getScanTasks(), scanners().catch(() => [])]) : [new Map(), []];
-	const me = normalizeEmail(locals.access.user?.email ?? '');
 	const viewer = locals.auth === 'on' && !!member;
 	const mine = choices.flatMap((choice) => {
 		const { own, shared } = matchParts(played, choice, music);
 		return [...own.map((part) => ({ part, shared: false })), ...shared.map((part) => ({ part, shared: true }))];
 	});
-	const [recordings, banner, folder] = await Promise.all([recordingsOfPiece(locals, piece.id), bannerOf(piece), folderTools(locals, piece)]);
+	const [recordings, banner] = await Promise.all([recordingsOfPiece(locals, piece.id), bannerOf(piece)]);
 	return {
 		// Our own recordings of it from concerts (#408), for members, starting where it starts.
 		recordings,
 		banner,
 		canEdit: locals.access.rights.has('stuecke.bearbeiten') && !!sheet,
-		scans:
-			gaps.length && people.length
-				? {
-						scanners: people,
-						gaps: gaps
-							.map((part) => {
-								const task = tasks.get(part.id);
-								return {
-									id: part.id,
-									label: part.label,
-									status: part.status,
-									priority: task?.priority,
-									assignee: task?.assignee,
-									assigneeName: task?.assignee ? people.find((person) => person.email === task.assignee)?.name || task.assignee : undefined,
-									mine: !!me && task?.assignee === me,
-									done: !!task?.done
-								};
-							})
-							.sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority))
-					}
-				: null,
-		// The Stimmensatz of this piece alone (#251), once there are parts to print.
-		canPrintSet: locals.access.rights.has('stuecke.bearbeiten') && !!piece.detail?.parts.length,
 		saved: url.searchParams.has('gespeichert'),
 		// How many programmes followed a rename.
 		renamedIn: Number(url.searchParams.get('gespeichert')) || 0,
@@ -231,14 +200,11 @@ export async function pieceView(locals: App.Locals, id: string, url: URL) {
 		otherVersions: byComposer.filter((other) => work && workKey(other.title) === work).map(summary),
 		moreByComposer: byComposer.filter((other) => !work || workKey(other.title) !== work).map(summary),
 		sheet: library.sheet,
-		// New sheet music from the app (#193): the folder to create, or uploads into it.
-		folder,
-		// The Stimmen board: the Besetzung row by row with the files that fill it.
-		board: detail && locals.access.rights.has('archiv.bearbeiten') ? partBoard(detail.parts, sheet?.instrumentation, music) : null,
-		canEditBesetzung: canClose,
-		folderCreated: url.searchParams.has('ordner'),
 		notes: notesFor(library, piece, pieceNotes.notes, locals),
-		assignments: assignmentEditor(library, piece, assignments.assignments, access, locals)
+		assignments: assignmentList(library, piece, assignments.assignments, access),
+		// The organisers' work on its files, scans and who plays what is on /stuecke/[id]/noten.
+		canManageMusic: canClose || locals.access.rights.has('archiv.bearbeiten'),
+		canAssign: canAssign(locals) && !!sheet
 	};
 }
 

@@ -1,4 +1,4 @@
-import { expect, expectAccessible, open, resetDemo, test } from './demo.ts';
+import { expect, expectAccessible, fileMenu, open, resetDemo, test } from './demo.ts';
 
 /** Straightening and cleaning scanned parts on the Stimmen board (#455). */
 test.beforeEach(async ({ page }) => resetDemo(page));
@@ -6,16 +6,14 @@ test.beforeEach(async ({ page }) => resetDemo(page));
 test('straightening a crooked scan', async ({ page }) => {
 	// Drawn and measured page by page, on whatever machine runs this.
 	test.slow();
-	await open(page, '/stuecke/demo-cancan');
+	await open(page, '/stuecke/demo-cancan/noten');
 	const name = 'can-can violin2.pdf';
-	// The board is behind "Noten in Drive", which is folded.
-	await page.evaluate(() => document.querySelectorAll('details').forEach((each) => (each.open = true)));
 	const board = page.getByRole('region', { name: 'Stimmen und Besetzung' });
-	const straighten = board.getByTitle(`„${name}“ begradigen und bereinigen`);
-	// The board loads once it is unfolded; counting doesn't wait for it.
-	await expect(straighten).toBeVisible();
-	const files = await board.getByRole('button', { name: 'Begradigen', exact: true }).count();
-	await straighten.click();
+	// Counting doesn't wait for the board to load; the menu does.
+	const menu = await fileMenu(page, name);
+	const menus = board.getByRole('button', { name: /^Mehr zu/ });
+	const files = await menus.count();
+	await menu.getByRole('button', { name: 'Begradigen' }).click();
 	const dialog = page.getByRole('dialog', { name: `„${name}“ begradigen und bereinigen` });
 	await expect(dialog.getByText('3 Seiten werden verändert.')).toBeVisible({ timeout: 30_000 });
 	// Scanned 2.4° clockwise, 1.5° the other way, and on its side.
@@ -25,14 +23,13 @@ test('straightening a crooked scan', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText(`„${name}“ ist überarbeitet.`)).toBeVisible({ timeout: 30_000 });
 	// The same file with the same name, not a second one beside it.
-	await expect(board.getByRole('button', { name: 'Begradigen', exact: true })).toHaveCount(files);
-	await expect(straighten).toHaveCount(1);
+	await expect(menus).toHaveCount(files);
+	await expect(board.getByText(name, { exact: true })).toHaveCount(1);
 });
 
 test('straightening and cleaning a whole piece, and bringing the originals back', async ({ page }) => {
 	test.slow();
-	await open(page, '/stuecke/demo-cancan');
-	await page.evaluate(() => document.querySelectorAll('details').forEach((each) => (each.open = true)));
+	await open(page, '/stuecke/demo-cancan/noten');
 	const board = page.getByRole('region', { name: 'Stimmen und Besetzung' });
 	await board.getByRole('button', { name: 'Ganzes Stück begradigen und bereinigen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Ganzes Stück begradigen und bereinigen' });
@@ -66,13 +63,15 @@ test('straightening and cleaning a whole piece, and bringing the originals back'
 
 	await dialog.getByRole('button', { name: '3 Dateien überarbeiten' }).click();
 	await expect(board.getByText('3 Dateien sind überarbeitet.')).toBeVisible({ timeout: 30_000 });
-	await expect(board.getByRole('button', { name: 'Original zurückholen' })).toHaveCount(3);
+	await expect(board.getByText('überarbeitet', { exact: true })).toHaveCount(3);
+	await expect((await fileMenu(page, 'can-can violin2.pdf')).getByRole('button', { name: 'Original zurückholen' })).toBeVisible();
+	await page.keyboard.press('Escape');
 
 	page.on('dialog', (confirm) => confirm.accept());
 	await board.getByRole('button', { name: 'Alle 3 Originale zurückholen' }).click();
 	await expect(board.getByText('3 Originale sind wieder da.')).toBeVisible({ timeout: 30_000 });
-	await expect(board.getByRole('button', { name: 'Original zurückholen' })).toHaveCount(0);
+	await expect(board.getByText('überarbeitet', { exact: true })).toHaveCount(0);
 	// Really the scan again: it is found crooked as before.
-	await board.getByTitle('„can-can violin2.pdf“ begradigen und bereinigen').click();
+	await (await fileMenu(page, 'can-can violin2.pdf')).getByRole('button', { name: 'Begradigen' }).click();
 	await expect(page.getByRole('dialog').getByText('3 Seiten werden verändert.')).toBeVisible({ timeout: 30_000 });
 });

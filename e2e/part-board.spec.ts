@@ -1,17 +1,15 @@
-import { expect, expectAccessible, open, resetDemo, test } from './demo.ts';
+import { expect, expectAccessible, fileMenu, open, resetDemo, test } from './demo.ts';
 
 /** Splitting, joining, moving and uploading parts on the Stimmen board. Straightening is in scans.spec.ts. */
 test.beforeEach(async ({ page }) => {
 	await resetDemo(page);
-	await open(page, '/stuecke/demo-cancan');
-	// The board is behind "Noten in Drive", which is folded.
-	await page.evaluate(() => document.querySelectorAll('details').forEach((each) => (each.open = true)));
+	await open(page, '/stuecke/demo-cancan/noten');
 });
 
 test('a PDF is cut into two parts, and two are joined into one', async ({ page }) => {
 	test.slow();
 	const board = page.getByRole('region', { name: 'Stimmen und Besetzung' });
-	await board.getByTitle('„can-can violin2.pdf“ zerteilen').click();
+	await (await fileMenu(page, 'can-can violin2.pdf')).getByRole('button', { name: 'Zerteilen' }).click();
 	const split = page.getByRole('dialog', { name: '„can-can violin2.pdf“ zerteilen' });
 	await expect(split.getByRole('button', { name: 'Seite 3: Stimme 2' })).toBeVisible();
 	const names = split.getByRole('combobox', { name: 'Stimme' });
@@ -42,9 +40,11 @@ test('a PDF is cut into two parts, and two are joined into one', async ({ page }
 	await expect(board.getByText('Can Can - Geige II.pdf')).toBeVisible();
 	await expect(board.getByText('can-can violin2.pdf')).toHaveCount(0);
 
-	await board.getByRole('checkbox', { name: 'Can Can - Geige II.pdf zum Zusammenfügen auswählen' }).check();
+	// Picking files to merge starts in one file's menu; then every file shows its checkbox.
+	await (await fileMenu(page, 'Can Can - Geige II.pdf')).getByRole('button', { name: 'Mit anderen zusammenfügen' }).click();
+	await expect(board.getByRole('checkbox', { name: 'Can Can - Geige II.pdf zum Zusammenfügen auswählen' })).toBeChecked();
 	await board.getByRole('checkbox', { name: 'Can Can - Geige III.pdf zum Zusammenfügen auswählen' }).check();
-	await board.getByRole('button', { name: 'Zusammenfügen' }).click();
+	await board.getByRole('button', { name: 'Zusammenfügen', exact: true }).click();
 	const merge = page.getByRole('dialog', { name: '2 Dateien zusammenfügen' });
 	await expect(merge.getByRole('combobox', { name: 'Stimme der neuen Datei' })).toHaveValue('Geige 2 & 3');
 	await expectAccessible(page);
@@ -64,7 +64,9 @@ test('a file moved onto a taken row asks first, a new one is checked before it g
 	await board.getByRole('button', { name: '2 Dateien hochladen' }).click();
 	await expect(board.getByText('Can Can - Fagott.pdf')).toBeVisible();
 
-	await board.getByRole('combobox', { name: 'Can Can - Fagott.pdf auf eine andere Stimme legen' }).selectOption('Oboe');
+	const menu = await fileMenu(page, 'Can Can - Fagott.pdf');
+	await expectAccessible(page);
+	await menu.getByRole('combobox', { name: 'Can Can - Fagott.pdf auf eine andere Stimme legen' }).selectOption('Oboe');
 	const question = board.getByRole('alert');
 	await expect(question).toContainText('„Oboe“ hat schon eine Datei');
 	await expectAccessible(page);
