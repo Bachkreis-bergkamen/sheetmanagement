@@ -71,7 +71,7 @@ export const status: Texts['status'] = {
 	redirectUri: (uri: string) => `Redirect URI: ${uri}`,
 	bootstrapAdmins: (n: number) => `${n} bootstrap admins`,
 	jobs: 'Background jobs',
-	jobNames: { warm: 'Fill caches', reminders: 'Reminders', check: 'Check connection', parts: 'Check parts', retention: 'Retention', errors: 'Report errors', backup: 'Backup to Drive', tickets: 'Delete guest lists', trips: 'Delete trip lists', program: 'Move on current programme' },
+	jobNames: { warm: 'Fill caches', website: 'Check website', reminders: 'Reminders', check: 'Check connection', parts: 'Check parts', retention: 'Retention', errors: 'Report errors', backup: 'Backup to Drive', tickets: 'Delete guest lists', trips: 'Delete trip lists', program: 'Move on current programme' },
 	programOff: 'The current-programme folders are off (DRIVE_WRITE, DRIVE_CURRENT_PROGRAM_FOLDER_ID).',
 	programUnknown: 'The calendar or the archive couldn’t be read; the current-programme folders stay as they are.',
 	programInStep: 'The current-programme folders hold the next concerts’ pieces.',
