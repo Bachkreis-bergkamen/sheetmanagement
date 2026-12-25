@@ -20,6 +20,7 @@ export function memoryStore(now = () => Date.now()): Store {
 	const state = new Map<string, string>();
 	const optOut = new Set<string>();
 	const accounts = new Map<string, Account>();
+	const sessionEnds = new Map<string, number>();
 	const tours = new Map<string, TourOutcome>();
 	/** Page openings by day, route and role, as a JSON key. */
 	const pageViews = new Map<string, number>();
@@ -102,6 +103,14 @@ export function memoryStore(now = () => Date.now()): Store {
 		},
 		async deleteAccount(email) {
 			accounts.delete(email);
+		},
+
+		sessionsEndedAt: async (email) => sessionEnds.get(email) ?? null,
+		async endSessions(emails, at) {
+			for (const email of emails) sessionEnds.set(email, at);
+		},
+		async forgetSessionEnds(emails) {
+			for (const email of emails) sessionEnds.delete(email);
 		},
 
 		async countPage(day, route, role) {

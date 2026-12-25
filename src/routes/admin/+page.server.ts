@@ -1,7 +1,7 @@
 import { setDrillUnlocks } from '#lib/server/admin/drill-unlocks.ts';
 import { erase, erasePreview } from '#lib/server/admin/erase.ts';
 import { addGroup, removeGroup } from '#lib/server/admin/instrument-groups.ts';
-import { accessLink, groupInvite, invite, revokeInvite } from '#lib/server/admin/links.ts';
+import { accessLink, endSessions, groupInvite, invite, revokeInvite } from '#lib/server/admin/links.ts';
 import { addMember, approveRequests, declineRequests, editMember, removeMember } from '#lib/server/admin/members.ts';
 import { adminOverview } from '#lib/server/admin/overview.ts';
 import { addRoles, grant, removeRole, revoke, setRole } from '#lib/server/admin/roles.ts';
@@ -28,6 +28,7 @@ export const actions: Actions = {
 	addGroup: ({ request }) => addGroup(request),
 	removeGroup: ({ request }) => removeGroup(request),
 	link: ({ request, url }) => accessLink(request, url.origin),
+	everywhere: ({ request }) => endSessions(request),
 	invite: ({ request, url, locals }) => invite(request, url.origin, adminOf(locals)),
 	inviteGroup: ({ request, url, locals }) => groupInvite(request, url.origin, adminOf(locals)),
 	inviteRevoke: ({ request }) => revokeInvite(request),

@@ -7,7 +7,7 @@ import { readAccessList } from '../repertoire.ts';
 import { linkValid } from './links.ts';
 import type { OidcConfig } from './oidc.ts';
 import { savedAccounts, withAccount, writeSaved } from './saved.ts';
-import { MIN_SECRET_LENGTH, SESSION_DAYS, signSession, verifySession, type Session } from './session.ts';
+import { beganAt, MIN_SECRET_LENGTH, SESSION_DAYS, signSession, verifySession, type Session } from './session.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { switchedOn } from '#lib/text.ts';
 
@@ -105,9 +105,9 @@ export function oidcProblems(oidc: OidcConfig | null): string[] {
 }
 
 /** Signs someone in: a session cookie for SESSION_DAYS, whichever way they proved who they are. */
-export async function startSession(cookies: Cookies, secret: string, session: Omit<Session, 'exp'>) {
-	const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86_400;
-	const token = await signSession({ ...session, exp }, secret);
+export async function startSession(cookies: Cookies, secret: string, session: Omit<Session, 'exp' | 'iat'>) {
+	const iat = Math.floor(Date.now() / 1000);
+	const token = await signSession({ ...session, iat, exp: iat + SESSION_DAYS * 86_400 }, secret);
 	cookies.set(SESSION_COOKIE, token, {
 		path: '/',
 		httpOnly: true,
@@ -143,9 +143,30 @@ export async function accessFromCookies(cookies: Cookies, auth: AuthConfig): Pro
 	}
 	const session = auth.sessionSecret ? await verifySession(cookies.get(SESSION_COOKIE), auth.sessionSecret) : null;
 	const user: User | null = session ? { email: session.email, name: session.name } : null;
-	if (!user) return resolveAccess(null, null, []);
+	if (!session || !user) return resolveAccess(null, null, []);
+	// Signed out everywhere since it began (#637)? Asked beside the reads below, so it costs no time of its own.
+	const ended = sessionEnded(session);
+	const access = await accessOf(session, user, auth);
+	const over = await ended;
+	if (over) return resolveAccess(null, null, []);
+	// Unknown while the database doesn't answer: no reason to lock out the admins who look after it.
+	return over === null && !access.bootstrapAdmin ? { ...resolveAccess(user, null, []), unavailable: true } : access;
+}
+
+/** Whether the member ended this session from another device; null when that can't be read. */
+async function sessionEnded(session: Session): Promise<boolean | null> {
+	try {
+		const at = await getStore().sessionsEndedAt(session.email.toLowerCase());
+		return at !== null && beganAt(session) < at;
+	} catch {
+		return null;
+	}
+}
+
+/** What a session gives, as far as the way they signed in still holds. */
+async function accessOf(session: Session, user: User, auth: Extract<AuthConfig, { mode: 'on' }>): Promise<Access> {
 	// A session from a password lasts until the password changes: checked against the account's stamp.
-	if (session?.pw !== undefined) {
+	if (session.pw !== undefined) {
 		const account = await getStore()
 			.accountOf(user.email.toLowerCase())
 			.catch(() => undefined);
@@ -153,7 +174,7 @@ export async function accessFromCookies(cookies: Cookies, auth: AuthConfig): Pro
 		if (!account || account.stamp !== session.pw) return resolveAccess(null, null, []);
 	}
 	// A session from an access link lasts only as long as the link: always checked in the sheet.
-	if (session?.link !== undefined) {
+	if (session.link !== undefined) {
 		const { list, failed } = await readAccessList();
 		if (failed) return { ...resolveAccess(user, null, []), unavailable: true };
 		const member = list?.membersByEmail.get(user.email.toLowerCase());

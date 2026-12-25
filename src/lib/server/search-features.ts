@@ -62,6 +62,7 @@ export const ENTRIES: Entry[] = [
 	{ key: 'myData', href: '/profil/daten', route: '/profil/[area]', title: t.myData.title, sub: t.nav.profile, icon: 'download' },
 	profile('password', 'passwort', t.password.profileTitle, 'lock'),
 	profile('accessLink', 'zugangslink', t.ownLink.title, 'link'),
+	{ key: 'everywhere', href: '/profil/anmeldung#ueberall', route: '/profil/[area]', title: t.everywhere.title, sub: t.nav.profile, icon: 'logout' },
 	profile('signOut', 'konten', t.finder.titles.signOut, 'logout'),
 	profile('apps', 'apps', t.mcp.profile.title, 'sparkle', () => isOn('mcp')),
 	{ key: 'addDate', href: '/kalender?neu#termin', route: '/kalender', right: 'termine.planen', title: t.organise.shortcut.date, icon: 'plus' },

@@ -41,6 +41,7 @@ export const finder: Texts['finder'] = {
 		password: 'sign in login change',
 		accessLink: 'sign in login device link',
 		signOut: 'logout log out account switch',
+		everywhere: 'lost phone stolen end session log out everywhere',
 		apps: 'ai mcp claude chatgpt assistant connect',
 		newcomers: 'requests interested new website applicants invite',
 		orchestraSwitch: 'move up school year change many a orchestra b orchestra',

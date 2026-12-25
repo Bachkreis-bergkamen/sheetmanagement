@@ -38,6 +38,7 @@ export const NOT_BACKED_UP: Record<string, string> = {
 	kummer_messages: 'confidential',
 	kummer_reads: 'confidential',
 	accounts: 'password hashes; a new password is set by email',
+	session_ends: 'when someone signed out everywhere; those sessions run out by themselves',
 	oauth_grants: 'secrets of connected apps; they connect again',
 	newcomers: 'people who aren’t members, kept for 60 days at most',
 	push_subscriptions: 'keys of single devices; turned on again there',

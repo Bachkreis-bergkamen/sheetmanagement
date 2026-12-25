@@ -58,7 +58,7 @@ export interface NavPlace {
 
 const ADMIN = ['mitglieder.verwalten'] as const satisfies Right[];
 /** What gives or takes away a way in, on the profile and on its areas' pages. */
-const PROFILE_CLOSED = ['password', 'link', 'appRevoke', 'feed', 'feedRevoke'] as const;
+const PROFILE_CLOSED = ['password', 'link', 'appRevoke', 'feed', 'feedRevoke', 'everywhere'] as const;
 const PIECES = ['stuecke.bearbeiten'] as const satisfies Right[];
 const PROGRAMMES = ['programme.bearbeiten'] as const satisfies Right[];
 /** Setup and status: open while sign-in is off (that's how a new deployment is set up), afterwards for admins. */
@@ -177,7 +177,7 @@ export const PAGES = {
 	'/verwaltung': {},
 	// The error page `handle` renders for a refused Seite; parents may be refused too.
 	'/verweigert/[status]': { parents: 'open', apps: false },
-	'/admin': { rights: ADMIN, closedToApps: ['link', 'invite', 'inviteGroup', 'inviteRevoke', 'addMember', 'approve'], nav: [{ group: 'mitglieder', label: t.nav.admin, icon: 'shield', when: 'signedIn' }] },
+	'/admin': { rights: ADMIN, closedToApps: ['link', 'everywhere', 'invite', 'inviteGroup', 'inviteRevoke', 'addMember', 'approve'], nav: [{ group: 'mitglieder', label: t.nav.admin, icon: 'shield', when: 'signedIn' }] },
 	'/admin/orchesterwechsel': { rights: ADMIN },
 	// Who asked to play along on the website (#621); inviting stays in the browser, as on /admin.
 	'/admin/mitspielen': { rights: ADMIN, closedToApps: ['invite'] },

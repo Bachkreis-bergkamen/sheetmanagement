@@ -9,9 +9,12 @@ vi.mock('../env.ts', () => ({ appEnv: () => env, isDemo: () => false }));
 const readAccessList = vi.fn();
 vi.mock('../repertoire.ts', () => ({ readAccessList: () => readAccessList() }));
 const accountOf = vi.fn();
-vi.mock('../db/index.ts', () => ({ getStore: () => ({ accountOf }) }));
+const sessionsEndedAt = vi.fn();
+vi.mock('../db/index.ts', () => ({ getStore: () => ({ accountOf, sessionsEndedAt }) }));
 
 const { accessForEmail, accessFromCookies, authConfig, requireRight, SESSION_COOKIE, startSession } = await import('./index.ts');
+
+const { signSession } = await import('./session.ts');
 
 const SECRET = 's'.repeat(32);
 const ADMIN = 'vera@example.org';
@@ -52,6 +55,7 @@ function signInOn() {
 beforeEach(() => {
 	readAccessList.mockReset().mockResolvedValue({ list, failed: false });
 	accountOf.mockReset();
+	sessionsEndedAt.mockReset().mockResolvedValue(null);
 });
 
 describe('authConfig', () => {
@@ -176,5 +180,39 @@ describe('requireRight', () => {
 		expect(status(() => requireRight(locals({ user: { email: 'mia@example.org', name: 'Mia' } }), 'stuecke.bearbeiten'))).toBe(403);
 		// Sign-in off: nobody is signed in, and still nobody may change anything.
 		expect(status(() => requireRight(locals({}, 'off'), 'stuecke.bearbeiten'))).toBe(403);
+	});
+});
+
+describe('signed out on all devices (#637)', () => {
+	const MIA = { email: 'mia@example.org', name: 'Mia Beispiel' };
+	const now = () => Math.floor(Date.now() / 1000);
+
+	it('ends every earlier session, however it began, and none that begins later', async () => {
+		const auth = signInOn();
+		accountOf.mockResolvedValue({ email: MIA.email, passwordHash: 'x', stamp: 'p1' });
+		for (const way of [{}, { link: 2 }, { pw: 'p1' }]) {
+			const cookies = await signedIn({ ...MIA, ...way });
+			expect((await accessFromCookies(cookies, auth)).member).toBe(true);
+			sessionsEndedAt.mockResolvedValue(now() + 60);
+			expect((await accessFromCookies(cookies, auth)).user).toBeNull();
+			sessionsEndedAt.mockResolvedValue(now() - 60);
+			expect((await accessFromCookies(cookies, auth)).member).toBe(true);
+		}
+	});
+
+	it('counts for sessions from before there was a beginning in them', async () => {
+		const auth = signInOn();
+		const cookies = cookieJar();
+		cookies.set(SESSION_COOKIE, await signSession({ ...MIA, exp: now() + 10 * 86_400 }, SECRET), { path: '/' });
+		expect((await accessFromCookies(cookies, auth)).member).toBe(true);
+		sessionsEndedAt.mockResolvedValue(now());
+		expect((await accessFromCookies(cookies, auth)).user).toBeNull();
+	});
+
+	it('lets nobody in unchecked while the database is down, except the first admins', async () => {
+		const auth = signInOn();
+		sessionsEndedAt.mockRejectedValue(new Error('down'));
+		expect(await accessFromCookies(await signedIn(MIA), auth)).toMatchObject({ member: false, unavailable: true });
+		expect((await accessFromCookies(await signedIn({ email: ADMIN, name: 'Vera' }), auth)).member).toBe(true);
 	});
 });

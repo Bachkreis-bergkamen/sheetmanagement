@@ -12,8 +12,8 @@
 	/**
 	 * The live editor: the website itself in a frame, scaled down to fit. A click on a text or photo
 	 * in it opens that one beside it, and what is typed shows in the frame at once, before it is
-	 * saved. The two talk through postMessage; the messages are listed in the website's
-	 * src/lib/live/editor.ts.
+	 * saved. The two talk through postMessage; the messages are listed in
+	 * docs/openapi.yaml (LiveToWebsite, LiveFromWebsite), which the website's tests read too.
 	 */
 	type Ready = Extract<PageData, { state: 'ready' }>;
 	type Lang = 'de' | 'en';

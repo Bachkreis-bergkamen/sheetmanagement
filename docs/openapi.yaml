@@ -13,6 +13,10 @@ info:
 
     JSON feeds carry a `version` that changes only when a field is removed or changes meaning.
     New fields can appear at any time, so read them tolerantly.
+
+    The orchestra's website builds its types and tests from this file, and
+    src/lib/server/openapi.test.ts holds the app's answers against it. To remove or rename a field
+    the website reads, change the website first.
   license:
     name: MIT
     identifier: MIT
@@ -526,12 +530,6 @@ components:
             read: Read the pieces, concerts and dates the member sees
             write: Answer dates and log practice time in the member's name
   responses:
-    ApiError:
-      type: object
-      required: [error, message]
-      properties:
-        error: { type: string, enum: [invalid_request, not_found, method_not_allowed, server_error] }
-        message: { type: string }
     OAuthError:
       description: An OAuth error
       content:
@@ -563,6 +561,12 @@ components:
               problem: { type: string, enum: [empty, tooMany, unknownType, name, email, count, closed, ended, soldout, full, rate, noConcert] }
               message: { type: string, description: Ready to show, in the deployment's language }
   schemas:
+    ApiError:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, enum: [invalid_request, not_found, method_not_allowed, server_error] }
+        message: { type: string }
     Bilingual:
       type: object
       properties: { de: { type: string }, en: { type: string } }
@@ -603,6 +607,7 @@ components:
         organizer:
           type: object
           description: Another ensemble organises it; tickets are sold there
+          required: [name]
           properties: { name: { type: string }, website: { type: string } }
         program:
           type: array
@@ -740,6 +745,7 @@ components:
       properties:
         revision: { type: string, maxLength: 100 }
         url: { type: string, format: uri, maxLength: 200, description: 'The website''s address, for the live editor' }
+        concerts: { type: string, description: 'Path of the concert pages, e.g. /konzerte/; only once guests can open the website' }
         programme: { type: string, maxLength: 200, description: 'Address of a concert''s programme with {slug}; only once guests can open the website' }
         pages:
           type: array
@@ -767,6 +773,67 @@ components:
                   properties:
                     key: { type: string }
                     label: { type: string, maxLength: 300 }
+    LiveFromWebsite:
+      description: |
+        What the website says to the live editor (the app's page "Website", which shows the website in
+        a frame), through postMessage.
+      oneOf:
+        - type: object
+          description: The website listens
+          required: [live]
+          properties: { live: { const: ready } }
+        - type: object
+          description: The page it shows now; null for one without texts to edit
+          required: [live, page, lang]
+          properties: { live: { const: page }, page: { type: [string, 'null'] }, lang: { type: string, enum: [de, en] } }
+        - type: object
+          description: A text or a place for a photo was clicked
+          required: [live, kind, key]
+          properties: { live: { const: select }, kind: { type: string, enum: [text, photo] }, key: { type: string } }
+    LiveToWebsite:
+      description: What the live editor says to the website in its frame. Nothing of it is saved there.
+      oneOf:
+        - type: object
+          description: Everything as it is now, sent after "ready" and after each save
+          required: [live, texts, photos]
+          properties:
+            live: { const: state }
+            texts: { type: object, additionalProperties: { $ref: '#/components/schemas/LiveText' } }
+            photos: { type: object, additionalProperties: { $ref: '#/components/schemas/LivePhoto' } }
+        - type: object
+          description: One text, while it is typed
+          required: [live, key, de, en]
+          properties: { live: { const: text }, key: { type: string }, de: { type: string }, en: { type: string } }
+        - type: object
+          description: One photo, while it is chosen
+          required: [live, key, photo]
+          properties: { live: { const: photo }, key: { type: string }, photo: { $ref: '#/components/schemas/LivePhoto' } }
+        - type: object
+          description: Go to this page
+          required: [live, page, lang]
+          properties: { live: { const: go }, page: { type: string }, lang: { type: string, enum: [de, en] } }
+        - type: object
+          description: Outline this text or photo; null for none
+          required: [live, key]
+          properties: { live: { const: select }, key: { type: [string, 'null'] } }
+    LiveText:
+      type: object
+      required: [de, en]
+      properties: { de: { type: string }, en: { type: string } }
+    LivePhoto:
+      description: The photo in a place; null for the website's own picture
+      oneOf:
+        - type: 'null'
+        - type: object
+          required: [id, credit, de, en, focus]
+          properties:
+            id: { type: string }
+            credit: { type: string }
+            width: { type: integer }
+            height: { type: integer }
+            de: { type: string }
+            en: { type: string }
+            focus: { type: string, enum: [center, top, bottom, left, right] }
     PhotoFeed:
       type: object
       required: [version, orchestra, photos]
@@ -788,6 +855,7 @@ components:
               image: { type: string, format: uri }
               album:
                 type: object
+                required: [kind, title, date]
                 properties:
                   kind: { type: string, enum: [konzert, fahrt, sonstiges] }
                   title: { type: string }
@@ -796,6 +864,7 @@ components:
                   trip: { type: string }
     TicketSale:
       type: object
+      required: [concertId, title, dateText, start, state, seating, left, maxPerOrder, onlineUntil, prices, onlineFee, partners]
       properties:
         concertId: { type: string }
         title: { type: string }
@@ -811,14 +880,15 @@ components:
           type: array
           items:
             type: object
+            required: [type, label, cents, feeCents, onlineCents]
             properties:
               type: { type: string }
               label: { type: string }
               cents: { type: integer, description: At the Abendkasse }
               feeCents: { type: integer, description: Online surcharge }
               onlineCents: { type: integer }
-        onlineFee: { type: object, properties: { percent: { type: number }, cents: { type: integer } } }
-        partners: { type: array, items: { type: object, properties: { name: { type: string }, kind: { type: string } } } }
+        onlineFee: { type: object, required: [percent, cents], properties: { percent: { type: number }, cents: { type: integer } } }
+        partners: { type: array, items: { type: object, required: [name], properties: { name: { type: string }, kind: { type: string } } } }
     TicketOrder:
       type: object
       required: [name, email, tickets]

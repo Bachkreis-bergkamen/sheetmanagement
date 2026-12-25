@@ -95,6 +95,16 @@ describeStore('store', { sql: sqlStore, memory: memoryStore }, (make) => {
 		expect(await store.accountOf('a@x.org')).toBeNull();
 	});
 
+	it('remembers when someone signed out on all devices', async () => {
+		const store = await make();
+		expect(await store.sessionsEndedAt('a@x.org')).toBeNull();
+		await store.endSessions(['a@x.org', 'b@x.org'], 100);
+		await store.endSessions(['a@x.org'], 200);
+		expect([await store.sessionsEndedAt('a@x.org'), await store.sessionsEndedAt('b@x.org')]).toEqual([200, 100]);
+		await store.forgetSessionEnds(['a@x.org']);
+		expect(await store.sessionsEndedAt('a@x.org')).toBeNull();
+	});
+
 	it('counts page openings per route and role, summed over days, and forgets old days (#185)', async () => {
 		const store = make();
 		await store.countPage('2026-11-01', '/stuecke/[id]', 'mitglied');

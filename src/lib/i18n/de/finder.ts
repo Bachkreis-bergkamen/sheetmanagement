@@ -39,6 +39,7 @@ export const finder = {
 		password: 'kennwort anmeldung login ändern',
 		accessLink: 'login anmeldung gerät link',
 		signOut: 'logout ausloggen konto account wechseln',
+		everywhere: 'handy verloren gestohlen sitzung beenden ausloggen überall',
 		apps: 'ki ai mcp claude chatgpt assistent verbinden',
 		newcomers: 'anfragen interessenten neue website bewerbung einladen',
 		orchestraSwitch: 'umbesetzen aufrücken schuljahr wechseln viele a-orchester b-orchester',

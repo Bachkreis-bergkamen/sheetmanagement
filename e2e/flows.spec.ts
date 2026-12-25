@@ -1,4 +1,5 @@
 import { expect, expectAccessible, open, resetDemo, switchRole, test } from './demo.ts';
+import { problemsOf } from '../src/lib/testing/openapi.ts';
 
 /** What members and the orga team do every week; a change that breaks one fails its pull request (#142). */
 test.beforeEach(async ({ page }) => resetDemo(page));
@@ -580,6 +581,14 @@ test('what the website lacks about a concert is one click from its field (#640)'
 	await expect(missing.getByRole('link', { name: 'Englischer Text' })).toHaveCount(0);
 });
 
+test('a member signs out on all other devices (#637)', async ({ page }) => {
+	await open(page, '/profil/anmeldung');
+	page.once('dialog', (dialog) => void dialog.accept());
+	await page.getByRole('button', { name: 'Auf allen Geräten abmelden' }).click();
+	await expect(page.getByText('Alle anderen Geräte müssen sich neu anmelden.')).toBeVisible();
+	await expectAccessible(page);
+});
+
 test('an editor changes a text of the website, and takes it back', async ({ page }) => {
 	const outline = { revision: 'e2e', pages: [{ id: 'orchester', title: 'Orchester', texts: [{ key: 'orchester.lead', de: 'Viele fangen klein an.', en: 'Many start small.' }] }] };
 	// The website sends its texts itself, from Worker to Worker.
@@ -648,7 +657,9 @@ test('an editor clicks a text in the website itself and sees the change while ty
 	const website = `<p id="lead">…</p><script>
 		const lead = document.getElementById('lead');
 		const tell = (message) => parent.postMessage(message, '*');
+		window.heard = [];
 		addEventListener('message', ({ data }) => {
+			window.heard.push(data);
 			if (data.live === 'state') lead.textContent = data.texts['home.lead'].de;
 			if (data.live === 'text' && data.key === 'home.lead') lead.textContent = data.de;
 			if (data.live === 'go') document.title = data.page + ' ' + data.lang, document.body.dataset.page = data.page;
@@ -672,6 +683,10 @@ test('an editor clicks a text in the website itself and sees the change while ty
 	await expect(site.getByText('Musik seit 1969.')).toBeVisible();
 	await page.getByRole('button', { name: 'Orchester', exact: true }).click();
 	await expect(site.locator('body')).toHaveAttribute('data-page', 'orchester');
+	// In the words docs/openapi.yaml promises the website.
+	const heard = await site.locator('body').evaluate(() => (window as unknown as { heard: { live: string }[] }).heard);
+	expect(new Set(heard.map(({ live }) => live))).toEqual(new Set(['state', 'go', 'text', 'select']));
+	expect(heard.flatMap((message) => problemsOf('LiveToWebsite', message))).toEqual([]);
 
 	// The same texts without the preview.
 	await page.getByRole('radio', { name: 'Liste' }).click();

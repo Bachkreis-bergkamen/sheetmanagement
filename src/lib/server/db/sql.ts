@@ -184,6 +184,17 @@ export function sqlStore(db: D1): Store {
 			await run('DELETE FROM accounts WHERE email = ?', email);
 		},
 
+		async sessionsEndedAt(email) {
+			const [row] = await all<{ at: number }>('SELECT ended_at AS at FROM session_ends WHERE email = ?', email);
+			return row?.at ?? null;
+		},
+		async endSessions(emails, at) {
+			for (const email of emails) await run('INSERT INTO session_ends (email, ended_at) VALUES (?, ?) ON CONFLICT (email) DO UPDATE SET ended_at = excluded.ended_at', email, at);
+		},
+		async forgetSessionEnds(emails) {
+			for (const email of emails) await run('DELETE FROM session_ends WHERE email = ?', email);
+		},
+
 		async countPage(day, route, role) {
 			await run(`INSERT INTO page_counts (day, route, role, views) VALUES (?, ?, ?, 1) ON CONFLICT (day, route, role) DO UPDATE SET views = views + 1`, day, route, role);
 		},
