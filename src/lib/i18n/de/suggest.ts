@@ -32,7 +32,7 @@ export const suggest = {
 	scanOnly: 'Aus diesem Scan ließ sich nichts sicher lesen. Unten kannst du die Noten ansehen und von dort abtippen.',
 	ocr: 'Besetzung per Texterkennung',
 	ocrReading: 'Erkenne Text …',
-	ocrHint: 'Liest die Stimmenliste auf dem Deckblatt oder die Instrumentennamen neben den Notenzeilen. Die Texterkennung lädt beim ersten Mal einige MB von jsDelivr; die Noten selbst bleiben im Browser.',
+	ocrHint: 'Liest die Stimmenliste auf dem Deckblatt oder die Instrumentennamen neben den Notenzeilen. Die Texterkennung lädt beim ersten Mal einige MB; die Noten selbst bleiben im Browser.',
 	nothingInScan: 'Auf den ersten Seiten ließen sich keine Instrumente erkennen.',
 	ocrFailed: 'Die Texterkennung ließ sich nicht laden oder ist fehlgeschlagen.',
 	nothingInScore: 'In den Noten steht kein Komponist, Arrangeur oder Werkverzeichnis, das sich sicher lesen lässt.',

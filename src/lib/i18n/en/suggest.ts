@@ -33,7 +33,7 @@ export const suggest: Texts['suggest'] = {
 	scanOnly: 'Nothing in this scan could be read reliably. You can view the music below and type from it.',
 	ocr: 'Instrumentation by text recognition',
 	ocrReading: 'Recognising text …',
-	ocrHint: 'Reads the list of parts on the cover or the instrument names beside the staves. The first time, text recognition loads a few MB from jsDelivr; the music itself stays in the browser.',
+	ocrHint: 'Reads the list of parts on the cover or the instrument names beside the staves. The first time, text recognition loads a few MB; the music itself stays in the browser.',
 	nothingInScan: 'No instruments could be recognised on the first pages.',
 	ocrFailed: 'Text recognition couldn’t be loaded or failed.',
 	nothingInScore: "The music names no composer, arranger or catalogue number that can be read reliably.",
