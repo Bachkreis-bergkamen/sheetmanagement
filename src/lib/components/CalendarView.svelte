@@ -21,8 +21,8 @@
 		events: ShownEvent[];
 		today: string;
 		concertTitles: Record<string, string>;
-		/** Days that open date polls propose (#95), with the polls: a dashed ring, and listed below. */
-		pollDays?: Record<string, { id: string; title: string }[]>;
+		/** Days that open date polls propose (#95), with the polls: a dashed ring, and listed below. A sectional agreed on (`fixed`, #622) has a solid one. */
+		pollDays?: Record<string, { id: string; title: string; fixed?: boolean }[]>;
 	} = $props();
 
 	const byDay = $derived.by(() => {
@@ -44,6 +44,8 @@
 		Array.from({ length: 7 }, (_, i) => dateFormat(config.locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i))))
 	);
 	const selectedEvents = $derived(byDay.get(selected) ?? []);
+	const pollWord = (poll: { fixed?: boolean }) => (poll.fixed ? t.calendar.polls.agreed : t.calendar.polls.candidate);
+	const proposed = $derived(Object.values(pollDays).some((polls) => polls.some((poll) => !poll.fixed)));
 	const selectedPolls = $derived(pollDays[selected] ?? []);
 	const selectedLabel = $derived(
 		dateFormat(config.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${selected}T00:00:00Z`))
@@ -135,9 +137,10 @@
 						class:selected={day.key === selected}
 						class:past={day.key < today}
 						class:poll-day={dayPolls.length > 0}
+						class:agreed={dayPolls.some((poll) => poll.fixed)}
 						role="gridcell"
 					>
-						<button class="number" onclick={() => (selected = day.key)} aria-pressed={day.key === selected} aria-label="{day.day}. {[...dayEvents.map((e) => e.displayTitle), ...dayPolls.map((poll) => `${t.calendar.polls.candidate}: ${poll.title}`)].join(', ')}">
+						<button class="number" onclick={() => (selected = day.key)} aria-pressed={day.key === selected} aria-label="{day.day}. {[...dayEvents.map((e) => e.displayTitle), ...dayPolls.map((poll) => `${pollWord(poll)}: ${poll.title}`)].join(', ')}">
 							{day.day}
 						</button>
 						{#if main === 'konzert'}
@@ -165,7 +168,7 @@
 								{/each}
 								{#if dayEvents.length > 3}<li class="more">+{dayEvents.length - 3}</li>{/if}
 								{#each dayPolls.slice(0, 1) as poll (poll.id)}
-									<li><a class="chip poll" href="/termine/{encodeURIComponent(poll.id)}" title={poll.title}>? {poll.title}</a></li>
+									<li><a class="chip poll" href="/termine/{encodeURIComponent(poll.id)}" class:agreed={poll.fixed} title={poll.title}>{poll.fixed ? '' : '? '}{poll.title}</a></li>
 								{/each}
 							</ul>
 						{/if}
@@ -185,7 +188,7 @@
 			<span class="sticker probe mini" style={stickerStyle('legend-probe')}><span class="paper"></span><img src={page.data.logo ?? '/logo.svg'} alt="" width="20" height="20" /></span>
 			{t.concerts.types.probe}
 		</span>
-		{#if Object.keys(pollDays).length}<span><span class="swatch poll-swatch"></span>{t.calendar.polls.candidate}</span>{/if}
+		{#if proposed}<span><span class="swatch poll-swatch"></span>{t.calendar.polls.candidate}</span>{/if}
 	</div>
 
 	<div class="selected">
@@ -198,8 +201,8 @@
 				{#each selectedPolls as poll (poll.id)}
 					<li>
 						<a class="poll-row" href="/termine/{encodeURIComponent(poll.id)}">
-							<span class="poll-icon"><Icon name="poll" size={18} /></span>
-							<span class="poll-body"><span class="poll-over">{t.calendar.polls.candidate}</span><strong>{poll.title}</strong></span>
+							<span class="poll-icon" class:agreed={poll.fixed}><Icon name={poll.fixed ? 'users' : 'poll'} size={18} /></span>
+							<span class="poll-body"><span class="poll-over">{pollWord(poll)}</span><strong>{poll.title}</strong></span>
 							<Icon name="chevron" size={16} />
 						</a>
 					</li>
@@ -622,6 +625,16 @@
 		border: 1.5px dashed var(--accent);
 		border-radius: var(--radius-pill);
 		background: none;
+	}
+
+	/* A sectional agreed on (#622): solid, like the other dates. */
+	.poll-day.agreed .number {
+		outline-style: solid;
+	}
+
+	.chip.poll.agreed,
+	.poll-icon.agreed {
+		border-style: solid;
 	}
 
 	.poll-row {

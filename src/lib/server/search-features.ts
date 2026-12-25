@@ -45,6 +45,7 @@ export const ENTRIES: Entry[] = [
 	// In the practice viewer of every part: "Meine Noten" is the way there.
 	{ key: 'practiceTools', href: '/meine-noten', route: '/meine-noten', title: t.finder.titles.practiceTools, sub: t.finder.inParts, icon: 'gauge' },
 	{ key: 'answerDates', href: '/kalender/antworten', route: '/kalender/antworten', title: t.signups.many.title, icon: 'check' },
+	{ key: 'sectional', href: '/termine/stimmprobe', route: '/termine/stimmprobe', title: t.sectionals.title, icon: 'users' },
 	{ key: 'scanWish', href: '/scan-wunsch', route: '/scan-wunsch', title: t.scanWish.title, icon: 'file' },
 	{ key: 'yourYear', href: '/rueckblick', route: '/rueckblick', title: t.myYear.profileTitle, icon: 'sparkle' },
 	{ key: 'addPhotos', href: '/fotos/neu', route: '/fotos/neu', title: t.album.add, icon: 'camera' },

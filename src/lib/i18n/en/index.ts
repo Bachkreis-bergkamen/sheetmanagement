@@ -54,6 +54,7 @@ export { quickSearch } from './quickSearch.ts';
 export { finder } from './finder.ts';
 export { currentProgram } from './currentProgram.ts';
 export { polls } from './polls.ts';
+export { sectionals } from './sectionals.ts';
 export { auth } from './auth.ts';
 export { signups } from './signups.ts';
 export { details } from './details.ts';

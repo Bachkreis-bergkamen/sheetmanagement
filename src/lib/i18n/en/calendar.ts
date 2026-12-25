@@ -4,6 +4,7 @@ export const calendar: Texts['calendar'] = {
 	/** Date polls next to the dates (#95). */
 	polls: {
 		new: 'New date poll',
+		agreed: 'Agreed',
 		candidate: 'Proposed',
 		waiting: (n: number, title: string) => (n === 1 ? `Date poll “${title}”: your answer is missing` : `${n} date polls are waiting for your answer`)
 	},

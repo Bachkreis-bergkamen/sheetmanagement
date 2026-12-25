@@ -112,6 +112,8 @@ export const PAGES = {
 	'/wuensche': { feature: 'wishes', nav: [{ group: 'mitmachen', label: t.nav.wishes, icon: 'bulb' }] },
 	'/termine': { feature: 'polls', nav: [{ group: 'mitmachen', label: t.nav.polls, icon: 'poll', when: 'pollsForMe' }] },
 	'/termine/[id]': { feature: 'polls' },
+	// A member's own proposal to their section (#622).
+	'/termine/stimmprobe': { feature: 'polls' },
 	// Konzert- and Probenfahrten (#334): sign up, and the plan of each day; parents for their child (#299).
 	'/fahrten': {
 		feature: 'trips',

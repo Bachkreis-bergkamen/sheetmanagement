@@ -1,11 +1,16 @@
 import { env } from 'cloudflare:workers';
-import { normalizeEmail } from '#lib/access/access.ts';
-import { canSeePoll, asksGroups, isOpen, type Poll } from '#lib/polls/polls.ts';
+import { normalizeEmail, type Member } from '#lib/access/access.ts';
+import { config } from '#lib/config/index.ts';
+import * as t from '#lib/i18n/texts.ts';
+import { asks, canSeePoll, mayPropose, OPEN_PROPOSALS, ownSections, sectionalFromForm } from '#lib/polls/audience.ts';
+import { datesFromForm, daysOf, isOpen, type Poll, type Sectional } from '#lib/polls/polls.ts';
 import { DEMO_ADMIN } from './demo/data.ts';
 import { isDemo } from './env.ts';
+import { today } from './members.ts';
 import { MemoryPollStore, perDatabase, SqlPollStore, type PollStore } from './polls-store.ts';
 import type { D1 } from './db/sql.ts';
 import { getAccessList } from './repertoire.ts';
+import { daysBefore } from '#lib/page-counts.ts';
 
 /**
  * Date polls (#95) live in D1, the binding "DB" in cloudflare.config.ts (#161); without it the feature
@@ -29,7 +34,9 @@ export function resetDemoPolls() {
 export interface PollViewer {
 	email: string;
 	name: string;
-	groups: string[];
+	member?: Member;
+	/** Whether a poll waits for this person's answer. */
+	asked: (poll: Poll) => boolean;
 	/** Creates and closes polls, and sees them all ("termine.planen"). */
 	plans: boolean;
 }
@@ -39,7 +46,14 @@ export async function pollViewer(locals: App.Locals): Promise<PollViewer | null>
 	// Members only: a signed-in stranger with no groups isn't ruled out by canSeePoll (GHSA-j5xv-r2gr-2rpm).
 	if (!user || !locals.access.member) return null;
 	const member = (await getAccessList().catch(() => null))?.membersByEmail.get(normalizeEmail(user.email));
-	return { email: normalizeEmail(user.email), name: member?.name ?? user.name, groups: member?.groups ?? [], plans: locals.access.rights.has('termine.planen') };
+	const day = today();
+	return {
+		email: normalizeEmail(user.email),
+		name: member?.name ?? user.name,
+		member,
+		asked: (poll) => asks(poll, member, day, config),
+		plans: locals.access.rights.has('termine.planen')
+	};
 }
 
 /** The polls someone may see, newest first; none when the store or the person is missing. */
@@ -47,7 +61,7 @@ export async function visiblePolls(locals: App.Locals): Promise<Poll[]> {
 	const store = pollStore();
 	const viewer = await pollViewer(locals);
 	if (!store || !viewer) return [];
-	return (await store.list()).filter((poll) => canSeePoll(poll, viewer));
+	return (await store.list()).filter((poll) => canSeePoll(poll, viewer, viewer.asked(poll)));
 }
 
 /** Open polls meant for you that you haven't answered yet: "Wartet auf dich" on the start page. */
@@ -55,7 +69,80 @@ export async function unansweredPolls(locals: App.Locals, today: string): Promis
 	const store = pollStore();
 	const viewer = await pollViewer(locals);
 	if (!store || !viewer) return [];
-	return (await store.unanswered(viewer.email)).filter((poll) => isOpen(poll, today) && asksGroups(poll, viewer.groups));
+	return (await store.unanswered(viewer.email)).filter((poll) => isOpen(poll, today) && viewer.asked(poll));
+}
+
+/** The members a sectional is for, by the same rule that decides who sees and answers it. */
+const sectionMembers = (members: Member[], sectional: Sectional, day: string) => members.filter((member) => asks({ groups: [], sectional }, member, day, config));
+
+/**
+ * What a member may propose a sectional for (#622): their own sections and orchestras, each with
+ * how many others would be asked. Null for whoever doesn't play now; no sections without an instrument.
+ */
+export async function proposalChoices(locals: App.Locals) {
+	const viewer = await pollViewer(locals);
+	if (!viewer?.member || !mayPropose(viewer.member, today())) return null;
+	const { member } = viewer;
+	const members = (await getAccessList().catch(() => null))?.members ?? [];
+	const orchestras = member.orchestras.length ? member.orchestras : config.orchestras;
+	const sections = ownSections(member, config);
+	return {
+		sections,
+		orchestras,
+		others: sections.flatMap((section) =>
+			(orchestras.length ? orchestras : ['']).map((orchestra) => ({
+				section,
+				orchestra,
+				count: sectionMembers(members, { section, orchestra }, today()).filter((other) => other.email !== member.email).length
+			}))
+		)
+	};
+}
+
+/** A member's proposal for a sectional, as a date poll for that section alone. Nobody gets a message: it waits in the app. */
+export async function proposeSectional(locals: App.Locals, data: FormData): Promise<{ id: string } | { status: number; error: string }> {
+	const store = pollStore();
+	const viewer = await pollViewer(locals);
+	const choices = await proposalChoices(locals);
+	if (!store) return { status: 503, error: t.polls.notSetUp };
+	if (!viewer || !choices) return { status: 403, error: t.messages.noRight };
+	const sectional = sectionalFromForm(data, choices.sections, choices.orchestras);
+	if (!sectional) return { status: 400, error: t.sectionals.errors.section };
+	if (!choices.others.some(({ section, orchestra, count }) => section === sectional.section && orchestra === sectional.orchestra && count)) return { status: 400, error: t.sectionals.errors.alone };
+	const dates = datesFromForm(data);
+	if ('error' in dates) return { status: 400, error: t.polls.errors[dates.error] };
+	const day = today();
+	if (dates.options.some((option) => option.date < day)) return { status: 400, error: t.sectionals.errors.past };
+	try {
+		const open = (await store.list()).filter((poll) => poll.sectional && poll.createdBy === viewer.email && isOpen(poll, day) && lastDay(poll) >= day);
+		if (open.length >= OPEN_PROPOSALS) return { status: 409, error: t.sectionals.errors.tooMany(OPEN_PROPOSALS) };
+		return await store.create({ title: t.sectionals.pollTitle(sectional.section), groups: [], sectional, ...dates }, viewer);
+	} catch (cause) {
+		console.error('Proposing a sectional failed:', cause);
+		return { status: 503, error: t.polls.failed };
+	}
+}
+
+const lastDay = (poll: Poll) => poll.options.flatMap(daysOf).sort().at(-1) ?? '';
+
+/** Sectionals agreed on, for the calendar of those who play in them (and whoever proposed them): with the chosen dates only. */
+export const agreedSectionals = (polls: Poll[], viewer: PollViewer) =>
+	polls
+		.filter((poll) => poll.sectional && poll.closedAt && poll.chosen.length && concerns(poll, viewer))
+		.map((poll) => ({ ...poll, options: poll.options.filter((option) => poll.chosen.includes(option.id)), fixed: true }));
+
+/** Planners may open every section's proposals, but those of others don't belong in their own calendar. */
+export const concerns = (poll: Poll, viewer: PollViewer) => !poll.sectional || viewer.asked(poll) || poll.createdBy === viewer.email;
+
+/** How long a sectional stays after its last date. */
+const KEEP_SECTIONALS_DAYS = 30;
+
+/** Sectionals long over go, with their answers; once a day. Organisers' polls stay until they delete them. */
+export async function pruneSectionals(): Promise<void> {
+	const store = pollStore();
+	if (!store) return;
+	const before = daysBefore(today(), KEEP_SECTIONALS_DAYS);
+	for (const poll of await store.list()) if (poll.sectional && lastDay(poll) < before) await store.remove(poll.id);
 }
 
 const DAY_MS = 86_400_000;

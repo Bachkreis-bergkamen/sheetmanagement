@@ -8,6 +8,7 @@ vi.mock('../env.ts', () => ({ appEnv: () => ({ CACHE: { get: async () => state.k
 vi.mock('../db/index.ts', () => ({ getStore: () => state.store }));
 vi.mock('../audience.ts', () => ({ sendAudienceMails: job('audience') }));
 vi.mock('./warm.ts', () => ({ warmCaches: job('warm') }));
+vi.mock('./website.ts', () => ({ watchWebsite: job('website') }));
 vi.mock('./reminders.ts', () => ({ sendReminders: job('reminders') }));
 vi.mock('./check.ts', () => ({ checkConnections: job('check') }));
 vi.mock('./parts.ts', () => ({
@@ -45,11 +46,13 @@ describe('the last runs', () => {
 	});
 
 	it('goes on after a job the Worker died in: the ones before stay done, the others run, it comes last', async () => {
+		// Not about the website's check, which would take a place in every call.
+		state.kv = { website: { ok: true, summary: '', at: Date.now() + 120 * MINUTE, ms: 1, auto: true } };
 		// The Worker is gone in the middle of "parts": its call never comes back.
 		const died = new Promise<void>((resolve) => (state.onParts = () => (resolve(), new Promise(() => {}))));
 		void runDueJobs();
 		await died;
-		expect(Object.keys(await lastRuns())).toEqual(['warm', 'reminders', 'check']);
+		expect(Object.keys(await lastRuns())).toEqual(['website', 'warm', 'reminders', 'check']);
 		// It may still be running: a call right after leaves it alone.
 		state.order = [];
 		expect(await runDueJobs(Date.now() + 10 * MINUTE)).toEqual({});

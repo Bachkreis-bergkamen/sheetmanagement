@@ -49,6 +49,7 @@ export const finder = {
 		approvePhotos: 'fotos bilder freigabe prüfen',
 		organise: 'organisation leitung admin',
 		invite: 'einladung einladungslink neues mitglied hinzufügen',
+		sectional: 'stimmprobe registerprobe stimmgruppe verabreden treffen',
 		addDate: 'termine probe konzert anlegen neu hinzufügen',
 		orchestraFeatures: 'features einschalten ausschalten module',
 		data: 'datenbank sicherung backup einrichten drive',

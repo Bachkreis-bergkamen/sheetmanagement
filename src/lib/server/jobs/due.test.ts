@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../env.ts', () => ({ appEnv: () => ({}) }));
 vi.mock('../audience.ts', () => ({ sendAudienceMails: vi.fn() }));
 vi.mock('./warm.ts', () => ({ warmCaches: vi.fn() }));
+vi.mock('./website.ts', () => ({ watchWebsite: vi.fn() }));
 vi.mock('./reminders.ts', () => ({ sendReminders: vi.fn() }));
 vi.mock('./check.ts', () => ({ checkConnections: vi.fn() }));
 vi.mock('./parts.ts', () => ({ checkParts: vi.fn() }));
@@ -22,10 +23,10 @@ const run = (at: number) => ({ at, ms: 10, ok: true, summary: '', auto: true });
 describe('dueJobs', () => {
 	const now = minutes(1000);
 
-	const recent = { reminders: run(now - minutes(1)), check: run(now - minutes(60)), parts: run(now - minutes(1)), retention: run(now - minutes(60)), errors: run(now - minutes(1)), export: run(now - minutes(60)), backup: run(now - minutes(60)), tickets: run(now - minutes(60)), trips: run(now - minutes(60)), program: run(now - minutes(60)), audience: run(now - minutes(1)) };
+	const recent = { website: run(now - minutes(1)), reminders: run(now - minutes(1)), check: run(now - minutes(60)), parts: run(now - minutes(1)), retention: run(now - minutes(60)), errors: run(now - minutes(1)), export: run(now - minutes(60)), backup: run(now - minutes(60)), tickets: run(now - minutes(60)), trips: run(now - minutes(60)), program: run(now - minutes(60)), audience: run(now - minutes(1)) };
 
 	it('runs a job that never ran', () => {
-		expect(dueJobs({}, now)).toEqual(['warm', 'reminders', 'check', 'parts', 'retention', 'errors', 'backup', 'tickets', 'trips', 'program', 'audience']);
+		expect(dueJobs({}, now)).toEqual(['warm', 'website', 'reminders', 'check', 'parts', 'retention', 'errors', 'backup', 'tickets', 'trips', 'program', 'audience']);
 	});
 
 	it('waits until the interval has passed, with a minute of slack', () => {
@@ -37,7 +38,7 @@ describe('dueJobs', () => {
 
 	it('runs the connection check once a day', () => {
 		const warm = run(now - minutes(1));
-		expect(dueJobs({ warm, reminders: warm, parts: warm, retention: warm, errors: warm, backup: warm, tickets: warm, trips: warm, program: warm, audience: warm, check: run(now - minutes(23 * 60)) }, now)).toEqual([]);
-		expect(dueJobs({ warm, reminders: warm, parts: warm, retention: warm, errors: warm, backup: warm, tickets: warm, trips: warm, program: warm, audience: warm, check: run(now - minutes(24 * 60)) }, now)).toEqual(['check']);
+		expect(dueJobs({ warm, website: warm, reminders: warm, parts: warm, retention: warm, errors: warm, backup: warm, tickets: warm, trips: warm, program: warm, audience: warm, check: run(now - minutes(23 * 60)) }, now)).toEqual([]);
+		expect(dueJobs({ warm, website: warm, reminders: warm, parts: warm, retention: warm, errors: warm, backup: warm, tickets: warm, trips: warm, program: warm, audience: warm, check: run(now - minutes(24 * 60)) }, now)).toEqual(['check']);
 	});
 });

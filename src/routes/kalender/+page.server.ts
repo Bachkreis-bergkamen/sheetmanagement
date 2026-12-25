@@ -5,11 +5,12 @@ import { config } from '#lib/config/index.ts';
 import { newEventFromForm } from '#lib/events/new-event.ts';
 import { writeError } from '#lib/server/event-page/dates.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { asksGroups, isOpen } from '#lib/polls/polls.ts';
+import { mayPropose } from '#lib/polls/audience.ts';
+import { isOpen } from '#lib/polls/polls.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
 import { addPastConcert } from '#lib/server/archive.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
-import { pollStore, pollViewer, visiblePolls } from '#lib/server/polls.ts';
+import { agreedSectionals, concerns, pollStore, pollViewer, visiblePolls } from '#lib/server/polls.ts';
 import { isOn } from '#lib/server/env.ts';
 import { addCalendarEvent, calendarRange, getSchedule } from '#lib/server/schedule.ts';
 import { calendarWriteEnabled } from '#lib/server/services.ts';
@@ -29,19 +30,20 @@ const VIEW_COOKIE = 'konzerte-ansicht';
 /** Open date polls meant for you (#95), with whether you've answered: they sit next to the dates. */
 async function openPolls(locals: App.Locals, today: string) {
 	// Turned off (#395): no polls next to the dates.
-	if (!isOn('polls')) return { polls: [], plans: false };
+	if (!isOn('polls')) return { polls: [], sectionals: [], plans: false, proposes: false };
 	const store = pollStore();
 	const viewer = await pollViewer(locals);
-	if (!store || !viewer) return { polls: [], plans: false };
+	if (!store || !viewer) return { polls: [], sectionals: [], plans: false, proposes: false };
+	const visible = await visiblePolls(locals);
 	const polls = await Promise.all(
-		(await visiblePolls(locals))
-			.filter((poll) => isOpen(poll, today))
+		visible
+			.filter((poll) => isOpen(poll, today) && concerns(poll, viewer))
 			.map(async (poll) => {
 				const responses = (await store.get(poll.id))?.responses ?? [];
-				return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email), asked: asksGroups(poll, viewer.groups) };
+				return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email), asked: viewer.asked(poll) };
 			})
 	);
-	return { polls, plans: viewer.plans };
+	return { polls, sectionals: agreedSectionals(visible, viewer), plans: viewer.plans, proposes: mayPropose(viewer.member, today) };
 }
 
 export const load: PageServerLoad = async ({ locals, cookies }) => {
@@ -51,7 +53,7 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 	const [polls, answers] = await Promise.all([
 		openPolls(locals, library.today).catch((error) => {
 			console.error('Loading the date polls failed:', error);
-			return { polls: [], plans: false };
+			return { polls: [], sectionals: [], plans: false, proposes: false };
 		}),
 		myAnswers(locals)
 	]);

@@ -19,7 +19,7 @@ import { SCHEMA as TRIPS } from './trips-store.ts';
  * here; a test fails until it does.
  */
 export const BACKUP_TABLES = [
-	'polls', 'poll_responses',
+	'polls', 'poll_responses', 'poll_sections',
 	'duty_slots', 'duty_takes', 'duty_templates', 'duty_rides',
 	'lending_instruments', 'lending_loans', 'lending_services', 'lending_photos',
 	'parent_notices',

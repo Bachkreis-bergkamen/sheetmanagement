@@ -59,8 +59,18 @@ export const SCHEMA = [
 		comment TEXT,
 		updated_at TEXT NOT NULL,
 		PRIMARY KEY (poll_id, email)
+	)`,
+	// The section a member's own proposal is for (#622); an organiser's poll has groups and no row here.
+	`CREATE TABLE IF NOT EXISTS poll_sections (
+		poll_id TEXT PRIMARY KEY,
+		section TEXT NOT NULL,
+		orchestra TEXT NOT NULL,
+		place TEXT
 	)`
 ];
+
+/** Every poll with its section, if it has one. */
+const POLLS = 'SELECT polls.*, s.section, s.orchestra, s.place FROM polls LEFT JOIN poll_sections s ON s.poll_id = polls.id';
 
 interface PollRow {
 	id: string;
@@ -74,6 +84,9 @@ interface PollRow {
 	created_at: string;
 	closed_at: string | null;
 	chosen: string | null;
+	section: string | null;
+	orchestra: string | null;
+	place: string | null;
 }
 
 interface ResponseRow {
@@ -90,6 +103,7 @@ const toPoll = (row: PollRow): Poll => ({
 	note: row.note ?? undefined,
 	options: JSON.parse(row.options),
 	groups: JSON.parse(row.groups_json),
+	...(row.section ? { sectional: { section: row.section, orchestra: row.orchestra ?? '', place: row.place ?? undefined } } : {}),
 	deadline: row.deadline ?? undefined,
 	createdBy: row.created_by,
 	createdByName: row.created_by_name,
@@ -118,13 +132,13 @@ export class SqlPollStore implements PollStore {
 
 	async list(): Promise<Poll[]> {
 		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM polls ORDER BY created_at DESC').all<PollRow>();
+		const { results } = await this.db.prepare(`${POLLS} ORDER BY polls.created_at DESC`).all<PollRow>();
 		return results.map(toPoll);
 	}
 
 	async get(id: string) {
 		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM polls WHERE id = ?').bind(id).first<PollRow>();
+		const row = await this.db.prepare(`${POLLS} WHERE polls.id = ?`).bind(id).first<PollRow>();
 		if (!row) return null;
 		const { results } = await this.db
 			.prepare('SELECT email, name, choices, comment, updated_at FROM poll_responses WHERE poll_id = ? ORDER BY name')
@@ -137,8 +151,8 @@ export class SqlPollStore implements PollStore {
 		await this.ready();
 		const { results } = await this.db
 			.prepare(
-				`SELECT * FROM polls WHERE closed_at IS NULL
-				AND NOT EXISTS (SELECT 1 FROM poll_responses WHERE poll_id = polls.id AND email = ?) ORDER BY created_at DESC`
+				`${POLLS} WHERE polls.closed_at IS NULL
+				AND NOT EXISTS (SELECT 1 FROM poll_responses WHERE poll_id = polls.id AND email = ?) ORDER BY polls.created_at DESC`
 			)
 			.bind(email)
 			.all<PollRow>();
@@ -148,7 +162,7 @@ export class SqlPollStore implements PollStore {
 	async create(poll: NewPoll, by: { email: string; name: string }): Promise<Poll> {
 		await this.ready();
 		const created: Poll = { ...poll, id: newId(), createdBy: by.email, createdByName: by.name, createdAt: new Date().toISOString(), chosen: [] };
-		await this.db
+		const insert = this.db
 			.prepare(
 				'INSERT INTO polls (id, title, note, options, groups_json, deadline, created_by, created_by_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
 			)
@@ -162,8 +176,15 @@ export class SqlPollStore implements PollStore {
 				created.createdBy,
 				created.createdByName,
 				created.createdAt
-			)
-			.run();
+			);
+		const { sectional } = created;
+		// Together: a proposal without its section would be for nobody.
+		await this.db.batch([
+			insert,
+			...(sectional
+				? [this.db.prepare('INSERT INTO poll_sections (poll_id, section, orchestra, place) VALUES (?, ?, ?, ?)').bind(created.id, sectional.section, sectional.orchestra, sectional.place ?? null)]
+				: [])
+		]);
 		return created;
 	}
 
@@ -194,14 +215,19 @@ export class SqlPollStore implements PollStore {
 	async remove(id: string): Promise<void> {
 		await this.ready();
 		// Together (#351): a poll never stays without its answers or the other way round.
-		await this.db.batch([this.db.prepare('DELETE FROM poll_responses WHERE poll_id = ?').bind(id), this.db.prepare('DELETE FROM polls WHERE id = ?').bind(id)]);
+		await this.db.batch([
+			this.db.prepare('DELETE FROM poll_responses WHERE poll_id = ?').bind(id),
+			this.db.prepare('DELETE FROM poll_sections WHERE poll_id = ?').bind(id),
+			this.db.prepare('DELETE FROM polls WHERE id = ?').bind(id)
+		]);
 	}
 
 	async answersOf(email: string) {
 		await this.ready();
 		const { results } = await this.db
 			.prepare(
-				`SELECT p.*, r.email, r.name, r.choices, r.comment, r.updated_at FROM poll_responses r JOIN polls p ON p.id = r.poll_id
+				`SELECT p.*, s.section, s.orchestra, s.place, r.email, r.name, r.choices, r.comment, r.updated_at
+				FROM poll_responses r JOIN polls p ON p.id = r.poll_id LEFT JOIN poll_sections s ON s.poll_id = p.id
 				WHERE r.email = ? ORDER BY p.created_at`
 			)
 			.bind(email)
