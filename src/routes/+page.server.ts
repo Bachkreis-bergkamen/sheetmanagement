@@ -5,6 +5,7 @@ import { offeredYear } from '#lib/server/my-year.ts';
 import { myAnswers } from '#lib/server/signups.ts';
 import { albumRecall, rememberedConcert } from '#lib/server/start-memories.ts';
 import { openWork } from '#lib/server/todo.ts';
+import { myBuddies } from '#lib/server/buddies.ts';
 import { openDutiesFor } from '#lib/server/duties.ts';
 import { config } from '#lib/config/index.ts';
 import { formatDay } from '#lib/events/format.ts';
@@ -36,7 +37,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	// "Wie war's?" after a concert or trip (#617), and a concert on this day years ago (#619).
 	const recallRead = Promise.all([libraryRead, answersRead]).then(([library, answers]) => timed(locals, 'recall', albumRecall(library, locals, answers)));
 	const rememberedRead = libraryRead.then((library) => rememberedConcert(library, locals));
-	const [library, { shown, asked, upcoming }, open, plan, notes, answers, wanted, news, info, recall, remembered] = await Promise.all([
+	const [library, { shown, asked, upcoming }, open, plan, notes, answers, wanted, news, info, recall, remembered, buddies] = await Promise.all([
 		libraryRead,
 		seenRead,
 		timed(locals, 'work', openWork(locals)),
@@ -47,11 +48,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 		newsRead,
 		timed(locals, 'info', allDateInfo()),
 		recallRead,
-		rememberedRead
+		rememberedRead,
+		// Who is there for a new member, and whom one looks after (#667).
+		myBuddies(locals)
 	]);
 	const result = library.schedule;
 	if (!result.ok)
-		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, concertAsks: false, help: [], news, info: {}, lookBack: null, recall, remembered };
+		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, concertAsks: false, help: [], news, info: {}, lookBack: null, recall, remembered, buddies };
 
 	const concerts = upcoming.filter((event) => event.type === 'konzert');
 	const nextConcert = concerts.find(asked) ?? concerts[0] ?? null;
@@ -104,6 +107,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		// Around New Year: the member's own look back (#592), from what is loaded here anyway.
 		lookBack: offeredYear(library, answers),
 		recall,
-		remembered
+		remembered,
+		buddies
 	};
 };

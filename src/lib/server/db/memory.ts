@@ -25,6 +25,7 @@ export function memoryStore(now = () => Date.now()): Store {
 	/** Page openings by day, route and role, as a JSON key. */
 	const pageViews = new Map<string, number>();
 	const practiceOptIn = new Set<string>();
+	const forest = new Set<string>();
 	/** Seconds by member, then by day. */
 	const practice = new Map<string, Map<string, number>>();
 	const drillSharing = new Map<string, Sharing>();
@@ -175,6 +176,20 @@ export function memoryStore(now = () => Date.now()): Store {
 		async deletePractice(email) {
 			practice.delete(email);
 		},
+
+		inForest: async (email) => forest.has(email),
+		async setInForest(email, on) {
+			if (on) forest.add(email);
+			else forest.delete(email);
+		},
+		forest: async (since) =>
+			[...forest]
+				.filter((email) => practiceOptIn.has(email))
+				.map((email) => {
+					const days = [...(practice.get(email) ?? [])];
+					const sum = (of: typeof days) => of.reduce((all, [, seconds]) => all + seconds, 0);
+					return { email, total: sum(days), since: sum(days.filter(([day]) => day >= since)) };
+				}),
 
 		drillSharing: async (email) => (drillSharing.has(email) ? { ...drillSharing.get(email)! } : null),
 		drillSharingAll: async () => new Map([...drillSharing].map(([email, sharing]) => [email, { ...sharing }])),

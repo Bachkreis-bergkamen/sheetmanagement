@@ -9,6 +9,9 @@ import { SCHEMA as NOTICES } from './parent-notices.ts';
 import { SCHEMA as POLLS } from './polls-store.ts';
 import { SCHEMA as PRACTICE_LIST } from './practice-list-store.ts';
 import { SCHEMA as REHEARSAL_ASKS } from './rehearsal-asks-store.ts';
+import { SCHEMA as BUDDIES } from './buddies-store.ts';
+import { SCHEMA as FAVOURITES } from './favourites-store.ts';
+import { SCHEMA as TAKES } from './takes-store.ts';
 import { SCHEMA as TRIPS } from './trips-store.ts';
 
 /**
@@ -26,7 +29,9 @@ export const BACKUP_TABLES = [
 	'album_photos', 'album_comments', 'album_videos', 'album_own',
 	'photo_consent', 'email_opt_out',
 	'date_info',
-	'score_follows'
+	'score_follows',
+	'buddy_offers', 'buddies',
+	'favourite_votes', 'audience_greetings'
 ] as const;
 
 /** Tables a backup leaves out, and why. A restore doesn't touch them. */
@@ -46,9 +51,11 @@ export const NOT_BACKED_UP: Record<string, string> = {
 	// Each member's own practising, nobody else's business.
 	practice_opt_in: 'practice',
 	practice_days: 'practice',
+	practice_forest: 'practice',
 	practice_marks: 'practice',
 	practice_list: 'practice',
 	rehearsal_asks: 'who asked is nobody’s business, and they go away after the rehearsal',
+	practice_takes: 'practice; the sound in the photo storage has no copy either',
 	mark_shares: 'practice',
 	mark_share_answers: 'practice',
 	drill_sharing: 'practice',
@@ -75,7 +82,7 @@ type Value = string | number | null;
 export type TableRows = Record<string, Record<string, Value>[]>;
 
 /** The stores make their tables on first use, which may not have come yet; the others are in migrations/. */
-const makeTables = (db: D1) => db.batch([...ALBUM, ...DATE_INFO, ...DUTIES, ...FOLLOWS, ...LENDING, ...NEWCOMERS, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...REHEARSAL_ASKS, ...TRIPS].map((sql) => db.prepare(sql)));
+const makeTables = (db: D1) => db.batch([...ALBUM, ...DATE_INFO, ...DUTIES, ...FOLLOWS, ...LENDING, ...NEWCOMERS, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...REHEARSAL_ASKS, ...BUDDIES, ...FAVOURITES, ...TAKES, ...TRIPS].map((sql) => db.prepare(sql)));
 
 /** Every row of the backed-up tables, by table. The migrations must have run. */
 export async function readTables(db: D1): Promise<TableRows> {

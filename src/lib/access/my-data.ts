@@ -9,6 +9,7 @@ import type { DutySlot, DutyTake, Ride } from '#lib/duties/duties.ts';
 import type { Participant, Trip } from '#lib/trips/trips.ts';
 import type { Instrument, KeptList, ListEntry } from '#lib/trips/lists.ts';
 import type { Arrangement } from '#lib/trips/organising.ts';
+import type { Take } from '#lib/practice/takes.ts';
 import type { KummerMessage, KummerThread } from '#lib/kummer/kummer.ts';
 import type { PageMarks, PracticeDay, PushDevice, SentReminder, TourOutcome } from '#lib/server/db/types.ts';
 
@@ -150,6 +151,21 @@ export const practiceListData = (titles: string[]): MyData => (titles.length ? {
 export const rehearsalAskData = (asks: { concert: string; piece: string; passage: string; askedAt: string }[]): MyData =>
 	asks.length
 		? { [t.rehearsalAsks.data]: asks.map((ask) => ({ [t.rehearsalAsks.dataConcert]: ask.concert, [t.rehearsalAsks.dataPiece]: ask.piece, [t.rehearsalAsks.dataPassage]: ask.passage, [t.rehearsalAsks.dataAt]: ask.askedAt })) }
+		: {};
+
+/** The member's practice recordings (#666); the sound itself plays in the app. */
+export const takeData = (takes: Pick<Take, 'label' | 'file' | 'seconds' | 'createdAt'>[]): MyData =>
+	takes.length ? { [t.takes.data]: takes.map((take) => ({ [t.takes.dataLabel]: take.label, [t.takes.dataFile]: take.file, [t.takes.dataSeconds]: String(take.seconds), [t.takes.dataAt]: take.createdAt })) } : {};
+
+/** The member's side of the buddies (#667): that they help and since when, not who the other one is. */
+export const buddyData = ({ offers, pairs }: { offers: boolean; pairs: { as: 'newcomer' | 'buddy'; since: string }[] }): MyData =>
+	offers || pairs.length
+		? {
+				[t.buddies.data]: [
+					...(offers ? [{ [t.buddies.dataOffer]: t.signups.answerValues.yes }] : []),
+					...pairs.map((pair) => ({ [t.buddies.dataAs]: pair.as === 'newcomer' ? t.buddies.dataNew : t.buddies.dataBuddy, [t.buddies.dataSince]: pair.since }))
+				]
+			}
 		: {};
 
 /** The member's answers in date polls (#95), one row per date they answered. */

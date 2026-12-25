@@ -6,6 +6,7 @@ import type { TabKey } from '#lib/repertoire/sheet.ts';
 import type { PreparedImport } from './schema.ts';
 import type { D1Statement } from './sql.ts';
 import type { Stroke } from '#lib/practice/marks.ts';
+import type { Planted } from '#lib/practice/forest.ts';
 import type { PracticeDay } from '#lib/practice/practice.ts';
 import type { Sharing, SummaryRow } from '#lib/practice/drills/sharing.ts';
 import type { TourOutcome } from '#lib/tour/tour.ts';
@@ -165,10 +166,19 @@ export interface Store {
 	setPracticeOn(email: string, on: boolean): Promise<void>;
 	/** Adds seconds to a member's day, up to `cap` for that day. */
 	addPractice(email: string, day: string, seconds: number, cap: number): Promise<void>;
-	/** A member's own days, oldest first. Never all members': there is no such method on purpose. */
+	/** A member's own days, oldest first. Never all members': only the forest below reads more than one. */
 	practiceOf(email: string): Promise<PracticeDay[]>;
 	/** Forgets all of a member's practice time. */
 	deletePractice(email: string): Promise<void>;
+
+	/** Whether a member planted their practice tree in the orchestra's forest (#665). */
+	inForest(email: string): Promise<boolean>;
+	setInForest(email: string, on: boolean): Promise<void>;
+	/**
+	 * Every planted tree whose member has practice time on: all their seconds, and those since a
+	 * day. The one place that reads several members' time, and only of those who chose this.
+	 */
+	forest(since: string): Promise<Planted[]>;
 
 	/** What a member shares from the Übebereich (#300); null while they share nothing. */
 	drillSharing(email: string): Promise<Sharing | null>;

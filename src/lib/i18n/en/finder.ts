@@ -36,6 +36,8 @@ export const finder: Texts['finder'] = {
 		photoConsent: 'consent pictures permission video',
 		look: 'dark mode light theme bigger readable',
 		tour: 'help guide introduction tutorial',
+		forest: 'trees together goal hours cat',
+		buddies: 'mentor new members help welcome',
 		practiceTime: 'practice tree minutes hours',
 		myData: 'export gdpr download',
 		password: 'sign in login change',

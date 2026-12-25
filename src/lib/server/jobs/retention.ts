@@ -10,6 +10,8 @@ import { getSchedule } from '../schedule.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '../sheet-writes.ts';
 import { GRANT_IDLE_DAYS } from '../oauth/oauth.ts';
 import { rehearsalAskStore } from '../rehearsal-asks.ts';
+import { pruneBuddies } from '../buddies.ts';
+import { pruneGreetings } from '../favourites.ts';
 import { pruneNewcomers } from '../newcomers.ts';
 import { pruneSectionals } from '../polls.ts';
 import { pruneStandIns } from '../stand-ins.ts';
@@ -41,6 +43,10 @@ export async function applyRetention(): Promise<JobResult> {
 		.catch((error) => console.error('Pruning the rehearsal asks failed:', error));
 	// Requests to play along from the website (#621), two months after they came.
 	await pruneNewcomers().catch((error) => console.error('Pruning the requests to play along failed:', error));
+	// Buddies (#667), once the new member has settled in.
+	await pruneBuddies().catch((error) => console.error('Pruning the buddies failed:', error));
+	// Greetings from the audience (#668) nobody let through.
+	await pruneGreetings().catch((error) => console.error('Pruning the greetings failed:', error));
 	// Who helped out at a concert with a link of their own (#620), the day after it.
 	await pruneStandIns().catch((error) => console.error('Taking stand-ins off past plans failed:', error));
 	// Sectionals members arranged themselves (#622), a month after their last date.

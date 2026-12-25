@@ -3,6 +3,7 @@ export const practice = {
 	title: 'Übezeit',
 	lead: 'Wie lange du die Noten deines Instruments geöffnet hattest, nach Woche und Monat, und ein Baum, der damit wächst.',
 	private: 'Nur du siehst deine Übezeit: nicht die Verwaltung, nicht andere Mitglieder, in keiner Auswertung.',
+	privateForest: 'Nur du siehst deine Übezeit. Dein Baum steht ohne Namen im Orchesterwald, und deine Stunden zählen dort in der gemeinsamen Summe mit.',
 	how: 'Gezählt wird, solange eine Stimme deines Instruments aus „Meine Noten“ in der App offen und die Seite sichtbar ist. Nach 20 Minuten ohne Tippen, Blättern oder Taste pausiert die Zählung; ein Öffnen zählt höchstens 3 Stunden, ein Tag höchstens 12. Runden im Übebereich zählen auch, mit der Zeit, in der du antwortest. Noten in Drive oder auf Papier zählen nicht.',
 	question: 'Möchtest du deine Übezeit aufzeichnen?',
 	turnOn: 'Übezeit aufzeichnen',
