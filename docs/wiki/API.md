@@ -91,7 +91,7 @@ From a concert's start until the end of the next day, its entry in `/api/konzert
 
 ### `GET /api/gesucht`: open seats
 
-The instruments someone ticked under **Website → Gerade suchen wir** (right *website.bearbeiten*); never worked out from the member list. An empty list means there is nothing to show. Cached for 1 minute.
+The instruments someone ticked under **Website → Gerade suchen wir besonders** (right *website.bearbeiten*); never worked out from the member list. An empty list means there is nothing to show. Cached for 1 minute.
 
 ```json
 { "version": 1, "orchestra": "Musterorchester", "wanted": [{ "orchestra": "EO", "instrument": "Bratsche" }] }

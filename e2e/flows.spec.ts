@@ -617,11 +617,11 @@ test('an editor ticks the instruments the website asks for', async ({ page }) =>
 	const wanted = async () => (await (await page.request.get('/api/gesucht')).json()).wanted;
 	expect(await wanted()).toEqual([]);
 	await open(page, '/website');
-	await page.getByText('Gerade suchen wir').click();
+	await page.getByText('Gerade suchen wir besonders').click();
 	await page.getByRole('group').getByRole('checkbox', { name: 'Bratsche' }).first().check();
 	await page.getByRole('group').getByRole('checkbox', { name: 'Fagott', exact: true }).first().check();
 	await expectAccessible(page);
-	await page.getByRole('region', { name: 'Gerade suchen wir' }).getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('region', { name: 'Gerade suchen wir besonders' }).getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	expect((await wanted()).map((seat: { instrument: string }) => seat.instrument)).toEqual(['Fagott', 'Bratsche']);
 });
