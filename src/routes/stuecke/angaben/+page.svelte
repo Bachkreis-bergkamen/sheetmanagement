@@ -37,6 +37,7 @@
 			</a>
 		{/each}
 	</nav>
+	<a class="btn ghost" href="/stuecke/komponisten"><Icon name="music" size={16} />{t.composerTidy.link}</a>
 	{#if first}
 		<a class="btn" href="/stuecke/{encodeURIComponent(first.id)}/bearbeiten?liste={data.filter}">
 			<Icon name="sparkle" size={16} />{t.details.start(data.pieces.length)}

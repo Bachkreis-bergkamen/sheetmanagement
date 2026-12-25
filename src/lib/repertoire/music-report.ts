@@ -1,5 +1,7 @@
 import * as t from '#lib/i18n/texts.ts';
+import { isFullName } from '#lib/music/composer-names.ts';
 import { formatDuration } from './duration.ts';
+import { splitList } from './lists.ts';
 
 /**
  * The music list for the collecting society (GEMA "Musikfolge", #118): per piece in the
@@ -11,7 +13,7 @@ import { formatDuration } from './duration.ts';
 export interface ReportPiece {
 	pieceId?: string;
 	title: string;
-	/** As the archive writes it, often only the surname. */
+	/** As the archive writes it: the full name (#638), or still only the surname. */
 	composer?: string;
 	/** "Ludwig van Beethoven" (#146): what the society wants; used instead of the composer when there is one. */
 	composerFull?: string;
@@ -41,7 +43,7 @@ export function reportGaps(pieces: ReportPiece[]): ReportGap[] {
 			pieceId: piece.pieceId,
 			title: piece.title,
 			missing: REQUIRED.flatMap((field): RequiredField[] =>
-				field !== 'composer' ? (piece[field] ? [] : [field]) : piece.composerFull ? [] : [piece.composer ? 'composerFull' : 'composer']
+				field !== 'composer' ? (piece[field] ? [] : [field]) : piece.composerFull || (piece.composer && splitList(piece.composer).every(isFullName)) ? [] : [piece.composer ? 'composerFull' : 'composer']
 			)
 		}))
 		.filter((gap) => gap.missing.length);

@@ -1,3 +1,4 @@
+import { surnameOf } from './known-composers.ts';
 import type { NamingRules } from '#lib/config/index.ts';
 import { parsePartName, type InstrumentMatcher } from './part-name.ts';
 import { sharedPrefix } from './text.ts';
@@ -122,7 +123,7 @@ export function shortenTitle(title: string, naming: NamingRules, piece: { compos
 
 /** The first composer's last name: "Haydn" for "Joseph Haydn, Mozart". */
 function lastName(composer: string | undefined): string | undefined {
-	return composer?.split(/[,;]/)[0].trim().split(/\s+/).pop() || undefined;
+	return (composer && surnameOf(composer.split(/[,;]/)[0].trim())) || undefined;
 }
 
 /**

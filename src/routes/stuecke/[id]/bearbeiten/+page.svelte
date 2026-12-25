@@ -11,6 +11,7 @@
 	import { untrack } from 'svelte';
 	import { listCompletions, splitList } from '#lib/repertoire/lists.ts';
 	import { gapsFor, type DetailGap } from '#lib/repertoire/details.ts';
+	import ComposerUsual from '#lib/components/ComposerUsual.svelte';
 	import { composerLine, contentsComposers, SHOWN_COMPOSERS } from '#lib/repertoire/contents.ts';
 	import Crumbs from '#lib/components/Crumbs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -196,6 +197,7 @@
 					type="text"
 					bind:value={current[field.name]}
 					list={'list' in field ? `${field.list}-list` : undefined}
+					aria-label={field.name === 'composer' ? columns.composer : undefined}
 					required={'required' in field}
 					placeholder={field.name === 'composer' && fromContents ? t.pieceEditor.composerFromContents(composerLine(fromContents) ?? '') : 'placeholder' in field ? field.placeholder : undefined}
 					maxlength="1000"
@@ -214,6 +216,7 @@
 					</button>
 				{/if}
 			</span>
+			{#if field.name === 'composer'}<ComposerUsual value={current.composer} use={(name) => (current.composer = name)} />{/if}
 			{#if marks[field.name]}{@render mark(field.name)}{/if}
 			{#if field.name === 'recording' && canFillLengths}
 				<span class="note">

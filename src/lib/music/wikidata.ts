@@ -1,6 +1,7 @@
 import { LANGUAGE } from '#lib/i18n/index.ts';
 import { tidyCatalogue } from './score-text.ts';
-import { bare, distance, searchText } from './text.ts';
+import { fullComposer, isFullName, meansSame } from './composer-names.ts';
+import { bare, searchText } from './text.ts';
 
 /**
  * Looks up a work on Wikidata, from the browser and only on request: composer, catalogue
@@ -180,16 +181,11 @@ export async function workDetails(id: string, fetchImpl: Fetch = fetch): Promise
 }
 
 /**
- * How to write a composer the archive's way: a known surname in its usual spelling
- * ("Pjotr Iljitsch Tschaikowski" → "Tschaikowsky"), else the full name.
+ * How to write a composer the archive's way: the full name in its one spelling (#638,
+ * "Pjotr Iljitsch Tschaikowski" → "Pjotr Iljitsch Tschaikowsky"), else as the archive has it already.
  */
 export function composerAsUsual(fullName: string, known: string[]): string {
-	const surname = bare(fullName.split(/\s+/).at(-1) ?? '');
-	const match = known
-		.map((name) => ({ name, gap: distance(bare(name.split(/\s+/).at(-1) ?? ''), surname) }))
-		.filter(({ gap, name }) => gap <= Math.max(1, Math.floor(bare(name).length / 5)))
-		.sort((a, b) => a.gap - b.gap)[0];
-	return match?.name ?? fullName;
+	return fullComposer(fullName) ?? known.find((name) => isFullName(name) && meansSame(fullName, name)) ?? fullName;
 }
 
 /**

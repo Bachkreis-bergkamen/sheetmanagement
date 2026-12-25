@@ -1,3 +1,4 @@
+import { surnameOf } from '#lib/music/known-composers.ts';
 import { bare, distance, searchText } from '#lib/music/text.ts';
 import { checkConcert } from './concert-edit.ts';
 import { normalize, type ColumnKey, type Table } from './sheet.ts';
@@ -56,7 +57,7 @@ const words = (title: string) =>
 	searchText(title)
 		.split(/[^a-z0-9]+/)
 		.filter((word) => word && !FILLER.has(word));
-const surname = (composer = '') => bare(composer.trim().split(/\s+/).at(-1) ?? '');
+const surname = (composer = '') => bare(surnameOf(composer));
 
 /**
  * Pieces in the archive that may be the one about to be added (#192): the same title

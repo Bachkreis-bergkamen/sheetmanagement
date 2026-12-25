@@ -86,15 +86,15 @@ describe('yearOf', () => {
 });
 
 describe('composerAsUsual', () => {
-	const known = ['Bach', 'Tschaikowsky', 'Händel', 'John Williams', 'Schostakowitsch'];
+	const known = ['Bach', 'Tschaikowsky', 'John Williams', 'Philip Gordon'];
 	it.each([
-		['Pjotr Iljitsch Tschaikowski', 'Tschaikowsky'],
-		['Johann Sebastian Bach', 'Bach'],
-		['Georg Friedrich Händel', 'Händel'],
-		['Dmitri Dmitrijewitsch Schostakowitsch', 'Schostakowitsch'],
+		['Pjotr Iljitsch Tschaikowski', 'Pjotr Iljitsch Tschaikowsky'],
+		['Johann Sebastian Bach', 'Johann Sebastian Bach'],
+		['Handel', 'Georg Friedrich Händel'],
+		['Philipp Gordon', 'Philip Gordon'],
 		['John Williams', 'John Williams'],
-		['Karl Jenkins', 'Karl Jenkins'],
-		['Carl Philipp Emanuel Bach', 'Bach']
+		['Nobody Known', 'Nobody Known'],
+		['Carl Philipp Emanuel Bach', 'Carl Philipp Emanuel Bach']
 	])('%s → %s', (name, expected) => {
 		expect(composerAsUsual(name, known)).toBe(expected);
 	});

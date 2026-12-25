@@ -43,6 +43,7 @@ export const finder = {
 		apps: 'ki ai mcp claude chatgpt assistent verbinden',
 		newcomers: 'anfragen interessenten neue website bewerbung einladen',
 		orchestraSwitch: 'umbesetzen aufrücken schuljahr wechseln viele a-orchester b-orchester',
+		composerTidy: 'komponist schreibweise vereinheitlichen genre ergänzen namen aufräumen',
 		seasonReport: 'jahresbericht mitgliederversammlung statistik auswertung',
 		approvePhotos: 'fotos bilder freigabe prüfen',
 		organise: 'organisation leitung admin',

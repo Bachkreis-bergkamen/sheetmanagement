@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { listHas } from '#lib/repertoire/lists.ts';
+	import { listHas, listItems } from '#lib/repertoire/lists.ts';
 	import { composerLine } from '#lib/repertoire/contents.ts';
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
@@ -350,7 +350,7 @@
 {/if}
 
 {#if data.canAdd}
-	<AddToArchive result={form} withMusic={data.canAddMusic} />
+	<AddToArchive result={form} withMusic={data.canAddMusic} composers={listItems(data.pieces.map((piece) => piece.composer)).sort((a, b) => a.localeCompare(b))} />
 {/if}
 
 <style>

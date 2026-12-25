@@ -3,6 +3,7 @@
 export { nav } from './nav.ts';
 export { todo } from './todo.ts';
 export { orchestraSwitch } from './orchestraSwitch.ts';
+export { composerTidy } from './composerTidy.ts';
 export { organise } from './organise.ts';
 export { footer } from './footer.ts';
 export { theme } from './theme.ts';

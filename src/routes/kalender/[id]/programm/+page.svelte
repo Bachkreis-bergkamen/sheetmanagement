@@ -10,6 +10,7 @@
 	import { formatDuration, parseDuration, programLength, roundMinutes } from '#lib/repertoire/duration.ts';
 	import { similarPieces } from '#lib/repertoire/archive-edit.ts';
 	import Crumbs from '#lib/components/Crumbs.svelte';
+	import ComposerUsual from '#lib/components/ComposerUsual.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Title from '#lib/components/Title.svelte';
 
@@ -301,7 +302,8 @@
 			</label>
 			<label class="input">
 				{t.archive.composer}
-				<input name="composer" maxlength="200" bind:value={creating.composer} list="known-composers" autocomplete="off" />
+				<input name="composer" maxlength="200" bind:value={creating.composer} aria-label={t.archive.composer} list="known-composers" autocomplete="off" />
+				<ComposerUsual value={creating.composer} use={(name) => creating && (creating.composer = name)} />
 			</label>
 			<datalist id="known-composers">
 				{#each composers as composer (composer)}<option value={composer}></option>{/each}
@@ -355,7 +357,8 @@
 				</label>
 				<label class="input">
 					{t.partners.guestComposer}
-					<input maxlength="300" bind:value={guestPiece.composer} autocomplete="off" />
+					<input maxlength="300" bind:value={guestPiece.composer} aria-label={t.partners.guestComposer} autocomplete="off" />
+					<ComposerUsual value={guestPiece.composer} use={(name) => guestPiece && (guestPiece.composer = name)} />
 				</label>
 				<label class="input">
 					{t.partners.guestArranger}

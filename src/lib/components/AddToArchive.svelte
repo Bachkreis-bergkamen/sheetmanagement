@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
+	import ComposerUsual from './ComposerUsual.svelte';
 	import Icon from './Icon.svelte';
 
 	/**
@@ -11,14 +12,16 @@
 	 */
 	let {
 		result,
-		withMusic: canAddMusic = false
-	}: { result?: { archiveError?: string; values?: Record<string, string>; withFolder?: boolean } | null; withMusic?: boolean } = $props();
+		withMusic: canAddMusic = false,
+		composers = []
+	}: { result?: { archiveError?: string; values?: Record<string, string>; withFolder?: boolean } | null; withMusic?: boolean; composers?: string[] } = $props();
 
 	// Opens again after a refused entry, with what was typed.
 	let open = $state<'plain' | 'music' | null>(null);
 	const mode = $derived(open ?? (result?.archiveError ? (result.withFolder ? 'music' : 'plain') : null));
 	const music = $derived(mode === 'music' && canAddMusic);
 	const values = $derived(result?.values ?? {});
+	let composer = $derived(values.composer ?? '');
 	const saving = new FormState();
 </script>
 
@@ -37,7 +40,14 @@
 				{t.archive.pieceTitle}
 				<input name="title" required maxlength="200" value={values.title ?? ''} autocomplete="off" />
 			</label>
-			<label class="field">{t.archive.composer}<input name="composer" maxlength="200" value={values.composer ?? ''} autocomplete="off" /></label>
+			<label class="field">
+				{t.archive.composer}
+				<input name="composer" maxlength="200" bind:value={composer} aria-label={t.archive.composer} list="archive-composers" autocomplete="off" />
+				<ComposerUsual value={composer} use={(name) => (composer = name)} />
+			</label>
+			<datalist id="archive-composers">
+				{#each composers as name (name)}<option value={name}></option>{/each}
+			</datalist>
 			<label class="field">{t.archive.catalogue}<input name="catalogue" maxlength="200" value={values.catalogue ?? ''} autocomplete="off" /></label>
 			<div class="actions">
 				<button class="btn" disabled={saving.busy}><Icon name="plus" size={16} />{music ? t.archive.addWithMusicSave : t.archive.add}</button>

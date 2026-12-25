@@ -50,6 +50,7 @@ Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf b
 - **Meldungen** sammelt, was Mitglieder gemeldet haben.
 - **Scan-Wünsche** von Mitgliedern (eine Stimme oder ein ganzes Stück fehlt) stehen dort gleich unter **Zum Scannen**, ohne Priorität und ohne Person, bis jemand sie einplant. **Gescannt** gibt dem Mitglied Bescheid; unter **Auftrag ändern** kannst du mit **Geht nicht** absagen und einen Grund dazuschreiben.
 - **Angaben ergänzen** führt dich durch Stücke, bei denen noch etwas fehlt, zum Beispiel die Dauer.
+- **Komponisten & Genres** (über **Viele auf einmal** bei **Angaben ergänzen**) stellt Schreibweisen zusammen, die denselben Komponisten meinen, und schlägt den vollen Namen vor. Ein Klick ändert ihn bei allen Stücken und in den Programmen, und damit auch auf der Website. Darunter stehen Vorschläge für fehlende Komponisten und Genres, einzeln oder alle auf einmal zu übernehmen. Jeden Schritt kannst du 30 Tage lang zurücknehmen.
 
 ### Drucken
 

@@ -38,6 +38,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/stuecke/[id]/bearbeiten': 'Edit a piece’s details in the archive.',
 	'/stuecke/[id]/stimmensatz': 'A set of parts of one piece for an orchestra.',
 	'/stuecke/angaben': 'Pieces with gaps in their details, to fill in.',
+	'/stuecke/komponisten': 'One spelling per composer, and suggestions for missing composers and genres; each step can be undone.',
 	'/scan-wunsch': 'Ask the scanning team for a part (?stueck={piece id}) or a whole piece the archive lacks; the member’s wishes so far.',
 	'/meldungen': 'Problem reports about pieces and parts: triage, hand to scanning, dismiss.',
 	'/fehlende-stimmen': 'Pieces with missing parts.',
