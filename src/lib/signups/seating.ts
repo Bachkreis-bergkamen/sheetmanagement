@@ -40,6 +40,8 @@ export interface ManualPerson {
 	name: string;
 	instrument: string;
 	number?: number;
+	/** Their link opens without signing in (#620) while it carries this key; '' once blocked, missing if they never had one. */
+	link?: string;
 }
 
 /** A chair kept free in a section, before its chair number `at` (0: the first, at the front). */
@@ -71,7 +73,7 @@ export function readEdits(value: unknown, instruments: ReadonlySet<string>): Sea
 		const [id, name, instrument] = [text(entry, 'id'), text(entry, 'name').trim().slice(0, NAME_LENGTH), text(entry, 'instrument')];
 		if (!id || !name || !instruments.has(instrument)) return [];
 		const number = Number.isInteger(entry.number) && (entry.number as number) > 0 && (entry.number as number) < 10 ? (entry.number as number) : undefined;
-		return [{ id, name, instrument, ...(number ? { number } : {}) }];
+		return [{ id, name, instrument, ...(number ? { number } : {}), ...(typeof entry.link === 'string' ? { link: entry.link.slice(0, 40) } : {}) }];
 	});
 	const free = list('free').flatMap((item): FreeChair[] => {
 		if (!item || typeof item !== 'object') return [];
@@ -88,6 +90,7 @@ export function readEdits(value: unknown, instruments: ReadonlySet<string>): Sea
 export type SeatingChange =
 	| { kind: 'addPerson'; id: string; name: string; instrument: string; number?: number }
 	| { kind: 'removePerson'; id: string }
+	| { kind: 'setLink'; id: string; link: string }
 	| { kind: 'addFree'; id: string; section: string; at: number }
 	| { kind: 'removeFree'; id: string }
 	| { kind: 'moveFree'; id: string; by: number };
@@ -103,6 +106,8 @@ export function applyChange(edits: SeatingEdits, change: SeatingChange): Seating
 		}
 		case 'removePerson':
 			return edits.people.some((person) => person.id === change.id) ? { ...edits, people: edits.people.filter((person) => person.id !== change.id) } : null;
+		case 'setLink':
+			return edits.people.some((person) => person.id === change.id) ? { ...edits, people: edits.people.map((person) => (person.id === change.id ? { ...person, link: change.link } : person)) } : null;
 		case 'addFree':
 			if (edits.free.length >= MOST_FREE) return null;
 			return { ...edits, free: [...edits.free, { id: change.id, section: change.section, at: Math.max(0, change.at) }] };

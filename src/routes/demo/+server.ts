@@ -66,6 +66,8 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
 				Promise.all([store.setTour(user.email, null), store.setPracticeOn(user.email, false), store.deletePractice(user.email), store.deleteMarks(user.email), store.setDrillProgress(user.email, null)])
 			)
 		);
+		// The seating plans and the stand-ins' links start empty.
+		await Promise.all(['bestuhlung:demo-herbstkonzert', 'aushilfen'].map((key) => store.setState(key, '{}')));
 		// The completeness check starts again too, with no hint dismissed (#93).
 		await store.clearPartChecks();
 		await seedDemoPractice(store, today());

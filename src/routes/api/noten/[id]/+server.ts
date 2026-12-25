@@ -1,9 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { Catalog } from '#lib/music/catalog.ts';
 import { getCatalog } from '#lib/server/catalog.ts';
-import { GoogleApiError } from '#lib/server/google/client.ts';
-import { downloadFile } from '#lib/server/google/drive.ts';
-import { getGoogle } from '#lib/server/services.ts';
+import { partFile } from '#lib/server/part-file.ts';
 import type { RequestHandler } from './$types';
 import * as t from '#lib/i18n/texts.ts';
 
@@ -33,20 +31,5 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	if (!catalog.ok) error(503, t.messages.archiveUnavailable);
 	if (!archivePdfs(catalog.catalog).has(params.id)) error(404, t.messages.noFile);
 
-	const file = await downloadFile(getGoogle().client, params.id).catch((cause) => {
-		// Drive's status and message tell "not shared" (403/404) from "try again" (429/5xx).
-		const status = cause instanceof GoogleApiError ? cause.status : 0;
-		console.error(`Downloading part ${params.id} failed (${status || 'no status'}):`, cause instanceof Error ? cause.message : cause);
-		error(502, t.messages.driveFailed(String(status || t.messages.noAnswer)));
-	});
-	return new Response(file.body, {
-		headers: {
-			'content-type': PDF,
-			// Opened in the browser's own viewer, not saved.
-			'content-disposition': 'inline',
-			// Members only: never in a shared cache.
-			'cache-control': 'private, max-age=600',
-			'x-content-type-options': 'nosniff'
-		}
-	});
+	return partFile(params.id);
 };
