@@ -147,7 +147,7 @@ export const legal = {
 			{
 				heading: 'Nachrichten über die Website',
 				paragraphs: [
-					'Falls die Website des Orchesters ihre Formulare über die App verschickt: Die App leitet Name, E-Mail-Adresse und Nachricht per E-Mail über Gmail (Google Ireland Ltd.) an das Orchester oder seinen Verein weiter und speichert die Nachricht nicht. Die Bankverbindung aus einem Beitrittsformular kommt nur in einem mit Passwort verschlüsselten PDF durch die App, das sie nicht öffnen kann. Gegen Missbrauch zählt sie etwa einen Tag lang, wie viele Nachrichten von einer E-Mail-Adresse und einer IP-Adresse kamen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (deine Anfrage) und lit. f DSGVO (Schutz vor Missbrauch).'
+					'Falls die Website des Orchesters ihre Formulare über die App verschickt: Die App leitet Name, E-Mail-Adresse und Nachricht per E-Mail über Gmail (Google Ireland Ltd.) an das Orchester oder seinen Verein weiter und speichert die Nachricht nicht. Fragst du dort, ob du mitspielen kannst, speichert sie deinen Namen, deine E-Mail-Adresse, dein Instrument und das gewünschte Orchester, damit deine Anfrage nicht vergessen wird. Das sehen nur Personen, die Mitglieder verwalten; gelöscht wird es, sobald du eine Einladung bekommst, spätestens nach 60 Tagen. In der Einladung stehen Name, E-Mail-Adresse und Instrument, bis du sie nutzt, höchstens 14 Tage. Die Bankverbindung aus einem Beitrittsformular kommt nur in einem mit Passwort verschlüsselten PDF durch die App, das sie nicht öffnen kann. Gegen Missbrauch zählt sie etwa einen Tag lang, wie viele Nachrichten von einer E-Mail-Adresse und einer IP-Adresse kamen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (deine Anfrage) und lit. f DSGVO (Schutz vor Missbrauch).'
 				]
 			},
 			{

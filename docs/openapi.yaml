@@ -226,7 +226,7 @@ paths:
     post:
       tags: [Website]
       summary: A message from the website's forms
-      description: Mailed to the orchestra and never stored. No CORS headers, so call it from the website's server.
+      description: Mailed to the orchestra; the message is never stored. No CORS headers, so call it from the website's server.
       operationId: sendWebsiteMessage
       requestBody:
         required: true
@@ -241,6 +241,7 @@ paths:
                 email: { type: string, format: email, maxLength: 200 }
                 subject: { type: string, maxLength: 150 }
                 message: { type: string, maxLength: 5000 }
+                playing: { type: object, description: 'Who asks to play along (#621): kept for 60 days with name and address; only through the service binding', properties: { instrument: { type: string, maxLength: 100 }, orchestra: { type: string } } }
                 pdf: { type: string, contentEncoding: base64, maxLength: 200000, description: 'A password-locked PDF; only with topic mitgliedschaft and only through the service binding' }
       responses:
         '200':

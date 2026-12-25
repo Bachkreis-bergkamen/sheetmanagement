@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { lacksSurname, memberAddresses, normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { commonInstruments, playableInstruments } from '#lib/music/my-parts.ts';
+import { commonInstruments, parseInstruments, playableInstruments } from '#lib/music/my-parts.ts';
 import { setPassword } from '#lib/server/auth/accounts.ts';
 import { authConfig, startSession } from '#lib/server/auth/index.ts';
 import { findInvite, markJoining, removeInvite } from '#lib/server/auth/invites.ts';
@@ -29,6 +29,8 @@ export const load: PageServerLoad = async ({ params }) => {
 		// A link for a whole orchestra: whoever uses it waits for approval.
 		group: !!invite?.group,
 		orchestra: invite?.orchestra ?? '',
+		// Known from their request on the website (#621).
+		person: invite?.person ? { name: invite.person.name, email: invite.person.email, choices: parseInstruments(invite.person.instrument, config) } : null,
 		instruments: playableInstruments(config),
 		common: commonInstruments(config),
 		orchestras: config.orchestras

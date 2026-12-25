@@ -42,6 +42,8 @@ export const finder: Texts['finder'] = {
 		accessLink: 'sign in login device link',
 		signOut: 'logout log out account switch',
 		apps: 'ai mcp claude chatgpt assistant connect',
+		newcomers: 'requests interested new website applicants invite',
+		orchestraSwitch: 'move up school year change many a orchestra b orchestra',
 		seasonReport: 'annual report meeting statistics',
 		approvePhotos: 'pictures approval review',
 		organise: 'organisers admin lead',
