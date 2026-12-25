@@ -3,7 +3,7 @@
 	import { config } from '#lib/config/index.ts';
 	import { FormState, showError, showToast } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
-	import { MARK, optionLabel, type PollAnswer } from '#lib/polls/polls.ts';
+	import { forWhom, MARK, optionLabel, type PollAnswer } from '#lib/polls/polls.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PollAnswerBar from '#lib/components/PollAnswerBar.svelte';
 	import PollChoice from '#lib/components/PollChoice.svelte';
@@ -53,11 +53,20 @@
 <header class="head">
 	<h1>{poll.title}</h1>
 	<p class="meta">
-		{t.polls.by(poll.createdByName)} · {t.polls.forGroups(poll.groups.join(', '))}
+		{t.polls.by(poll.createdByName)} · {t.polls.forGroups(forWhom(poll))}
 		{#if deadline && data.open}· {t.polls.until(`${deadline.weekday}, ${deadline.day}. ${deadline.month}`)}{/if}
 	</p>
+	{#if poll.sectional?.place}<p class="place"><Icon name="pin" size={16} />{poll.sectional.place}</p>{/if}
 	{#if poll.note}<p class="note">{poll.note}</p>{/if}
 </header>
+
+{#if data.share}
+	<!-- Nobody got a message: whoever proposed the sectional tells the others. -->
+	<div class="msg info share">
+		<span class="tell">{t.sectionals.tell}</span>
+		<ShareButton class="btn small secondary" title={poll.title} text={t.sectionals.message(poll.title)} url={data.share} />
+	</div>
+{/if}
 
 {#if poll.closedAt}
 	<!-- Decided: the dates, each one click away from the calendar. -->
@@ -251,6 +260,30 @@
 	.note {
 		max-width: 60ch;
 		color: var(--text);
+	}
+
+	.place {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0;
+	}
+
+	.msg.share {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		margin-bottom: var(--space-4);
+	}
+
+	.tell {
+		flex: 1 1 14rem;
+	}
+
+	.share > :global(.btn) {
+		flex: none;
 	}
 
 	.decided {

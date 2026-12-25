@@ -80,11 +80,11 @@
 	/** The very next date stands out in the list. */
 	const next = $derived(shown[0]?.id);
 
-	// Open polls' proposed days sit in the calendar too, dashed: not booked yet.
-	const pollMonths = $derived(pollDatesByMonth(data.polls, data.today));
+	// Open polls' proposed days sit in the calendar too, dashed: not booked yet. A sectional agreed on isn't dashed.
+	const pollMonths = $derived(pollDatesByMonth([...data.polls, ...data.sectionals], data.today));
 	const pollDays = $derived.by(() => {
-		const days: Record<string, { id: string; title: string }[]> = {};
-		for (const entries of pollMonths.values()) for (const { poll, days: list } of entries) for (const day of list) (days[day] ??= []).push(poll);
+		const days: Record<string, { id: string; title: string; fixed?: boolean }[]> = {};
+		for (const entries of pollMonths.values()) for (const { poll, days: list, fixed } of entries) for (const day of list) (days[day] ??= []).push({ ...poll, fixed });
 		return days;
 	});
 	/** Polls still waiting for your answer: one quiet line above the dates. */
@@ -206,13 +206,13 @@
 						/>
 					</li>
 				{/each}
-				{#each month.polls as { poll, days } (poll.id)}
+				{#each month.polls as { poll, days, fixed } (poll.id)}
 					<li class="proposed">
 						<a class="poll" href="/termine/{encodeURIComponent(poll.id)}">
-							<span class="poll-icon"><Icon name="poll" size={18} /></span>
+							<span class="poll-icon" class:fixed><Icon name={fixed ? 'users' : 'poll'} size={18} /></span>
 							<span class="poll-body">
 								<strong>{poll.title}</strong>
-								<span>{t.calendar.polls.candidate} · {days.map(shortDay).join(', ')}</span>
+								<span>{fixed ? t.calendar.polls.agreed : t.calendar.polls.candidate} · {days.map(shortDay).join(', ')}</span>
 							</span>
 							{#if waiting.some((one) => one.id === poll.id)}<span class="dot" title={t.polls.yourTurn}><span class="sr-only">{t.polls.yourTurn}</span></span>{/if}
 							<Icon name="chevron" size={16} />
@@ -245,6 +245,7 @@
 		{#if page.data.user}<a href="/profil/hinweise#kalender"><Icon name="calendar" size={16} />{t.concerts.ownCalendar}</a>{/if}
 		<a href={data.subscribeUrl} target="_blank" rel="noopener noreferrer"><Icon name="external" size={16} />{t.concerts.subscribe}</a>
 		{#if data.plans}<a href="/termine"><Icon name="poll" size={16} />{t.calendar.polls.new}</a>{/if}
+		{#if data.proposes}<a href="/termine/stimmprobe"><Icon name="users" size={16} />{t.sectionals.title}</a>{/if}
 	</div>
 {/if}
 
@@ -316,6 +317,11 @@
 		border: 1.5px dashed color-mix(in oklab, var(--accent) 55%, transparent);
 		border-radius: var(--radius-control);
 		color: var(--accent);
+	}
+
+	/* Agreed on: no longer dashed. */
+	.poll-icon.fixed {
+		border-style: solid;
 	}
 
 	.poll-body {

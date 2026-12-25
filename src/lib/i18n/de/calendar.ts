@@ -2,6 +2,8 @@ export const calendar = {
 	/** Date polls next to the dates (#95). */
 	polls: {
 		new: 'Neue Terminumfrage',
+		/** A sectional its members agreed on (#622). */
+		agreed: 'Verabredet',
 		candidate: 'Zur Wahl',
 		waiting: (n: number, title: string) => (n === 1 ? `Terminumfrage „${title}“: deine Antwort fehlt` : `${n} Terminumfragen warten auf deine Antwort`)
 	},

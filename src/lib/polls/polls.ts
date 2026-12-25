@@ -23,6 +23,15 @@ export interface PollOption {
 	end?: string;
 }
 
+/** A sectional rehearsal a member proposed to their own section (#622), instead of groups. */
+export interface Sectional {
+	/** "Geige II", or "Geige" for all of them. */
+	section: string;
+	/** "EO"; empty when the orchestra has no parts. */
+	orchestra: string;
+	place?: string;
+}
+
 export interface Poll {
 	id: string;
 	title: string;
@@ -30,6 +39,7 @@ export interface Poll {
 	options: PollOption[];
 	/** Groups from "Mitglieder" who see and answer it, e.g. ["Orga", "Dirigat"]. */
 	groups: string[];
+	sectional?: Sectional;
 	/** "2026-11-01": answers are welcome until the end of this day. */
 	deadline?: string;
 	createdBy: string;
@@ -48,16 +58,9 @@ export interface PollResponse {
 	updatedAt: string;
 }
 
-/** Who may see a poll: its groups, whoever made it, and those who plan dates. */
-export function canSeePoll(poll: Poll, viewer: { email: string; groups: string[]; plans: boolean }): boolean {
-	return viewer.plans || poll.createdBy === viewer.email || asksGroups(poll, viewer.groups);
-}
-
-/** Whether a poll waits for someone's answer: one of its groups is theirs. Planning dates or having made it isn't enough. */
-export function asksGroups(poll: Pick<Poll, 'groups'>, groups: string[]): boolean {
-	const mine = new Set(groups.map((group) => group.trim().toLowerCase()));
-	return poll.groups.some((group) => mine.has(group.trim().toLowerCase()));
-}
+/** Who a poll is for, in words: "Orga, Dirigat" or "Geige II (EO)". Who that is exactly: ./audience.ts. */
+export const forWhom = ({ groups, sectional }: Pick<Poll, 'groups' | 'sectional'>): string =>
+	sectional ? `${sectional.section}${sectional.orchestra ? ` (${sectional.orchestra})` : ''}` : groups.join(', ');
 
 export const isOpen = (poll: Poll, today: string) => !poll.closedAt && (!poll.deadline || poll.deadline >= today);
 
@@ -92,16 +95,12 @@ export function bestOption(poll: Poll, responses: PollResponse[]): PollOption | 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export type NewPoll = Pick<Poll, 'title' | 'note' | 'options' | 'groups' | 'deadline'>;
+export type NewPoll = Pick<Poll, 'title' | 'note' | 'options' | 'groups' | 'sectional' | 'deadline'>;
 
-/**
- * A poll from the form: "title", "note", "deadline", "groups" (repeated), and per option
- * "date", "until", "start" and "end" (repeated in the same order). Empty option rows are skipped.
- */
-export function pollFromForm(data: FormData): { poll: NewPoll } | { error: 'title' | 'options' | 'groups' | 'time' } {
-	const text = (name: string, max: number) => String(data.get(name) ?? '').trim().slice(0, max);
-	const title = text('title', 120);
-	if (!title) return { error: 'title' };
+const field = (data: FormData, name: string, max: number) => String(data.get(name) ?? '').trim().slice(0, max);
+
+/** What every poll's form has: "note", "deadline", and per option "date", "until", "start" and "end" (repeated in the same order). Empty option rows are skipped. */
+export function datesFromForm(data: FormData): Pick<NewPoll, 'note' | 'options' | 'deadline'> | { error: 'options' | 'time' } {
 	const dates = data.getAll('date').map(String);
 	const untils = data.getAll('until').map(String);
 	const starts = data.getAll('start').map(String);
@@ -117,18 +116,22 @@ export function pollFromForm(data: FormData): { poll: NewPoll } | { error: 'titl
 		options.push({ id: `o${options.length + 1}`, date, ...(until && until > date ? { until } : {}), start, end });
 	}
 	if (options.length < 2 || options.length > 30) return { error: 'options' };
-	const groups = [...new Set(data.getAll('groups').map((group) => String(group).trim()).filter(Boolean))].slice(0, 10);
-	if (!groups.length) return { error: 'groups' };
-	const deadline = text('deadline', 10);
+	const deadline = field(data, 'deadline', 10);
 	return {
-		poll: {
-			title,
-			note: text('note', 1000) || undefined,
-			options: options.sort((a, b) => `${a.date}${a.start ?? ''}`.localeCompare(`${b.date}${b.start ?? ''}`)),
-			groups,
-			deadline: DAY.test(deadline) ? deadline : undefined
-		}
+		note: field(data, 'note', 1000) || undefined,
+		options: options.sort((a, b) => `${a.date}${a.start ?? ''}`.localeCompare(`${b.date}${b.start ?? ''}`)),
+		deadline: DAY.test(deadline) ? deadline : undefined
 	};
+}
+
+/** An organiser's poll from the form: the dates, "title" and "groups" (repeated). */
+export function pollFromForm(data: FormData): { poll: NewPoll } | { error: 'title' | 'options' | 'groups' | 'time' } {
+	const title = field(data, 'title', 120);
+	if (!title) return { error: 'title' };
+	const dates = datesFromForm(data);
+	if ('error' in dates) return dates;
+	const groups = [...new Set(data.getAll('groups').map((group) => String(group).trim()).filter(Boolean))].slice(0, 10);
+	return groups.length ? { poll: { title, groups, ...dates } } : { error: 'groups' };
 }
 
 /** One person's answers from the form: "choice:<option id>" = yes, maybe or no; "comment". */
@@ -146,7 +149,7 @@ export function choicesFromForm(poll: Poll, data: FormData): { choices: Record<s
  * A link that opens Google Calendar with the event filled in, for whoever keeps the calendar
  * to save: the app itself doesn't write to the calendar.
  */
-export function calendarLink(title: string, option: PollOption, timeZone: string, details?: string): string {
+export function calendarLink(title: string, option: PollOption, timeZone: string, details?: string, location?: string): string {
 	const day = option.date.replace(/-/g, '');
 	const last = (option.until ?? option.date).replace(/-/g, '');
 	let dates: string;
@@ -162,6 +165,7 @@ export function calendarLink(title: string, option: PollOption, timeZone: string
 	}
 	const params = new URLSearchParams({ action: 'TEMPLATE', text: title, dates, ctz: timeZone });
 	if (details) params.set('details', details);
+	if (location) params.set('location', location);
 	return `https://calendar.google.com/calendar/render?${params}`;
 }
 
@@ -191,6 +195,8 @@ export function optionLabel(option: Pick<PollOption, 'date' | 'until' | 'start' 
 
 export interface PollDate {
 	poll: Pick<Poll, 'id' | 'title'>;
+	/** Agreed on: the dates chosen for a sectional (#622), not dates to choose from. */
+	fixed?: boolean;
 	/** "2026-11-03", one per day even when a poll offers two times that day. */
 	days: string[];
 }
@@ -199,13 +205,13 @@ export interface PollDate {
  * Where open polls' dates fall, for the calendar (#95): per month ("2026-11") the polls with
  * their proposed days from today on, in date order. A month with no event still gets them.
  */
-export function pollDatesByMonth(polls: Pick<Poll, 'id' | 'title' | 'options'>[], today: string): Map<string, PollDate[]> {
+export function pollDatesByMonth(polls: (Pick<Poll, 'id' | 'title' | 'options'> & { fixed?: boolean })[], today: string): Map<string, PollDate[]> {
 	const months = new Map<string, PollDate[]>();
 	for (const poll of polls) {
 		const days = [...new Set(poll.options.flatMap(daysOf).filter((date) => date >= today))].sort();
 		for (const day of days) {
 			const month = months.get(day.slice(0, 7)) ?? [];
-			const entry = month.find((item) => item.poll.id === poll.id) ?? month[month.push({ poll: { id: poll.id, title: poll.title }, days: [] }) - 1];
+			const entry = month.find((item) => item.poll.id === poll.id) ?? month[month.push({ poll: { id: poll.id, title: poll.title }, ...(poll.fixed ? { fixed: true } : {}), days: [] }) - 1];
 			entry.days.push(day);
 			months.set(day.slice(0, 7), month);
 		}

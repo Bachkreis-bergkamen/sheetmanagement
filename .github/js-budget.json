@@ -63,6 +63,7 @@
 		"/stuecke/komponisten": 155,
 		"/termine": 140,
 		"/termine/[id]": 150,
+		"/termine/stimmprobe": 140,
 		"/ueben": 230,
 		"/ueben/[id]": 180,
 		"/ueben/stand": 145,
