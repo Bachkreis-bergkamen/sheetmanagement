@@ -167,6 +167,8 @@ export const PAGES = {
 	'/meldungen': { rights: PIECES, nav: [{ group: 'pflege', label: t.nav.reports, icon: 'flag' }] },
 	'/fehlende-stimmen': { shownTo: PIECES, nav: [{ group: 'pflege', label: t.nav.gaps, icon: 'alert' }] },
 	'/stuecke/angaben': { rights: PIECES, nav: [{ group: 'pflege', label: t.nav.details, icon: 'sparkle' }] },
+	// One spelling per composer, and many missing genres at once (#638); from "Angaben ergänzen".
+	'/stuecke/komponisten': { rights: PIECES },
 	'/namen': { rights: PIECES, nav: [{ group: 'pflege', label: t.nav.naming, icon: 'text' }] },
 	'/namen/umbenennen': { rights: PIECES, endpoint: true },
 	'/leihmaterial': { feature: 'loans', rights: PIECES, nav: [{ group: 'pflege', label: t.nav.loans, icon: 'loan' }] },

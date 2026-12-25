@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import { gapsOf, nextWithGaps, parseGapFilter } from '#lib/repertoire/details.ts';
 import * as t from '#lib/i18n/texts.ts';
+import { fullComposer } from '#lib/music/composer-names.ts';
 import { searchText } from '#lib/music/text.ts';
 import { checkPieceValues, EDITABLE, maxLength, findPieceRow, pieceValues, pieceVersion, renameInProgram, writableValues, type PieceValues } from '#lib/repertoire/piece-edit.ts';
 import { getLibrary } from '#lib/server/library.ts';
@@ -44,7 +45,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		// Columns the data lacks; their fields wait until they are set up.
 		missing: EDITABLE.filter((column) => repertoire.ok && repertoire.repertoire.tables.pieces.missing.includes(column)),
 		genres,
-		composers: listItems([...config.naming.knownComposers, ...used((p) => p.sheet?.composer)]),
+		// The full names first (#638); a surname alone is offered as the full name it stands for.
+		composers: listItems(used((p) => p.sheet?.composer).map((name) => fullComposer(name) ?? name)),
 		arrangers: used((p) => p.sheet?.arranger),
 		publishers: used((p) => p.sheet?.publisher),
 		files,
