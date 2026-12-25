@@ -1,6 +1,7 @@
 /** Who plays which part instead of their own (#262). */
 export const partAssignments = {
 	title: 'Stimmenzuteilung',
+	change: 'Ändern',
 	lead: 'Wer statt der eigenen Stimme eine andere spielt, z. B. die Saxophone die Fagottstimme. In „Meine Noten“ und im Stimmensatz zählt dann diese.',
 	none: 'Alle spielen ihre eigene Stimme.',
 	add: 'Stimme zuteilen',

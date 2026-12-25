@@ -16,7 +16,7 @@ import { appendRecords, deleteRows, ensureTab, readTab, refreshAfterWrite, Sheet
 import { withSheetLock } from './sheet-lock.ts';
 
 /**
- * The "Stimmenzuteilung" editor (#262) on a piece's page: the conductor (programmes) or the
+ * The "Stimmenzuteilung" editor (#262) on a piece's "Noten" page: the conductor (programmes) or the
  * librarian (pieces) says who plays which part instead of their own, for this piece or every
  * piece, for one concert or always.
  */
@@ -65,9 +65,9 @@ export function comingConcerts(library: Library, piece: LibraryPiece): string[] 
 		.map((concert) => concert.sheet!.ref);
 }
 
-/** The piece's assignments, including those for every piece, and the form for who may change them. */
-export function assignmentEditor(library: Library, piece: LibraryPiece, assignments: PartAssignment[], access: AccessList | null, locals: App.Locals) {
-	const shown = assignmentsOf(assignments, piece.sheet?.title ?? piece.title)
+/** The piece's assignments, including those for every piece; those for concerts that are over don't hold any more. */
+export function assignmentList(library: Library, piece: LibraryPiece, assignments: PartAssignment[], access: AccessList | null) {
+	return assignmentsOf(assignments, piece.sheet?.title ?? piece.title)
 		.map((assignment) => {
 			const concert = assignment.concert ? library.concertByName(assignment.concert) : undefined;
 			return {
@@ -81,11 +81,14 @@ export function assignmentEditor(library: Library, piece: LibraryPiece, assignme
 				past: !!concert && isPastConcert(concert, library.today)
 			};
 		})
-		// Those for concerts that are over don't hold any more.
 		.filter((assignment) => !assignment.past);
+}
+
+/** The piece's assignments and the form for who may change them. */
+export function assignmentEditor(library: Library, piece: LibraryPiece, assignments: PartAssignment[], access: AccessList | null, locals: App.Locals) {
 	const canWrite = canAssign(locals) && !!piece.sheet;
 	return {
-		list: shown,
+		list: assignmentList(library, piece, assignments, access),
 		form: canWrite
 			? { who: whoOptions(library, access), parts: playableInstruments(config).map((name) => ({ value: name, label: instrumentLabel(name) })), numbers: PART_NUMBERS, concerts: assignConcerts(library, piece) }
 			: null

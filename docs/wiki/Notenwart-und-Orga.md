@@ -23,9 +23,11 @@ Elegie - Viola - UNVOLLSTÄNDIG.pdf
 
 So ist es beim Bachkreis eingestellt; andere Orchester können eigene Regeln festlegen ([[Configuration]]). **Dateinamen** listet Dateien auf, die davon abweichen, mit einem Vorschlag. Umbenannt wird nur, was du anhakst.
 
+Alles zum Pflegen eines Stücks liegt hinter **Bearbeiten** auf seiner Seite, in drei Reitern: **Angaben** (Titel, Komponist, Besetzung …), **Noten** (Dateien, fehlende Scans, Stimmenzuteilung) und **Drucken** (Stimmensatz).
+
 ### Ein neues Stück
 
-1. Beim Stück **Ordner in Drive anlegen**, oder den Ordner selbst in Drive anlegen: Er wird von selbst ins **Archiv** eingetragen.
+1. Beim Stück unter **Noten** den **Ordner in Drive anlegen**, oder den Ordner selbst in Drive anlegen: Er wird von selbst ins **Archiv** eingetragen.
 2. **PDFs auswählen**. Die App schlägt für jede Datei den Namen vor; prüf ihn und lade hoch.
 3. Fehlt etwas, unter **Stimme fehlt** einen **Platzhalter anlegen**. Dann ist die Lücke überall zu sehen.
 
@@ -33,7 +35,7 @@ Hochladen und Umbenennen gehen nur, wenn die App in Drive schreiben darf. Sonst 
 
 ### Schiefe und unsaubere Scans
 
-Unter **Noten in Drive** beim Stück:
+Beim Stück unter **Bearbeiten → Noten**. Was man mit einer einzelnen Datei machen kann, steht im Menü **⋯** neben ihr:
 
 - **Ganzes Stück begradigen und bereinigen** sieht alle PDFs durch und zeigt die mit schiefen, gedrehten oder unsauberen Seiten, so wie sie danach aussehen. Nimm den Haken weg, was bleiben soll, oder geh auf **Anpassen**. Dann speicherst du alle zusammen.
 - **Begradigen** an einer Datei macht dasselbe nur für sie.
@@ -54,7 +56,7 @@ Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf b
 
 ### Drucken
 
-**Stimmensatz** beim Stück oder Konzert rechnet aus, wie viele Ausdrucke jede Stimme braucht, und macht daraus eine PDF. Spielt jemand eine fremde Stimme, etwa ein Saxophon das Fagott, trägst du das beim Stück unter **Stimmenzuteilung** ein.
+**Drucken** beim Stück oder **Stimmensatz** beim Konzert rechnet aus, wie viele Ausdrucke jede Stimme braucht, und macht daraus eine PDF. Spielt jemand eine fremde Stimme, etwa ein Saxophon das Fagott, trägst du das beim Stück unter **Noten** bei **Stimmenzuteilung** ein.
 
 ### Leihmaterial
 

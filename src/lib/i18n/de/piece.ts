@@ -8,7 +8,10 @@ export const piece = {
 	reportedMissingHint: 'Gemeldet, aber noch nicht bestätigt. Nach der Bestätigung steht ein Platzhalter im Ordner.',
 	folder: 'Drive-Ordner',
 	editShort: 'Bearbeiten',
-	reportShort: 'Melden',
+	/** The organisers' pages of a piece, as tabs. */
+	tabs: { label: 'Stück bearbeiten', details: 'Angaben', music: 'Noten', print: 'Drucken' },
+	manageMusic: 'Noten verwalten',
+	assignParts: 'Stimmen zuteilen',
 	/** Over the one card with all parts. */
 	partsTitle: 'Stimmen',
 	/** The side column: upcoming dates, where it was played, related pieces. */
@@ -21,7 +24,6 @@ export const piece = {
 	/** Under the Hörbeispiele: all movements together. */
 	recordingsTotal: (length: string) => `Zusammen ${length}`,
 	recordingLength: (length: string) => `Dauer ${length}`,
-	edit: 'Angaben bearbeiten',
 	saved: 'Gespeichert.',
 	groups: {
 		featured: 'Partitur & Solo',

@@ -2,10 +2,9 @@ import type { Texts } from '../types.ts';
 
 export const suggest: Texts['suggest'] = {
 	title: 'Suggestions',
-	lead: '“Apply” fills in the form; “Save” saves it.',
 	auto: 'Fill in automatically',
 	autoBusy: (step: string) => `${step} …`,
-	autoLead: 'Reads the score and the parts, looks the work up on Wikidata and asks YouTube for the length. What it finds for empty fields you can check before taking it over; everything else is offered below.',
+	autoLead: 'Looks in the sheet music, on Wikidata and on YouTube for what is still missing. You check everything before it goes into the form.',
 	autoDone: (n: number) => (n === 0 ? 'Nothing taken over.' : n === 1 ? '1 field taken over and marked in the form. Check it, then save.' : `${n} fields taken over and marked in the form. Check them, then save.`),
 	nothingNew: 'Nothing new found for the empty fields.',
 	picksTitle: 'Found – please check',

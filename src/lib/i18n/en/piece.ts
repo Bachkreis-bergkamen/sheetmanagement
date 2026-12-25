@@ -10,7 +10,10 @@ export const piece: Texts['piece'] = {
 	reportedMissingHint: 'Reported but not confirmed yet. Once confirmed, there is a placeholder in the folder.',
 	folder: 'Drive folder',
 	editShort: 'Edit',
-	reportShort: 'Report',
+	/** The organisers' pages of a piece, as tabs. */
+	tabs: { label: 'Edit piece', details: 'Details', music: 'Sheet music', print: 'Print' },
+	manageMusic: 'Manage sheet music',
+	assignParts: 'Assign parts',
 	/** Over the one card with all parts. */
 	partsTitle: 'Parts',
 	/** The side column: upcoming dates, where it was played, related pieces. */
@@ -23,7 +26,6 @@ export const piece: Texts['piece'] = {
 	/** Under the Hörbeispiele: all movements together. */
 	recordingsTotal: (length: string) => `${length} in all`,
 	recordingLength: (length: string) => `Length ${length}`,
-	edit: 'Edit details',
 	saved: 'Saved.',
 	groups: {
 		featured: 'Score & solo',

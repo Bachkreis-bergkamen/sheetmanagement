@@ -1,11 +1,13 @@
 <script lang="ts">
 	import * as t from '#lib/i18n/texts.ts';
+	import PieceEditTabs from '#lib/components/piece-page/PieceEditTabs.svelte';
 	import PartSetBuilder from '#lib/components/PartSetBuilder.svelte';
 
 	let { data } = $props();
 </script>
 
 <PartSetBuilder {data}>
+	{#snippet top()}<PieceEditTabs piece={data.piece} current="stimmensatz" />{/snippet}
 	{#if data.orchestras.length > 1}
 		<!-- A plain GET form: the copies follow whoever plays in the chosen orchestra. -->
 		<form class="orchestra" method="get">
