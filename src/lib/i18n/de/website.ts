@@ -19,7 +19,7 @@ export const website = {
 	texts: 'Texte',
 	photos: 'Fotos',
 	wanted: {
-		title: 'Gerade suchen wir',
+		title: 'Gerade suchen wir besonders',
 		none: 'nichts angekreuzt',
 		hint: 'Was du ankreuzt, steht auf der Seite „Mitspielen“ und auf der Startseite. Ist nichts angekreuzt, zeigt die Website davon nichts.',
 		save: 'Speichern',

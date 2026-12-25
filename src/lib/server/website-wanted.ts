@@ -3,7 +3,7 @@ import { instrumentLabel } from '#lib/music/instrument-label.ts';
 import { readState, recordIn, stringsIn, writeState } from './app-state.ts';
 
 /**
- * "Gerade suchen wir": the open seats the orchestra's website asks for. Editors tick them; nothing
+ * "Gerade suchen wir besonders": the open seats the orchestra's website asks for. Editors tick them; nothing
  * is worked out from the member list, and nothing appears by itself.
  */
 

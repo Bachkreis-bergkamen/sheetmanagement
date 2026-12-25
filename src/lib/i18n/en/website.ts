@@ -21,7 +21,7 @@ export const website: Texts['website'] = {
 	texts: 'Texts',
 	photos: 'Photos',
 	wanted: {
-		title: 'We’re looking for',
+		title: 'We’re especially looking for',
 		none: 'nothing ticked',
 		hint: 'What you tick is shown on the page “Join” and on the start page. With nothing ticked, the website doesn’t mention it.',
 		save: 'Save',
