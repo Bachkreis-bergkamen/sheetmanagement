@@ -174,6 +174,14 @@ const same = (a: Words, b: Words) => a.de === b.de && a.en === b.en;
 /** Where the website is, for the live editor; null until it has said so. */
 export const websiteUrl = async () => (await storedOutline())?.url ?? null;
 
+/** What a visitor opens first, for the regular check that it answers (#633); empty until the website has said where it is. */
+export async function watchedPages(): Promise<string[]> {
+	const outline = await storedOutline();
+	if (!outline?.url) return [];
+	const { url, concerts } = outline;
+	return [new URL('/', url).href, ...(concerts ? [new URL(concerts, url).href] : [])];
+}
+
 /** A published concert's programme on the website, for a code on paper; null while guests can't open it. */
 export async function programmeUrl(slug: string): Promise<string | null> {
 	return (await storedOutline())?.programme?.replace('{slug}', encodeURIComponent(slug)) ?? null;

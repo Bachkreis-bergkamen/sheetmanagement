@@ -47,7 +47,13 @@ To keep the database in the EU, create it before the first deploy with `pnpm cf 
 
 Web Push needs a key pair: `node scripts/vapid-keys.mjs`, then `pnpm secret VAPID_PUBLIC_KEY` and `pnpm secret VAPID_PRIVATE_KEY`. Members turn notifications on per device under **Profile**.
 
-A Cron Trigger (every 10 minutes) runs whatever is due: filling caches, reminders about unanswered rehearsals, and rented music and lent instruments that are due, a daily check of the Google connection that notifies admins when it breaks, the check for missing or short parts, and, if a retention period is set, removing names from old sign-ups and attendance. `/einstellungen/status` shows when each last ran.
+A Cron Trigger (every 10 minutes) runs whatever is due: filling caches, reminders about unanswered rehearsals, and rented music and lent instruments that are due, a daily check of the Google connection that notifies admins when it breaks, opening the orchestra's website like a visitor, the check for missing or short parts, and, if a retention period is set, removing names from old sign-ups and attendance. `/einstellungen/status` shows when each last ran.
+
+## Watching that everything is up
+
+- **The website:** once it has told the app where it is, the app opens its start page every ten minutes, and its concerts once everyone may see them. Two failures in a row notify the `MAINTAINERS`, and so does its return.
+- **The app itself** can't report its own outage. Let a service outside check `<APP_URL>/api/health` every five minutes and send an email when it fails, for example [UptimeRobot](https://uptimerobot.com), whose free plan is open to associations. Add the website's address there too.
+- **Until then**, `.github/workflows/uptime.yml` does it: GitHub starts it every 15 minutes at best, often much later, and it opens an issue.
 
 ## Email (optional)
 

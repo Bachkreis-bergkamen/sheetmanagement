@@ -11,6 +11,7 @@ import { sendReminders } from './reminders.ts';
 import { pruneTicketOrders } from './tickets.ts';
 import { pruneTripLists } from './trips.ts';
 import { warmCaches } from './warm.ts';
+import { watchWebsite } from './website.ts';
 
 /**
  * Work that runs on a schedule, not when someone opens a page (#160): one Cron Trigger
@@ -37,6 +38,8 @@ interface Job {
 
 export const JOBS = {
 	warm: { everyMinutes: 10, run: warmCaches },
+	// Early in the list, so a full call never puts it off: an outage is told within 20 minutes.
+	website: { everyMinutes: 10, run: watchWebsite },
 	reminders: { everyMinutes: 30, run: () => sendReminders() },
 	check: { everyMinutes: 24 * 60, run: checkConnections },
 	parts: { everyMinutes: 10, run: () => checkParts() },

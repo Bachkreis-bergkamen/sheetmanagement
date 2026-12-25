@@ -116,3 +116,4 @@ export { legalPage } from './legalPage.ts';
 export { common } from './common.ts';
 export { messages } from './messages.ts';
 export { error } from './error.ts';
+export { standIns } from './standIns.ts';

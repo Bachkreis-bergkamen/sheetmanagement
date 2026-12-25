@@ -40,6 +40,7 @@ page leaks data, a button can't be reached by keyboard).
 | `install.spec.ts` | installing on the home screen, per device and browser |
 | `recording-loop.spec.ts` | practising with a Hörbeispiel: slower, a passage in a loop, against a stand-in for YouTube's player; tapping a part's lines along, and the bar that then follows |
 | `newcomers.spec.ts` | a request from the website becomes an invitation with everything filled in |
+| `stand-ins.spec.ts` | someone helping out opens their link: this concert, their own parts and nothing else |
 | `orchestra-switch.spec.ts` | many members change orchestra at once, with preview and undo |
 | `rehearsal-asks.spec.ts` | "Bitte proben" from Meine Noten to the rehearsal plan, counted without names |
 | `start-memories.spec.ts` | the start page's "Wie war's?" after a concert and "Heute vor 20 Jahren" |

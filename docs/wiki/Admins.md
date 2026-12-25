@@ -76,6 +76,7 @@ Oben steht, was Aufmerksamkeit braucht. Was läuft, ist in einer Zeile zusammeng
 
 - **Fehler** oder **Nicht eingerichtet**: Der Text daneben sagt, was zu tun ist.
 - **Hintergrundaufgaben:** wann jede zuletzt lief. Jede lässt sich dort von Hand starten.
+- **Website prüfen:** Die App öffnet alle zehn Minuten die Website. Antwortet sie zweimal nacheinander nicht, bekommen die Personen in `MAINTAINERS` eine Nachricht, und noch eine, wenn sie wieder da ist.
 - **Fehlerprotokoll:** was in der App schiefging, ohne wen es traf. **Erledigt** leert die Liste.
 
 ## Sicherung und Wiederherstellung
