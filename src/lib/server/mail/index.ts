@@ -1,8 +1,12 @@
 import { connectableAuth, connectedAccount } from '../connected-account.ts';
 import { getStore } from '../db/index.ts';
+import { DEFAULT_LOGO } from '#lib/branding.ts';
+import { config } from '#lib/config/index.ts';
 import { orchestra } from '../env.ts';
 import { messageOf, recordError } from '../errors.ts';
 import { accessToken, MailError, sendGmail, type MailMessage } from './gmail.ts';
+import { mailHtml, type MailButton } from './html.ts';
+import logo from './logo.png?inline';
 
 /**
  * Email (#123): sign-in links and reminders, sent from the orchestra's Google account. An
@@ -83,11 +87,28 @@ const keepError = (message: string) =>
 		.catch(() => {});
 const failure = (cause: unknown) => (cause instanceof MailError && cause.revoked ? 'revoked' : messageOf(cause));
 
+/** The mail in the orchestra's look (#630); undefined when that fails, and the plain text goes out alone. */
+function dressed(subject: string, text: string, appOrigin: string, button?: MailButton): MailMessage['html'] {
+	try {
+		// The address the mail was asked for at; the stored one for mails without a button.
+		const origin = button ? new URL(button.url).origin : appOrigin;
+		const { name, colours, look, logo: own } = orchestra();
+		// Only the built-in logo travels along; another one would have to be loaded from outside.
+		const [, type, base64] = (own === DEFAULT_LOGO && /^data:([^;,]+);base64,(.+)$/.exec(logo)) || [];
+		const images = base64 ? [{ cid: 'logo', type, base64 }] : [];
+		return { body: mailHtml(subject, text, { name, colours, look, origin, lang: config.locale.slice(0, 2), logoCid: images[0]?.cid }, button), images };
+	} catch (cause) {
+		console.error('Drawing a mail failed:', cause);
+		return undefined;
+	}
+}
+
 /**
- * Sends one plain-text mail from the connected account. Returns whether it went out; a
+ * Sends one mail from the connected account, written as plain text and dressed in the orchestra's
+ * look beside it; `button` names the text's one link that becomes a button. Returns whether it went out; a
  * failure is logged as an error and kept for /status, never thrown, so one bad address doesn't stop a job.
  */
-export async function sendMail(to: string, subject: string, text: string, { replyTo, attachment, fetchImpl }: Pick<MailMessage, 'replyTo' | 'attachment'> & { fetchImpl?: typeof fetch } = {}): Promise<boolean> {
+export async function sendMail(to: string, subject: string, text: string, { replyTo, attachment, button, fetchImpl }: Pick<MailMessage, 'replyTo' | 'attachment'> & { button?: MailButton; fetchImpl?: typeof fetch } = {}): Promise<boolean> {
 	const auth = connectableAuth();
 	const sender = await account.read();
 	if (!auth || !sender) return false;
@@ -95,7 +116,7 @@ export async function sendMail(to: string, subject: string, text: string, { repl
 		if (!token || token.refreshToken !== sender.refreshToken || token.expiresAt - 120_000 < Date.now()) {
 			token = { refreshToken: sender.refreshToken, ...(await accessToken(auth, sender.refreshToken, fetchImpl)) };
 		}
-		await sendGmail(token.token, { from: { name: orchestra().name, email: sender.email }, to, replyTo, subject, text, attachment }, fetchImpl);
+		await sendGmail(token.token, { from: { name: orchestra().name, email: sender.email }, to, replyTo, subject, text, html: dressed(subject, text, sender.origin, button), attachment }, fetchImpl);
 		if (await mailError()) await getStore().setState(ERROR_KEY, '');
 		return true;
 	} catch (cause) {

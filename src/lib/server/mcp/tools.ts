@@ -337,7 +337,7 @@ const logPractice: Tool = {
 	async run(args, context) {
 		const minutes = integer(args, 'minutes', 1, 240);
 		if (!(await recordPractice(context.email, minutes * 60))) {
-			throw new ToolError(`Practice time is off for this member. They can turn it on under ${context.origin}/profil#daten.`);
+			throw new ToolError(`Practice time is off for this member. They can turn it on under ${context.origin}/ueben/zeit.`);
 		}
 		return { saved: true, minutes };
 	}

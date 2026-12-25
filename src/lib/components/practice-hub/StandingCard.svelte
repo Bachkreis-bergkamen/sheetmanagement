@@ -80,8 +80,8 @@
 <section class="ui-card status" aria-label={tx.progress}>
 	<div class="standing">
 		{#if practising !== null}
-			<!-- The practice tree, to the tree on the profile. -->
-			<a class="tree-link" href="/profil#probenzeit" aria-label={tx.treeLink}>
+			<!-- The practice tree, to the page with all of their practice time. -->
+			<a class="tree-link" href="/ueben/zeit" aria-label={tx.treeLink}>
 				<span class="tree-picture"><PracticeTree stage={tree} /></span>
 			</a>
 		{/if}
@@ -96,7 +96,7 @@
 					<small>{t.practiceTree.next(t.practice.duration(treeLeft), treeName(nextTree))}</small>
 				{:else}
 					<strong class="tree-name">{tx.treeStart}</strong>
-					{#if practising === false}<a class="tree-on" href="/profil">{tx.treeOff}</a>{/if}
+					{#if practising === false}<a class="tree-on" href="/ueben/zeit">{tx.treeOff}</a>{/if}
 				{/if}
 			{/if}
 			<p class="today">

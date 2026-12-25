@@ -63,7 +63,7 @@ function allSteps(account: boolean): TourStep[] {
 		{ key: 'setupOffer', chapter: 'basics' },
 		{ key: 'instruments', chapter: 'setup', path: '/profil', target: '[data-tour="instruments"]', optional: true },
 		{ key: 'view', chapter: 'setup', path: '/profil', target: '[data-tour="view"]' },
-		{ key: 'notifications', chapter: 'setup', path: '/profil', target: '#benachrichtigungen, #email', optional: true },
+		{ key: 'notifications', chapter: 'setup', path: '/profil', target: '[data-tour="notifications"], #benachrichtigungen, #email', optional: true },
 		{ key: 'install', chapter: 'setup', path: '/profil', target: '[data-tour="install"]', optional: true },
 		{ key: 'done', chapter: 'setup', path: '/profil', target: '[data-tour="retake"]' }
 	];

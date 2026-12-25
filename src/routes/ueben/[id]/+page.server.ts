@@ -60,7 +60,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		elsewhere: partUrl(params.id, PDF, locals.access.viaLink),
 		// Their own part: practice time and sharing with the section; any other part is only read (and marked).
 		own: !!own,
-		// Counted only with practice time on (/profil), and only in their own parts.
+		// Counted only with practice time on (/ueben/zeit), and only in their own parts.
 		counting: on && !!own,
 		todaySeconds: days.find((entry) => entry.day === day)?.seconds ?? 0,
 		// Every Hörbeispiel (a movement, section or version each) and the folder's audio files.

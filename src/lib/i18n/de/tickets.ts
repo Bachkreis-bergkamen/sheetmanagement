@@ -83,6 +83,7 @@ export const tickets = {
 		total: (total: string) => `Zusammen: ${total}`,
 		feeExplained: (fees: string) => `Darin sind ${fees} Online-Zuschlag. Er deckt die Gebühren des Online-Verkaufs; an der Kasse gekaufte Karten haben ihn nicht.`,
 		payAtDoor: 'Bezahlt wird an der Abendkasse, bevor du hineingehst.',
+		open: 'Karten ansehen',
 		link: 'Deine Karten mit den Codes für den Einlass, zum Vorzeigen auf dem Handy oder ausgedruckt:',
 		codes: 'Die Codes deiner Karten:',
 		cancel: (orchestra: string) => `Du kannst nicht kommen? Antworte einfach auf diese Mail, dann geben wir die Plätze frei. Viel Freude beim Konzert!\n${orchestra}`

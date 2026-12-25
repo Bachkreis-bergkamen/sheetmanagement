@@ -297,7 +297,7 @@ export const drills = {
 		title: 'Einstufung',
 		offer: 'Spielst du schon länger?',
 		offerLead:
-			'Ein kurzer Test (etwa drei Minuten) findet heraus, was du schon sicher kannst: Noten lesen, Tonarten, Intervalle. Das wird dann nicht neu geübt, nur in den nächsten Tagen kurz geprüft.',
+			'Ein kurzer Test (etwa drei Minuten) findet heraus, was du schon kannst. Das übst du dann nicht noch einmal von vorne.',
 		start: 'Test machen',
 		skip: 'Von vorne anfangen',
 		done: 'Einstufung fertig',
@@ -389,17 +389,23 @@ export const drills = {
 		diminished: 'zwei kleine Terzen',
 		augmented: 'zwei große Terzen'
 	} as Record<string, string>,
-	treeLink: 'Dein Übebaum im Profil',
+	treeLink: 'Dein Übebaum und deine Übezeit',
 	stages: ['Grundlagen', 'Hören und Halten', 'Lesen und Spielen', 'Zusammenspiel'] as string[],
 	stageOpen: (open: number, of: number) => (open === of ? 'alles freigeschaltet' : `${open} von ${of} freigeschaltet`),
 	stagesLabel: 'Deine Stufen',
 	progress: 'Dein Stand',
-	lockedUntil: 'Kommt, wenn du so weit bist:',
 	locked: 'Noch gesperrt',
 	need: (of: string, count: number, have: number) =>
 		of === 'sightLevel'
 			? `Vom Blatt Stufe ${count} (jetzt ${Math.max(1, have)})`
 			: `${count} ${{ notes: 'Noten sicher lesen', keys: 'Tonarten sicher', rhythm: 'Rhythmen sicher', play: 'Töne sicher gespielt', ear: 'Intervalle sicher' }[of] ?? of} (jetzt ${have})`,
+	/** What a locked drill still needs, on its one line (#626): only what's missing. */
+	missing: (needs: { of: string; count: number; have: number }[]) =>
+		needs
+			.map(({ of, count, have }) =>
+				of === 'sightLevel' ? `Vom Blatt Stufe ${count}` : `noch ${count - have} ${{ notes: 'Noten sicher lesen', keys: 'Tonarten', rhythm: 'Rhythmen', play: 'gespielte Töne', ear: 'Intervalle' }[of] ?? of}`
+			)
+			.join(', '),
 	newDrills: (names: string[]) => `Neu freigeschaltet: ${names.join(', ')}!`,
 	badges: {
 		title: 'Abzeichen',
@@ -434,14 +440,15 @@ export const drills = {
 	chosenNoneLead: 'In der Mitgliederliste steht kein Instrument, das die Übungen kennen. Unter „ändern“ wählst du deines.',
 	chosenOk: 'Passt',
 	change: 'ändern',
+	changeInstrument: 'Instrument ändern',
 	changeHint: (more: boolean) =>
 		more
 			? 'Den Schlüssel wählt die Übung selbst, nach deinem Instrument und wie weit du bist. Nur selten nötig, ihn festzulegen.'
 			: 'Den Schlüssel wählt die Übung nach deinem Instrument. Festlegen nur, wenn du einen anderen lesen lernen willst.',
 	auto: 'automatisch',
 	treeTitle: 'Übebaum',
-	treeStart: 'Im Profil einschalten',
-	treeOff: 'Mit „Übezeit aufzeichnen“ im Profil wächst dein Übebaum auch mit diesen Runden.',
+	treeStart: 'Übezeit einschalten',
+	treeOff: 'Mit „Übezeit aufzeichnen“ wächst dein Übebaum auch mit diesen Runden.',
 	reset: 'Fortschritt löschen',
 	confirmReset: 'Deinen ganzen Übe-Fortschritt löschen, auf allen Geräten? Das lässt sich nicht rückgängig machen.',
 	letters: ['C', 'D', 'E', 'F', 'G', 'A', 'H'] as string[],

@@ -126,6 +126,8 @@ describe('the lists read from the registry', () => {
 		expect(appsMayOpen('/auth/passwort', undefined)).toBe(false);
 		expect(appsMayOpen('/profil', 'save')).toBe(true);
 		expect(appsMayOpen('/profil', 'password')).toBe(false);
+		expect(appsMayOpen('/profil/angaben', 'save')).toBe(true);
+		for (const action of ['password', 'link', 'appRevoke', 'feed', 'feedRevoke']) expect(appsMayOpen('/profil/anmeldung', action), action).toBe(false);
 		expect(appsMayOpen('/admin', 'addMember')).toBe(false);
 	});
 });

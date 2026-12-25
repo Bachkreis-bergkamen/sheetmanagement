@@ -52,7 +52,7 @@ export async function lendingReminders(
 		const about = { kind: overdue ? ('instrument-overdue' as const) : ('instrument-due' as const), subject: `${loan.id}|${loan.due}`, about: loan };
 		const title = overdue ? t.reminders.instrumentOverdueTitle(name) : t.reminders.instrumentDueTitle(name);
 		const tag = `instrument-${loan.id}`;
-		const own = members.has(loan.email) ? [{ ...about, recipient: loan.email, notice: { title, body: t.reminders.instrumentOwnBody(due), url: '/profil#leihinstrumente', tag } }] : [];
+		const own = members.has(loan.email) ? [{ ...about, recipient: loan.email, notice: { title, body: t.reminders.instrumentOwnBody(due), url: '/profil/leihinstrumente', tag } }] : [];
 		return [
 			...own,
 			...keepers

@@ -85,7 +85,7 @@ export async function tellBorrower(loan: InstrumentLoan, answer: { due: string |
 			: { title: w.agreedTitle(name), body: answer.due ? w.agreedBody(day(answer.due)) : w.openBody };
 	runInBackground(
 		channels()
-			.then((ways) => deliver(loan.email, { ...notice, url: '/profil#leihinstrumente', tag: `instrument-${loan.id}` }, ways, { name: loan.name }))
+			.then((ways) => deliver(loan.email, { ...notice, url: '/profil/leihinstrumente', tag: `instrument-${loan.id}` }, ways, { name: loan.name }))
 			.catch((cause) => console.error('Telling a borrower about their wish failed:', cause))
 	);
 }

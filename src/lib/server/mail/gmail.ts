@@ -19,6 +19,13 @@ export class MailError extends Error {
 	}
 }
 
+/** A picture inside the mail, shown by the HTML as "cid:<cid>"; never loaded from outside. */
+export interface InlineImage {
+	cid: string;
+	type: string;
+	base64: string;
+}
+
 export interface MailMessage {
 	from: { name: string; email: string };
 	to: string;
@@ -27,8 +34,10 @@ export interface MailMessage {
 	subject: string;
 	/** One file, already in base64. */
 	attachment?: { name: string; type: string; base64: string };
-	/** Plain text; links on lines of their own, so every mail program makes them clickable. */
+	/** Plain text; links on lines of their own, so every mail program makes them clickable. Always complete. */
 	text: string;
+	/** The same mail in the orchestra's look (html.ts), for the programs that show it. */
+	html?: { body: string; images: InlineImage[] };
 }
 
 const encoder = new TextEncoder();
@@ -57,37 +66,51 @@ function mailbox(name: string, email: string): string {
 /** The message as Gmail wants it: RFC 5322 with CRLF, the body in base64. */
 export function buildMessage(message: MailMessage): string {
 	if ([message.to, message.from.email, message.replyTo ?? ''].some((address) => /[\r\n<>,]/.test(address))) throw new MailError('Invalid address');
-	const lines = (encoded: string) => encoded.replace(/.{76}/g, '$&\r\n');
-	const text = ['Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', lines(base64(message.text.replace(/\r?\n/g, '\r\n')))];
-	const head = [
+	const { attachment, html } = message;
+	if (attachment && (!/^[\w.-]+$/.test(attachment.name) || !isMedia(attachment))) throw new MailError('Invalid attachment');
+	if (html?.images.some((image) => !/^[\w.-]+$/.test(image.cid) || !isMedia(image))) throw new MailError('Invalid image');
+	const written = textPart('plain', message.text);
+	// The last one is the best: a program shows the last it can (RFC 2046), so plain text comes first.
+	const both = html
+		? multipart('alternative', [written, html.images.length ? multipart('related', [textPart('html', html.body), ...html.images.map(imagePart)]) : textPart('html', html.body)])
+		: written;
+	const content = attachment
+		? multipart('mixed', [
+				both,
+				[`Content-Type: ${attachment.type}`, `Content-Disposition: attachment; filename="${attachment.name}"`, 'Content-Transfer-Encoding: base64', '', wrapped(attachment.base64)]
+			])
+		: both;
+	return [
 		`From: ${mailbox(message.from.name, message.from.email)}`,
 		`To: ${message.to}`,
 		...(message.replyTo ? [`Reply-To: ${message.replyTo}`] : []),
 		`Subject: ${encodeHeader(message.subject)}`,
 		'MIME-Version: 1.0',
 		// Reminders shouldn't trigger out-of-office replies to the orchestra's account.
-		'Auto-Submitted: auto-generated'
-	];
-	const { attachment } = message;
-	if (!attachment) return [...head, ...text].join('\r\n');
-	if (!/^[\w.-]+$/.test(attachment.name) || !/^[\w.+-]+\/[\w.+-]+$/.test(attachment.type) || !/^[A-Za-z0-9+/]+={0,2}$/.test(attachment.base64)) throw new MailError('Invalid attachment');
-	// Not in base64's alphabet, so it can't appear in either part.
-	const boundary = `=_${crypto.randomUUID()}`;
-	return [
-		...head,
-		`Content-Type: multipart/mixed; boundary="${boundary}"`,
-		'',
-		`--${boundary}`,
-		...text,
-		`--${boundary}`,
-		`Content-Type: ${attachment.type}`,
-		`Content-Disposition: attachment; filename="${attachment.name}"`,
-		'Content-Transfer-Encoding: base64',
-		'',
-		lines(attachment.base64),
-		`--${boundary}--`,
-		''
+		'Auto-Submitted: auto-generated',
+		...content
 	].join('\r\n');
+}
+
+/** One part of a message, or all of it: its headers, an empty line, its content. */
+type Part = string[];
+
+const wrapped = (encoded: string) => encoded.replace(/.{76}/g, '$&\r\n');
+const isMedia = ({ type, base64 }: { type: string; base64: string }) => /^[\w.+-]+\/[\w.+-]+$/.test(type) && /^[A-Za-z0-9+/]+={0,2}$/.test(base64);
+
+const textPart = (kind: 'plain' | 'html', text: string): Part => [
+	`Content-Type: text/${kind}; charset=UTF-8`,
+	'Content-Transfer-Encoding: base64',
+	'',
+	wrapped(base64(text.replace(/\r?\n/g, '\r\n')))
+];
+
+const imagePart = ({ cid, type, base64: data }: InlineImage): Part => [`Content-Type: ${type}`, `Content-ID: <${cid}>`, 'Content-Disposition: inline', 'Content-Transfer-Encoding: base64', '', wrapped(data)];
+
+function multipart(kind: 'mixed' | 'alternative' | 'related', parts: Part[]): Part {
+	// Not in base64's alphabet, so it can't appear in any part.
+	const boundary = `=_${crypto.randomUUID()}`;
+	return [`Content-Type: multipart/${kind}; boundary="${boundary}"`, '', ...parts.flatMap((part) => [`--${boundary}`, ...part]), `--${boundary}--`, ''];
 }
 
 export interface MailClient {
