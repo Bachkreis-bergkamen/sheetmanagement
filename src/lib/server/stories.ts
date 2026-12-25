@@ -77,7 +77,10 @@ interface SentPhoto {
 function bytesOf(value: unknown, max: number): { bytes: Uint8Array; type: string } | null {
 	if (typeof value !== 'string' || value.length > Math.ceil(max / 3) * 4) return null;
 	try {
-		const bytes = Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+		const binary = atob(value);
+		// A plain loop: Uint8Array.from with a function takes many times the CPU time for a picture.
+		const bytes = new Uint8Array(binary.length);
+		for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 		const type = imageType(bytes);
 		return type ? { bytes, type } : null;
 	} catch {
