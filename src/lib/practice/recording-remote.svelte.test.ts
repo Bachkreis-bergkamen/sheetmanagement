@@ -61,6 +61,32 @@ describe('RecordingRemote', () => {
 		expect(player.sent).toEqual([]);
 	});
 
+	it('knows where it is between two reports, at the speed it plays', () => {
+		const player = new FakePlayer();
+		player.says({ time: 10, playing: true });
+		vi.advanceTimersByTime(200);
+		expect(player.position()).toBeCloseTo(10.2);
+		player.setRate(0.5);
+		vi.advanceTimersByTime(200);
+		expect(player.position()).toBeCloseTo(10.3);
+		player.says({ playing: false });
+		vi.advanceTimersByTime(5000);
+		expect(player.position()).toBeCloseTo(10.3);
+	});
+
+	it('stands still when the player stalls, and never runs past the loop', () => {
+		const player = new FakePlayer();
+		player.says({ time: 10, playing: true });
+		vi.advanceTimersByTime(20_000);
+		expect(player.position()).toBeCloseTo(11.5);
+		player.says({ time: 69.8 });
+		player.repeat(loop, false);
+		vi.advanceTimersByTime(100);
+		expect(player.position()).toBeCloseTo(69.9);
+		vi.advanceTimersByTime(150);
+		expect(player.position()).toBeLessThan(70);
+	});
+
 	it('plays a saved passage from its start', () => {
 		const player = new FakePlayer();
 		player.repeat(loop);

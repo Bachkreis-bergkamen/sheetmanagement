@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as t from '#lib/i18n/texts.ts';
 	import type { Listening } from '#lib/music/listen.ts';
+	import type { ScoreFollower } from '#lib/practice/score-follower.svelte.ts';
 	import RecordingCard from './RecordingCard.svelte';
 	import Metronome from './Metronome.svelte';
 	import Tuner from './Tuner.svelte';
@@ -11,7 +12,7 @@
 	 * a window of its own, e.g. on a second screen (/ueben/[id]/werkzeuge). The recording: the
 	 * folder's audio files in the browser's own player, and the link from "Hörbeispiel".
 	 */
-	let { tool, recording = null, title = '' }: { tool: 'recording' | 'tools'; recording?: Listening | null; title?: string } = $props();
+	let { tool, recording = null, title = '', follower }: { tool: 'recording' | 'tools'; recording?: Listening | null; title?: string; follower?: ScoreFollower } = $props();
 
 	type Tab = 'metronome' | 'tuner' | 'drone';
 	let tab = $state<Tab>('metronome');
@@ -21,7 +22,7 @@
 {#if tool === 'recording' && recording}
 	<!-- One chip per movement or version; the video plays beside the page, from where it starts. -->
 	<section class="recording" aria-label={t.practice.recording.title}>
-		<RecordingCard recordings={recording.recordings} audio={recording.audio} {title} />
+		<RecordingCard recordings={recording.recordings} audio={recording.audio} {title} {follower} />
 	</section>
 {:else if tool === 'tools'}
 	<div class="tabs" role="group" aria-label={t.practice.viewer.tools}>

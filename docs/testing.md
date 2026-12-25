@@ -38,7 +38,7 @@ page leaks data, a button can't be reached by keyboard).
 | `practice.spec.ts` | the practice viewer: drawing, zoom, tools, concert mode; also by touch |
 | `access.spec.ts` | a parent's account gets no member data, also through `__data.json` |
 | `install.spec.ts` | installing on the home screen, per device and browser |
-| `recording-loop.spec.ts` | practising with a Hörbeispiel: slower, a passage in a loop, against a stand-in for YouTube's player |
+| `recording-loop.spec.ts` | practising with a Hörbeispiel: slower, a passage in a loop, against a stand-in for YouTube's player; tapping a part's lines along, and the bar that then follows |
 | `start-memories.spec.ts` | the start page's "Wie war's?" after a concert and "Heute vor 20 Jahren" |
 | `tour.spec.ts` | the first-run tour: the short start, the full guide, skipping |
 

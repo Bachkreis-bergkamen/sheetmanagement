@@ -8,6 +8,7 @@
 	import Title from '#lib/components/Title.svelte';
 	import { showError } from '#lib/forms.svelte.ts';
 	import { BEAT_SECONDS, PracticeClock } from '#lib/practice/practice.ts';
+	import { ScoreFollower } from '#lib/practice/score-follower.svelte.ts';
 	import { outcome, queuePractice, sendQueuedPractice } from '#lib/offline/practice-queue.ts';
 	import QuickReport from '#lib/components/QuickReport.svelte';
 
@@ -18,6 +19,10 @@
 	 * left, the counted seconds go to /api/ueben.
 	 */
 	let { data } = $props();
+
+	/** The bar that follows the recording through the part: the player in the tools and the page share it. */
+	const follower = new ScoreFollower();
+	$effect.pre(() => follower.open(data.file, data.follows));
 
 	/**
 	 * The tools, each a button in the score's toolbar; PracticeScore places their panel beside the
@@ -193,13 +198,13 @@
 {#snippet toolPanel(tool: string)}
 	<!-- Another part has another recording; a running metronome carries on. -->
 	{#key tool === 'recording' ? data.file : tool}
-		<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} />
+		<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} {follower} />
 	{/key}
 {/snippet}
 
 <!-- From piece to piece the page stays; the score starts anew for each part, but not in the random mode, where full screen carries on. -->
 {#key random ? 'random' : data.file}
-	<PracticeScore file={data.file} marks={data.marks} offers={data.offers} sharedAt={data.sharedAt} share={data.own} {tools} panel={toolPanel} popOut={canPopOut ? popOut : undefined} extra={random ? nextRandom : undefined} onpast={random ? pastRandom : undefined} bind:page />
+	<PracticeScore {follower} file={data.file} marks={data.marks} offers={data.offers} sharedAt={data.sharedAt} share={data.own} {tools} panel={toolPanel} popOut={canPopOut ? popOut : undefined} extra={random ? nextRandom : undefined} onpast={random ? pastRandom : undefined} bind:page />
 {/key}
 
 {#if random}

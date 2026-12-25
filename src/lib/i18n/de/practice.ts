@@ -98,6 +98,24 @@ export const practice = {
 		passages: 'Gemerkte Stellen, nur auf diesem Gerät',
 		forget: (passage: string) => `${passage} löschen`
 	},
+	// The bar that runs along in the music while a recording plays.
+	follow: {
+		title: 'Mitlaufender Balken',
+		show: 'Balken in den Noten mitlaufen lassen',
+		none: 'Tippt einmal jemand die Zeilen mit, läuft hier danach für alle ein Balken in den Noten mit.',
+		setUp: 'Zeilen mittippen',
+		again: 'Neu mittippen',
+		confirmAgain: 'Die Zeilen neu mittippen? Der jetzige Balken wird für alle ersetzt, sobald du auf „Stück zu Ende“ tippst.',
+		how: 'Tippe jede Zeile an, sobald sie beginnt, auch bei Wiederholungen.',
+		count: (lines: number) => (lines === 1 ? '1 Zeile' : `${lines} Zeilen`),
+		next: 'Nächste Zeile',
+		undo: 'Letzte zurück',
+		finish: 'Stück zu Ende',
+		cancel: 'Abbrechen',
+		confirmCancel: 'Abbrechen? Die getippten Zeilen gehen verloren.',
+		saved: 'Gespeichert. Der Balken läuft jetzt für alle mit dieser Stimme und Aufnahme mit.',
+		failed: 'Nicht gespeichert. Tippe noch einmal auf „Stück zu Ende“.'
+	},
 	metronome: {
 		title: 'Metronom',
 		bpm: 'Schläge pro Minute',

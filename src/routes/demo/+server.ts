@@ -17,6 +17,7 @@ import { resetDemoPracticeList } from '#lib/server/practice-list.ts';
 import { resetDemoLending } from '#lib/server/lending.ts';
 import { resetDemoInstrumentPhotos } from '#lib/server/lending-photos.ts';
 import { resetDemoAlbum } from '#lib/server/album.ts';
+import { resetDemoFollows } from '#lib/server/follow.ts';
 import { resetDemoDuties } from '#lib/server/duties.ts';
 import { resetDemoParentNotices } from '#lib/server/parent-notices.ts';
 import { refreshAfterWrite } from '#lib/server/sheet-writes.ts';
@@ -45,6 +46,7 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
 		resetDemoPracticeList();
 		resetDemoAlbum();
 		resetDemoDuties();
+		resetDemoFollows();
 		resetDemoParentNotices();
 		// Both demo users are new again: the tour is offered once more, their practice time and
 		// notes are the sample ones, and the Übebereich starts from the beginning.

@@ -278,6 +278,7 @@ export const PAGES = {
 	'/api/ueben/notizen': { endpoint: true },
 	'/api/ueben/notizen/angebot': { endpoint: true },
 	'/api/ueben/notizen/teilen': { endpoint: true },
+	'/api/ueben/balken': { endpoint: true },
 	'/api/ueben/fortschritt': { feature: 'drills', endpoint: true },
 	'/api/ueben/runde': { feature: 'drills', endpoint: true },
 	'/api/ueben/tage': { feature: 'drills', endpoint: true },

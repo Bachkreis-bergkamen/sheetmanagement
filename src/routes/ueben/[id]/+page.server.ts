@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { listeningOf } from '#lib/music/listen.ts';
+import { followsOf } from '#lib/server/follow.ts';
 import { FILE_ORIGINS, partUrl, getCatalog } from '#lib/server/catalog.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { getLibrary } from '#lib/server/library.ts';
@@ -43,14 +44,15 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const found = own ?? (member ? archivePart(catalog.catalog, params.id) : null);
 	if (!found) elsewhere();
 	const day = today();
-	const [days, marks, offers, shared, feedback, assignments, signups] = await Promise.all([
+	const [days, marks, offers, shared, feedback, assignments, signups, follows] = await Promise.all([
 		on && own ? store.practiceOf(email) : [],
 		store.marksOf(email, params.id).catch(() => []),
 		own ? offersFor(email, params.id).catch(() => []) : [],
 		own ? store.shareOf(email, params.id).catch(() => null) : null,
 		getFeedback().catch(() => null),
 		getPartAssignments(),
-		signupsIfOn().catch(() => null)
+		signupsIfOn().catch(() => null),
+		followsOf(params.id)
 	]);
 	const recordings = library.piecesById.get(found!.piece.id)?.sheet?.recordings ?? [];
 	return {
@@ -65,6 +67,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		todaySeconds: days.find((entry) => entry.day === day)?.seconds ?? 0,
 		// Every Hörbeispiel (a movement, section or version each) and the folder's audio files.
 		recording: listeningOf(recordings, found!.piece.parts),
+		// Where each line begins in a recording, for the bar that runs along.
+		follows,
 		marks: Object.fromEntries(marks.map((page) => [page.page, page.strokes])),
 		offers,
 		// When the member last offered their notes here to their section.

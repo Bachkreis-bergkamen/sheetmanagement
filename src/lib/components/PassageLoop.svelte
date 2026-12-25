@@ -5,6 +5,8 @@
 	import { readLocalJson, writeLocalJson } from '#lib/local-storage.ts';
 	import { addPassage, MIN_LOOP, PASSAGE_NAME_MAX, PASSAGES_KEY, passagesOf, RATES, withPassages, type Passage } from '#lib/practice/passages.ts';
 	import type { RecordingRemote } from '#lib/practice/recording-remote.svelte.ts';
+	import type { ScoreFollower } from '#lib/practice/score-follower.svelte.ts';
+	import FollowChoice from './FollowChoice.svelte';
 	import Icon from './Icon.svelte';
 	import Segmented from './Segmented.svelte';
 
@@ -17,8 +19,10 @@
 		connect: () => RecordingRemote;
 		/** The YouTube id or the file, which the passages are kept under. */
 		recording: string;
+		/** In the practice viewer: the bar that follows the recording through the part, kept under `key`; the recording starts at `from`. */
+		follow?: { follower: ScoreFollower; key: string; from?: number };
 	}
-	let { connect, recording }: Props = $props();
+	let { connect, recording, follow }: Props = $props();
 	const texts = t.practice.recording;
 
 	let remote = $state.raw<RecordingRemote>();
@@ -31,7 +35,14 @@
 		remote = connect();
 		passages = passagesOf(readLocalJson(PASSAGES_KEY), recording);
 	});
-	onDestroy(() => remote?.destroy());
+	onDestroy(() => {
+		if (remote) follow?.follower.release(remote);
+		remote?.destroy();
+	});
+	// The one that plays is the one the bar follows.
+	$effect(() => {
+		if (remote?.playing) follow?.follower.use(remote, follow.key);
+	});
 
 	const time = $derived(remote?.time ?? 0);
 	const loop = $derived(remote?.loop ?? null);
@@ -106,6 +117,7 @@
 				{/each}
 			</ul>
 		{/if}
+		{#if follow}<FollowChoice follower={follow.follower} {remote} recording={follow.key} from={follow.from} />{/if}
 	</div>
 {/if}
 
