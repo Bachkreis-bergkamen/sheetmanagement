@@ -10,6 +10,7 @@ import { joinList, splitList } from '#lib/repertoire/lists.ts';
 import { fuzzyDateKey } from '#lib/repertoire/dates.ts';
 import { getRehearsalPlan, getRepertoire } from '#lib/server/repertoire.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
+import { releaseMail } from '#lib/server/audience.ts';
 import { publicDetails, publishedIds, readDetails, setPublicDetails, setPublished } from '#lib/server/public-concerts.ts';
 import { notSaved } from '#lib/server/not-saved.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from '#lib/server/sheet-writes.ts';
@@ -130,6 +131,15 @@ export async function savePublished(id: string, request: Request, locals: App.Lo
 	const published = (await request.formData()).get('published') === 'on';
 	await setPublished(concert.id, published);
 	return { publishSaved: published };
+}
+
+/** Sends the mail about a concert to everyone who asked for one on the website. */
+export async function saveAudienceMail(id: string, locals: App.Locals) {
+	requireRight(locals, 'programme.bearbeiten');
+	const library = await getLibrary();
+	const event = library.concertsById.get(id)?.event;
+	if (!event) error(404, t.messages.noEvent);
+	return releaseMail(event, library);
 }
 
 /** The text and ticket details the website shows with a published concert (#197). */

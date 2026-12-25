@@ -9,6 +9,7 @@
 	import DriveCard from '#lib/components/date-page/DriveCard.svelte';
 	import EventCheck from '#lib/components/date-page/EventCheck.svelte';
 	import EventFacts from '#lib/components/date-page/EventFacts.svelte';
+	import ConcertMail from '#lib/components/date-page/ConcertMail.svelte';
 	import EventHead from '#lib/components/date-page/EventHead.svelte';
 	import EventPartners from '#lib/components/date-page/EventPartners.svelte';
 	import EventProgram from '#lib/components/date-page/EventProgram.svelte';
@@ -198,7 +199,9 @@
 {/if}
 
 {#if planner && data.program.published !== null}
-	<EventPublish program={data.program} ahead={data.kind === 'event' && !data.event.past && !data.event.tentative} result={form} />
+	<EventPublish program={data.program} ahead={data.kind === 'event' && !data.event.past && !data.event.tentative} result={form}>
+		{#if data.kind === 'event' && data.audience}<ConcertMail mail={data.audience} />{/if}
+	</EventPublish>
 {/if}
 
 {#if overview}

@@ -6,6 +6,7 @@ const job = (name: string) => async () => (state.order.push(name), { ok: true, s
 
 vi.mock('../env.ts', () => ({ appEnv: () => ({ CACHE: { get: async () => state.kv } }) }));
 vi.mock('../db/index.ts', () => ({ getStore: () => state.store }));
+vi.mock('../audience.ts', () => ({ sendAudienceMails: job('audience') }));
 vi.mock('./warm.ts', () => ({ warmCaches: job('warm') }));
 vi.mock('./reminders.ts', () => ({ sendReminders: job('reminders') }));
 vi.mock('./check.ts', () => ({ checkConnections: job('check') }));
@@ -22,7 +23,7 @@ vi.mock('./tickets.ts', () => ({ pruneTicketOrders: job('tickets') }));
 vi.mock('./trips.ts', () => ({ pruneTripLists: job('trips') }));
 vi.mock('./program.ts', () => ({ rollCurrentProgram: job('program') }));
 
-const { JOB_NAMES, lastRuns, runDueJobs, runJob } = await import('./index.ts');
+const { dueJobs, JOB_NAMES, lastRuns, runDueJobs, runJob } = await import('./index.ts');
 const MINUTE = 60_000;
 
 describe('the last runs', () => {
@@ -60,7 +61,8 @@ describe('the last runs', () => {
 		expect(state.order).toEqual(['warm', 'retention', 'errors', 'backup']);
 		await runDueJobs(later);
 		// The hour is over: tried again, after everything else that is due.
-		expect(Object.keys(await runDueJobs(Date.now() + 61 * MINUTE))).toEqual(['warm', 'reminders', 'errors', 'parts']);
+		expect(dueJobs(await lastRuns(), Date.now() + 61 * MINUTE)).toEqual(['warm', 'reminders', 'errors', 'audience', 'parts']);
+		await runJob('parts', true);
 		expect((await lastRuns()).parts?.died).toBeUndefined();
 	});
 

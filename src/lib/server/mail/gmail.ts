@@ -31,6 +31,8 @@ export interface MailMessage {
 	to: string;
 	/** Where answers go, when not to the sending account: a visitor who wrote through the website. */
 	replyTo?: string;
+	/** For mail to people who asked for it: where they leave, which mail programs offer beside the sender. */
+	unsubscribe?: string;
 	subject: string;
 	/** One file, already in base64. */
 	attachment?: { name: string; type: string; base64: string };
@@ -66,7 +68,8 @@ function mailbox(name: string, email: string): string {
 /** The message as Gmail wants it: RFC 5322 with CRLF, the body in base64. */
 export function buildMessage(message: MailMessage): string {
 	if ([message.to, message.from.email, message.replyTo ?? ''].some((address) => /[\r\n<>,]/.test(address))) throw new MailError('Invalid address');
-	const { attachment, html } = message;
+	const { attachment, html, unsubscribe } = message;
+	if (unsubscribe && !/^https?:\/\/[^\s<>]+$/.test(unsubscribe)) throw new MailError('Invalid address');
 	if (attachment && (!/^[\w.-]+$/.test(attachment.name) || !isMedia(attachment))) throw new MailError('Invalid attachment');
 	if (html?.images.some((image) => !/^[\w.-]+$/.test(image.cid) || !isMedia(image))) throw new MailError('Invalid image');
 	const written = textPart('plain', message.text);
@@ -84,6 +87,7 @@ export function buildMessage(message: MailMessage): string {
 		`From: ${mailbox(message.from.name, message.from.email)}`,
 		`To: ${message.to}`,
 		...(message.replyTo ? [`Reply-To: ${message.replyTo}`] : []),
+		...(unsubscribe ? [`List-Unsubscribe: <${unsubscribe}>`] : []),
 		`Subject: ${encodeHeader(message.subject)}`,
 		'MIME-Version: 1.0',
 		// Reminders shouldn't trigger out-of-office replies to the orchestra's account.

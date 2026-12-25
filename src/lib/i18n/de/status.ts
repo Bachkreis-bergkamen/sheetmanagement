@@ -71,7 +71,7 @@ export const status = {
 	bootstrapAdmins: (n: number) => `${n} Bootstrap-Admins`,
 	/** Background jobs (#160). */
 	jobs: 'Hintergrundaufgaben',
-	jobNames: { warm: 'Caches füllen', reminders: 'Erinnerungen', check: 'Verbindung prüfen', parts: 'Stimmen prüfen', retention: 'Aufbewahrung', errors: 'Fehler melden', backup: 'Sicherung in Drive', tickets: 'Gästelisten löschen', trips: 'Listen von Fahrten löschen', program: 'Aktuelles Programm umstellen' },
+	jobNames: { warm: 'Caches füllen', reminders: 'Erinnerungen', check: 'Verbindung prüfen', parts: 'Stimmen prüfen', retention: 'Aufbewahrung', errors: 'Fehler melden', backup: 'Sicherung in Drive', tickets: 'Gästelisten löschen', trips: 'Listen von Fahrten löschen', program: 'Aktuelles Programm umstellen', audience: 'Konzert-Mails verschicken' },
 	programOff: 'Die Ordner für das aktuelle Programm sind aus (DRIVE_WRITE, DRIVE_CURRENT_PROGRAM_FOLDER_ID).',
 	programUnknown: 'Kalender oder Archiv konnten nicht gelesen werden; die Programm-Ordner bleiben, wie sie sind.',
 	programInStep: 'Die Programm-Ordner enthalten die Stücke der nächsten Konzerte.',

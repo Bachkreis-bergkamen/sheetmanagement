@@ -6,7 +6,7 @@ import { gapsOf } from './website-gaps.ts';
 
 const concert = (id: string, start: string, daysUntil: number, more: object = {}, event: object = {}) =>
 	({ id, title: id, program: [{ title: 'Egmont' }], event: { displayTitle: id, start, allDay: false, past: daysUntil < 0, daysUntil, date: { long: start }, ...event }, ...more }) as unknown as LibraryConcert;
-const of = (concerts: LibraryConcert[], published: string[] = [], details = {}, sales: string[] = []) => gapsOf({ concerts, today: '2027-01-10' }, new Set(published), new Map(Object.entries(details)), new Set(sales));
+const of = (concerts: LibraryConcert[], published: string[] = [], details = {}, sales: string[] = [], mails: string[] = []) => gapsOf({ concerts, today: '2027-01-10' }, new Set(published), new Map(Object.entries(details)), new Set(sales), new Set(mails));
 const gaps = (found: ReturnType<typeof gapsOf>) => found.map(({ id, missing }) => [id, missing.map(({ gap }) => gap)]);
 
 describe('what the website lacks', () => {
@@ -30,6 +30,11 @@ describe('what the website lacks', () => {
 		const text = { de: 'Schön', en: 'Nice' };
 		const all = [concert('note', '2027-02-01', 22), concert('sale', '2027-02-02', 23), concert('link', '2027-02-03', 24)];
 		expect(of(all, ['note', 'sale', 'link'], { note: { text, ticketNote: { de: 'frei' } }, sale: { text }, link: { text, ticketUrl: 'https://x' } }, ['sale'])).toEqual([]);
+	});
+
+	it('asks for the mail to those who signed up while it is due', () => {
+		const complete = { a: { text: { de: 'Schön', en: 'Nice' }, ticketNote: { de: 'frei' } } };
+		expect(gaps(of([concert('a', '2027-01-20', 10)], ['a'], complete, [], ['a']))).toEqual([['a', ['mail']]]);
 	});
 
 	it('goes by date, without past and tentative concerts, and is urgent six weeks before', () => {

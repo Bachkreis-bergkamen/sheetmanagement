@@ -1,6 +1,7 @@
 import * as t from '#lib/i18n/texts.ts';
 import { getStore } from '../db/index.ts';
 import { appEnv } from '../env.ts';
+import { sendAudienceMails } from '../audience.ts';
 import { checkConnections } from './check.ts';
 import { backupData } from './backup.ts';
 import { announceErrors } from './errors.ts';
@@ -46,7 +47,9 @@ export const JOBS = {
 	tickets: { everyMinutes: 24 * 60, run: () => pruneTicketOrders() },
 	trips: { everyMinutes: 24 * 60, run: () => pruneTripLists() },
 	// The morning after a concert at the latest; in step, it reads no more than the cached archive.
-	program: { everyMinutes: 6 * 60, run: () => rollCurrentProgram() }
+	program: { everyMinutes: 6 * 60, run: () => rollCurrentProgram() },
+	// Released mails about a concert, a few per run.
+	audience: { everyMinutes: 10, run: sendAudienceMails }
 } satisfies Record<string, Job>;
 
 export type JobName = keyof typeof JOBS;

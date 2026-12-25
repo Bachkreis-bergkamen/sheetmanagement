@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -9,7 +10,7 @@
 	import type { FormResult, Program } from './types.ts';
 
 	/** The concert in the public feed the orchestra's website reads (#197): a switch, saved at once, and what the website shows with it. */
-	let { program, ahead, result: form }: { program: Program; /** A concert still to come: members can invite to it. */ ahead: boolean; result: FormResult } = $props();
+	let { program, ahead, result: form, children }: { program: Program; /** A concert still to come: members can invite to it. */ ahead: boolean; result: FormResult; /** Below it: the mail to those who asked for one. */ children?: Snippet } = $props();
 
 	const publishSave = new FormState();
 	const detailsSave = new FormState();
@@ -84,6 +85,7 @@
 			</form>
 		</details>
 	{/if}
+	{@render children?.()}
 </Section>
 
 <style>

@@ -10,6 +10,7 @@ import { getSchedule } from '../schedule.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '../sheet-writes.ts';
 import { GRANT_IDLE_DAYS } from '../oauth/oauth.ts';
 import { rehearsalAskStore } from '../rehearsal-asks.ts';
+import { pruneAudience } from '../audience.ts';
 import { pruneNewcomers } from '../newcomers.ts';
 import type { JobResult } from './index.ts';
 
@@ -39,6 +40,8 @@ export async function applyRetention(): Promise<JobResult> {
 		.catch((error) => console.error('Pruning the rehearsal asks failed:', error));
 	// Requests to play along from the website (#621), two months after they came.
 	await pruneNewcomers().catch((error) => console.error('Pruning the requests to play along failed:', error));
+	// Addresses for concert emails that nobody confirmed.
+	await pruneAudience().catch((error) => console.error('Pruning the unconfirmed addresses failed:', error));
 	const settings = await readTab('settings').catch((cause) => (cause instanceof SheetLayoutError ? undefined : Promise.reject(cause)));
 	const seasons = settings ? readSettings(settings.rows).retention : undefined;
 	if (!seasons) return { ok: true, summary: t.status.retentionOff };
