@@ -14,7 +14,7 @@ export const todo = {
 		instrument: 'Leihinstrumente',
 		duty: 'Dienste besetzen',
 		website: 'Fehlt auf der Website',
-		photo: 'Fotos und Aufnahmen freigeben',
+		photo: 'Fotos, Aufnahmen und Geschichten freigeben',
 		attendance: 'Anwesenheit eintragen',
 		poll: 'Terminumfragen beantworten',
 		other: 'Außerdem'

@@ -17,6 +17,7 @@ import { unansweredPolls } from './polls.ts';
 import { waitingNewcomers } from './newcomers.ts';
 import { unreadKummer } from './kummer.ts';
 import { getSchedule } from './schedule.ts';
+import { waitingStories } from './stories.ts';
 import { websiteGaps } from './website-gaps.ts';
 
 /** Rehearsals this many days back still ask for their attendance to be taken. */
@@ -37,7 +38,7 @@ export interface OpenWork {
 	duties: number;
 	/** Concerts within six weeks the website still lacks something about (#640). */
 	website: number;
-	/** Photos members uploaded that wait for approval (#66). */
+	/** Photos members uploaded that wait for approval (#66), and memories from the website. */
 	photos: number;
 	attendance: number;
 	/** The oldest rehearsal without attendance. */
@@ -71,7 +72,7 @@ export async function openWork(locals: App.Locals): Promise<OpenWork | null> {
 		instruments: open.instruments.length,
 		duties: open.duties.length,
 		website: open.website.length,
-		photos: open.photos,
+		photos: open.photos + open.stories,
 		attendance: open.untaken.length,
 		attendanceUrl: open.untaken[0] ? attendanceUrl(open.untaken[0].id) : undefined,
 		polls: open.polls.length,
@@ -130,6 +131,7 @@ export async function openItems(locals: App.Locals): Promise<OpenItem[]> {
 		...open.duties.map((one) => ({ kind: 'duty' as const, title: one.eventTitle, detail: t.duties.places(one.free, one.needed), date: one.eventDay, href: `/kalender/${encodeURIComponent(one.eventId)}/dienste` })),
 		...open.website.map(({ title, day, missing }) => ({ kind: 'website' as const, title, detail: missing.map(({ gap }) => t.concert.publish.gaps[gap]).join(', '), date: day, href: missing[0].href })),
 		...(open.photos ? [{ kind: 'photo' as const, title: t.album.waiting(open.photos), count: open.photos, href: '/fotos/freigabe' }] : []),
+		...(open.stories ? [{ kind: 'photo' as const, title: t.stories.waiting(open.stories), count: open.stories, href: '/fotos/geschichten' }] : []),
 		...open.untaken.map((event) => ({ kind: 'attendance' as const, title: event.displayTitle, date: day(event.start), href: attendanceUrl(event.id) })),
 		...open.polls.map((poll) => ({ kind: 'poll' as const, title: poll.title, date: poll.deadline, href: `/termine/${poll.id}` })),
 		...(open.gapScans ? [{ kind: 'scans' as const, title: t.home.todo.scans(open.gapScans), count: open.gapScans, href: '/fehlende-stimmen?meine' }] : []),
@@ -159,16 +161,17 @@ async function read(locals: App.Locals) {
 	const attendance = on.attendance && rights.has('anwesenheit.erfassen') && locals.auth === 'on';
 	const today = eventDay({ start: new Date().toISOString(), allDay: false }, config.timeZone);
 	// Six reads from D1, side by side: one after the other they were six round trips on every page with counts.
-	const [polls, kummer, instruments, duties, photos, website, newcomers] = await Promise.all([
+	const [polls, kummer, instruments, duties, photos, website, newcomers, stories] = await Promise.all([
 		on.polls && locals.auth === 'on' ? unansweredPolls(locals, today).catch(() => []) : [],
 		on.kummer ? unreadKummer(locals).catch(() => ({ answers: 0, inbox: 0 })) : { answers: 0, inbox: 0 },
 		rights.has(LENDING_RIGHT) && locals.auth === 'on' ? dueInstruments(today) : [],
 		rights.has(DUTY_RIGHT) && locals.auth === 'on' ? openDuties(today) : [],
 		rights.has(ALBUM_RIGHT) && locals.auth === 'on' ? waitingPhotos() : 0,
 		locals.auth === 'on' ? websiteGaps(locals, { urgent: true }).catch(() => null) : null,
-		admin ? waitingNewcomers() : []
+		admin ? waitingNewcomers() : [],
+		on.album && rights.has(ALBUM_RIGHT) && locals.auth === 'on' ? waitingStories() : 0
 	]);
-	if (!reports && !admin && !attendance && !polls.length && !kummer.answers && !kummer.inbox && !instruments.length && !duties.length && !photos && !website?.length) return null;
+	if (!reports && !admin && !attendance && !polls.length && !kummer.answers && !kummer.inbox && !instruments.length && !duties.length && !photos && !stories && !website?.length) return null;
 	const [feedback, access, loans, taken, schedule, scans] = await Promise.all([
 		getFeedback(),
 		admin ? getAccessList() : null,
@@ -205,6 +208,7 @@ async function read(locals: App.Locals) {
 		instruments,
 		duties,
 		photos,
+		stories,
 		website: website ?? [],
 		untaken,
 		polls,

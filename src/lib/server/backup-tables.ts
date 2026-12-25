@@ -10,6 +10,7 @@ import { SCHEMA as NOTICES } from './parent-notices.ts';
 import { SCHEMA as POLLS } from './polls-store.ts';
 import { SCHEMA as PRACTICE_LIST } from './practice-list-store.ts';
 import { SCHEMA as REHEARSAL_ASKS } from './rehearsal-asks-store.ts';
+import { SCHEMA as STORIES } from './stories-store.ts';
 import { SCHEMA as TRIPS } from './trips-store.ts';
 
 /**
@@ -25,6 +26,7 @@ export const BACKUP_TABLES = [
 	'trips', 'trip_participants', 'trip_plan', 'trip_arrangements', 'trip_instruments',
 	'ticket_sales', 'ticket_orders', 'tickets',
 	'album_photos', 'album_comments', 'album_videos', 'album_own',
+	'stories',
 	'photo_consent', 'email_opt_out',
 	'date_info',
 	'score_follows'
@@ -77,7 +79,7 @@ type Value = string | number | null;
 export type TableRows = Record<string, Record<string, Value>[]>;
 
 /** The stores make their tables on first use, which may not have come yet; the others are in migrations/. */
-const makeTables = (db: D1) => db.batch([...ALBUM, ...AUDIENCE, ...DATE_INFO, ...DUTIES, ...FOLLOWS, ...LENDING, ...NEWCOMERS, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...REHEARSAL_ASKS, ...TRIPS].map((sql) => db.prepare(sql)));
+const makeTables = (db: D1) => db.batch([...ALBUM, ...AUDIENCE, ...DATE_INFO, ...DUTIES, ...FOLLOWS, ...LENDING, ...NEWCOMERS, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...REHEARSAL_ASKS, ...STORIES, ...TRIPS].map((sql) => db.prepare(sql)));
 
 /** Every row of the backed-up tables, by table. The migrations must have run. */
 export async function readTables(db: D1): Promise<TableRows> {

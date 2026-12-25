@@ -20,6 +20,7 @@ import { resetDemoRehearsalAsks } from '#lib/server/rehearsal-asks.ts';
 import { resetDemoLending } from '#lib/server/lending.ts';
 import { resetDemoInstrumentPhotos } from '#lib/server/lending-photos.ts';
 import { resetDemoAlbum } from '#lib/server/album.ts';
+import { resetDemoStories } from '#lib/server/stories.ts';
 import { resetDemoFollows } from '#lib/server/follow.ts';
 import { resetDemoDuties } from '#lib/server/duties.ts';
 import { resetDemoParentNotices } from '#lib/server/parent-notices.ts';
@@ -51,6 +52,7 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
 		resetDemoNewcomers();
 		resetDemoAudience();
 		resetDemoAlbum();
+		resetDemoStories();
 		resetDemoDuties();
 		resetDemoFollows();
 		resetDemoParentNotices();
