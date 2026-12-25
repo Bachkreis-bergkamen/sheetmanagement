@@ -102,10 +102,12 @@
 
 	.bubble {
 		position: absolute;
-		right: 0;
+		/* To the right, so it isn't cut off beside a tree at the card's edge; its parent may turn it round. */
+		left: var(--bubble-left, 0);
+		right: var(--bubble-right, auto);
 		bottom: 100%;
 		width: max-content;
-		max-width: 160px;
+		max-width: 200px;
 		padding: var(--space-1) var(--space-2);
 		border: 1px solid var(--hairline);
 		border-radius: var(--radius-control);

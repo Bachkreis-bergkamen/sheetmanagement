@@ -17,7 +17,7 @@ test('the cat at the practice tree answers when tapped (#664)', async ({ page })
 test('a member plants their tree in the forest and takes it out again (#665)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
 	await open(page, '/ueben');
-	await page.getByRole('link', { name: 'Zum Orchesterwald' }).click();
+	await page.getByRole('link', { name: 'Orchesterwald' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Orchesterwald' })).toBeVisible();
 	await expect(page.getByRole('img', { name: 'Ein Wald aus 6 Übebäumen' })).toBeVisible();
 	await page.getByRole('button', { name: 'Meinen Baum pflanzen' }).click();
@@ -85,9 +85,9 @@ test('a member offers to help, and the admins bring them together with someone n
 test('after a concert members see the audience’s favourite, and a greeting once let through (#668)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
 	const waiting = 'Unsere Enkelin will jetzt Geige lernen';
-	await open(page, '/kalender/demo-serenade');
+	await open(page, '/kalender/demo-sommerkonzert');
 	await expect(page.getByText(/Stimmen aus dem Publikum/)).toBeVisible();
-	await expect(page.getByText('Was für ein schöner Abend im Park!')).toBeVisible();
+	await expect(page.getByText('Was für ein schöner Abend!')).toBeVisible();
 	await expect(page.getByText(waiting)).toHaveCount(0);
 
 	await switchRole(page, 'verwaltung');
@@ -98,6 +98,6 @@ test('after a concert members see the audience’s favourite, and a greeting onc
 	await page.getByRole('button', { name: 'Allen zeigen' }).click();
 	await expect(page.getByRole('button', { name: 'Allen zeigen' })).toHaveCount(0);
 	await switchRole(page, 'mitglied');
-	await open(page, '/kalender/demo-serenade');
+	await open(page, '/kalender/demo-sommerkonzert');
 	await expect(page.getByText(waiting)).toBeVisible();
 });

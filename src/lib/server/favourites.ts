@@ -40,15 +40,15 @@ export function resetDemoFavourites() {
 	demo = null;
 }
 
-const DEMO_CONCERT = 'demo-serenade';
+const DEMO_CONCERT = 'demo-sommerkonzert';
 
-/** The demo's last concert: a clear favourite, one greeting for all to read and one that waits. */
+/** The demo's last concert with a programme: a clear favourite, one greeting for all to read and one that waits. */
 async function demoFavourites() {
 	const store = new MemoryFavouriteStore();
 	const titles = titlesOf((await getLibrary()).concertsById.get(DEMO_CONCERT));
 	for (const [index, votes] of [19, 34, 12, 8].entries()) for (let i = 0; i < votes && titles[index]; i++) await store.vote(DEMO_CONCERT, titles[index]);
-	const at = new Date(Date.now() - 5 * 86_400_000).toISOString();
-	await store.greet({ id: 'demo-gruss-1', concertId: DEMO_CONCERT, text: 'Was für ein schöner Abend im Park! Bitte nächstes Jahr wieder.', at });
+	const at = new Date(Date.now() - 58 * 86_400_000).toISOString();
+	await store.greet({ id: 'demo-gruss-1', concertId: DEMO_CONCERT, text: 'Was für ein schöner Abend! Bitte nächstes Jahr wieder.', at });
 	await store.greet({ id: 'demo-gruss-2', concertId: DEMO_CONCERT, text: 'Unsere Enkelin will jetzt Geige lernen. Danke!', at });
 	await store.show(DEMO_CONCERT, 'demo-gruss-1');
 	return store;

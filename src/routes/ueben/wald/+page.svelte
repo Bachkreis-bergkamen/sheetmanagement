@@ -167,6 +167,8 @@
 		position: absolute;
 		right: var(--space-4);
 		bottom: var(--space-2);
+		--bubble-left: auto;
+		--bubble-right: 0;
 	}
 
 	.private {

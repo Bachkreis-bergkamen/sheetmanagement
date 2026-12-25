@@ -5,7 +5,6 @@
 	import PracticeScore from '#lib/components/PracticeScore.svelte';
 	import RandomMode from '#lib/components/RandomMode.svelte';
 	import PracticeTools from '#lib/components/PracticeTools.svelte';
-	import SectionTakes from '#lib/components/SectionTakes.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import { showError } from '#lib/forms.svelte.ts';
 	import { BEAT_SECONDS, PracticeClock } from '#lib/practice/practice.ts';
@@ -201,7 +200,11 @@
 	<!-- Another part has another recording; a running metronome carries on. -->
 	{#key tool === 'tools' ? tool : data.file}
 		{#if tool === 'takes'}
-			{#if data.section}<SectionTakes file={data.file} takes={data.section.takes} canRecord={data.section.canRecord} />{/if}
+			{#if data.section}
+				{@const { takes, canRecord } = data.section}
+				<!-- Its player and recorder load only when opened. -->
+				{#await import('#lib/components/SectionTakes.svelte') then { default: SectionTakes }}<SectionTakes file={data.file} {takes} {canRecord} />{/await}
+			{/if}
 		{:else}
 			<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} {follower} />
 		{/if}

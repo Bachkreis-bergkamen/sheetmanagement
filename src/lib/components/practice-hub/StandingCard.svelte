@@ -253,7 +253,9 @@
 	}
 
 	.tree-on {
+		color: var(--accent);
 		font-size: var(--text-xs);
+		text-decoration: underline;
 	}
 
 	.tree-bar {
