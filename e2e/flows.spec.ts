@@ -595,7 +595,7 @@ test('an editor changes a text of the website, and takes it back', async ({ page
 	expect((await page.request.put('/api/website-texte', { data: outline })).status()).toBe(204);
 	await open(page, '/website');
 	await page.getByRole('button', { name: /^Bearbeiten: Viele fangen/ }).click();
-	await page.getByLabel('Deutsch').fill('Alle fangen klein an.');
+	await page.getByRole('textbox', { name: 'Deutsch', exact: true }).fill('Alle fangen klein an.');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await expect(page.getByText('Passt der englische noch?')).toBeVisible();
