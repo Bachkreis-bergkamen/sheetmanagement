@@ -4,7 +4,7 @@ import { fromInternet, visitorAddress } from '#lib/server/visitor.ts';
 import { sendWebsiteMessage } from '#lib/server/website-message.ts';
 import type { RequestHandler } from './$types';
 
-/** A message from a form on the orchestra's website, without sign-in: mailed on, never stored. */
+/** A message from a form on the orchestra's website, without sign-in: mailed on (see website-message.ts). */
 export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 	const body = await request.json().catch(() => null);
 	const result = await sendWebsiteMessage(body && typeof body === 'object' ? body : {}, visitorAddress(request, getClientAddress), !fromInternet(request));

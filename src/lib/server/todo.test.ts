@@ -9,6 +9,7 @@ const features = { ...ALL_ON };
 const data = {
 	feedback: null as unknown,
 	access: null as unknown,
+	newcomers: [] as unknown[],
 	loans: null as unknown,
 	attendance: null as unknown,
 	scans: null as unknown,
@@ -34,6 +35,7 @@ vi.mock('./lending.ts', () => ({ LENDING_RIGHT: 'instrumente.verwalten', lending
 vi.mock('./album.ts', () => ({ ALBUM_RIGHT: 'fotos.freigeben', albumStore: () => data.album() }));
 vi.mock('./polls.ts', () => ({ unansweredPolls: () => data.polls() }));
 vi.mock('./kummer.ts', () => ({ unreadKummer: () => data.kummer() }));
+vi.mock('./newcomers.ts', () => ({ waitingNewcomers: async () => data.newcomers }));
 vi.mock('./schedule.ts', () => ({ getSchedule: async () => data.schedule }));
 
 const { countsByPage, openItems, openWork } = await import('./todo.ts');
@@ -48,7 +50,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${today}T12:00:00Z`) });
 	Object.assign(features, ALL_ON);
 	getFeedback.mockClear();
-	Object.assign(data, { feedback: null, access: null, loans: null, attendance: null, scans: null, schedule: { ok: false } });
+	Object.assign(data, { feedback: null, access: null, newcomers: [], loans: null, attendance: null, scans: null, schedule: { ok: false } });
 	data.polls.mockReset().mockResolvedValue([]);
 	data.kummer.mockReset().mockResolvedValue({ answers: 0, inbox: 0 });
 	for (const store of [data.lending, data.duties, data.album]) store.mockReset().mockResolvedValue(null);
@@ -115,7 +117,7 @@ describe('who looks after the music', () => {
 	});
 });
 
-it('shows ideas for the app and access requests to admins only, and leaves piece wishes to the planning', async () => {
+it('shows ideas for the app, access requests and requests to play along to admins only, and leaves piece wishes to the planning', async () => {
 	data.feedback = {
 		reports: [report('open')],
 		wishes: [
@@ -124,8 +126,10 @@ it('shows ideas for the app and access requests to admins only, and leaves piece
 		]
 	};
 	data.access = { requests: [{ email: 'neu@example.org', name: '', requestedAt: '2026-12-03' }] };
-	expect(await openWork(member(['mitglieder.verwalten']))).toMatchObject({ wishes: 1, requests: 1, reports: 0 });
-	expect((await openItems(member(['mitglieder.verwalten']))).map((item) => item.title)).toEqual(['neu@example.org', 'Metronom']);
+	data.newcomers = [{ name: 'Nele', instrument: 'Fagott', orchestra: '', askedAt: '2026-12-04T10:00:00Z' }];
+	expect(await openWork(member(['mitglieder.verwalten']))).toMatchObject({ wishes: 1, requests: 1, newcomers: 1, reports: 0 });
+	expect(await openItems(member(['mitglieder.verwalten']))).toContainEqual({ kind: 'newcomer', title: 'Nele', detail: 'Fagott', date: '2026-12-04', href: '/admin/mitspielen' });
+	expect((await openItems(member(['mitglieder.verwalten']))).map((item) => item.title)).toEqual(['neu@example.org', 'Nele', 'Metronom']);
 });
 
 describe('attendance', () => {
@@ -180,7 +184,7 @@ describe('instruments, duties and photos', () => {
 });
 
 it('puts scans on the page they are done on, and leaves out pages with nothing open', () => {
-	const none = { reports: 0, wishes: 0, requests: 0, loans: 0, instruments: 0, duties: 0, photos: 0, attendance: 0, polls: 0, scans: 0, gapScans: 0, kummerAnswers: 0, kummerInbox: 0 };
+	const none = { reports: 0, wishes: 0, requests: 0, newcomers: 0, loans: 0, instruments: 0, duties: 0, photos: 0, attendance: 0, polls: 0, scans: 0, gapScans: 0, kummerAnswers: 0, kummerInbox: 0 };
 	expect(countsByPage({ ...none, reports: 1, scans: 3, gapScans: 2, kummerAnswers: 1, kummerInbox: 1 })).toEqual({ '/meldungen': 2, '/fehlende-stimmen': 2, '/kummerkasten': 2 });
 	expect(countsByPage(none)).toEqual({});
 	expect(countsByPage(null)).toEqual({});

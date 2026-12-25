@@ -30,7 +30,9 @@ export interface Invite {
 	expiresAt: string;
 	/** A group link: many people may use it, each waiting for approval. */
 	group?: boolean;
-	/** The orchestra a group link is for, ticked in the form; empty: none in particular. */
+	/** What the form starts with, for someone who gave these details already (#621); they can change them. */
+	person?: { name: string; email: string; instrument: string };
+	/** The orchestra the link is for, ticked in the form; empty: none in particular. */
 	orchestra?: string;
 	/** The address someone started joining with: if that failed halfway, they can finish it (#463). */
 	joining?: string;
@@ -50,7 +52,7 @@ export async function openInvites(now = Date.now()): Promise<Invite[]> {
 	return (await read()).filter((invite) => open(invite, now)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function createInvite(input: Pick<Invite, 'label' | 'groups' | 'by' | 'group' | 'orchestra'>, now = Date.now()): Promise<Invite> {
+export async function createInvite(input: Pick<Invite, 'label' | 'groups' | 'by' | 'group' | 'orchestra' | 'person'>, now = Date.now()): Promise<Invite> {
 	const invite: Invite = {
 		id: randomToken(18),
 		label: input.label,
@@ -59,7 +61,7 @@ export async function createInvite(input: Pick<Invite, 'label' | 'groups' | 'by'
 		by: input.by,
 		createdAt: new Date(now).toISOString(),
 		expiresAt: new Date(now + (input.group ? GROUP_INVITE_DAYS : INVITE_DAYS) * 86_400_000).toISOString(),
-		...(input.group ? { group: true, orchestra: input.orchestra ?? '' } : {})
+		...(input.group ? { group: true, orchestra: input.orchestra ?? '' } : input.person ? { person: input.person, orchestra: input.orchestra ?? '' } : {})
 	};
 	await write([...(await read()).filter((other) => open(other, now)), invite]);
 	return invite;
@@ -82,6 +84,13 @@ export async function forgetInviter(email: string, now = Date.now()): Promise<vo
 	if (invites.some((invite) => invite.by === email)) {
 		await write(invites.filter((invite) => open(invite, now)).map((invite) => (invite.by === email ? { ...invite, by: '' } : invite)));
 	}
+}
+
+/** Deletes the links that no longer work; from the daily retention job. */
+export async function dropExpired(now = Date.now()): Promise<void> {
+	const invites = await read();
+	const left = invites.filter((invite) => open(invite, now));
+	if (left.length < invites.length) await write(left);
 }
 
 /** Ends a link: after it was used, or when the admin takes it back. */
