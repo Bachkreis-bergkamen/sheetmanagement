@@ -9,7 +9,6 @@
 	import DriveCard from '#lib/components/date-page/DriveCard.svelte';
 	import EventCheck from '#lib/components/date-page/EventCheck.svelte';
 	import EventFacts from '#lib/components/date-page/EventFacts.svelte';
-	import ConcertMail from '#lib/components/date-page/ConcertMail.svelte';
 	import EventHead from '#lib/components/date-page/EventHead.svelte';
 	import EventPartners from '#lib/components/date-page/EventPartners.svelte';
 	import EventProgram from '#lib/components/date-page/EventProgram.svelte';
@@ -200,7 +199,12 @@
 
 {#if planner && data.program.published !== null}
 	<EventPublish program={data.program} ahead={data.kind === 'event' && !data.event.past && !data.event.tentative} result={form}>
-		{#if data.kind === 'event' && data.audience}<ConcertMail mail={data.audience} />{/if}
+		{#if data.kind === 'event' && data.audience}
+			<!-- Its own chunk: only organisers of a concert see it, the page stays within its JS budget. -->
+			{#await import('#lib/components/date-page/ConcertMail.svelte') then { default: ConcertMail }}
+				<ConcertMail mail={data.audience} />
+			{/await}
+		{/if}
 	</EventPublish>
 {/if}
 
