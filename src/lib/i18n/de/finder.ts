@@ -40,6 +40,8 @@ export const finder = {
 		accessLink: 'login anmeldung gerät link',
 		signOut: 'logout ausloggen konto account wechseln',
 		apps: 'ki ai mcp claude chatgpt assistent verbinden',
+		newcomers: 'anfragen interessenten neue website bewerbung einladen',
+		orchestraSwitch: 'umbesetzen aufrücken schuljahr wechseln viele a-orchester b-orchester',
 		seasonReport: 'jahresbericht mitgliederversammlung statistik auswertung',
 		approvePhotos: 'fotos bilder freigabe prüfen',
 		organise: 'organisation leitung admin',

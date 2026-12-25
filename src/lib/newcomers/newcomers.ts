@@ -43,4 +43,4 @@ export function goesOn(askedAt: string): string {
 }
 
 /** A mail for the person's own mail program: the app sends nothing to someone who only filled in a form. */
-export const mailTo = (email: string, subject: string, body: string) => `mailto:${encodeURIComponent(email).replace('%40', '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+export const mailTo = (email: string, subject: string, body: string) => `mailto:${encodeURIComponent(email).replaceAll('%40', '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
