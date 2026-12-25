@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { audienceMail } from '#lib/server/audience.ts';
 import { features } from '#lib/server/env.ts';
 import { getLibrary, isPastConcert, namedItem, orchestraOf } from '#lib/server/library.ts';
 import { getRehearsalPlan } from '#lib/server/repertoire.ts';
@@ -13,7 +14,7 @@ import type { Actions, PageServerLoad } from './$types';
 import * as t from '#lib/i18n/texts.ts';
 import { eventAttendance } from '#lib/server/event-page/attendance.ts';
 import { dateForm, orchestraChoice, saveDate, saveOrchestras } from '#lib/server/event-page/dates.ts';
-import { archiveEdit, eventProgram, savePartners, savePublicDetails, savePublished, syncProgramFolder } from '#lib/server/event-page/program.ts';
+import { archiveEdit, eventProgram, savePartners, saveAudienceMail, savePublicDetails, savePublished, syncProgramFolder } from '#lib/server/event-page/program.ts';
 import { eventOpenRehearsal, saveOpenRehearsal } from '#lib/server/event-page/open-rehearsal.ts';
 import { eventRehearsalNote, saveRehearsalNote } from '#lib/server/event-page/rehearsal-note.ts';
 import { answerEvent, eventSignups, withdrawAnswer } from '#lib/server/event-page/signups.ts';
@@ -103,6 +104,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			event.type === 'konzert' && !event.past && rights.has('termine.planen') ? `/kalender?neu=probe&konzert=${encodeURIComponent(event.id)}#termin` : undefined,
 		rehearsalNote: await eventRehearsalNote(event, schedule.ok ? schedule.events : [], locals),
 		// Whether the website invites anyone to come and try it.
+		// The mail to those who asked on the website to hear about concerts, for planners.
+		audience: program.published ? await audienceMail(event, library).catch(() => null) : null,
 		openRehearsal: await eventOpenRehearsal(event, orchestra, locals),
 		event: { ...event, description: plainText(event.description) },
 		rehearsals: event.rehearsalIds
@@ -149,6 +152,7 @@ export const actions: Actions = {
 	withdraw: ({ locals, params }) => withdrawAnswer(params.id, locals),
 	publish: ({ request, locals, params }) => savePublished(params.id, request, locals),
 	publicDetails: ({ request, locals, params }) => savePublicDetails(params.id, request, locals),
+	audienceMail: ({ locals, params }) => saveAudienceMail(params.id, locals),
 	partners: ({ request, locals, params }) => savePartners(params.id, request, locals),
 	editEvent: ({ request, locals, params }) => saveDate(params.id, request, locals),
 	orchestras: ({ request, locals, params }) => saveOrchestras(params.id, request, locals),

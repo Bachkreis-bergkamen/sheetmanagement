@@ -1,6 +1,7 @@
 import * as t from '#lib/i18n/texts.ts';
 import { getStore } from '../db/index.ts';
 import { appEnv } from '../env.ts';
+import { sendAudienceMails } from '../audience.ts';
 import { copyOutside, copySettings } from '../outside-copy/index.ts';
 import { checkConnections } from './check.ts';
 import { backupData } from './backup.ts';
@@ -53,6 +54,8 @@ export const JOBS = {
 	trips: { everyMinutes: 24 * 60, run: () => pruneTripLists() },
 	// The morning after a concert at the latest; in step, it reads no more than the cached archive.
 	program: { everyMinutes: 6 * 60, run: () => rollCurrentProgram() },
+	// Released mails about a concert, a few per run.
+	audience: { everyMinutes: 10, run: sendAudienceMails },
 	// Last, so it takes only the places the others leave: a round has days (#639).
 	copy: { everyMinutes: 10, run: () => copyOutside(), isOn: () => copySettings().on }
 } satisfies Record<string, Job>;

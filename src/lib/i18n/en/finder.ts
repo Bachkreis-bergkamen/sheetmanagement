@@ -49,6 +49,7 @@ export const finder: Texts['finder'] = {
 		orchestraSwitch: 'move up school year change many a orchestra b orchestra',
 		composerTidy: 'composer spelling unify genre fill in names tidy',
 		seasonReport: 'annual report meeting statistics',
+		approveStories: 'stories memories former members website approval',
 		approvePhotos: 'pictures approval review',
 		organise: 'organisers admin lead',
 		invite: 'invitation link new member add',

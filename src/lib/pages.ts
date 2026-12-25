@@ -142,6 +142,8 @@ export const PAGES = {
 	'/fotos/neu': { feature: 'album' },
 	'/fotos/[type]/[id]': { feature: 'album' },
 	'/fotos/freigabe': { feature: 'album', rights: ['fotos.freigeben'] },
+	// Memories sent through the website, waiting for the same people.
+	'/fotos/geschichten': { feature: 'album', rights: ['fotos.freigeben'] },
 	// The parents' area (#395): a parent account's start page, and for a member whose children play too.
 	'/eltern': {
 		feature: 'parents',
@@ -278,6 +280,13 @@ export const PAGES = {
 	'/api/fotos/[id]/[size]': { feature: 'album', public: true, endpoint: true },
 	// Messages from the website's forms: mailed to the orchestra, never stored.
 	'/api/nachricht': { public: true, endpoint: true },
+	// Memories for the website: the approved ones to read; only the website itself sends new ones (checked there).
+	'/api/geschichten': { feature: 'album', public: true, endpoint: true },
+	'/api/geschichten/[id]/[size]': { feature: 'album', public: true, endpoint: true },
+	// What the club collects money for, entered on /website.
+	'/api/spendenprojekt': { public: true, endpoint: true },
+	// Emails about concerts: signing up, confirming, leaving; only the website itself may call it (checked there).
+	'/api/konzertmails': { public: true, endpoint: true },
 	// Browsers fetch the manifest without cookies; pdf.js's and Tesseract's files only redirect to the bundled ones.
 	'/manifest.webmanifest': { public: true, endpoint: true },
 	'/pdfjs-wasm/[file]': { public: true, endpoint: true },

@@ -74,6 +74,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/fotos': 'The photo album: albums of concerts, rehearsals and trips.',
 	'/fotos/[type]/[id]': 'One album (type konzert, fahrt or sonstiges): its photos and comments. Uploading photos needs the browser.',
 	'/fotos/freigabe': 'Photos waiting for approval, and which may go on the website.',
+	'/fotos/geschichten': 'Memories sent through the website: correct, approve or delete them.',
 	'/fotoerlaubnis': 'Who may appear in photos and videos.',
 	'/kummerkasten': 'Anonymous messages to the Leitung; with kummerkasten.lesen also its inbox.',
 	'/kummerkasten/[id]': 'One Kummerkasten thread: read and answer.',

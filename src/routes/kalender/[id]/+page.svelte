@@ -199,7 +199,14 @@
 {/if}
 
 {#if planner && data.program.published !== null}
-	<EventPublish program={data.program} ahead={data.kind === 'event' && !data.event.past && !data.event.tentative} result={form} />
+	<EventPublish program={data.program} ahead={data.kind === 'event' && !data.event.past && !data.event.tentative} result={form}>
+		{#if data.kind === 'event' && data.audience}
+			<!-- Its own chunk: only organisers of a concert see it, the page stays within its JS budget. -->
+			{#await import('#lib/components/date-page/ConcertMail.svelte') then { default: ConcertMail }}
+				<ConcertMail mail={data.audience} />
+			{/await}
+		{/if}
+	</EventPublish>
 {/if}
 
 {#if overview}

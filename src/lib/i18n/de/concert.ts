@@ -3,7 +3,7 @@ export const concert = {
 	publish: {
 		title: 'Website',
 		/** What the website still lacks about a concert ahead (#640), as links to the field. */
-		gaps: { publish: 'Veröffentlichen', text: 'Text', textEn: 'Englischer Text', admission: 'Eintritt', programme: 'Programm', time: 'Uhrzeit' },
+		gaps: { publish: 'Veröffentlichen', text: 'Text', textEn: 'Englischer Text', admission: 'Eintritt', programme: 'Programm', time: 'Uhrzeit', mail: 'Mail an Interessierte' },
 		missing: (concert: string) => `${concert}: fehlt noch auf der Website`,
 		gapsTitle: 'Das fehlt der Website noch',
 		gapsLead: 'Tippe an, was fehlt, dann landest du gleich beim richtigen Feld.',

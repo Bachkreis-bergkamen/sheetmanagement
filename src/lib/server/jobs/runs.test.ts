@@ -6,6 +6,7 @@ const job = (name: string) => async () => (state.order.push(name), { ok: true, s
 
 vi.mock('../env.ts', () => ({ appEnv: () => ({ CACHE: { get: async () => state.kv } }) }));
 vi.mock('../db/index.ts', () => ({ getStore: () => state.store }));
+vi.mock('../audience.ts', () => ({ sendAudienceMails: job('audience') }));
 vi.mock('./warm.ts', () => ({ warmCaches: job('warm') }));
 vi.mock('../outside-copy/index.ts', () => ({ copyOutside: job('copy'), copySettings: () => ({ on: state.copy }) }));
 vi.mock('./website.ts', () => ({ watchWebsite: job('website') }));
@@ -24,7 +25,7 @@ vi.mock('./tickets.ts', () => ({ pruneTicketOrders: job('tickets') }));
 vi.mock('./trips.ts', () => ({ pruneTripLists: job('trips') }));
 vi.mock('./program.ts', () => ({ rollCurrentProgram: job('program') }));
 
-const { JOB_NAMES, lastRuns, runDueJobs, runJob } = await import('./index.ts');
+const { dueJobs, JOB_NAMES, lastRuns, runDueJobs, runJob } = await import('./index.ts');
 const MINUTE = 60_000;
 
 describe('the last runs', () => {
@@ -36,7 +37,8 @@ describe('the last runs', () => {
 		const start = Date.now();
 		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(0, 4));
 		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(4, 8));
-		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(8));
+		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(8, 12));
+		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(12));
 		expect(await runDueJobs(start)).toEqual({});
 		const runs = await lastRuns();
 		expect(Object.keys(runs)).toEqual(JOB_NAMES);
@@ -65,7 +67,8 @@ describe('the last runs', () => {
 		expect(state.order).toEqual(['warm', 'retention', 'errors', 'backup']);
 		await runDueJobs(later);
 		// The hour is over: tried again, after everything else that is due.
-		expect(Object.keys(await runDueJobs(Date.now() + 61 * MINUTE))).toEqual(['warm', 'reminders', 'errors', 'parts']);
+		expect(dueJobs(await lastRuns(), Date.now() + 61 * MINUTE)).toEqual(['warm', 'reminders', 'errors', 'audience', 'parts']);
+		await runJob('parts', true);
 		expect((await lastRuns()).parts?.died).toBeUndefined();
 	});
 

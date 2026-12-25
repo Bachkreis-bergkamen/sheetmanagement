@@ -9,6 +9,7 @@
 	import WebsiteConcerts from '#lib/components/WebsiteConcerts.svelte';
 	import WebsiteEditor from '#lib/components/WebsiteEditor.svelte';
 	import WebsiteList from '#lib/components/WebsiteList.svelte';
+	import WebsiteProject from '#lib/components/WebsiteProject.svelte';
 	import WebsiteWanted from '#lib/components/WebsiteWanted.svelte';
 
 	let { data, form: result } = $props();
@@ -46,6 +47,7 @@
 	{@const current = data.pages.find((page) => page.id === pageId) ?? data.pages[0]}
 	{@const live = view === 'live' && data.site}
 	<WebsiteWanted wanted={data.wanted} saved={!!result?.wantedSaved} />
+	<WebsiteProject project={data.project} choices={data.choices} saved={!!result?.projectSaved} problem={result?.projectError} />
 	<div class="top">
 		<nav aria-label={t.website.pages}>
 			{#each data.pages as page (page.id)}

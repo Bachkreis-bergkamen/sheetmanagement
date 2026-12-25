@@ -28,6 +28,27 @@ export const website: Texts['website'] = {
 		ask: 'Nothing has changed here for three months. Are you still looking for these?',
 		confirm: 'Yes, still true'
 	},
+	project: {
+		title: 'What we are raising money for',
+		none: 'nothing entered',
+		hidden: 'not on the website',
+		progress: (raised: string, goal: string) => `${raised} of ${goal}`,
+		hint: 'One project at a time, on the friends’ association’s page. Enter the amount from the bank statement. Donors’ names don’t belong here.',
+		nameDe: 'What for? (German)',
+		nameEn: 'What for? (English)',
+		namePlaceholder: 'e.g. A double bass for beginners',
+		textDe: 'A few sentences about it (German)',
+		textEn: 'A few sentences about it (English)',
+		goal: 'Goal in euros',
+		raised: 'Raised so far, in euros',
+		asOf: (day: string) => `As of ${day}`,
+		photo: 'Photo',
+		noPhoto: 'No photo',
+		show: 'Show on the website',
+		save: 'Save',
+		words: 'Please fill in the title and the text in both languages.',
+		amounts: 'Please enter the goal and the amount in whole euros.'
+	},
 	live: {
 		view: 'View',
 		live: 'Live',

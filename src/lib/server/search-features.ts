@@ -71,6 +71,7 @@ export const ENTRIES: Entry[] = [
 	{ key: 'addDate', href: '/kalender?neu#termin', route: '/kalender', right: 'termine.planen', title: t.organise.shortcut.date, icon: 'plus' },
 	{ key: 'approvePhotos', href: '/fotos/freigabe', route: '/fotos/freigabe', title: t.album.approval.title, icon: 'camera' },
 	{ key: 'invite', href: '/admin?einladen#einladen', route: '/admin', title: t.organise.shortcut.invite, icon: 'link' },
+	{ key: 'approveStories', href: '/fotos/geschichten', route: '/fotos/geschichten', title: t.stories.title, icon: 'camera' },
 	{ key: 'newcomers', href: '/admin/mitspielen', route: '/admin/mitspielen', title: t.newcomers.title, icon: 'music' },
 	{ key: 'composerTidy', href: '/stuecke/komponisten', route: '/stuecke/komponisten', title: t.composerTidy.title, icon: 'music' },
 	{ key: 'orchestraSwitch', href: '/admin/orchesterwechsel', route: '/admin/orchesterwechsel', title: t.orchestraSwitch.title, icon: 'users' },

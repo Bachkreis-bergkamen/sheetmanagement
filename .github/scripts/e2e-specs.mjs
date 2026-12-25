@@ -30,6 +30,7 @@ const ACCESS = 'e2e/access.spec.ts';
 const RECORDING = 'e2e/recording-loop.spec.ts';
 const NEWCOMERS = 'e2e/newcomers.spec.ts';
 const STAND_INS = 'e2e/stand-ins.spec.ts';
+const STORIES = 'e2e/website-stories.spec.ts';
 const TOGETHER = 'e2e/together.spec.ts';
 const SECTIONALS = 'e2e/sectionals.spec.ts';
 const SWITCH = 'e2e/orchestra-switch.spec.ts';
@@ -95,6 +96,7 @@ const ROUTES = {
 	install: [INSTALL, PAGES],
 	profil: [PAGES, FLOWS, TOUR, INSTALL],
 	admin: [PAGES, FLOWS, SWITCH, NEWCOMERS],
+	fotos: [PAGES, FLOWS, STORIES],
 	aushilfe: [STAND_INS],
 	termine: [PAGES, FLOWS, SECTIONALS],
 	kalender: [PAGES, FLOWS, TOUR, ACCESS, ASKS, STAND_INS, SECTIONALS, TOGETHER],

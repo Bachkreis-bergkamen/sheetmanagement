@@ -47,6 +47,7 @@ export const finder = {
 		orchestraSwitch: 'umbesetzen aufrücken schuljahr wechseln viele a-orchester b-orchester',
 		composerTidy: 'komponist schreibweise vereinheitlichen genre ergänzen namen aufräumen',
 		seasonReport: 'jahresbericht mitgliederversammlung statistik auswertung',
+		approveStories: 'geschichten erinnerungen ehemalige website freigabe',
 		approvePhotos: 'fotos bilder freigabe prüfen',
 		organise: 'organisation leitung admin',
 		invite: 'einladung einladungslink neues mitglied hinzufügen',

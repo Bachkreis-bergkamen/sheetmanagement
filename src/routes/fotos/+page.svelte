@@ -36,6 +36,9 @@
 	{#if data.waiting}
 		<a class="waiting" href="/fotos/freigabe"><Icon name="clock" size={16} />{t.album.waiting(data.waiting)}<Icon name="chevron" size={16} /></a>
 	{/if}
+	{#if data.approves}
+		<a class="waiting" href="/fotos/geschichten"><Icon name="globe" size={16} />{data.stories ? t.stories.waiting(data.stories) : t.stories.link}<Icon name="chevron" size={16} /></a>
+	{/if}
 
 	{#if data.total}
 		<div class="filters">

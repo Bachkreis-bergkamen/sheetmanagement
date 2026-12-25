@@ -1,12 +1,13 @@
 import { mayFor } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
+import { mailsDue } from './audience.ts';
 import { isPastConcert, getLibrary, orchestraOf, type Library } from './library.ts';
 import { publicDetails, publishedIds, type PublicDetails } from './public-concerts.ts';
 import { openSales } from './tickets.ts';
 
 /**
  * What the website still lacks about the concerts ahead (#640): not published, no text, no word
- * about admission, no programme, no start time, each with the way to the field that changes it.
+ * about admission, no programme, no start time, no mail to those who asked for one, each with the way to the field that changes it.
  */
 
 /** From six weeks before a concert its gaps count as open work; before that they only show. */
@@ -27,7 +28,7 @@ export interface ConcertGaps {
 }
 
 /** The gaps of the upcoming concerts this person plans, soonest first; complete ones are left out. */
-export function gapsOf(library: Pick<Library, 'concerts' | 'today'>, published: ReadonlySet<string>, details: ReadonlyMap<string, PublicDetails>, sales: ReadonlySet<string>): ConcertGaps[] {
+export function gapsOf(library: Pick<Library, 'concerts' | 'today'>, published: ReadonlySet<string>, details: ReadonlyMap<string, PublicDetails>, sales: ReadonlySet<string>, mails: ReadonlySet<string> = new Set()): ConcertGaps[] {
 	return library.concerts
 		.flatMap((concert) => {
 			const event = concert.event;
@@ -48,6 +49,7 @@ export function gapsOf(library: Pick<Library, 'concerts' | 'today'>, published: 
 			}
 			need('programme', concert.program.length, `${page}/programm`);
 			need('time', !event.allDay, `${page}?bearbeiten`);
+			need('mail', !mails.has(concert.id), field('mail'));
 			return missing.length
 				? [{ id: concert.id, title: event.displayTitle, date: event.date.long, day: event.start.slice(0, 10), published: on, urgent: event.daysUntil <= URGENT_DAYS, missing }]
 				: [];
@@ -63,6 +65,6 @@ export async function websiteGaps(locals: App.Locals, { urgent = false } = {}): 
 		({ event }) => event && !event.past && (!urgent || event.daysUntil <= URGENT_DAYS) && mayFor(locals.access, 'programme.bearbeiten', orchestraOf(library, event))
 	);
 	if (!concerts.length) return [];
-	const [published, details, sales] = await Promise.all([publishedIds(), publicDetails(), openSales()]);
-	return gapsOf({ concerts, today: library.today }, published, details, sales);
+	const [published, details, sales, mails] = await Promise.all([publishedIds(), publicDetails(), openSales(), mailsDue(concerts)]);
+	return gapsOf({ concerts, today: library.today }, published, details, sales, new Set([...mails].filter((id) => published.has(id))));
 }

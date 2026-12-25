@@ -105,6 +105,28 @@ Upcoming rehearsals someone opened on their page (right *termine.planen*), soone
 { "version": 1, "orchestra": "Musterorchester", "rehearsals": [{ "id": "…", "start": "2027-01-18T19:00:00+01:00", "end": "2027-01-18T21:00:00+01:00", "location": "Aula", "orchestras": ["EO"], "pieces": [{ "title": "Morgenstimmung", "composer": "Edvard Grieg" }] }] }
 ```
 
+### `/api/geschichten`: memories by year
+
+`GET` lists the memories someone approved under **Fotos → Geschichten von der Website** (right *fotos.freigeben*), earliest year first, with a picture at `/api/geschichten/<id>/klein` or `/gross`. Cached for 1 minute, 404 while the feature *album* is off. `POST` sends a new one, only through the website's service binding: year, text (20 to 2,000 characters), an optional name to show, and an optional picture made smaller in the browser, which needs `consent: true`. It waits for approval.
+
+```json
+{ "version": 1, "orchestra": "Musterorchester", "stories": [{ "id": "…", "year": 1987, "text": "Der Bus blieb stehen …", "name": "Uwe" }] }
+```
+
+### `GET /api/spendenprojekt`: what the club collects for
+
+The one project entered under **Website → Dafür sammeln wir** (right *website.bearbeiten*), or `null`. The amount is typed in from the bank statement; no money, account or donor passes through the app. Cached for 1 minute.
+
+```json
+{ "version": 1, "orchestra": "Musterorchester", "project": { "title": { "de": "Ein Kontrabass", "en": "A double bass" }, "text": { "de": "…", "en": "…" }, "goal": 4500, "raised": 1200, "asOf": "2027-01-10" } }
+```
+
+### `POST /api/konzertmails`: emails about concerts
+
+Only through the website's service binding. `{ email, lang }` notes an address and mails it a link to confirm; the answer is the same whether it was on the list or not. `{ do: "confirm" | "leave", token }` answers a link. The links open the website's page `/konzert-mails` (`/en/concert-emails`) with `?ja=<token>` or `?abmelden=<token>`. Addresses nobody confirms are deleted after a week, those who leave at once.
+
+One email per concert goes out, written from what `/api/konzerte` shows, after a planner releases it on the concert's page (from four weeks before, once everyone can open the website). The job *audience* sends 15 every ten minutes and at most 300 a day, so the orchestra's Gmail account keeps room for sign-in links.
+
 ### `GET /api/fotos`: photos for the website
 
 Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), newest album first. 404 while the feature is off.

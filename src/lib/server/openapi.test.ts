@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Trip } from '#lib/trips/trips.ts';
 import { problemsOf } from '#lib/testing/openapi.ts';
 import { MemoryAlbumStore } from './album-store.ts';
+import { formData } from '#lib/testing/form.ts';
+import { MemoryStoryStore } from './stories-store.ts';
 import { memoryStore } from './db/memory.ts';
 
 /**
@@ -11,9 +13,11 @@ import { memoryStore } from './db/memory.ts';
  */
 
 const store = memoryStore();
+const stories = new MemoryStoryStore();
 const album = new MemoryAlbumStore();
 vi.mock('./db/index.ts', () => ({ getStore: () => store }));
 vi.mock('./env.ts', () => ({ orchestra: () => ({ name: 'Musterorchester' }), isOn: () => true, features: () => ({ trips: true }), appEnv: () => ({}), isDemo: () => false }));
+vi.mock('./stories.ts', () => ({ publicStories: () => stories.list('approved') }));
 vi.mock('./album.ts', () => ({ albumStore: async () => album }));
 
 const guest = { shortName: 'KCH', name: 'Kammerchor', kind: 'Chor', conductor: 'Kim Beispiel', website: 'https://kch.example.org', logo: 'https://kch.example.org/logo.png' };
@@ -63,6 +67,7 @@ const { setPublicTrip } = await import('./public-trips.ts');
 const { setOpen } = await import('./open-rehearsals.ts');
 const { saveWanted } = await import('./website-wanted.ts');
 const { saveOutline, saveText } = await import('./website-texts.ts');
+const { saveProject } = await import('./donation-project.ts');
 const { placePhoto } = await import('./website-photos.ts');
 
 /** What a feed's handler answers. */
@@ -120,6 +125,15 @@ describe('what the website reads is as docs/openapi.yaml says', () => {
 		expect(feed.rehearsals).toMatchObject([{ location: 'Aula', pieces: [{ composer: 'Ludwig van Beethoven' }] }]);
 	});
 
+	it('memories', async () => {
+		const id = 'story';
+		await stories.add({ id, year: 1987, text: 'Der Bus blieb stehen.', name: 'Uwe', photo: { width: 1600, height: 1000, bytes: 9 }, sentAt: '2099-01-01T10:00:00.000Z' });
+		await stories.approve(id, { year: 1987, text: 'Der Bus blieb stehen.', name: 'Uwe' }, '2099-01-02T10:00:00.000Z');
+		const feed = await answer(import('../../routes/api/geschichten/+server.ts'), '/api/geschichten');
+		expect(problemsOf('StoryFeed', feed)).toEqual([]);
+		expect(feed.stories).toHaveLength(1);
+	});
+
 	it('a ticket sale', async () => {
 		const sale = await answer(import('../../routes/api/karten/[concert]/+server.ts'), '/api/karten/herbst', { concert: 'herbst' });
 		expect(problemsOf('TicketSale', sale)).toEqual([]);
@@ -141,6 +155,12 @@ describe('what the website reads is as docs/openapi.yaml says', () => {
 		expect(problemsOf('WebsiteOutline', outline)).toEqual([]);
 		await saveOutline(outline);
 		await saveText('lead', 'Neu', 'New');
+		const project = { shown: 'on', titleDe: 'Bass', titleEn: 'Bass', textDe: 'Für alle.', textEn: 'For all.', goal: '4500', raised: '1200', photo: ids[0] };
+		await saveProject(formData(project));
+		const donation = await answer(import('../../routes/api/spendenprojekt/+server.ts'), '/api/spendenprojekt');
+		expect(problemsOf('DonationProject', donation)).toEqual([]);
+		expect(donation.project.photo.id).toBe(ids[0]);
+
 		await placePhoto('hero', ids[0], { de: 'Applaus', en: 'Applause' }, 'top');
 		const texts = await answer(import('../../routes/api/website-texte/+server.ts'), '/api/website-texte');
 		expect(problemsOf('WebsiteTexts', texts)).toEqual([]);

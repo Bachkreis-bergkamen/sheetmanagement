@@ -1,4 +1,5 @@
 import { SCHEMA as ALBUM } from './album-store.ts';
+import { SCHEMA as AUDIENCE } from './audience-store.ts';
 import type { D1, D1Statement } from './db/sql.ts';
 import { SCHEMA as DATE_INFO } from './date-info-store.ts';
 import { SCHEMA as DUTIES } from './duties-store.ts';
@@ -9,6 +10,7 @@ import { SCHEMA as NOTICES } from './parent-notices.ts';
 import { SCHEMA as POLLS } from './polls-store.ts';
 import { SCHEMA as PRACTICE_LIST } from './practice-list-store.ts';
 import { SCHEMA as REHEARSAL_ASKS } from './rehearsal-asks-store.ts';
+import { SCHEMA as STORIES } from './stories-store.ts';
 import { SCHEMA as BUDDIES } from './buddies-store.ts';
 import { SCHEMA as FAVOURITES } from './favourites-store.ts';
 import { SCHEMA as TAKES } from './takes-store.ts';
@@ -27,6 +29,7 @@ export const BACKUP_TABLES = [
 	'trips', 'trip_participants', 'trip_plan', 'trip_arrangements', 'trip_instruments',
 	'ticket_sales', 'ticket_orders', 'tickets',
 	'album_photos', 'album_comments', 'album_videos', 'album_own',
+	'stories',
 	'photo_consent', 'email_opt_out',
 	'date_info',
 	'score_follows',
@@ -46,6 +49,8 @@ export const NOT_BACKED_UP: Record<string, string> = {
 	session_ends: 'when someone signed out everywhere; those sessions run out by themselves',
 	oauth_grants: 'secrets of connected apps; they connect again',
 	newcomers: 'people who aren’t members, kept for 60 days at most',
+	audience: 'addresses for concert emails; an old copy would write to people who left',
+	audience_mails: 'the same, on their way',
 	push_subscriptions: 'keys of single devices; turned on again there',
 	job_state: 'tokens, and what the jobs noted for themselves',
 	// Each member's own practising, nobody else's business.
@@ -82,7 +87,7 @@ type Value = string | number | null;
 export type TableRows = Record<string, Record<string, Value>[]>;
 
 /** The stores make their tables on first use, which may not have come yet; the others are in migrations/. */
-const makeTables = (db: D1) => db.batch([...ALBUM, ...DATE_INFO, ...DUTIES, ...FOLLOWS, ...LENDING, ...NEWCOMERS, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...REHEARSAL_ASKS, ...BUDDIES, ...FAVOURITES, ...TAKES, ...TRIPS].map((sql) => db.prepare(sql)));
+const makeTables = (db: D1) => db.batch([...ALBUM, ...AUDIENCE, ...DATE_INFO, ...DUTIES, ...FOLLOWS, ...LENDING, ...NEWCOMERS, ...NOTICES, ...POLLS, ...PRACTICE_LIST, ...REHEARSAL_ASKS, ...BUDDIES, ...FAVOURITES, ...STORIES, ...TAKES, ...TRIPS].map((sql) => db.prepare(sql)));
 
 /** Every row of the backed-up tables, by table. The migrations must have run. */
 export async function readTables(db: D1): Promise<TableRows> {

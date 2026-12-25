@@ -6,6 +6,7 @@ import { editorPass } from '#lib/server/website-pass.ts';
 import { confirmWanted, saveWanted, wantedForEditor } from '#lib/server/website-wanted.ts';
 import { clearPlace, DESCRIPTION_MAX, placedPhotos, placePhoto, publicPhotos, type PhotoProblem } from '#lib/server/website-photos.ts';
 import { websiteGaps } from '#lib/server/website-gaps.ts';
+import { projectForEditor, saveProject } from '#lib/server/donation-project.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -16,11 +17,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 	/** What it still lacks about the concerts ahead (#640); null for those who don't plan them. */
 	const [pages, concerts] = await Promise.all([editorPages(), websiteGaps(locals).catch(() => null)]);
 	if (!pages) return { state: 'not-connected' as const, concerts };
-	const [placed, choices, url, pass, wanted] = await Promise.all([placedPhotos(), publicPhotos(), websiteUrl(), editorPass(), wantedForEditor()]);
+	const [placed, choices, url, pass, wanted, project] = await Promise.all([placedPhotos(), publicPhotos(), websiteUrl(), editorPass(), wantedForEditor(), projectForEditor()]);
 	const stamp = new Intl.DateTimeFormat(config.locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: config.timeZone });
 	return {
 		state: 'ready' as const,
 		wanted,
+		project,
 		concerts,
 		/** The website's address for the live editor's frame; null for one that doesn't say it. */
 		site: url === null ? null : { url, src: `${url.replace(/\/+$/, '')}/${pass ? `?bearbeiten=${encodeURIComponent(pass)}` : ''}` },
@@ -70,6 +72,8 @@ export const actions: Actions = {
 		await saveWanted((await request.formData()).getAll('seat').map(String));
 		return { wantedSaved: true };
 	},
+	/** What the club collects money for. */
+	project: async ({ request }) => saveProject(await request.formData()),
 	confirmWanted: async () => {
 		await confirmWanted();
 		return { wantedSaved: true };
