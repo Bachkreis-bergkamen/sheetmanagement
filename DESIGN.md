@@ -131,7 +131,7 @@ North Star: "The Stand Folder"
 Rules:
 - The Folder Tab Rule. The accent marks where to act or where you are: the primary button, the current tab, a concert.
 - The Derived Shade Rule. Never put the raw brand colour on the light page as text or as a button fill.
-- The Two Voices Rule. The condensed face speaks only in page titles and the story card.
+- The Two Voices Rule. The condensed face speaks only in page titles and the story card; the posters' script only in a concert's own title, on its page and in print.
 - The Readable Floor Rule. Everything is in rem so the text size setting reaches it.
 - The One Scale Rule. Every font size is a token from `src/app.css`, never a literal: `--text-2xs` 0.75, `--text-xs` 0.8125, `--text-sm` 0.875, `--text-md` 0.9375, `--text-base` 1, `--text-lg` 1.125, `--text-xl` 1.25, `--text-2xl` 1.5, `--text-3xl` 2, `--text-4xl` 2.25 (rem), ...
 - The Facts Beside, Doing Left Rule. On a two-column detail page the left column is for acting (answering, opening the plan or the lists) and the right column only informs.

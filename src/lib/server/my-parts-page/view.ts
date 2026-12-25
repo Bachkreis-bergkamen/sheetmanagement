@@ -28,6 +28,7 @@ import { feedbackUser } from '#lib/server/feedback.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { scoredFor, standInParts } from '#lib/music/instrumentation.ts';
 import { practiceListOf } from '#lib/server/practice-list.ts';
+import { myAsks } from '#lib/server/rehearsal-asks.ts';
 import { rehearsalOf, soonRehearsal } from './rehearsal.ts';
 
 const PDF = 'application/pdf';
@@ -55,7 +56,10 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 		practiceListOf(locals)
 	]);
 	const member = locals.access.user ? access?.membersByEmail.get(normalizeEmail(locals.access.user.email)) : undefined;
-	const rehearsal = await rehearsalOf(library, url.searchParams.get('probe') ?? (url.searchParams.has('konzert') ? null : soonRehearsal(library, member)), member);
+	const [askAt, rehearsal] = await Promise.all([
+		myAsks(locals, library, member),
+		rehearsalOf(library, url.searchParams.get('probe') ?? (url.searchParams.has('konzert') ? null : soonRehearsal(library, member)), member)
+	]);
 	const viewer = locals.auth === 'on' && !!member;
 	/** Without a link in the sheet, the folder's first audio file is the Hörbeispiel: in the browser's player for members. */
 	const audioHref = (parts: readonly Part[]) => {
@@ -128,6 +132,8 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 					picksAt(concert) && piece?.sheet && !locked
 						? { concert: concert!.id, current: picked.length === 1 && sections.includes(picked[0]) ? picked[0] : '' }
 						: null,
+				// "Bitte proben" (#615): what they asked for here; null where it can't be asked.
+				ask: askAt(concert, item.pieceId),
 				notes: notesFor(item, concert),
 				position: position(item),
 				title: item.title,

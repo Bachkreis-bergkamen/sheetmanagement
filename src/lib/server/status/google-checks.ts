@@ -5,14 +5,11 @@ import { driveWriteEnabled, getGoogle, requireSetting } from '#lib/server/servic
 import { dateOnly, dateTime, describeError, type Check } from './check.ts';
 
 /** The service account, and through it the Drive archive and the calendar, which wait for it. */
-export async function googleChecks(): Promise<{ account: Check; drive: Check; calendar: Check }> {
-	const { check: account, email } = await accountCheck();
-	if (account.state !== 'ok') {
-		const skipped: Check = { state: 'missing', details: [], problem: t.status.accountFirst };
-		return { account, drive: skipped, calendar: skipped };
-	}
-	const [drive, calendar] = await Promise.all([driveCheck(email), calendarCheck(email)]);
-	return { account, drive, calendar };
+export function googleChecks(): { account: Promise<Check>; drive: Promise<Check>; calendar: Promise<Check> } {
+	const account = accountCheck();
+	const after = (check: (email?: string) => Promise<Check>) =>
+		account.then(({ check: { state }, email }): Check | Promise<Check> => (state === 'ok' ? check(email) : { state: 'missing', details: [], problem: t.status.accountFirst }));
+	return { account: account.then(({ check }) => check), drive: after(driveCheck), calendar: after(calendarCheck) };
 }
 
 async function accountCheck(): Promise<{ check: Check; email?: string }> {

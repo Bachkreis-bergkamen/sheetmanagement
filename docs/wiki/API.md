@@ -93,6 +93,14 @@ The instruments someone ticked under **Website → Gerade suchen wir** (right *w
 { "version": 1, "orchestra": "Musterorchester", "wanted": [{ "orchestra": "EO", "instrument": "Bratsche" }] }
 ```
 
+### `GET /api/offene-proben`: open rehearsals
+
+Upcoming rehearsals someone opened on their page (right *termine.planen*), soonest first: day, place and the pieces of the rehearsal plan, never the calendar's note. Only rehearsals in which nobody but `adultOrchestras` (orchestra config) plays; one that a youth orchestra joins leaves the list by itself. Cached for 1 minute.
+
+```json
+{ "version": 1, "orchestra": "Musterorchester", "rehearsals": [{ "id": "…", "start": "2027-01-18T19:00:00+01:00", "end": "2027-01-18T21:00:00+01:00", "location": "Aula", "orchestras": ["EO"], "pieces": [{ "title": "Morgenstimmung", "composer": "Edvard Grieg" }] }] }
+```
+
 ### `GET /api/fotos`: photos for the website
 
 Photos approved and marked public on **Fotos & Eindrücke** (feature *album*), newest album first. 404 while the feature is off.
@@ -267,7 +275,7 @@ These serve the app's own pages. They need the **session cookie** of a signed-in
 
 | Method and address | What |
 |---|---|
-| `GET /api/suche` | Every piece and concert, for the quick search (Ctrl+K) |
+| `GET /api/suche` | Every piece and concert, and what the app can do, for the quick search (Ctrl+K) |
 | `GET /api/noten/{fileId}` | One part's PDF from the archive, fetched by the service account |
 | `GET /api/hoerbeispiel/{fileId}` | An audio file of a piece's folder, with `Range` support |
 | `GET /api/offline` | What the service worker keeps offline (feature *offline*) |

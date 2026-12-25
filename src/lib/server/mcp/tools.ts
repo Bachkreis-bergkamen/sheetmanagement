@@ -232,7 +232,7 @@ const listDates: Tool = {
 			from: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'First day, YYYY-MM-DD; default today.' },
 			days: { type: 'integer', minimum: 1, maximum: 365, default: 60, description: 'How many days from `from`.' },
 			type: { type: 'string', enum: [...TYPES], description: 'Only dates of this type.' },
-			unanswered: { type: 'boolean', description: 'Only dates waiting for the member’s answer: not answered yet, rehearsals only of their own orchestras.' }
+			unanswered: { type: 'boolean', description: 'Only dates waiting for the member’s answer: not answered yet, and only of their own orchestras.' }
 		},
 		additionalProperties: false
 	},
@@ -337,7 +337,7 @@ const logPractice: Tool = {
 	async run(args, context) {
 		const minutes = integer(args, 'minutes', 1, 240);
 		if (!(await recordPractice(context.email, minutes * 60))) {
-			throw new ToolError(`Practice time is off for this member. They can turn it on under ${context.origin}/profil#daten.`);
+			throw new ToolError(`Practice time is off for this member. They can turn it on under ${context.origin}/ueben/zeit.`);
 		}
 		return { saved: true, minutes };
 	}

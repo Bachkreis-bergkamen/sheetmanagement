@@ -109,7 +109,7 @@
 
 		<div class="account">
 			{#if user}
-				<a class="who" href="/profil" class:active={current === '/profil'} aria-current={current === '/profil' ? 'page' : undefined} onclick={() => (open = false)}>
+				<a class="who" href="/profil" class:active={current === '/profil' || current?.startsWith('/profil/')} aria-current={current === '/profil' ? 'page' : undefined} onclick={() => (open = false)}>
 					<Avatar name={user.name} instrument={user.instrument} />
 					<span class="who-text">
 						<strong>{user.name}</strong>

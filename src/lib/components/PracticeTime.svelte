@@ -9,7 +9,7 @@
 	import PracticeTree from './PracticeTree.svelte';
 	import Segmented from './Segmented.svelte';
 
-	/** Practice time on /profil: the opt-in, the week and month overview, and the tree. Only ever the member's own. */
+	/** Practice time on /ueben/zeit: the opt-in, the week and month overview, and the tree. Only ever the member's own. */
 	let {
 		on,
 		days,
@@ -48,8 +48,6 @@
 </script>
 
 <section class="ui-card practice" id="probenzeit">
-	<h3><Icon name="clock" size={18} />{t.practice.title}</h3>
-	<p class="ui-hint">{t.practice.lead}</p>
 	<p class="private"><Icon name="shield" size={14} />{t.practice.private}</p>
 
 	{#if !on && !days.length}
@@ -137,14 +135,6 @@
 	.practice {
 		display: grid;
 		gap: var(--space-3);
-	}
-
-	h3 {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		margin: 0;
-		font-size: var(--text-lg);
 	}
 
 	p {

@@ -48,12 +48,12 @@
 >
 	<!-- One raised thumb that slides to the choice, instead of each button lighting up. -->
 	<span class="thumb" aria-hidden="true"></span>
-	{#each options as option (option.value)}
+	{#each options as option, i (option.value)}
 		<button
 			type="button"
 			role="radio"
 			aria-checked={value === option.value}
-			tabindex={value === option.value ? 0 : -1}
+			tabindex={value === option.value || (i === 0 && !options.some((each) => each.value === value)) ? 0 : -1}
 			aria-label={iconOnly ? option.label : undefined}
 			title={iconOnly ? option.label : undefined}
 			class:active={value === option.value}

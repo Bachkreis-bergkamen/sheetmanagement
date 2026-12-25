@@ -113,6 +113,16 @@ describe('sign-ups', () => {
 		expect(JSON.stringify(shown)).not.toContain('krank');
 	});
 
+	it('ask only members of its orchestras; the others can still answer', async () => {
+		const mia = { ...member(MIA.email, MIA.name, 'Geige'), orchestras: ['A'] };
+		data.access = { members: [mia], membersByEmail: new Map([[mia.email, mia]]) };
+		const concert = event('k', 'konzert', 2);
+		expect(await eventSignups(concert, 'B', signedIn())).toMatchObject({ state: 'ready', notAskedFor: 'B' });
+		expect(await eventSignups(concert, 'A, B', signedIn())).toMatchObject({ notAskedFor: undefined });
+		expect(await eventSignups(concert, undefined, signedIn())).toMatchObject({ notAskedFor: undefined });
+		expect(await answerEvent('k', post({ answer: 'yes' }), signedIn())).toEqual({ signupSaved: true });
+	});
+
 	it('show names, comments and the seating plan with the right for it', async () => {
 		expect(await eventSignups(event('k', 'konzert', 2), undefined, signedIn(['anmeldungen.sehen']))).toMatchObject({
 			seeAll: true,

@@ -17,7 +17,8 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	// Everything starts at once (#349): the cached sheet and calendar, and the reads from D1, which
 	// used to wait for the library first. The Dienste only wait for the dates to filter them by.
-	// A member's next rehearsal is one of their own orchestras, also when they plan everyone's.
+	// A member's next rehearsal is one of their own orchestras, also when they plan everyone's. So is
+	// their next concert; only without one, another orchestra's is shown, and that asks for no answer.
 	const libraryRead = timed(locals, 'library', getLibrary());
 	const seenRead = libraryRead.then(async (library) => {
 		const [shown, asked] = await timed(locals, 'shown', Promise.all([shownDates(library, locals), askedDates(library, locals)]));
@@ -50,9 +51,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 	]);
 	const result = library.schedule;
 	if (!result.ok)
-		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, help: [], news, info: {}, lookBack: null, recall, remembered };
+		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, concertAsks: false, help: [], news, info: {}, lookBack: null, recall, remembered };
 
-	const nextConcert = upcoming.find((event) => event.type === 'konzert') ?? null;
+	const concerts = upcoming.filter((event) => event.type === 'konzert');
+	const nextConcert = concerts.find(asked) ?? concerts[0] ?? null;
 	const nextRehearsal = upcoming.find((event) => (event.type === 'probe' || event.type === 'generalprobe') && asked(event)) ?? null;
 	const program = nextConcert
 		? (library.concertsById.get(nextConcert.id)?.program ?? []).map(({ title, pieceId }) => ({ title, pieceId }))
@@ -97,6 +99,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		info: Object.fromEntries([nextRehearsal, nextConcert].flatMap((event) => (event && info.has(event.id) ? [[event.id, info.get(event.id)!]] : []))),
 		// "Bist du dabei?" right on the cards: the member's answers, null without sign-ups.
 		answers,
+		// The concert of another orchestra, shown without the question.
+		concertAsks: !!nextConcert && asked(nextConcert),
 		// Around New Year: the member's own look back (#592), from what is loaded here anyway.
 		lookBack: offeredYear(library, answers),
 		recall,

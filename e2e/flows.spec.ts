@@ -314,6 +314,13 @@ test('quick search jumps to a piece and to a page', async ({ page }) => {
 	await search.fill('kalender');
 	await search.press('Enter');
 	await expect(page).toHaveURL(/\/kalender$/);
+
+	// What sits inside a page is found too, also by another word for it.
+	await page.keyboard.press('Control+k');
+	await search.fill('zufall');
+	await expect(page.getByRole('option', { name: /Zufallsstück spielen/ })).toBeVisible();
+	await search.press('Enter');
+	await expect(page).toHaveURL(/\/ueben\/[^/]+\?zufall=/);
 });
 
 test('picking an instrument from the grid (#165)', async ({ page }) => {
@@ -464,7 +471,7 @@ test('a rehearsal note shows on the start page until the next rehearsal (#145)',
 
 test('a member downloads their own data (#158)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/daten');
 	const download = page.waitForEvent('download');
 	await page.getByRole('link', { name: 'Meine Daten herunterladen' }).click();
 	const file = await download;
@@ -486,7 +493,7 @@ test('a member downloads their own data (#158)', async ({ page }) => {
 
 test('a borrower asks to keep an instrument longer, and hears yes (#549)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/leihinstrumente');
 	const mine = page.locator('#leihinstrumente');
 	await mine.getByText('Länger behalten').click();
 	await mine.getByLabel('Behalten bis').fill('2031-07-15');
@@ -504,14 +511,14 @@ test('a borrower asks to keep an instrument longer, and hears yes (#549)', async
 	await expect(page.getByRole('button', { name: 'Einverstanden' })).toBeHidden();
 
 	await switchRole(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/leihinstrumente');
 	await expect(mine).toContainText('2031');
 	await expect(mine.getByText('noch keine Antwort')).toBeHidden();
 });
 
 test('a borrower confirms the instrument, and a check is entered with its cost (#296)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/leihinstrumente');
 	const mine = page.locator('#leihinstrumente');
 	await expect(mine).toContainText('kleiner Kratzer an der Zarge');
 	await mine.locator('form.receipt').getByRole('button').click();
@@ -552,7 +559,7 @@ test('a photo of the condition, seen by the keeper and the borrower only (#296)'
 
 	// The borrower sees it on their profile (who doesn't: lending-photos.test.ts).
 	await switchRole(page, 'mitglied');
-	await open(page, '/profil');
+	await open(page, '/profil/leihinstrumente');
 	await expect(page.locator('#leihinstrumente').getByRole('img', { name: 'Kratzer an der Zarge' })).toBeVisible();
 	await expectAccessible(page);
 });
@@ -592,6 +599,23 @@ test('an editor ticks the instruments the website asks for', async ({ page }) =>
 	await page.getByRole('region', { name: 'Gerade suchen wir' }).getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	expect((await wanted()).map((seat: { instrument: string }) => seat.instrument)).toEqual(['Fagott', 'Bratsche']);
+});
+
+test('a planner opens a rehearsal of the grown-ups to visitors of the website', async ({ page }) => {
+	const invited = async () => (await (await page.request.get('/api/offene-proben')).json()).rehearsals;
+	expect(await invited()).toEqual([]);
+	await open(page, '/kalender/demo-probe-weihnacht-1');
+	await page.getByRole('button', { name: 'Auf der Website einladen' }).click();
+	await expect(page.getByText('Steht auf der Website')).toBeVisible();
+	await expectAccessible(page);
+	expect(await invited()).toMatchObject([{ id: 'demo-probe-weihnacht-1', orchestras: ['EO'] }]);
+	await page.getByRole('button', { name: 'Wieder schließen' }).click();
+	await expect(page.getByText('Nur für Mitglieder')).toBeVisible();
+	expect(await invited()).toEqual([]);
+
+	// Where young players take part, there is nothing to open.
+	await open(page, '/kalender/demo-probe-a');
+	await expect(page.getByRole('heading', { name: 'Offene Probe' })).toHaveCount(0);
 });
 
 test('an editor clicks a text in the website itself and sees the change while typing', async ({ page }) => {
@@ -776,6 +800,18 @@ test('an organiser publishes a trip for the website, and withdraws it (#334)', a
 	await box.getByRole('button', { name: 'Zurückziehen' }).click();
 	await expect(box).toContainText('nicht veröffentlicht');
 	expect((await feed()).upcoming).toEqual([]);
+});
+
+test("a planner isn't asked about another orchestra's rehearsal, but can answer", async ({ page }) => {
+	await resetDemo(page, 'verwaltung');
+	await open(page, '/kalender/demo-probe-a');
+	await expect(page.getByText('Dieser Termin ist für A.')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Bist du dabei?' })).toHaveCount(0);
+	await expectAccessible(page);
+	await page.getByText('Trotzdem antworten').click();
+	await page.getByRole('button', { name: 'Ich komme' }).click();
+	await expect(page.getByRole('heading', { name: 'Bist du dabei?' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Ich komme' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test("an organiser isn't asked to come on another orchestra's trip, but can", async ({ page }) => {

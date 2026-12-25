@@ -20,8 +20,8 @@
 	import { STAGES } from '#lib/practice/drills/progression.ts';
 
 	let { data, form } = $props();
-	/** "Mitglied einladen" on the dashboard lands here with the invitation open. */
-	const inviting = page.url.searchParams.has('einladen');
+	/** "Mitglied einladen" on the dashboard and in the quick search lands here with the invitation open. */
+	const inviting = $derived(page.url.searchParams.has('einladen'));
 	/** Disables the buttons while a change is saved, and keeps the scroll position. */
 	const saving = new FormState();
 	const submit = saving.submit({ reset: true });
@@ -336,6 +336,7 @@
 				</label>
 				<FilterPanel bind:value={chosen} items={searched} groups={filterGroups} label={t.pieces.filter} size="large" />
 				<label class="check"><input type="checkbox" bind:checked={showEmails} />{t.admin.showEmails}</label>
+				{#if data.orchestras.length > 1}<a class="btn ghost small" href="/admin/orchesterwechsel"><Icon name="users" size={14} />{t.orchestraSwitch.link}</a>{/if}
 				<span class="meta result">{t.admin.memberCount(members.length)}</span>
 			</div>
 		{/if}

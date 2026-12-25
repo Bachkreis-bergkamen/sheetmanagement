@@ -1,7 +1,12 @@
 <script lang="ts" module>
+	import type { Feature } from '#lib/server/search-features.ts';
+
 	interface Index {
 		pieces: { id: string; title: string; composer?: string; search: string; instruments: string[]; songs?: string[]; notes: string[] }[];
 		concerts: { id: string; title: string; when: string; dateKey: string; search: string }[];
+		/** What the app can do besides the menu's pages, and other words for those pages by address. */
+		features?: Feature[];
+		pageWords?: Record<string, string>;
 		today: string;
 	}
 
@@ -23,14 +28,14 @@
 	import { goto } from '$app/navigation';
 	import * as t from '#lib/i18n/texts.ts';
 	import { readLocalJson, writeLocalJson } from '#lib/local-storage.ts';
-	import { searchText } from '#lib/music/text.ts';
+	import { foundBy, searchText } from '#lib/music/text.ts';
 	import { findPiece } from '#lib/music/piece-search.ts';
 	import type { NavGroup } from '#lib/nav.ts';
 	import Icon, { type IconName } from './Icon.svelte';
 	import Nothing from './Nothing.svelte';
 
 	/**
-	 * Jump anywhere with Ctrl+K (⌘K on a Mac): pages, pieces and concerts, searched while typing.
+	 * Jump anywhere with Ctrl+K (⌘K on a Mac): pages, features, pieces and concerts, searched while typing.
 	 * Without a search it shows what comes up next and what was opened last on this device.
 	 */
 	let { groups, open = $bindable(false) }: { groups: NavGroup[]; open?: boolean } = $props();
@@ -74,6 +79,9 @@
 		groups.flatMap((group) => group.items.map((item): Hit => ({ href: item.href, title: item.label, sub: group.label, icon: item.icon })))
 	);
 
+	// Left out while an index cached from before they were in it (up to 5 minutes) is used.
+	const features = $derived<(Hit & { words?: string })[]>(data?.features ?? []);
+
 	const sections = $derived.by(() => {
 		const words = searchText(query).split(/\s+/).filter(Boolean);
 		const matches = (text: string) => words.every((word) => text.includes(word));
@@ -91,7 +99,8 @@
 			return [
 				{ label: t.quickSearch.recent, hits: recent },
 				{ label: t.quickSearch.upcoming, hits: upcoming },
-				{ label: t.quickSearch.pages, hits: pages }
+				{ label: t.quickSearch.pages, hits: pages },
+				{ label: t.quickSearch.features, hits: features }
 			].filter((section) => section.hits.length);
 		}
 		// The archive's own matching: by title, composer, a part or a note, with the reason shown.
@@ -117,7 +126,11 @@
 		return [
 			{
 				label: t.quickSearch.pages,
-				hits: byStart(pages.filter((page) => matches(searchText(page.title, page.sub))))
+				hits: byStart(pages.filter((page) => foundBy(words, searchText(page.title, page.sub), data?.pageWords?.[page.href])))
+			},
+			{
+				label: t.quickSearch.features,
+				hits: byStart(features.filter((feature) => foundBy(words, searchText(feature.title, feature.sub), feature.words)))
 			},
 			{
 				label: t.quickSearch.pieces,
@@ -148,8 +161,8 @@
 
 	function choose(hit: Hit | undefined) {
 		if (!hit) return;
-		// Pieces and concerts are remembered for next time; pages are always listed anyway.
-		if (!hit.more && !pages.some((page) => page.href === hit.href)) {
+		// Pieces and concerts are remembered for next time; pages and features are always listed anyway.
+		if (!hit.more && ![...pages, ...features].some((page) => page.href === hit.href)) {
 			const next = [hit, ...recent.filter((other) => other.href !== hit.href)].slice(0, 4);
 			writeLocalJson(RECENT, next);
 		}
@@ -215,7 +228,8 @@
 			{#each sections as section (section.label)}
 				<div class="group" role="group" aria-label={section.label}>
 					<p class="heading" aria-hidden="true">{section.label}</p>
-					{#each section.hits as hit (hit.href)}
+					<!-- Two features can sit in one place, so the title counts too. -->
+					{#each section.hits as hit (`${hit.href} ${hit.title}`)}
 						{@const i = hits.indexOf(hit)}
 						<!-- The keyboard stays in the search field (arrows and Enter), so options only take clicks. -->
 						<!-- svelte-ignore a11y_click_events_have_key_events -->

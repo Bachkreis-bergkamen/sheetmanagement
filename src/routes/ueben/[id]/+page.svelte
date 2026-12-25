@@ -182,7 +182,7 @@
 			{/if}
 		</p>
 	{:else if data.own}
-		<p class="clock off"><Icon name="clock" size={16} /><span>{t.practice.viewer.notCounting} <a href="/profil#probenzeit">{t.practice.viewer.turnOn}</a></span></p>
+		<p class="clock off"><Icon name="clock" size={16} /><span>{t.practice.viewer.notCounting} <a href="/ueben/zeit">{t.practice.viewer.turnOn}</a></span></p>
 	{/if}
 </div>
 

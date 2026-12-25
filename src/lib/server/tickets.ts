@@ -164,7 +164,7 @@ export async function reserve(concertId: string, body: Record<string, unknown>, 
 	const path = `/karte/${order.id}`;
 	const origin = (await mailAccount())?.origin ?? null;
 	const url = origin ? `${origin}${path}` : null;
-	const mailed = await sendMail(person.email, t.tickets.mail.subject(event.displayTitle), confirmationText(event, sale, order, tickets, url)).catch(() => false);
+	const mailed = await sendMail(person.email, t.tickets.mail.subject(event.displayTitle), confirmationText(event, sale, order, tickets, url), ticketButton(url)).catch(() => false);
 	return { ok: true, orderId: order.id, path, url, mailed };
 }
 
@@ -195,7 +195,7 @@ export async function giveFreeTickets(concertId: string, fields: { name: unknown
 	const path = `/karte/${order.id}`;
 	const origin = (await mailAccount())?.origin ?? null;
 	const url = origin ? `${origin}${path}` : null;
-	const mailed = guest.email ? await sendMail(guest.email, t.tickets.free.subject(event.displayTitle), confirmationText(event, sale, order, tickets, url)).catch(() => false) : false;
+	const mailed = guest.email ? await sendMail(guest.email, t.tickets.free.subject(event.displayTitle), confirmationText(event, sale, order, tickets, url), ticketButton(url)).catch(() => false) : false;
 	return { ok: true, orderId: order.id, path, url, mailed };
 }
 
@@ -209,6 +209,9 @@ export function orderLines(sale: TicketSale, tickets: Ticket[]) {
 	}
 	return [...lines.values()];
 }
+
+/** The mail's button to the tickets, where they have an address. */
+const ticketButton = (url: string | null) => (url ? { button: { label: t.tickets.mail.open, url } } : {});
 
 export function confirmationText(event: ShownEvent, sale: TicketSale, order: TicketOrder, tickets: Ticket[], url: string | null): string {
 	const m = t.tickets.mail;

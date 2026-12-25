@@ -5,6 +5,7 @@ export const email = {
 	hello: (name: string) => (name ? `Hallo ${name},` : 'Hallo,'),
 	answerLinks: 'Antworten:',
 	openInApp: 'In der App:',
+	openButton: 'In der App öffnen',
 	footer: (orchestra: string, profile: string) => `${orchestra}\nKeine Erinnerungen mehr per E-Mail: ${profile}`,
 	answerTitle: 'Deine Antwort',
 	answerLead: (name: string) => (name ? `${name}, bist du dabei?` : 'Bist du dabei?'),

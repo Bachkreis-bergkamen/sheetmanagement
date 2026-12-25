@@ -9,6 +9,13 @@ test('a round of note reading: full screen, an answer, and the overview knows it
 	await expect(page.getByRole('button', { name: 'Test machen' })).toBeHidden();
 	await expectAccessible(page);
 
+	// What's still locked is one line, with what's missing; a tap opens it (#626).
+	const locked = page.locator('details').filter({ hasText: 'Intervalle' }).first();
+	await expect(locked).toContainText(/noch \d+ Tonarten/);
+	await locked.locator('summary').click();
+	await expect(locked.getByText(/Tonarten sicher \(jetzt \d+\)/)).toBeVisible();
+	await expectAccessible(page);
+
 	const card = page.locator('.kind').filter({ has: page.getByRole('heading', { name: 'Noten lesen' }) });
 	await card.getByRole('button', { name: 'Los' }).click();
 	const round = page.getByRole('region', { name: 'Noten lesen' });

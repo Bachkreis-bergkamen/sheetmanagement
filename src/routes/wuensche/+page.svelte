@@ -14,6 +14,10 @@
 
 	// The tab is also in the URL (?art=funktion), so a link can point at feature requests.
 	let kind: WishKind = $state(page.url.searchParams.get('art') === 'funktion' ? 'feature' : 'piece');
+	// Also when the quick search asks for it on this very page.
+	$effect(() => {
+		if (page.url.searchParams.get('art') === 'funktion') kind = 'feature';
+	});
 	const shown = $derived(data.wishes.filter((wish) => wish.kind === kind));
 	const counts = $derived({
 		piece: data.wishes.filter((wish) => wish.kind === 'piece').length,

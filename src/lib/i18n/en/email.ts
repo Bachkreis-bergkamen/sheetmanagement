@@ -7,6 +7,7 @@ export const email: Texts['email'] = {
 	hello: (name: string) => (name ? `Hello ${name},` : 'Hello,'),
 	answerLinks: 'Answer:',
 	openInApp: 'In the app:',
+	openButton: 'Open in the app',
 	footer: (orchestra: string, profile: string) => `${orchestra}\nNo more reminders by email: ${profile}`,
 	answerTitle: 'Your answer',
 	answerLead: (name: string) => (name ? `${name}, are you coming?` : 'Are you coming?'),

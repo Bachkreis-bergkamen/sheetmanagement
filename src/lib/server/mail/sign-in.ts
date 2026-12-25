@@ -44,6 +44,7 @@ async function sendPasswordLink(email: string, origin: string): Promise<void> {
 	const member = (await getAccessList())?.membersByEmail.get(email);
 	const firstName = member?.name.split(/\s+/)[0] ?? '';
 	const name = orchestra().name;
-	if (account) await sendMail(email, t.password.resetSubject(name), t.password.resetBody(firstName, link));
-	else await sendMail(email, t.password.newSubject(name), t.password.newBody(firstName, name, link));
+	const button = { label: t.password.setTitle, url: link };
+	if (account) await sendMail(email, t.password.resetSubject(name), t.password.resetBody(firstName, link), { button });
+	else await sendMail(email, t.password.newSubject(name), t.password.newBody(firstName, name, link), { button });
 }

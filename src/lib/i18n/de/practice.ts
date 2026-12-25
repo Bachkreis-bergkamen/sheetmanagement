@@ -1,4 +1,4 @@
-/** Practice time ("Übezeit"): opt-in on /profil, only visible to the member. */
+/** Practice time ("Übezeit"): opt-in on /ueben/zeit, only visible to the member. */
 export const practice = {
 	title: 'Übezeit',
 	lead: 'Wie lange du die Noten deines Instruments geöffnet hattest, nach Woche und Monat, und ein Baum, der damit wächst.',
@@ -13,6 +13,7 @@ export const practice = {
 	confirmDelete: 'Deine ganze aufgezeichnete Übezeit löschen? Das lässt sich nicht rückgängig machen; der Baum fängt wieder als Samen an.',
 	deleted: 'Gelöscht.',
 	failed: 'Das hat nicht geklappt. Bitte gleich noch einmal versuchen.',
+	unavailable: 'Deine Übezeit lässt sich gerade nicht laden. Bitte versuch es gleich noch einmal.',
 	week: 'Woche',
 	month: 'Monat',
 	view: 'Zeitraum',
@@ -38,7 +39,7 @@ export const practice = {
 		full: 'Dieses Öffnen hat 3 Stunden gezählt. Öffne die Stimme neu, um weiterzuzählen.',
 		stopped: 'Übezeit ist ausgeschaltet; hier zählt nichts mehr.',
 		notCounting: 'Übezeit ist aus.',
-		turnOn: 'Im Profil einschalten',
+		turnOn: 'Übezeit einschalten',
 		/** On to the pieces before and after on the programme. */
 		neighbours: 'Weitere Stücke im Programm',
 		previous: 'Vorheriges Stück',

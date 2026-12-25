@@ -32,6 +32,12 @@ vi.mock('#lib/version.ts', () => ({ APP_COMMIT: 'abc1234', versionLabel: () => '
 const { googleChecks } = await import('./google-checks.ts');
 const { dataCheck, errorsCheck, jobsCheck, mailCheck, pushCheck, signInCheck, storeCheck, versionCheck } = await import('./app-checks.ts');
 
+/** The three Google checks, once each has answered. */
+async function google3() {
+	const { account, drive, calendar } = googleChecks();
+	return { account: await account, drive: await drive, calendar: await calendar };
+}
+
 const signInOn = { mode: 'on', problems: [] as string[], bootstrapAdmins: ['vera@example.org'], sessionSecret: 'x' };
 const utc = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 
@@ -49,7 +55,7 @@ beforeEach(() => {
 
 describe('Google', () => {
 	it('is fine when the account, the archive and the calendar answer', async () => {
-		const checks = await googleChecks();
+		const checks = await google3();
 		expect(Object.values(checks).map((check) => check.state)).toEqual(['ok', 'ok', 'ok']);
 		expect(checks.drive.details).toContain(t.status.archiveCounts(1, 2));
 		expect(checks.calendar.details).toContain(t.status.events(1));
@@ -59,17 +65,24 @@ describe('Google', () => {
 		google.get.mockImplementation(() => {
 			throw new Error('kaputter Schlüssel');
 		});
-		const checks = await googleChecks();
+		const checks = await google3();
 		expect(checks.account).toMatchObject({ state: 'error', problem: 'kaputter Schlüssel', hint: t.status.keyHint });
 		expect(checks.drive).toMatchObject({ state: 'missing', problem: t.status.accountFirst });
 		expect(google.archive).not.toHaveBeenCalled();
 		expect(google.events).not.toHaveBeenCalled();
 	});
 
+	it('shows the account while the archive and the calendar are still being asked (#634)', async () => {
+		google.archive.mockReturnValue(new Promise(() => {}));
+		const checks = googleChecks();
+		expect((await checks.account).state).toBe('ok');
+		expect((await checks.calendar).state).toBe('ok');
+	});
+
 	it('says whom to share with, and that an archive not read yet is no error', async () => {
 		google.events.mockRejectedValue(new GoogleApiError(404, 'Not found', 'https://calendar'));
 		google.archive.mockRejectedValue(new CacheMissError('archiv'));
-		const { drive, calendar } = await googleChecks();
+		const { drive, calendar } = await google3();
 		expect(calendar).toMatchObject({ state: 'error', hint: expect.stringContaining('dienst@example.org') });
 		expect(drive).toMatchObject({ state: 'missing', problem: t.status.indexNotBuilt });
 	});

@@ -295,7 +295,7 @@ export const drills: Texts['drills'] = {
 		title: 'Placement',
 		offer: 'Been playing a while?',
 		offerLead:
-			'A short test (about three minutes) finds out what you already know well: reading notes, keys, intervals. That isn’t practised as new, just checked briefly over the next few days.',
+			'A short test (about three minutes) finds out what you already know. You won’t have to practise that from the start again.',
 		start: 'Take the test',
 		skip: 'Start from the beginning',
 		done: 'Placement done',
@@ -368,7 +368,7 @@ export const drills: Texts['drills'] = {
 	ladder: 'Clefs step by step',
 	clefLocked: (clef: string, before: string, have: number, need: number) => `${clef}: comes when ${need} notes in the ${before} are secure (now ${have}).`,
 	newClef: (clef: string) => `Unlocked: ${clef}!`,
-	treeLink: 'Your practice tree in your profile',
+	treeLink: 'Your practice tree and practice time',
 	whichMelody: 'Which melody did you hear?',
 	melodyLabel: (n: number) => `Melody ${n}`,
 	melodyWas: (n: number) => `It was melody ${n}. Listen again for where they differ.`,
@@ -390,12 +390,17 @@ export const drills: Texts['drills'] = {
 	stageOpen: (open: number, of: number) => (open === of ? 'all unlocked' : `${open} of ${of} unlocked`),
 	stagesLabel: 'Your stages',
 	progress: 'Your progress',
-	lockedUntil: 'Opens when you’re ready:',
 	locked: 'Still locked',
 	need: (of: string, count: number, have: number) =>
 		of === 'sightLevel'
 			? `Sight-reading level ${count} (now ${Math.max(1, have)})`
 			: `${count} ${{ notes: 'notes read securely', keys: 'keys secure', rhythm: 'rhythms secure', play: 'notes played securely', ear: 'intervals secure' }[of] ?? of} (now ${have})`,
+	missing: (needs: { of: string; count: number; have: number }[]) =>
+		needs
+			.map(({ of, count, have }) =>
+				of === 'sightLevel' ? `sight-reading level ${count}` : `${count - have} more ${{ notes: 'notes read securely', keys: 'keys', rhythm: 'rhythms', play: 'notes played', ear: 'intervals' }[of] ?? of}`
+			)
+			.join(', '),
 	newDrills: (names: string[]) => `Newly unlocked: ${names.join(', ')}!`,
 	badges: {
 		title: 'Badges',
@@ -430,14 +435,15 @@ export const drills: Texts['drills'] = {
 	chosenNoneLead: 'The members’ list has no instrument the exercises know. Choose yours under “change”.',
 	chosenOk: 'Fine',
 	change: 'change',
+	changeInstrument: 'Change instrument',
 	changeHint: (more: boolean) =>
 		more
 			? 'The exercises choose the clef themselves, by your instrument and how far you are. Setting it by hand is rarely needed.'
 			: 'The exercises use your instrument’s clef. Set one only to learn to read another.',
 	auto: 'automatic',
 	treeTitle: 'Practice tree',
-	treeStart: 'Turn it on in your profile',
-	treeOff: 'Turn on “Record practice time” in your profile and your practice tree grows with these rounds too.',
+	treeStart: 'Turn on practice time',
+	treeOff: 'Turn on “Record practice time” and your practice tree grows with these rounds too.',
 	reset: 'Delete progress',
 	confirmReset: 'Delete all your practice progress, on all your devices? This can’t be undone.',
 	letters: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],

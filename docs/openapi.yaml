@@ -91,6 +91,18 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/OpenSeats' }
+  /api/offene-proben:
+    get:
+      tags: [Website]
+      summary: Rehearsals anyone may come and try
+      description: Only upcoming ones a planner opened, and only of the orchestras of grown-ups. Cached 1 minute.
+      operationId: listOpenRehearsals
+      responses:
+        '200':
+          description: Soonest first; empty when there are none
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OpenRehearsals' }
   /api/fotos:
     get:
       tags: [Website]
@@ -634,6 +646,30 @@ components:
             type: object
             required: [orchestra, instrument]
             properties: { orchestra: { type: string, description: Short name }, instrument: { type: string } }
+    OpenRehearsals:
+      type: object
+      required: [version, orchestra, rehearsals]
+      properties:
+        version: { type: integer, const: 1 }
+        orchestra: { type: string }
+        rehearsals:
+          type: array
+          items:
+            type: object
+            required: [id, start, end, orchestras, pieces]
+            properties:
+              id: { type: string }
+              start: { type: string, format: date-time }
+              end: { type: string, format: date-time }
+              location: { type: string }
+              orchestras: { type: array, items: { type: string, description: Short name } }
+              pieces:
+                type: array
+                description: From the rehearsal plan; empty while nothing is planned
+                items:
+                  type: object
+                  required: [title]
+                  properties: { title: { type: string }, composer: { type: string } }
     TripFeed:
       type: object
       required: [version, orchestra, upcoming, past]

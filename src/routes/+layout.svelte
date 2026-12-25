@@ -268,7 +268,7 @@
 				<a
 					class="avatar"
 					href="/profil"
-					class:active={path === '/profil'}
+					class:active={path === '/profil' || path.startsWith('/profil/')}
 					title="{t.profile.title} · {t.auth.signedInAs(data.user.email)}"
 					aria-label={t.profile.title}
 				>
@@ -451,7 +451,8 @@
 		z-index: 10;
 		view-transition-name: topbar;
 		height: var(--header-height);
-		background: color-mix(in oklab, var(--bg) 78%, transparent);
+		/* Nearly solid: its links, the current one too, stay readable over a concert's black band. */
+		background: color-mix(in oklab, var(--bg) 97%, transparent);
 		backdrop-filter: saturate(1.6) blur(20px);
 		-webkit-backdrop-filter: saturate(1.6) blur(20px);
 		border-bottom: 1px solid var(--hairline);

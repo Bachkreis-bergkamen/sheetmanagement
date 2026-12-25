@@ -57,6 +57,8 @@ export interface NavPlace {
 }
 
 const ADMIN = ['mitglieder.verwalten'] as const satisfies Right[];
+/** What gives or takes away a way in, on the profile and on its areas' pages. */
+const PROFILE_CLOSED = ['password', 'link', 'appRevoke', 'feed', 'feedRevoke'] as const;
 const PIECES = ['stuecke.bearbeiten'] as const satisfies Right[];
 const PROGRAMMES = ['programme.bearbeiten'] as const satisfies Right[];
 /** Setup and status: open while sign-in is off (that's how a new deployment is set up), afterwards for admins. */
@@ -95,6 +97,8 @@ export const PAGES = {
 	'/scan-wunsch': {},
 	// The Übebereich's drills (#300): on the device, so also with sign-in off. /ueben/<file> is the practice viewer of a part, which stays.
 	'/ueben': { feature: 'drills', nav: [{ group: 'musik', label: t.nav.drills, icon: 'note' }] },
+	// The member's own practice time; it also counts while the drills are off.
+	'/ueben/zeit': {},
 	'/ueben/[id]': {},
 	'/ueben/[id]/werkzeuge': {},
 	// The random mode: picks a part and opens it in the viewer, so it stays with it when the drills are off.
@@ -149,12 +153,14 @@ export const PAGES = {
 	// Also behind the avatar in the header; in the tab bar for members (see primaryNav).
 	'/profil': {
 		parents: 'open',
-		closedToApps: ['password', 'link', 'appRevoke', 'feed', 'feedRevoke'],
+		closedToApps: PROFILE_CLOSED,
 		nav: [
 			{ group: 'mitmachen', label: t.nav.profile, icon: 'user', primary: true },
 			{ group: 'eltern', label: t.nav.profile, icon: 'user', primary: true, order: 2 }
 		]
 	},
+	// Its areas (#625), with the same forms.
+	'/profil/[area]': { parents: 'open', closedToApps: PROFILE_CLOSED },
 	'/profil/daten.json': { parents: 'open', endpoint: true },
 
 	// ------------------------------------------------------------ the Pflege: the Notenwart's desk
@@ -172,6 +178,7 @@ export const PAGES = {
 	// The error page `handle` renders for a refused Seite; parents may be refused too.
 	'/verweigert/[status]': { parents: 'open', apps: false },
 	'/admin': { rights: ADMIN, closedToApps: ['link', 'invite', 'inviteGroup', 'inviteRevoke', 'addMember', 'approve'], nav: [{ group: 'mitglieder', label: t.nav.admin, icon: 'shield', when: 'signedIn' }] },
+	'/admin/orchesterwechsel': { rights: ADMIN },
 	// Notices to the parents, shown in their area.
 	'/eltern/mitteilungen': { feature: 'parents', parents: 'open', rights: ['eltern.informieren'], nav: [{ group: 'mitglieder', label: t.nav.parentNotices, icon: 'bell', when: 'signedIn' }] },
 	// The instruments the orchestra lends to members (#296).
@@ -247,6 +254,8 @@ export const PAGES = {
 	'/api/fahrten': { feature: 'trips', public: true, endpoint: true },
 	// The instruments the website says the orchestras are looking for, ticked on /website.
 	'/api/gesucht': { public: true, endpoint: true },
+	// Rehearsals of the grown-ups' orchestras anyone may come and try, opened on their page.
+	'/api/offene-proben': { public: true, endpoint: true },
 	// The website's texts: read by anyone, sent only by the website itself (checked there).
 	'/api/website-texte': { public: true, endpoint: true },
 	'/api/fotos': { feature: 'album', public: true, endpoint: true },

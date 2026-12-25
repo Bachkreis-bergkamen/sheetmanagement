@@ -223,8 +223,8 @@ test('a pen mark is saved and still there after reloading, only for its member',
 
 	await open(page, PART);
 	await expect(page.locator('svg.marks path')).toHaveCount(2);
-	// In the member's own data export, and on their profile with a button to delete them all.
-	await open(page, '/profil');
+	// In the member's own data export, and beside their practice time with a button to delete them all.
+	await open(page, '/ueben/zeit');
 	await expect(page.getByText('Notizen in deinen Noten')).toBeVisible();
 
 	// Someone else (the demo admin, who plays nothing) may open the part and mark it, but never

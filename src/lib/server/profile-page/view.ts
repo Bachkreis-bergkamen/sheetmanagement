@@ -190,7 +190,7 @@ async function mail(email: string) {
 }
 
 /** Practice time: whether it's on and the member's own days; only ever loaded for the signed-in member. */
-async function practice(email: string) {
+export async function practice(email: string) {
 	const store = getStore();
 	const member = normalizeEmail(email);
 	try {

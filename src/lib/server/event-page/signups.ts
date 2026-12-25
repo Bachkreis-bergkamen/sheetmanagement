@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { normalizeEmail } from '#lib/access/access.ts';
+import { normalizeEmail, playsIn } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import { formatInstrument, parseInstruments, playableInstruments, sectionsOf } from '#lib/music/my-parts.ts';
 import { ANSWERS, coverage as signupCoverage, groupSections, totals, type Answer, type SectionCoverage } from '#lib/signups/signups.ts';
@@ -44,6 +44,8 @@ export async function eventSignups(event: ShownEvent, orchestra: string | undefi
 	return {
 		state: 'ready' as const,
 		mine: mine ? { answer: mine.answer, instrument: mine.instrument, comment: mine.comment } : null,
+		// Another orchestra's date doesn't ask, but whoever helps out can still answer.
+		notAskedFor: member && !playsIn(member, orchestra) ? orchestra : undefined,
 		ownInstrument: own[0] ? formatInstrument({ instrument: own[0].instrument, numbers: own[0].numbers.slice(0, 1) }) : '',
 		ownSections,
 		instruments: playableInstruments(config),

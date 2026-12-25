@@ -14,6 +14,7 @@ import * as t from '#lib/i18n/texts.ts';
 import { eventAttendance } from '#lib/server/event-page/attendance.ts';
 import { dateForm, orchestraChoice, saveDate, saveOrchestras } from '#lib/server/event-page/dates.ts';
 import { archiveEdit, eventProgram, savePartners, savePublicDetails, savePublished, syncProgramFolder } from '#lib/server/event-page/program.ts';
+import { eventOpenRehearsal, saveOpenRehearsal } from '#lib/server/event-page/open-rehearsal.ts';
 import { eventRehearsalNote, saveRehearsalNote } from '#lib/server/event-page/rehearsal-note.ts';
 import { answerEvent, eventSignups, withdrawAnswer } from '#lib/server/event-page/signups.ts';
 import { eventDateInfo, saveDateInfo } from '#lib/server/date-info.ts';
@@ -99,6 +100,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		addRehearsalUrl:
 			event.type === 'konzert' && !event.past && rights.has('termine.planen') ? `/kalender?neu=probe&konzert=${encodeURIComponent(event.id)}#termin` : undefined,
 		rehearsalNote: await eventRehearsalNote(event, schedule.ok ? schedule.events : [], locals),
+		// Whether the website invites anyone to come and try it.
+		openRehearsal: await eventOpenRehearsal(event, orchestra, locals),
 		event: { ...event, description: plainText(event.description) },
 		rehearsals: event.rehearsalIds
 			.map(lookup)
@@ -147,5 +150,6 @@ export const actions: Actions = {
 	orchestras: ({ request, locals, params }) => saveOrchestras(params.id, request, locals),
 	currentProgram: ({ request, locals, params }) => syncProgramFolder(params.id, request, locals),
 	dateInfo: ({ request, locals, params }) => saveDateInfo(params.id, request, locals),
+	openRehearsal: ({ request, locals, params }) => saveOpenRehearsal(params.id, request, locals),
 	rehearsalNote: ({ request, locals, params }) => saveRehearsalNote(params.id, request, locals)
 };
