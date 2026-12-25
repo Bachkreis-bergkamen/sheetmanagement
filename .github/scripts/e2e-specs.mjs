@@ -30,6 +30,7 @@ const ACCESS = 'e2e/access.spec.ts';
 const RECORDING = 'e2e/recording-loop.spec.ts';
 const NEWCOMERS = 'e2e/newcomers.spec.ts';
 const STAND_INS = 'e2e/stand-ins.spec.ts';
+const SECTIONALS = 'e2e/sectionals.spec.ts';
 const SWITCH = 'e2e/orchestra-switch.spec.ts';
 const ASKS = 'e2e/rehearsal-asks.spec.ts';
 const MEMORIES = 'e2e/start-memories.spec.ts';
@@ -89,12 +90,13 @@ const SHARED = [
 const ROUTES = {
 	'': [PAGES, FLOWS, TOUR, INSTALL, ACCESS, MEMORIES], // the start page: greeting, the tour's first card, the install hint, a parent's data, what it remembers
 	ueben: [PRACTICE, RECORDING],
-	'meine-noten': [PRACTICE, PAGES, FLOWS, TOUR, ASKS],
+	'meine-noten': [PRACTICE, PAGES, FLOWS, TOUR, ASKS, SECTIONALS],
 	install: [INSTALL, PAGES],
 	profil: [PAGES, FLOWS, TOUR, INSTALL],
 	admin: [PAGES, FLOWS, SWITCH, NEWCOMERS],
 	aushilfe: [STAND_INS],
-	kalender: [PAGES, FLOWS, TOUR, ACCESS, ASKS, STAND_INS],
+	termine: [PAGES, FLOWS, SECTIONALS],
+	kalender: [PAGES, FLOWS, TOUR, ACCESS, ASKS, STAND_INS, SECTIONALS],
 	stuecke: [PAGES, FLOWS, TOUR, ACCESS],
 	'manifest.webmanifest': [INSTALL],
 	'pdfjs-wasm': [PRACTICE, PAGES, FLOWS] // the score viewer's PDF engine

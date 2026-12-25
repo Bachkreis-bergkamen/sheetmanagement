@@ -44,6 +44,7 @@
 				{t.polls.by(poll.by)}
 				{#if deadline && poll.open}· {t.polls.until(deadline)}{/if}
 			</p>
+			{#if poll.place}<p class="note">{poll.place}</p>{/if}
 			{#if poll.note}<p class="note">{poll.note}</p>{/if}
 		</header>
 

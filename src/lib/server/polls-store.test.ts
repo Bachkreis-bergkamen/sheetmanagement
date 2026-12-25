@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { describeStore } from '#lib/testing/stores.ts';
 import type { NewPoll } from '#lib/polls/polls.ts';
-import { MemoryPollStore, perDatabase, SqlPollStore } from './polls-store.ts';
+import { MemoryPollStore, perDatabase, SCHEMA, SqlPollStore } from './polls-store.ts';
 import { localD1 } from './db/local-d1.ts';
 import type { D1 } from './db/sql.ts';
 
@@ -26,6 +26,20 @@ describeStore('polls', { sql: (db) => new SqlPollStore(db), memory: () => new Me
 		expect(got?.poll).toMatchObject({ title: poll.title, options: poll.options, groups: poll.groups, createdBy: vera.email });
 		expect(got?.responses).toEqual([]);
 		expect(await store.get('nope')).toBeNull();
+	});
+
+	it('keeps whom a sectional is for, and lets go of it with the poll (#622)', async () => {
+		const store = make();
+		const sectional = { section: 'Geige II', orchestra: 'EO', place: 'Musikraum' };
+		const created = await store.create({ ...poll, groups: [], sectional }, vera);
+		expect((await store.get(created.id))?.poll).toEqual(created);
+		expect(await store.unanswered('ben@example.org')).toEqual([created]);
+		await store.respond(created.id, { email: 'ben@example.org', name: 'Ben', choices: { o1: 'yes' }, updatedAt: '2027-01-01T10:00:00Z' });
+		expect((await store.answersOf('ben@example.org'))[0].poll).toEqual(created);
+		await store.remove(created.id);
+		expect(await store.list()).toEqual([]);
+		// A poll for groups has no section.
+		expect(await store.create(poll, vera)).not.toHaveProperty('sectional');
 	});
 
 	it('lists the polls not closed that someone has not answered (#347)', async () => {
@@ -118,7 +132,7 @@ describe('perDatabase (#346)', () => {
 		await store(db).list();
 		await store(db).list();
 		expect(store(db)).toBe(store(db));
-		expect(made).toHaveLength(2);
+		expect(made).toHaveLength(SCHEMA.length);
 		// Another binding (a new deployment, a test) gets its own.
 		expect(store(counting())).not.toBe(store(db));
 	});

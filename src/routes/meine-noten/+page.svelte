@@ -129,7 +129,12 @@
 				>
 			{/if}
 		</div>
-		<RandomButton />
+		<div class="ways">
+			<RandomButton />
+			{#if data.features.polls && page.data.user && data.status !== 'pausiert' && data.status !== 'inaktiv'}
+				<a class="btn secondary small" href="/termine/stimmprobe"><Icon name="users" size={16} />{t.sectionals.title}</a>
+			{/if}
+		</div>
 	{/if}
 </div>
 
@@ -187,6 +192,12 @@
 		justify-content: space-between;
 		gap: var(--space-3);
 		margin-bottom: var(--space-4);
+	}
+
+	.ways {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 
 	.picker {

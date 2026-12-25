@@ -1,9 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
-import { asksGroups, isOpen, pollFromForm } from '#lib/polls/polls.ts';
+import { isOpen, pollFromForm } from '#lib/polls/polls.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import { today } from '#lib/server/members.ts';
-import { pollStore, pollViewer, visiblePolls } from '#lib/server/polls.ts';
+import { pollStore, pollViewer, proposalChoices, visiblePolls } from '#lib/server/polls.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -12,13 +12,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const store = pollStore();
 	const viewer = await pollViewer(locals);
 	if (!viewer) error(401, t.messages.signInFirst);
-	if (!store) return { state: 'not-set-up' as const, open: [], closed: [], groups: [], plans: viewer.plans };
+	if (!store) return { state: 'not-set-up' as const, open: [], closed: [], groups: [], plans: viewer.plans, proposes: false };
 
 	const day = today();
 	const polls = await Promise.all(
 		(await visiblePolls(locals)).map(async (poll) => {
 			const responses = (await store.get(poll.id))?.responses ?? [];
-			return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email), asked: asksGroups(poll, viewer.groups) };
+			return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email), asked: viewer.asked(poll) };
 		})
 	);
 	// Groups to address a poll to: the "Gruppen" tab and whatever members have in "Gruppen".
@@ -31,7 +31,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 		open: polls.filter((poll) => isOpen(poll, day)),
 		closed: polls.filter((poll) => !isOpen(poll, day)),
 		groups: viewer.plans ? groups : [],
-		plans: viewer.plans
+		plans: viewer.plans,
+		// Whoever plays may arrange a sectional with their own section (#622).
+		proposes: !!(await proposalChoices(locals))
 	};
 };
 
