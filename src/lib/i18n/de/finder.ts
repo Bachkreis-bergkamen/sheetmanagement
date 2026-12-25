@@ -44,6 +44,7 @@ export const finder = {
 		approvePhotos: 'fotos bilder freigabe prüfen',
 		organise: 'organisation leitung admin',
 		invite: 'einladung einladungslink neues mitglied hinzufügen',
+		orchestraSwitch: 'orchester wechseln umstellen inaktiv schuljahr viele mitglieder',
 		addDate: 'termine probe konzert anlegen neu hinzufügen',
 		orchestraFeatures: 'features einschalten ausschalten module',
 		data: 'datenbank sicherung backup einrichten drive',
