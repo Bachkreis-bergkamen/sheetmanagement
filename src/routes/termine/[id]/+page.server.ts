@@ -1,7 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { bestOption, calendarLink, canSeePoll, choicesFromForm, isOpen, scoreOptions, type Poll } from '#lib/polls/polls.ts';
+import { canSeePoll } from '#lib/polls/audience.ts';
+import { bestOption, calendarLink, choicesFromForm, isOpen, scoreOptions, type Poll } from '#lib/polls/polls.ts';
 import { today } from '#lib/server/members.ts';
 import { personalLinks, pollPeople } from '#lib/server/poll-links.ts';
 import { pollStore, pollViewer, type PollViewer } from '#lib/server/polls.ts';
@@ -15,7 +16,7 @@ async function open(locals: App.Locals, id: string) {
 	if (!store) error(404, t.polls.notSetUp);
 	const found = await store.get(id);
 	// Not found and not meant for you look the same: a poll's title says nothing to others.
-	if (!found || !canSeePoll(found.poll, viewer)) error(404, t.polls.noAccess);
+	if (!found || !canSeePoll(found.poll, viewer, viewer.asked(found.poll))) error(404, t.polls.noAccess);
 	return { store, viewer, ...found };
 }
 
@@ -40,11 +41,14 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		open: isOpen(poll, today()),
 		manage,
 		waiting,
-		// Whoever has a person's link answers in their name: only for those who run the poll.
-		links: manage ? await personalLinks(poll, people, answered, url.origin) : [],
+		// Whoever has a person's link answers in their name: only for those who run the poll, and
+		// for a sectional (#622) only for organisers, not for the member who proposed it.
+		links: manage && (!poll.sectional || viewer.plans) ? await personalLinks(poll, people, answered, url.origin) : [],
+		// Nobody was sent a message about a sectional, so whoever proposed it passes it on.
+		share: poll.sectional && poll.createdBy === viewer.email && isOpen(poll, today()) ? `${url.origin}/termine/${poll.id}` : null,
 		saved: url.searchParams.has('gespeichert'),
 		// One calendar entry per chosen date: a weekend is two events.
-		calendarUrls: Object.fromEntries(chosen.map((option) => [option.id, calendarLink(poll.title, option, config.timeZone, poll.note)]))
+		calendarUrls: Object.fromEntries(chosen.map((option) => [option.id, calendarLink(poll.title, option, config.timeZone, poll.note, poll.sectional?.place)]))
 	};
 };
 

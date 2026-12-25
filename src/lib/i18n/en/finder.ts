@@ -50,6 +50,7 @@ export const finder: Texts['finder'] = {
 		approvePhotos: 'pictures approval review',
 		organise: 'organisers admin lead',
 		invite: 'invitation link new member add',
+		sectional: 'sectional section rehearsal arrange meet',
 		addDate: 'dates rehearsal concert create new add',
 		orchestraFeatures: 'modules turn on off switch',
 		data: 'database backup set up drive',

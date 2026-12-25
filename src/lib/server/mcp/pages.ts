@@ -55,6 +55,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/chronik/saison': 'The season report for the annual meeting.',
 	'/wuensche': 'Wishes for pieces and the app: add, +1; admins answer and set the status.',
 	'/termine': 'Date polls meant for the member; planners create new ones.',
+	'/termine/stimmprobe': 'Suggest a sectional rehearsal to the member’s own section: a few dates, a place, what to practise. Nobody gets a message.',
 	'/termine/[id]': 'One date poll: answer it; its planner closes it or turns it into dates.',
 	'/fahrten': 'Concert and rehearsal trips (Konzert-/Probenfahrten); organisers (fahrten.bearbeiten) create new ones.',
 	'/fahrten/[id]': 'One trip: details, the member’s (or their child’s) sign-up; for organisers who comes, its dates and settings.',

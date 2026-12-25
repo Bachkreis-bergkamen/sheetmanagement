@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestOption, calendarLink, canSeePoll, choicesFromForm, daysOf, asksGroups, isOpen, optionLabel, pollDatesByMonth, pollFromForm, scoreOptions, type Poll, type PollResponse } from './polls.ts';
+import { bestOption, calendarLink, choicesFromForm, daysOf, isOpen, optionLabel, pollDatesByMonth, pollFromForm, scoreOptions, type Poll, type PollResponse } from './polls.ts';
 
 const poll: Poll = {
 	id: 'p1',
@@ -18,19 +18,6 @@ const poll: Poll = {
 const answer = (name: string, choices: PollResponse['choices']): PollResponse => ({ email: `${name}@example.org`, name, choices, updatedAt: '' });
 
 describe('date polls', () => {
-	it('are only for their groups, whoever made them and those who plan', () => {
-		expect(canSeePoll(poll, { email: 'ben@example.org', groups: ['orga '], plans: false })).toBe(true);
-		expect(canSeePoll(poll, { email: 'ben@example.org', groups: ['Geigen'], plans: false })).toBe(false);
-		expect(canSeePoll(poll, { email: 'vera@example.org', groups: [], plans: false })).toBe(true);
-		expect(canSeePoll(poll, { email: 'ada@example.org', groups: [], plans: true })).toBe(true);
-	});
-
-	it('ask only their groups, not everyone who sees them', () => {
-		expect(asksGroups(poll, ['orga '])).toBe(true);
-		expect(asksGroups(poll, ['Geigen'])).toBe(false);
-		expect(asksGroups(poll, [])).toBe(false);
-	});
-
 	it('stay open until the end of the deadline, or until closed', () => {
 		expect(isOpen({ ...poll, deadline: '2027-02-01' }, '2027-02-01')).toBe(true);
 		expect(isOpen({ ...poll, deadline: '2027-02-01' }, '2027-02-02')).toBe(false);

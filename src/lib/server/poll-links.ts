@@ -1,6 +1,7 @@
 import { isAdminOnly, type Member } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
-import { calendarLink, asksGroups, choicesFromForm, isOpen, type Poll } from '#lib/polls/polls.ts';
+import { asks } from '#lib/polls/audience.ts';
+import { calendarLink, choicesFromForm, isOpen, type Poll } from '#lib/polls/polls.ts';
 import { authConfig } from './auth/index.ts';
 import { pollToken, readPollToken } from './auth/mail-links.ts';
 import { today } from './members.ts';
@@ -13,13 +14,13 @@ import { getAccessList } from './repertoire.ts';
  * is kept under the same address as one from the app, so both ways change the same answer.
  */
 
-/** The members a poll is for: in one of its groups, and not only an admin or parent account. */
+/** The members a poll is for: in one of its groups or its section, and not only an admin or parent account. */
 export async function pollPeople(poll: Poll): Promise<Member[]> {
 	return ((await getAccessList())?.members ?? []).filter((member) => isAsked(poll, member));
 }
 
 const isAsked = (poll: Poll, member: Member) =>
-	member.status !== 'inaktiv' && !isAdminOnly(member) && asksGroups(poll, member.groups);
+	member.status !== 'inaktiv' && !isAdminOnly(member) && asks(poll, member, today(), config);
 
 /** Each person's link, for the one who runs the poll to send; none while links can't be signed. */
 export async function personalLinks(poll: Poll, people: Member[], answered: Set<string>, origin: string) {
@@ -57,11 +58,12 @@ export async function pollByLink(token: string) {
 		id: poll.id,
 		title: poll.title,
 		note: poll.note,
+		place: poll.sectional?.place,
 		by: poll.createdByName,
 		deadline: poll.deadline,
 		options: poll.options,
 		// The dates decided on, each with a link into the person's own calendar.
-		chosen: poll.options.filter((option) => poll.chosen.includes(option.id)).map((option) => ({ option, calendarUrl: calendarLink(poll.title, option, config.timeZone, poll.note) })),
+		chosen: poll.options.filter((option) => poll.chosen.includes(option.id)).map((option) => ({ option, calendarUrl: calendarLink(poll.title, option, config.timeZone, poll.note, poll.sectional?.place) })),
 		open: isOpen(poll, today()),
 		firstName: member.name.split(/\s+/)[0],
 		answered: !!mine,
