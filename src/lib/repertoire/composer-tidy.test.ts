@@ -47,6 +47,13 @@ describe('missing composers and genres (#638)', () => {
 		expect(fills(piece('Folk Song', known))).toEqual([['genre', '', undefined]]);
 	});
 
+	it('knows a few tunes by their title, and takes no composer for a Christmas one', () => {
+		const film = [...GENRES, 'Filmmusik'];
+		expect(fillIns([piece('Pink Panther')], film).map(({ value }) => value)).toEqual(['Henry Mancini', 'Filmmusik']);
+		const anderson = { composer: 'Leroy Anderson' };
+		expect(fills(piece('Fiddle-Faddle', anderson), piece('Sleigh Ride', { ...anderson, genre: 'Weihnachten' }))).toEqual([['genre', '', undefined]]);
+	});
+
 	it('leaves a medley’s composers to its songs', () => {
 		expect(fills(piece('Medley', { contents: 'Habanera – Bizet' }))).toEqual([['genre', 'Romantik', 'composer']]);
 	});

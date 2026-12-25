@@ -205,7 +205,7 @@ export function suggestGenre(
 		[/oper\b|opera|operette|operetta/, 'Oper'],
 		[/ballett|ballet/, 'Ballett'],
 		[/marsch|march/, 'Marsch'],
-		[/jazz|swing/, 'Jazz'],
+		[/jazz|swing|\bblues\b|ragtime/, 'Jazz'],
 		[/rock/, 'Rock'],
 		[/\bpop|popsong|lied|song/, 'Pop'],
 		[/volkslied|volksmusik|folk/, 'Volksmusik']
