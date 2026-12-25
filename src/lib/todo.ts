@@ -11,6 +11,7 @@ export const TODO_KINDS: { key: string; icon: IconName; kinds: OpenItem['kind'][
 	{ key: 'attendance', icon: 'users', kinds: ['attendance'] },
 	{ key: 'report', icon: 'flag', kinds: ['report'] },
 	{ key: 'request', icon: 'user', kinds: ['request'] },
+	{ key: 'newcomer', icon: 'music', kinds: ['newcomer'] },
 	{ key: 'loan', icon: 'loan', kinds: ['loan'] },
 	{ key: 'instrument', icon: 'loan', kinds: ['instrument'] },
 	{ key: 'duty', icon: 'users', kinds: ['duty'] },

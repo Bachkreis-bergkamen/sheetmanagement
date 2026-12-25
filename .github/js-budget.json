@@ -33,7 +33,7 @@
 		"/fahrten/[id]/plan": 150,
 		"/fahrten/[id]/transport": 150,
 		"/fahrten/[id]/unterkunft": 150,
-		"/fehlende-stimmen": 155,
+		"/fehlende-stimmen": 160,
 		"/fotos": 145,
 		"/fotos/[type]/[id]": 150,
 		"/fotos/freigabe": 145,

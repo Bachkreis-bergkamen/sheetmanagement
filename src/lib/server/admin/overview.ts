@@ -9,6 +9,7 @@ import { joinDetails } from '#lib/server/auth/joins.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { isOn } from '#lib/server/env.ts';
 import { today } from '#lib/server/members.ts';
+import { newcomersPage } from '#lib/server/newcomers.ts';
 import { getAccessList, getInstrumentGroups } from '#lib/server/repertoire.ts';
 import { qrPath } from '#lib/tickets/qr.ts';
 
@@ -16,7 +17,7 @@ import { qrPath } from '#lib/tickets/qr.ts';
 export async function adminOverview(locals: App.Locals, origin: string) {
 	if (locals.auth === 'off') return { state: 'off' as const };
 
-	const [list, groups, joins] = await Promise.all([getAccessList(), getInstrumentGroups(), joinDetails().catch(() => new Map())]);
+	const [list, groups, joins, newcomers] = await Promise.all([getAccessList(), getInstrumentGroups(), joinDetails().catch(() => new Map()), newcomersPage().catch(() => null)]);
 	const day = today();
 	const auth = authConfig();
 	const ready = !!(list?.tables.members && list.tables.rights && list.tables.requests);
@@ -24,6 +25,8 @@ export async function adminOverview(locals: App.Locals, origin: string) {
 		// Drills opened for members by hand (#327), when the Übebereich is on.
 		drillUnlocks: isOn('drills') ? Object.fromEntries(await getStore().drillUnlocksAll().catch(() => new Map<string, string[]>())) : null,
 		invites: await invites(auth, origin, !!locals.app),
+		// Who asked to play along on the website (#621), answered or not.
+		newcomers: newcomers?.people.length ?? 0,
 		inviteDays: INVITE_DAYS,
 		groupInviteDays: GROUP_INVITE_DAYS,
 		state: ready ? ('ready' as const) : ('not-set-up' as const),

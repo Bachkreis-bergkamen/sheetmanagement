@@ -135,7 +135,7 @@ export const legal = {
 			{
 				heading: 'Messages through the website',
 				paragraphs: [
-					'If the orchestra’s website sends its forms through the app: the app passes name, email address and message on to the orchestra or its club by email through Gmail (Google Ireland Ltd.) and does not store the message. Bank details from a membership form only pass through the app in a password-encrypted PDF, which it can’t open. Against misuse it counts for about a day how many messages came from an email address and an IP address. The legal basis is Art. 6(1)(b) GDPR (your request) and Art. 6(1)(f) GDPR (protection against misuse).'
+					'If the orchestra’s website sends its forms through the app: the app passes name, email address and message on to the orchestra or its club by email through Gmail (Google Ireland Ltd.) and does not store the message. If you ask there whether you can play along, it stores your name, email address, instrument and the orchestra you asked for, so your request isn’t forgotten. Only people who manage members see that; it is deleted as soon as you get an invitation, after 60 days at the latest. The invitation holds your name, email address and instrument until you use it, for 14 days at most. Bank details from a membership form only pass through the app in a password-encrypted PDF, which it can’t open. Against misuse it counts for about a day how many messages came from an email address and an IP address. The legal basis is Art. 6(1)(b) GDPR (your request) and Art. 6(1)(f) GDPR (protection against misuse).'
 				]
 			},
 			{

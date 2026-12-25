@@ -10,6 +10,7 @@ export const todo: Texts['todo'] = {
 	kinds: {
 		report: 'Reports',
 		request: 'Access requests',
+		newcomer: 'Requests to join in',
 		wish: 'Ideas for the app',
 		loan: 'Rented music to return',
 		instrument: 'Lent instruments',

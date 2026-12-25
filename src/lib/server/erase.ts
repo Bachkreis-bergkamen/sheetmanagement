@@ -15,6 +15,7 @@ import { dutyStore } from './duties.ts';
 import { tripStore } from './trips.ts';
 import { practiceListStore } from './practice-list.ts';
 import { authorKey, kummerStore } from './kummer.ts';
+import { newcomerStore } from './newcomers.ts';
 import { rehearsalAskStore } from './rehearsal-asks.ts';
 import { deleteRows, readTab, SheetLayoutError, updateRecords } from './sheet-writes.ts';
 
@@ -173,6 +174,7 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		store.deleteMarks(email),
 		practiceListStore().then((list) => list?.forget(email)),
 		rehearsalAskStore().then((store) => store?.forget(email)),
+		newcomerStore().then((store) => store?.remove(email)),
 		// Apps connected over MCP (docs/wiki/MCP.md): their tokens stop at once.
 		store.deleteGrantsOf(email),
 		...aliases.map((alias) => store.deleteGrantsOf(alias)),

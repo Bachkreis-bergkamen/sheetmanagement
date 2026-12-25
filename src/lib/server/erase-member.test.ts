@@ -21,6 +21,7 @@ vi.mock('./polls.ts', () => ({ pollStore: () => null }));
 vi.mock('./trips.ts', () => ({ tripStore: () => null }));
 vi.mock('./practice-list.ts', () => ({ practiceListStore: async () => practiceList }));
 vi.mock('./rehearsal-asks.ts', () => ({ rehearsalAskStore: async () => asks }));
+vi.mock('./newcomers.ts', () => ({ newcomerStore: async () => null }));
 vi.mock('./album.ts', () => ({ albumStore: async () => null }));
 vi.mock('./duties.ts', () => ({ dutyStore: async () => null }));
 vi.mock('./kummer.ts', () => ({ kummerStore: () => null, authorKey: async () => null }));

@@ -8,6 +8,7 @@ export const todo = {
 	kinds: {
 		report: 'Meldungen',
 		request: 'Zugangsanfragen',
+		newcomer: 'Mitspiel-Anfragen',
 		wish: 'Ideen für die App',
 		loan: 'Leihmaterial zurückgeben',
 		instrument: 'Leihinstrumente',

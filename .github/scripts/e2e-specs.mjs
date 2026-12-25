@@ -28,6 +28,7 @@ const TOUR = 'e2e/tour.spec.ts';
 const INSTALL = 'e2e/install.spec.ts';
 const ACCESS = 'e2e/access.spec.ts';
 const RECORDING = 'e2e/recording-loop.spec.ts';
+const NEWCOMERS = 'e2e/newcomers.spec.ts';
 const SWITCH = 'e2e/orchestra-switch.spec.ts';
 const ASKS = 'e2e/rehearsal-asks.spec.ts';
 const MEMORIES = 'e2e/start-memories.spec.ts';
@@ -90,7 +91,7 @@ const ROUTES = {
 	'meine-noten': [PRACTICE, PAGES, FLOWS, TOUR, ASKS],
 	install: [INSTALL, PAGES],
 	profil: [PAGES, FLOWS, TOUR, INSTALL],
-	admin: [PAGES, FLOWS, SWITCH],
+	admin: [PAGES, FLOWS, SWITCH, NEWCOMERS],
 	kalender: [PAGES, FLOWS, TOUR, ACCESS, ASKS],
 	stuecke: [PAGES, FLOWS, TOUR, ACCESS],
 	'manifest.webmanifest': [INSTALL],
