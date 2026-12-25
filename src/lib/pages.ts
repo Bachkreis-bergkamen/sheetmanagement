@@ -271,6 +271,8 @@ export const PAGES = {
 	// Memories for the website: the approved ones to read; only the website itself sends new ones (checked there).
 	'/api/geschichten': { feature: 'album', public: true, endpoint: true },
 	'/api/geschichten/[id]/[size]': { feature: 'album', public: true, endpoint: true },
+	// What the club collects money for, entered on /website.
+	'/api/spendenprojekt': { public: true, endpoint: true },
 	// Emails about concerts: signing up, confirming, leaving; only the website itself may call it (checked there).
 	'/api/konzertmails': { public: true, endpoint: true },
 	// Browsers fetch the manifest without cookies; pdf.js's and Tesseract's files only redirect to the bundled ones.

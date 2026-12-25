@@ -28,7 +28,6 @@ export const audience = {
 		time: (time: string) => `${time} Uhr`,
 		with: 'Mit',
 		programme: 'Auf dem Programm',
-		admission: 'Eintritt',
 		more: 'Mehr zum Konzert:',
 		button: 'Zum Konzert',
 		bye: (orchestra: string) => `Wir freuen uns auf dich!\n${orchestra}`,

@@ -26,6 +26,27 @@ export const website = {
 		ask: 'Seit drei Monaten hat sich hier nichts geändert. Sucht ihr das noch?',
 		confirm: 'Ja, stimmt noch'
 	},
+	project: {
+		title: 'Dafür sammeln wir',
+		none: 'nichts eingetragen',
+		hidden: 'nicht auf der Website',
+		progress: (raised: string, goal: string) => `${raised} von ${goal}`,
+		hint: 'Ein Vorhaben auf einmal, auf der Seite des Fördervereins. Den Stand trägst du vom Kontoauszug ein. Namen von Spendern gehören nicht hierher.',
+		nameDe: 'Wofür? (Deutsch)',
+		nameEn: 'Wofür? (Englisch)',
+		namePlaceholder: 'z. B. Ein Kontrabass für den Nachwuchs',
+		textDe: 'Ein paar Sätze dazu (Deutsch)',
+		textEn: 'Ein paar Sätze dazu (Englisch)',
+		goal: 'Ziel in Euro',
+		raised: 'Schon gesammelt, in Euro',
+		asOf: (day: string) => `Stand vom ${day}`,
+		photo: 'Foto',
+		noPhoto: 'Ohne Foto',
+		show: 'Auf der Website zeigen',
+		save: 'Speichern',
+		words: 'Bitte Titel und Text in beiden Sprachen ausfüllen.',
+		amounts: 'Bitte Ziel und Stand in ganzen Euro eintragen.'
+	},
 	live: {
 		view: 'Ansicht',
 		live: 'Live',

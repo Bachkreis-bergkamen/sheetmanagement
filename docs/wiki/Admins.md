@@ -53,7 +53,8 @@ Eine Rolle ist eine Gruppe mit Rechten. Vergib möglichst Rollen statt einzelner
 | Notenwart | Stücke, Noten und Archiv pflegen |
 | Instrumentenwart | Instrumente verleihen |
 | Fotos | Fotos freigeben, auch für die Website (dafür muss dabeistehen, wer fotografiert hat) |
-| Website | Die Website in einer Vorschau: einen Text oder ein Foto anklicken und ändern, Deutsch und Englisch, live beim Tippen. Unter **Gerade suchen wir** ankreuzen, welche Instrumente gesucht werden |
+| Website | Die Website in einer Vorschau: einen Text oder ein Foto anklicken und ändern, Deutsch und Englisch, live beim Tippen. Unter **Gerade suchen wir** ankreuzen, welche Instrumente gesucht werden. Unter **Dafür sammeln wir** steht das Vorhaben, für das der Förderverein sammelt: Ziel und Stand trägst du vom Kontoauszug ein |
+| Geschichten von der Website | Unter **Fotos & Eindrücke**: was Ehemalige auf der Website erzählt haben. Lesen, Tippfehler verbessern, freigeben oder löschen (Recht *fotos.freigeben*). Vorher ist nichts davon öffentlich |
 | Dienstplanung | Dienste für Konzerte einteilen |
 | Orga | Termine und Fahrten planen, sehen, wer kommt, Anwesenheit erfassen, den Kummerkasten lesen |
 | Vorstand | Mitglieder und Rechte verwalten und fast alles andere, aber nicht den Kummerkasten lesen |

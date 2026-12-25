@@ -97,8 +97,8 @@ describe('the mail about a concert', () => {
 		await sendAudienceMails();
 		expect(sent.map(({ to }) => to)).toEqual(['anna@example.org', 'ben@example.org']);
 		expect(sent[0].subject).toBe('Festkonzert am Sonntag, 1. März 2099');
-		for (const part of ['17:00 Uhr', 'Aula', 'Ein Abend voller Musik.', 'Ludwig van Beethoven: Egmont', 'Eintritt: Eintritt frei', 'https://orchester.example/konzerte/festkonzert-2099']) expect(sent[0].text).toContain(part);
-		expect(sent[1].text).toContain('Admission: Free entry');
+		for (const part of ['17:00 Uhr', 'Aula', 'Ein Abend voller Musik.', 'Ludwig van Beethoven: Egmont', '\n\nEintritt frei\n', 'https://orchester.example/konzerte/festkonzert-2099']) expect(sent[0].text).toContain(part);
+		expect(sent[1].text).toContain('\n\nFree entry\n');
 		expect(sent[1].unsubscribe).toMatch(/^https:\/\/orchester\.example\/en\/concert-emails\?abmelden=/);
 	});
 

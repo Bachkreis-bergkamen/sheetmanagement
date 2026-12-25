@@ -74,6 +74,8 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 
 **Konzert veröffentlichen:** Beim Konzert unter **Planung** bei „Website“ auf **Veröffentlichen**. Dann steht es auf der Website, und Mitglieder können mit einem fertigen Bild und Text Freunde und Familie einladen. Der **Hinweis zu Karten**, etwa „Eintritt frei“, steht mit auf der Einladung. Mit dem Haken bei **Texte zu den Stücken zeigen** steht das Wissenswerte zu jedem Stück im Programm fürs Handy auf der Website.
 
+**Mail an Interessierte:** Wer sich auf der Website für Konzert-Mails eingetragen hat, bekommt eine Mail je Konzert. Sie entsteht aus dem, was auf der Website steht. Du siehst sie auf der Seite des Konzerts im Kasten **Website** und gibst sie dort einmal frei, am besten zwei Wochen vorher; dann steht sie auch unter „Zu erledigen“.
+
 **Offene Probe:** Auf der Seite einer Probe ganz unten auf **Auf der Website einladen**. Dann stehen Tag, Uhrzeit, Ort und die geplanten Stücke auf der Website unter „Mitspielen“, und wer kommen möchte, meldet sich dort per Formular an. Das geht nur bei Proben, in denen kein Jugendorchester mitspielt.
 
 **Gut zu wissen:** Beim Termin auf „Treffzeit, Kleidung und Mitbringen eintragen“. Mitglieder sehen es dort, für den nächsten Termin auf der Übersicht und in ihrem Kalender, Eltern im Elternbereich. Vor einem Konzert geht es am Nachmittag davor (ab 15 Uhr) als Nachricht an alle, die zugesagt haben, also bis dahin eintragen. Auf die Website kommt es nicht.

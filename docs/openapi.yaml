@@ -256,6 +256,108 @@ paths:
         '400': { $ref: '#/components/responses/MessageProblem' }
         '429': { $ref: '#/components/responses/MessageProblem' }
         '503': { $ref: '#/components/responses/MessageProblem' }
+  /api/konzertmails:
+    post:
+      tags: [Website]
+      summary: Emails about concerts, sign up, confirm or leave
+      description: |
+        Without `do`, someone leaves their address and gets an email with a link to confirm it; the
+        answer doesn't say whether it was on the list already. With `do`, `token` is the one from a
+        link (`?ja=` or `?abmelden=`). Only through the service binding; 404 from the internet.
+      operationId: concertEmails
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email, maxLength: 200 }
+                lang: { type: string, enum: [de, en], default: de }
+                do: { type: string, enum: [confirm, leave] }
+                token: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { const: true } } }
+        '400': { $ref: '#/components/responses/AudienceProblem' }
+        '404': { $ref: '#/components/responses/AudienceProblem' }
+        '429': { $ref: '#/components/responses/AudienceProblem' }
+        '503': { $ref: '#/components/responses/AudienceProblem' }
+  /api/geschichten:
+    get:
+      tags: [Website]
+      summary: Approved memories by year
+      description: Only what someone approved. Cached 1 minute, 404 while the photo album feature is off.
+      operationId: listStories
+      responses:
+        '200':
+          description: Earliest year first; empty when there are none
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StoryFeed' }
+        '404': { description: The feature is off }
+    post:
+      tags: [Website]
+      summary: Send a memory
+      description: It waits for approval. Only through the service binding; 404 from the internet.
+      operationId: sendStory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [year, text]
+              properties:
+                year: { type: integer, minimum: 1969 }
+                text: { type: string, minLength: 20, maxLength: 2000 }
+                name: { type: string, maxLength: 100, description: Shown below it once approved }
+                consent: { type: boolean, description: 'Needed with a photo: it may be shown, and the people in it agree' }
+                photo:
+                  type: object
+                  description: A picture, made smaller in the browser
+                  required: [full, thumb, width, height]
+                  properties:
+                    full: { type: string, contentEncoding: base64, maxLength: 8000000 }
+                    thumb: { type: string, contentEncoding: base64, maxLength: 800000 }
+                    width: { type: integer, minimum: 1, maximum: 10000 }
+                    height: { type: integer, minimum: 1, maximum: 10000 }
+      responses:
+        '200':
+          description: Waits for approval
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { const: true } } }
+        '400': { $ref: '#/components/responses/StoryProblem' }
+        '429': { $ref: '#/components/responses/StoryProblem' }
+        '503': { $ref: '#/components/responses/StoryProblem' }
+  /api/geschichten/{id}/{size}:
+    get:
+      tags: [Website]
+      summary: The picture of a memory
+      description: Open to anyone once the memory is approved. Anything else is 404.
+      operationId: getStoryPhoto
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: size, in: path, required: true, schema: { type: string, enum: [klein, gross] } }
+      responses:
+        '200': { description: The image, content: { image/*: { schema: { type: string, format: binary } } } }
+        '404': { description: None, or not approved }
+  /api/spendenprojekt:
+    get:
+      tags: [Website]
+      summary: What the orchestra's club collects money for
+      description: One project at a time, entered by an editor. No money and no donors pass through the app. Cached 1 minute.
+      operationId: getDonationProject
+      responses:
+        '200':
+          description: The project; null while there is none
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DonationProject' }
   /api/health:
     get:
       tags: [Operations]
@@ -540,6 +642,24 @@ components:
             properties:
               error: { type: string, examples: [invalid_grant, invalid_redirect_uri, slow_down] }
               error_description: { type: string }
+    AudienceProblem:
+      description: Not done
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ok: { const: false }
+              problem: { type: string, enum: [email, rate, gone, unavailable] }
+    StoryProblem:
+      description: Not sent
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              ok: { const: false }
+              problem: { type: string, enum: [year, text, photo, consent, rate, unavailable] }
     MessageProblem:
       description: Not sent
       content:
@@ -640,6 +760,57 @@ components:
       items:
         type: object
         properties: { text: { type: string }, url: { type: string, format: uri }, label: { type: string } }
+    StoryFeed:
+      type: object
+      required: [version, orchestra, stories]
+      properties:
+        version: { type: integer, const: 1 }
+        orchestra: { type: string }
+        stories:
+          type: array
+          items:
+            type: object
+            required: [id, year, text]
+            properties:
+              id: { type: string }
+              year: { type: integer }
+              text: { type: string, description: Plain text; line breaks count }
+              name: { type: string, description: Only when they gave one to show }
+              photo:
+                type: object
+                required: [width, height, thumbnail, image]
+                properties:
+                  width: { type: integer }
+                  height: { type: integer }
+                  thumbnail: { type: string, format: uri }
+                  image: { type: string, format: uri }
+    DonationProject:
+      type: object
+      required: [version, orchestra, project]
+      properties:
+        version: { type: integer, const: 1 }
+        orchestra: { type: string }
+        project:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [title, text, goal, raised, asOf]
+              properties:
+                title: { type: object, required: [de, en], properties: { de: { type: string }, en: { type: string } } }
+                text: { type: object, required: [de, en], properties: { de: { type: string }, en: { type: string } } }
+                goal: { type: integer, minimum: 1, description: Whole euros }
+                raised: { type: integer, minimum: 0, description: Whole euros }
+                asOf: { type: string, format: date, description: When the amount was last entered }
+                photo:
+                  type: object
+                  description: A photo approved for the website; its images are at /api/fotos/{id}/{size}
+                  required: [id, width, height, credit]
+                  properties:
+                    id: { type: string }
+                    width: { type: integer }
+                    height: { type: integer }
+                    credit: { type: string }
+                    caption: { type: string }
     OpenSeats:
       type: object
       required: [version, orchestra, wanted]

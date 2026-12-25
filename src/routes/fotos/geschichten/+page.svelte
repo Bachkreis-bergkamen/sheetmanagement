@@ -100,6 +100,10 @@
 		gap: var(--space-3);
 	}
 
+	form > .btn {
+		justify-self: start;
+	}
+
 	li p {
 		margin: 0;
 	}

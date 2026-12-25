@@ -131,7 +131,7 @@ export function concertMail(concert: PublicConcert, lang: AudienceLang, name: st
 		[concert.title, [day, time].filter(Boolean).join(', '), concert.location, concert.partners.length ? `${mail.with} ${concert.partners.map((partner) => partner.name).join(', ')}` : ''].filter(Boolean).join('\n'),
 		concert.text?.[lang] ?? concert.text?.[other],
 		programme.length ? `${mail.programme}:\n${programme.join('\n')}` : '',
-		concert.ticketNote?.[lang] || concert.ticketNote?.[other] ? `${mail.admission}: ${concert.ticketNote[lang] ?? concert.ticketNote[other]}` : '',
+		concert.ticketNote?.[lang] ?? concert.ticketNote?.[other],
 		`${mail.more}\n${url}`,
 		mail.bye(name),
 		`-- \n${mail.leave(leave)}`
@@ -160,7 +160,7 @@ export async function audienceMail(event: ShownEvent, library: Library) {
 	const mine = done[event.id];
 	const state: MailState = mine ? 'released' : !url ? 'closed' : !subscribers ? 'nobody' : !ready ? 'no-mail' : event.daysUntil > RELEASE_DAYS ? 'early' : 'ready';
 	const base = (await websiteUrl()) ?? 'https://example.org';
-	const text = (lang: AudienceLang) => concertMail(concert, lang, orchestra().name, url ?? base, pageUrl(base, lang, 'abmelden=…'));
+	const text = (lang: AudienceLang) => concertMail(concert, lang, orchestra().name, url ?? base, pageUrl(base, lang, 'abmelden'));
 	return {
 		state,
 		subscribers,
