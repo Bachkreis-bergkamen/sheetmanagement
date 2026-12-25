@@ -85,6 +85,7 @@ Oben steht, was Aufmerksamkeit braucht. Was läuft, ist in einer Zeile zusammeng
 |---|---|---|
 | Cloudflare D1 | 30 Tage, auf die Minute | [[Deploying]], „What gets created on Cloudflare“ |
 | Wöchentliche Datei in Drive | die letzten 8 | Braucht `DRIVE_BACKUP_FOLDER_ID` |
+| Zweite Sicherung außerhalb | die letzten 3 Monate | Aus, bis sie eingerichtet ist, siehe unten |
 | **Alles herunterladen (JSON)** | wann immer du es tust | **Einstellungen → Daten** |
 
 **Wiederherstellen** ersetzt alles, was in der Datei steht. Lade vorher den jetzigen Stand herunter, dann kannst du zurück. Die Noten selbst liegen in Google Drive und sind in keiner dieser Sicherungen.
@@ -92,6 +93,31 @@ Oben steht, was Aufmerksamkeit braucht. Was läuft, ist in einer Zeile zusammeng
 **Nicht in der Datei**, nur in den 30 Tagen von Cloudflare: der Kummerkasten und die ausgefüllten Listen der Fahrten (Ernährung, Notfallkontakt, Einverständnisse …), weil sie zu vertraulich für Drive sind, dazu Passwörter und alles aus dem Übebereich. Eine Wiederherstellung lässt sie, wie sie sind. In einer neuen Datenbank setzt jede·r ein neues Passwort. Vom Fotoalbum sind die Angaben in der Datei, die Bilder nicht. Dateien von vor Weihnachten 2026 haben auch Fahrten, Umfragen, Dienste, Leihinstrumente, Elternmitteilungen, Karten und Fotoerlaubnis noch nicht.
 
 **Ausprobieren, ohne die App anzufassen:** `node scripts/test-restore.mjs <Datei>` spielt eine Sicherung in eine leere Wegwerf-Datenbank auf dem eigenen Rechner ein und vergleicht sie mit der Datei. Am besten einmal im Jahr und nach größeren Umbauten. Die Datei enthält Namen und Adressen: danach löschen, auch aus dem Papierkorb.
+
+### Zweite Sicherung außerhalb
+
+Fällt das Google-Konto oder das Cloudflare-Konto des Orchesters weg, hilft eine Kopie, die von beiden nicht abhängt: die Daten (dieselben wie in der Datei in Drive), alle Noten und alle Fotos. Alle 30 Tage beginnt eine Runde und kopiert nur, was sich geändert hat; die erste dauert ein paar Tage. Was in der App gelöscht wird, verschwindet nach etwa zwei Monaten auch aus der Kopie, und die Daten bleiben in den Ständen der letzten drei Runden. Unter **Status** steht, wann die letzte Kopie fertig war. Ist sie älter als 40 Tage, bekommen die Personen in `MAINTAINERS` eine Nachricht.
+
+**Alles ist verschlüsselt, bevor es die App verlässt.** Die App kann die Kopie nur schreiben. Lesen kann sie nur, wer den Wiederherstellungsschlüssel hat.
+
+**Einschalten:**
+
+1. Einen Speicher mit S3-Schnittstelle anlegen, am besten in der EU und **nicht** mit dem Google-Konto des Orchesters angemeldet, z. B. Backblaze B2, Hetzner Object Storage oder ein eigenes NAS mit MinIO. Darin einen privaten Bucket und einen Zugangsschlüssel nur für diesen Bucket (lesen, schreiben, löschen).
+2. `node scripts/outside-copy.mjs keys` erzeugt zwei Schlüssel. Den **Wiederherstellungsschlüssel** ausdrucken und bei zwei Personen aufbewahren, nicht in Drive und nicht in der App. Geht er verloren, kann niemand mehr die Kopie lesen.
+3. Mit `pnpm secret <Name>` setzen: `COPY_URL` (Adresse mit Bucket, z. B. `https://s3.eu-central-003.backblazeb2.com/mein-bucket`), `COPY_REGION` (z. B. `eu-central-003`), `COPY_KEY_ID`, `COPY_KEY_SECRET` und `COPY_PUBLIC_KEY` (der andere Schlüssel aus Schritt 2).
+4. Den Anbieter in der Datenschutzerklärung nennen und den Vertrag zur Auftragsverarbeitung abschließen.
+5. Unter **Status → Hintergrundaufgaben → Kopie außerhalb** starten. Danach geht es von selbst weiter.
+6. Ist die erste Kopie fertig, einmal das Zurückholen ausprobieren.
+
+**Ausschalten:** die fünf Werte wieder löschen. Die Kopie im Speicher bleibt, bis ihr sie dort löscht.
+
+**Zurückholen**, ohne App, Google und Cloudflare: Auf einem Rechner mit Node (ab 22.18) und diesem Repository holt `node scripts/outside-copy.mjs fetch <Ordner>` alles und entschlüsselt es; `node scripts/test-restore.mjs <Ordner>` prüft die Daten und einige Noten und Fotos. Dann:
+
+- `daten.json` unter **Einstellungen → Daten** einspielen,
+- den Ordner `Noten` nach Google Drive hochladen und als Archivordner einstellen,
+- den Inhalt von `Fotos` unverändert in den R2-Bucket der App kopieren, z. B. mit [rclone](https://rclone.org/s3/#cloudflare-r2).
+
+Der Ordner enthält Namen und Adressen: danach löschen, auch aus dem Papierkorb.
 
 ## Datenschutz
 
