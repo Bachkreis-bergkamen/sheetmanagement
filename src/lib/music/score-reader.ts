@@ -155,12 +155,11 @@ const LIST_PAGES = 2;
 
 /**
  * Text recognition for scans without a text layer (#249), in the browser with Tesseract. Loaded
- * on first use; its engine and the language data come from Tesseract's own servers (jsDelivr,
- * tessdata), the score itself never leaves the browser. One for many scores; close() when done.
+ * on first use, from our own address (text-engine.ts); the score itself never leaves the browser. One for many scores; close() when done.
  */
 export async function createTextRecognition() {
-	const { createWorker, PSM } = await import('tesseract.js');
-	const worker = await createWorker('eng');
+	const [{ PSM }, { textEngine }] = await Promise.all([import('tesseract.js'), import('./text-engine.ts')]);
+	const worker = await textEngine();
 	return {
 		/** The words of a page, or of its left strip only, where the staves are named. */
 		async words(score: OpenScore, number: number, strip: boolean): Promise<ScorePage> {

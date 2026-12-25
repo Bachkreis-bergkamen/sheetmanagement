@@ -11,7 +11,7 @@ export const gaps = {
 		title: 'Besetzung aus den Partituren lesen',
 		lead: (count: number) =>
 			`${count === 1 ? '1 Stück hat' : `${count} Stücke haben`} eine Partitur, aber noch keine Besetzung. Der Browser liest die Stimmenliste auf dem Deckblatt oder die Instrumentennamen neben den Notenzeilen, eine Partitur nach der anderen, und ergänzt sie aus den vorhandenen Stimmen. Gespeichert wird erst, was du übernimmst.`,
-		ocr: 'Scans ohne Text per Texterkennung lesen (langsamer; lädt beim ersten Mal einige MB von jsDelivr, die Noten bleiben im Browser)',
+		ocr: 'Scans ohne Text per Texterkennung lesen (langsamer; lädt beim ersten Mal einige MB, die Noten bleiben im Browser)',
 		recheck: (count: number) => `Auch ${count === 1 ? 'die eingetragene Besetzung' : `die ${count} eingetragenen Besetzungen`} prüfen und zeigen, was abweicht`,
 		before: 'bisher',
 		same: 'stimmt mit der eingetragenen Besetzung überein',
