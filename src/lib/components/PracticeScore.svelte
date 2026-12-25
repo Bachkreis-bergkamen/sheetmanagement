@@ -16,10 +16,13 @@
 	import { keepUnder, Pinch, spotOn } from '#lib/practice/pinch.ts';
 	import { dockFor, lying, pileFor } from '#lib/practice/score-layout.ts';
 	import { SectionOffers, type Offer } from '#lib/practice/section-offers.svelte.ts';
-	import { boxesFor } from '#lib/practice/sheet-boxes.ts';
+	import { boxesFor, pageUnder, pointOn } from '#lib/practice/sheet-boxes.ts';
+	import type { ScoreFollower } from '#lib/practice/score-follower.svelte.ts';
 	import { ToolSpots } from '#lib/practice/tool-spots.svelte.ts';
-	import { flushSync, type Snippet } from 'svelte';
+	import { flushSync, untrack, type Snippet } from 'svelte';
 	import PracticeDock from './PracticeDock.svelte';
+	import FollowBar from './practice-score/FollowBar.svelte';
+	import FollowLayer from './practice-score/FollowLayer.svelte';
 	import MarksLayer from './practice-score/MarksLayer.svelte';
 	import { musicShown } from '#lib/vitals/collect.ts';
 	import OfferBar from './practice-score/OfferBar.svelte';
@@ -59,6 +62,7 @@
 		print: printable = true,
 		popOut,
 		overlay,
+		follower,
 		page = $bindable(1)
 	}: {
 		file: string;
@@ -95,6 +99,8 @@
 		popOut?: () => boolean;
 		/** Shown over the page, inside full screen too, e.g. the notes on a piece in the concert mode (#251). */
 		overlay?: Snippet;
+		/** The bar that follows the recording playing in the tools. */
+		follower?: ScoreFollower;
 	} = $props();
 
 	/** The tool shown; tools once opened stay mounted (see OpenTools). */
@@ -295,6 +301,12 @@
 	}
 
 	function onkeydown(event: KeyboardEvent) {
+		// While tapping lines, space is the next one too.
+		if (follower?.tapping && event.key === ' ' && !(event.target as HTMLElement | null)?.closest('input, textarea, select, button:not(.next), a')) {
+			event.preventDefault();
+			if (!event.repeat) tapNext();
+			return;
+		}
 		const action = pageKey({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, altKey: event.altKey, target: event.target as HTMLElement | null }, full);
 		if (action === 'leave') return void leaveFull();
 		if (action === 'forward') forward();
@@ -307,6 +319,7 @@
 
 	/** Tapping the left half goes back, the right half forward; not while drawing or zoomed in. */
 	function onstageclick(event: MouseEvent) {
+		if (follower?.tapping && !pen.on) return tapLine(event);
 		if (pen.on || zoom.zoomed || !stage) return;
 		const rect = stage.getBoundingClientRect();
 		if (event.clientX - rect.left < rect.width / 2) back();
@@ -374,6 +387,64 @@
 	/** The colour and tool, and the one pointer drawing (see Pen). */
 	const pen = new Pen(own, () => penPage);
 
+	// The bar that follows the recording, and tapping the lines for it (see ScoreFollower).
+	$effect(() => follower?.run());
+	const nextLine = $derived(follower?.next(showing[0], pages) ?? null);
+	const ahead = $derived(nextLine && 'line' in nextLine ? nextLine : null);
+	$effect(() => {
+		if (!follower?.tapping || !score) return;
+		const current = score;
+		const read = async (number: number) => (await import('#lib/music/score-lines.ts')).readMusicLines(current, number);
+		// The page after is read before it's needed; so is the next one with music.
+		for (const number of [...showing, showing[showing.length - 1] + 1]) if (number <= pages) follower.need(number, read);
+		if (nextLine && 'wait' in nextLine) follower.need(nextLine.wait, read);
+	});
+	/** The line under the finger begins now. */
+	function tapLine(event: MouseEvent) {
+		const rect = sheet?.getBoundingClientRect();
+		if (!rect || event.clientY < rect.top || event.clientY > rect.bottom) return;
+		const number = pageUnder(rect, event.clientX, boxes, size?.width, page);
+		follower!.tapAt(number, pointOn(rect, { x: event.clientX, y: event.clientY }, boxes, size?.width, number)[1]);
+	}
+	function tapNext() {
+		if (ahead) follower!.tap(ahead.page, ahead.line);
+	}
+	// Tapping needs the page: the pen goes, and so do tools that take the page's room, until it's done.
+	$effect(() => {
+		if (!follower?.tapping) return;
+		const tool = untrack(() => {
+			pen.stop();
+			return dock.place === 'above' ? toolbox.active : null;
+		});
+		if (!tool) return;
+		toolbox.close();
+		return () => untrack(() => toolbox.active === null && toolbox.choose(tool));
+	});
+	// The music goes on to another page: it turns. Turned by hand meanwhile, it stays there until then.
+	const followed = $derived(follower?.page ?? null);
+	$effect(() => {
+		const to = followed;
+		if (to === null || !pages) return;
+		// Not within the effect: turning flushes the page's changes at once.
+		queueMicrotask(() => {
+			if (!showing.includes(to)) turn(to - showing[0], false);
+		});
+	});
+	// Where the page scrolls, the line that plays stays in view.
+	const lineNow = $derived(follower?.line ?? null);
+	$effect(() => {
+		const box = lineNow && boxes.find((each) => each.number === lineNow.page);
+		if (!lineNow || !box || !scrolls || !stage || !sheet) return;
+		const area = stage.getBoundingClientRect();
+		const top = sheet.getBoundingClientRect().top - area.top + lineNow.y0 * box.height;
+		const bottom = top + (lineNow.y1 - lineNow.y0) * box.height;
+		// On a small window the stage runs on below its edge.
+		const height = Math.min(area.height, windowHeight - area.top);
+		if (top >= 0 && bottom <= height) return;
+		const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+		stage.scrollBy({ top: top - Math.max(0, Math.min(height * 0.2, height - (bottom - top))), behavior: smooth ? 'smooth' : 'auto' });
+	});
+
 	// Sharing with the section: the member's own offer, and the offers of others (see SectionOffers).
 	const section = new SectionOffers(own, () => file);
 	$effect.pre(() => section.reset(sharedAt, offers));
@@ -388,7 +459,7 @@
 	 * room for it, above or below.
 	 */
 	let controlsBox = $state<HTMLDivElement>();
-	const floating = $derived(full && !pen.on && !(penAllowed && section.offer) && !section.note);
+	const floating = $derived(full && !pen.on && !follower?.tapping && !(penAllowed && section.offer) && !section.note);
 	let controlsHeight = $state(0);
 	const spare = $derived(full && size && !scrolls ? stageHeight - size.height : 0);
 	const roomy = $derived(floating && controlsHeight > 0 && spare >= controlsHeight);
@@ -481,6 +552,7 @@
 		/>
 		{#if pen.on}<PenBar {pen} {own} {section} page={penPage} share={canShare} />{/if}
 		{#if penAllowed}<OfferBar {section} {pen} onPage={offered.length} />{/if}
+		{#if follower?.tapping}<FollowBar {follower} canNext={!!ahead} onnext={tapNext} />{/if}
 		{#if section.note}<p class="share-note" role="status">{section.note}</p>{/if}
 	</ScoreControls>
 
@@ -492,7 +564,7 @@
 
 		<!-- Taps on the page turn it; the keys and pedals work anywhere on the page. -->
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div class="stage" class:width={fit === 'width'} class:zoomed={zoom.zoomed} bind:this={stage} bind:clientWidth={stageWidth} bind:clientHeight={stageHeight} onclick={onstageclick}>
+		<div class="stage" class:width={fit === 'width'} class:zoomed={zoom.zoomed} bind:this={stage} bind:clientWidth={stageWidth} bind:clientHeight={stageHeight} onpointerdown={() => follower?.press()} onclick={onstageclick}>
 			{#if failed}
 				<p class="msg error">{t.practice.viewer.failed}</p>
 			{:else if !score}
@@ -513,6 +585,7 @@
 				<div class="sheet" bind:this={sheet}>
 					<div class="slot" bind:this={slot}></div>
 					{#if size}
+						{#if follower}<FollowLayer {follower} {boxes} next={ahead} />{/if}
 						<MarksLayer {size} {boxes} {own} {pen} {section} bind:page={penPage} pinching={() => pinch.active} offered={offered.length} />
 					{/if}
 				</div>

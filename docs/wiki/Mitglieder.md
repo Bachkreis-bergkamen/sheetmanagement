@@ -73,6 +73,7 @@ Im **Profil** auf **Kalender-Link erzeugen** und dann **Im Kalender abonnieren**
 - **Übeliste:** In **Meine Noten** bei einem Stück auf **Auf die Übeliste** tippen. Im **Übebereich** stehen diese Stücke oben, ein Tipp öffnet deine Stimme. Mit **Sitzt** kommt es wieder von der Liste. Sie gilt auf allen deinen Geräten, und nur du siehst sie.
 - **Zufallsstück:** Der Knopf im **Notenarchiv**, in **Meine Noten** und im **Übebereich** öffnet irgendeine Stimme deines Instruments aus dem Archiv. **Nächstes** bringt die nächste, auch im Vollbild; kein Stück kommt doppelt, bevor alle dran waren. Mit **Alle** kommen auch Stimmen anderer Instrumente.
 - Neben jeder Stimme gibt es Metronom, Stimmgerät und Liegeton.
+- **Mitlaufender Balken:** Spielt in der Stimme ein Hörbeispiel, kann ein Balken in den Noten mitlaufen und umblättern. Dafür tippt einmal jemand auf „Zeilen mittippen“ und dann jede Zeile an, sobald sie beginnt. Danach läuft der Balken für alle mit, die dieselbe Stimme mit derselben Aufnahme öffnen, auch langsamer und in Schleife.
 - Im **Übebereich** warten kurze Übungen, etwa zu Notenlesen, Intervallen und Rhythmus. Deinen Fortschritt siehst nur du, außer du teilst ihn.
 
 ## Mitmachen

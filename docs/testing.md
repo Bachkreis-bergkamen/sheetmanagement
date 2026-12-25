@@ -38,7 +38,7 @@ page leaks data, a button can't be reached by keyboard).
 | `practice.spec.ts` | the practice viewer: drawing, zoom, tools, concert mode; also by touch |
 | `access.spec.ts` | a parent's account gets no member data, also through `__data.json` |
 | `install.spec.ts` | installing on the home screen, per device and browser |
-| `recording-loop.spec.ts` | practising with a Hörbeispiel: slower, a passage in a loop, against a stand-in for YouTube's player |
+| `recording-loop.spec.ts` | practising with a Hörbeispiel: slower, a passage in a loop, against a stand-in for YouTube's player; tapping a part's lines along, and the bar that then follows |
 | `newcomers.spec.ts` | a request from the website becomes an invitation with everything filled in |
 | `orchestra-switch.spec.ts` | many members change orchestra at once, with preview and undo |
 | `rehearsal-asks.spec.ts` | "Bitte proben" from Meine Noten to the rehearsal plan, counted without names |

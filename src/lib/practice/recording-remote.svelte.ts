@@ -1,5 +1,8 @@
 import { msToJump, type Loop } from './passages.ts';
 
+/** Longest time between two reports that still counts as playing, in milliseconds. */
+const MOST_BETWEEN = 1500;
+
 /**
  * Speed and loop for a playing Hörbeispiel (#614), the same for a YouTube video and an audio
  * file. The player reports its time a few times a second; the jump back is timed in between.
@@ -12,12 +15,28 @@ export abstract class RecordingRemote {
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	/** After a jump the player may still report where it was: until then its time isn't looked at. */
 	#settled = 0;
+	/** When `time` was set, for the time in between reports. */
+	#timed = 0;
 
 	protected abstract sendSeek(seconds: number): void;
 	protected abstract sendRate(rate: number): void;
 	protected abstract sendPlay(): void;
 
+	/** Where the recording is right now: the last time heard, and what has played since. */
+	position(): number {
+		if (!this.playing) return this.time;
+		// A player that stalls says nothing: then the time stands still too.
+		const since = Math.min(performance.now() - this.#timed, MOST_BETWEEN) / 1000;
+		return Math.min(this.time + since * this.rate, this.loop && this.time < this.loop.end ? this.loop.end : Infinity);
+	}
+
+	#set(time: number) {
+		this.time = time;
+		this.#timed = performance.now();
+	}
+
 	setRate(rate: number) {
+		this.#set(this.position());
 		this.rate = rate;
 		this.sendRate(rate);
 		this.#plan();
@@ -33,17 +52,26 @@ export abstract class RecordingRemote {
 		} else this.#plan();
 	}
 
+	/** Plays on from here, without a loop. */
+	playFrom(seconds: number) {
+		this.loop = null;
+		this.#jump(seconds);
+		this.sendPlay();
+	}
+
 	/** What the player says; only what it mentions changes. */
 	protected report({ time, rate, playing }: { time?: number; rate?: number; playing?: boolean }) {
+		// Speed or play changed: what played until now counted at the old one.
+		if ((rate && rate !== this.rate) || (playing !== undefined && playing !== this.playing)) this.#set(this.position());
 		if (rate) this.rate = rate;
 		if (playing !== undefined) this.playing = playing;
 		if (Date.now() < this.#settled) return;
-		if (time !== undefined) this.time = time;
+		if (time !== undefined) this.#set(time);
 		this.#plan();
 	}
 
 	#jump(to: number) {
-		this.time = to;
+		this.#set(to);
 		this.#settled = Date.now() + 700;
 		this.sendSeek(to);
 		this.#plan();

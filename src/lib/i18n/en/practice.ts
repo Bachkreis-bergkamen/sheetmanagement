@@ -98,6 +98,24 @@ export const practice: Texts['practice'] = {
 		passages: 'Remembered passages, on this device only',
 		forget: (passage: string) => `Delete ${passage}`
 	},
+	// The bar that runs along in the music while a recording plays.
+	follow: {
+		title: 'Bar that follows the music',
+		show: 'Let a bar run along in the music',
+		none: 'Once someone has tapped the lines along, a bar runs along in the music here for everyone.',
+		setUp: 'Tap the lines',
+		again: 'Tap again',
+		confirmAgain: 'Tap the lines again? The bar there is now is replaced for everyone once you tap “Piece is over”.',
+		how: 'Tap each line as it begins, repeats too.',
+		count: (lines: number) => (lines === 1 ? '1 line' : `${lines} lines`),
+		next: 'Next line',
+		undo: 'Take last back',
+		finish: 'Piece is over',
+		cancel: 'Cancel',
+		confirmCancel: 'Cancel? The lines you tapped will be lost.',
+		saved: 'Saved. The bar now runs along for everyone with this part and recording.',
+		failed: 'Not saved. Tap “Piece is over” again.'
+	},
 	metronome: {
 		title: 'Metronome',
 		bpm: 'Beats per minute',

@@ -3,6 +3,8 @@
 	import type { AudioFile } from '#lib/music/listen.ts';
 	import { formatDuration } from '#lib/repertoire/duration.ts';
 	import { recordingName, recordingsTotal, type Recording } from '#lib/repertoire/recordings.ts';
+	import { youtubeKey } from '#lib/practice/follow.ts';
+	import type { ScoreFollower } from '#lib/practice/score-follower.svelte.ts';
 	import { AudioRemote, YoutubeRemote } from '#lib/practice/recording-remote.svelte.ts';
 	import Icon from './Icon.svelte';
 	import PassageLoop from './PassageLoop.svelte';
@@ -13,9 +15,9 @@
 	 * version, the chosen one below. A YouTube video plays here (nothing loads before it's
 	 * played); any other link opens on its site. Audio files from the piece's folder play below
 	 * in the browser's own player. Once one plays, its speed and a passage to repeat are set
-	 * under it (#614).
+	 * under it (#614). In the practice viewer, `follower` lets a bar run along in the music.
 	 */
-	let { recordings, audio = [], title }: { recordings: Recording[]; audio?: AudioFile[]; title: string } = $props();
+	let { recordings, audio = [], title, follower }: { recordings: Recording[]; audio?: AudioFile[]; title: string; follower?: ScoreFollower } = $props();
 
 	// The chip chosen, for these recordings: another piece (the page stays on navigation) starts at its first.
 	const key = $derived(recordings.map((r) => r.url).join('\n'));
@@ -45,7 +47,7 @@
 		{:else if recording.youtube}
 			<YoutubePlayer youtube={recording.youtube} start={recording.start} title={`${title} · ${name(index)}`}>
 				{#snippet controls(frame)}
-					{#key `${recording.youtube} ${recording.start}`}<PassageLoop recording={recording.youtube!} connect={() => new YoutubeRemote(frame)} />{/key}
+					{#key `${recording.youtube} ${recording.start}`}<PassageLoop recording={recording.youtube!} connect={() => new YoutubeRemote(frame)} follow={follower && { follower, key: youtubeKey(recording), from: recording.start }} />{/key}
 				{/snippet}
 			</YoutubePlayer>
 		{:else}
@@ -61,7 +63,7 @@
 			<figure class="audio">
 				{#if audio.length > 1 || recordings.length}<figcaption>{file.label}</figcaption>{/if}
 				<audio controls preload="none" src={file.src} title={file.label} onplay={(event) => (played[file.src] = event.currentTarget)}></audio>
-				{#if played[file.src]}<PassageLoop recording={file.src} connect={() => new AudioRemote(played[file.src])} />{/if}
+				{#if played[file.src]}<PassageLoop recording={file.src} connect={() => new AudioRemote(played[file.src])} follow={follower && { follower, key: file.src }} />{/if}
 			</figure>
 		{/each}
 	</div>
