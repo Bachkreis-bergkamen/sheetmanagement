@@ -6,6 +6,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
 	import Title from '#lib/components/Title.svelte';
+	import WebsiteConcerts from '#lib/components/WebsiteConcerts.svelte';
 	import WebsiteEditor from '#lib/components/WebsiteEditor.svelte';
 	import WebsiteList from '#lib/components/WebsiteList.svelte';
 	import WebsiteWanted from '#lib/components/WebsiteWanted.svelte';
@@ -30,6 +31,14 @@
 
 <Title title={t.website.title} />
 <PageHeader title={t.website.title} lead={t.website.lead} />
+
+{#if data.concerts}
+	<section class="concerts" aria-labelledby="concerts-title">
+		<h2 id="concerts-title">{t.concert.publish.gapsTitle}</h2>
+		<p class="ui-hint">{data.concerts.length ? t.concert.publish.gapsLead : t.concert.publish.gapsNone}</p>
+		{#if data.concerts.length}<WebsiteConcerts concerts={data.concerts} />{/if}
+	</section>
+{/if}
 
 {#if data.state === 'not-connected'}
 	<p class="msg info">{t.website.notConnected}</p>
@@ -80,6 +89,19 @@
 {/if}
 
 <style>
+	.concerts {
+		margin-bottom: var(--space-5);
+	}
+
+	.concerts h2 {
+		margin: 0 0 var(--space-1);
+		font-size: var(--text-lg);
+	}
+
+	.concerts p {
+		margin: 0 0 var(--space-3);
+	}
+
 	.top {
 		display: flex;
 		flex-wrap: wrap;

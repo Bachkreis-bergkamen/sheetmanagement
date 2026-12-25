@@ -5,6 +5,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
+	import WebsiteConcerts from '#lib/components/WebsiteConcerts.svelte';
 	import TodoRow from '#lib/components/TodoRow.svelte';
 
 	let { data } = $props();
@@ -83,6 +84,13 @@
 	{/if}
 </div>
 
+{#if data.website.length}
+	<section class="website" aria-labelledby="website-fehlt">
+		<div class="head"><h2 id="website-fehlt">{t.concert.publish.gapsTitle}</h2></div>
+		<WebsiteConcerts concerts={data.website} />
+	</section>
+{/if}
+
 <!-- Every page of organiser work: name and count only, the pages explain themselves. -->
 <div class="areas">
 	{#each groups as group (group.key)}
@@ -117,6 +125,10 @@
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
 		gap: var(--space-5) var(--space-4);
 		align-items: start;
+		margin-bottom: var(--space-6);
+	}
+
+	.website {
 		margin-bottom: var(--space-6);
 	}
 

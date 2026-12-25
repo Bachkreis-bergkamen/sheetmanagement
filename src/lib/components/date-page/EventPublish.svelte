@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '../Icon.svelte';
@@ -11,9 +13,17 @@
 
 	const publishSave = new FormState();
 	const detailsSave = new FormState();
+
+	/** The field a list of gaps links to (?website=textEn, #640): the texts open, the cursor in it. */
+	const asked = $derived(page.url.searchParams.get('website'));
+	let fields = $state<HTMLFormElement>();
+	afterNavigate(({ type }) => {
+		const field = asked && type !== 'form' ? fields?.elements.namedItem(asked) : null;
+		if (field instanceof HTMLElement) field.focus();
+	});
 </script>
 
-<Section title={t.concert.publish.title}>
+<Section title={t.concert.publish.title} id="website">
 	<form class="publish" method="POST" action="?/publish" use:enhance={publishSave.submit()}>
 		<input type="hidden" name="published" value={program.published ? '' : 'on'} />
 		<span class="publish-state" class:on={program.published}>
@@ -26,9 +36,9 @@
 	{#if program.published && program.publicDetails}
 		{@const details = program.publicDetails}
 		<!-- What the website shows with it; folded, since most concerts need only the switch. -->
-		<details class="ui-disclosure public-details" open={!!(form?.publicDetailsError || form?.publicDetailsSaved)}>
+		<details class="ui-disclosure public-details" open={!!(asked || form?.publicDetailsError || form?.publicDetailsSaved)}>
 			<summary>{t.concert.publish.details}</summary>
-			<form method="POST" action="?/publicDetails" use:enhance={detailsSave.submit()}>
+			<form bind:this={fields} method="POST" action="?/publicDetails" use:enhance={detailsSave.submit()}>
 				<p class="details-hint">{t.concert.publish.detailsHint}</p>
 				<div class="pair">
 					<label class="field">

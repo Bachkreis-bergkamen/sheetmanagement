@@ -15,6 +15,7 @@ export const TODO_KINDS: { key: string; icon: IconName; kinds: OpenItem['kind'][
 	{ key: 'loan', icon: 'loan', kinds: ['loan'] },
 	{ key: 'instrument', icon: 'loan', kinds: ['instrument'] },
 	{ key: 'duty', icon: 'users', kinds: ['duty'] },
+	{ key: 'website', icon: 'globe', kinds: ['website'] },
 	{ key: 'photo', icon: 'camera', kinds: ['photo'] },
 	{ key: 'wish', icon: 'bulb', kinds: ['wish'] },
 	{ key: 'other', icon: 'mail', kinds: ['scans', 'kummerAnswers', 'kummerInbox'] }

@@ -18,7 +18,8 @@ const data = {
 	kummer: vi.fn(),
 	lending: vi.fn(),
 	duties: vi.fn(),
-	album: vi.fn()
+	album: vi.fn(),
+	website: vi.fn()
 };
 const getFeedback = vi.fn(async () => data.feedback);
 vi.mock('./repertoire.ts', () => ({
@@ -35,6 +36,7 @@ vi.mock('./lending.ts', () => ({ LENDING_RIGHT: 'instrumente.verwalten', lending
 vi.mock('./album.ts', () => ({ ALBUM_RIGHT: 'fotos.freigeben', albumStore: () => data.album() }));
 vi.mock('./polls.ts', () => ({ unansweredPolls: () => data.polls() }));
 vi.mock('./kummer.ts', () => ({ unreadKummer: () => data.kummer() }));
+vi.mock('./website-gaps.ts', () => ({ websiteGaps: () => data.website() }));
 vi.mock('./newcomers.ts', () => ({ waitingNewcomers: async () => data.newcomers }));
 vi.mock('./schedule.ts', () => ({ getSchedule: async () => data.schedule }));
 
@@ -52,6 +54,7 @@ beforeEach(() => {
 	getFeedback.mockClear();
 	Object.assign(data, { feedback: null, access: null, newcomers: [], loans: null, attendance: null, scans: null, schedule: { ok: false } });
 	data.polls.mockReset().mockResolvedValue([]);
+	data.website.mockReset().mockResolvedValue(null);
 	data.kummer.mockReset().mockResolvedValue({ answers: 0, inbox: 0 });
 	for (const store of [data.lending, data.duties, data.album]) store.mockReset().mockResolvedValue(null);
 	vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -183,8 +186,14 @@ describe('instruments, duties and photos', () => {
 	});
 });
 
+it('asks for what the website lacks about a concert soon, and goes to the first field (#640)', async () => {
+	data.website.mockResolvedValue([{ id: 'k', title: 'Frühjahrskonzert', day: '2027-01-20', missing: [{ gap: 'text', href: '/kalender/k?website=textDe' }, { gap: 'admission', href: '/x' }] }]);
+	expect((await openWork(member()))?.website).toBe(1);
+	expect(await openItems(member())).toEqual([{ kind: 'website', title: 'Frühjahrskonzert', detail: 'Text, Eintritt', date: '2027-01-20', href: '/kalender/k?website=textDe' }]);
+});
+
 it('puts scans on the page they are done on, and leaves out pages with nothing open', () => {
-	const none = { reports: 0, wishes: 0, requests: 0, newcomers: 0, loans: 0, instruments: 0, duties: 0, photos: 0, attendance: 0, polls: 0, scans: 0, gapScans: 0, kummerAnswers: 0, kummerInbox: 0 };
+	const none = { reports: 0, wishes: 0, requests: 0, newcomers: 0, loans: 0, instruments: 0, duties: 0, website: 0, photos: 0, attendance: 0, polls: 0, scans: 0, gapScans: 0, kummerAnswers: 0, kummerInbox: 0 };
 	expect(countsByPage({ ...none, reports: 1, scans: 3, gapScans: 2, kummerAnswers: 1, kummerInbox: 1 })).toEqual({ '/meldungen': 2, '/fehlende-stimmen': 2, '/kummerkasten': 2 });
 	expect(countsByPage(none)).toEqual({});
 	expect(countsByPage(null)).toEqual({});

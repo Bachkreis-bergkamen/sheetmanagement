@@ -15,6 +15,7 @@ export const todo: Texts['todo'] = {
 		loan: 'Rented music to return',
 		instrument: 'Lent instruments',
 		duty: 'Fill duties',
+		website: 'Missing on the website',
 		photo: 'Approve photos and recordings',
 		attendance: 'Take attendance',
 		poll: 'Date polls to answer',
