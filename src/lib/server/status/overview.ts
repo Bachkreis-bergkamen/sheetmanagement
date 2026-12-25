@@ -6,7 +6,7 @@ import { JOB_NAMES } from '#lib/server/jobs/index.ts';
 import { today } from '#lib/server/members.ts';
 import { driveWriteEnabled } from '#lib/server/services.ts';
 import { vitalRows } from '#lib/vitals/vitals.ts';
-import { dataCheck, errorsCheck, jobsCheck, lookCheck, mailCheck, pushCheck, signInCheck, storeCheck, versionCheck } from './app-checks.ts';
+import { copyCheck, dataCheck, errorsCheck, jobsCheck, lookCheck, mailCheck, pushCheck, signInCheck, storeCheck, versionCheck } from './app-checks.ts';
 import type { Check } from './check.ts';
 import { googleChecks } from './google-checks.ts';
 
@@ -32,6 +32,7 @@ export async function statusOverview(url: URL, canAct: boolean) {
 		look: lookCheck(),
 		jobs: settled(jobsCheck()),
 		store: settled(storeCheck()),
+		copy: settled(copyCheck()),
 		errors: settled(errorsCheck()),
 		push: settled(pushCheck()),
 		version: settled(versionCheck())

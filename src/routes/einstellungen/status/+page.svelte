@@ -20,6 +20,7 @@
 		look: t.status.look,
 		jobs: t.status.jobs,
 		store: t.status.store,
+		copy: t.outsideCopy.title,
 		errors: t.status.errors,
 		push: t.status.push,
 		mail: t.email.status,

@@ -61,6 +61,7 @@ export const NOT_BACKED_UP: Record<string, string> = {
 	rate_limits: 'counter',
 	tour_seen: 'log',
 	part_checks: 'worked out again',
+	outside_copy: 'what lies in the copy outside; a new one starts from nothing',
 	error_log: 'log',
 	page_counts: 'counter',
 	request_log: 'log',

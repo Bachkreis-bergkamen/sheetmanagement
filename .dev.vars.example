@@ -96,6 +96,16 @@ CALENDAR_ID=""
 # VAPID_PUBLIC_KEY=""
 # VAPID_PRIVATE_KEY=""
 
+# --- Second backup outside Google and Cloudflare (#639) -----------------------------
+# Off without these. An encrypted copy of data, scans and photos in any S3 storage; how to set it
+# up and get it back: docs/wiki/Admins.md, "Zweite Sicherung außerhalb".
+# COPY_URL="https://s3.eu-central-003.backblazeb2.com/my-bucket"
+# COPY_REGION="eu-central-003"
+# COPY_KEY_ID=""
+# COPY_KEY_SECRET=""
+# The public key from `node scripts/outside-copy.mjs keys`; the recovery key never goes in here.
+# COPY_PUBLIC_KEY=""
+
 # --- Privacy notice (/datenschutz) and terms (/nutzungsbedingungen) -----------------
 # Who is responsible for the app. LEGAL_NAME defaults to ORCHESTRA_NAME; LEGAL_ADDRESS is optional.
 # LEGAL_NAME="Musterorchester e. V."

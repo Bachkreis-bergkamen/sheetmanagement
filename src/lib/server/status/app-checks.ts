@@ -8,8 +8,9 @@ import { authConfig } from '#lib/server/auth/index.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { appEnv, features, isDemo, orchestra, unknownFeatures } from '#lib/server/env.ts';
 import { KEEP_ERRORS_DAYS } from '#lib/server/jobs/errors.ts';
-import { JOB_NAMES, JOBS, lastRuns, type JobName } from '#lib/server/jobs/index.ts';
+import { isJobOn, JOB_NAMES, JOBS, lastRuns, type JobName } from '#lib/server/jobs/index.ts';
 import { mailAccount, mailError } from '#lib/server/mail/index.ts';
+import { copySettings, copyStatus, REMIND_AFTER_DAYS } from '#lib/server/outside-copy/index.ts';
 import { pushReady } from '#lib/server/push/index.ts';
 import { getRepertoire } from '#lib/server/repertoire.ts';
 import { freshness } from '#lib/server/version-check.ts';
@@ -180,15 +181,16 @@ const STALE_AFTER = 6;
 /** When the jobs last ran; a trigger that stopped firing shows as an error (#160). */
 export async function jobsCheck(): Promise<Check> {
 	const runs = await lastRuns();
+	const names = JOB_NAMES.filter(isJobOn);
 	const label = (name: JobName) => t.status.jobNames[name];
-	const failed = JOB_NAMES.filter((name) => runs[name] && !runs[name].ok);
-	const lastAuto = Math.max(0, ...JOB_NAMES.map((name) => (runs[name]?.auto ? runs[name].at : 0)));
+	const failed = names.filter((name) => runs[name] && !runs[name].ok);
+	const lastAuto = Math.max(0, ...names.map((name) => (runs[name]?.auto ? runs[name].at : 0)));
 	// The most frequent job says whether the trigger still fires; by the weekly backup it took three weeks to show.
-	const shortest = Math.min(...JOB_NAMES.map((name) => JOBS[name].everyMinutes));
+	const shortest = Math.min(...names.map((name) => JOBS[name].everyMinutes));
 	const stale = lastAuto > 0 && Date.now() - lastAuto > STALE_AFTER * shortest * 60 * 1000;
 	return {
 		state: failed.length || stale ? 'error' : lastAuto ? 'ok' : 'missing',
-		details: JOB_NAMES.map((name) => {
+		details: names.map((name) => {
 			const run = runs[name];
 			return run ? `${t.status.jobRun(label(name), dateTime.format(new Date(run.at)), run.auto, run.ms)} · ${run.summary}` : t.status.jobNever(label(name));
 		}),
@@ -200,4 +202,17 @@ export async function jobsCheck(): Promise<Check> {
 			].join(' ') || undefined,
 		hint: stale ? t.status.jobsStaleHint : lastAuto ? undefined : t.status.jobsNeverHint
 	};
+}
+
+/** The copy outside Google and Cloudflare (#639): when the last one ended. Off is a choice, not a fault. */
+export async function copyCheck(): Promise<Check> {
+	const settings = copySettings();
+	if (!settings.on) return settings.problem ? { state: 'error', details: [], problem: settings.problem, hint: t.outsideCopy.hint } : { state: 'ok', pill: t.outsideCopy.offPill, details: [t.outsideCopy.off] };
+	const status = await copyStatus();
+	const details = [
+		status?.finishedAt ? t.outsideCopy.last(dateTime.format(new Date(status.finishedAt)), status.files) : t.outsideCopy.never,
+		...(status?.underWay ? [t.outsideCopy.underWay] : [])
+	];
+	if (status?.overdue) return { state: 'error', details, problem: t.outsideCopy.overdue(REMIND_AFTER_DAYS), hint: t.outsideCopy.hint };
+	return { state: 'ok', details };
 }

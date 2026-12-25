@@ -34,6 +34,16 @@ export interface AppEnv {
 	DRIVE_CURRENT_PROGRAM_FOLDER_ID?: string;
 	/** A Drive folder only admins can open, for the weekly backup of the database (#186). Optional. */
 	DRIVE_BACKUP_FOLDER_ID?: string;
+	/**
+	 * The encrypted copy of data, scans and photos outside Google and Cloudflare (#639), in any
+	 * S3 storage: the endpoint with the bucket, its region (default "us-east-1"), an access key for it,
+	 * and the public key from `node scripts/outside-copy.mjs keys`. Off without them.
+	 */
+	COPY_URL?: string;
+	COPY_REGION?: string;
+	COPY_KEY_ID?: string;
+	COPY_KEY_SECRET?: string;
+	COPY_PUBLIC_KEY?: string;
 	/** "true" lets the app mirror problem reports into Drive (comments, status words in file names). Needs the service account as editor. */
 	DRIVE_WRITE?: string;
 	/** "true" lets people with "termine.planen" add concerts and rehearsals to the calendar. Needs the calendar shared with "Make changes to events". */
