@@ -197,6 +197,7 @@
 					type="text"
 					bind:value={current[field.name]}
 					list={'list' in field ? `${field.list}-list` : undefined}
+					aria-label={field.name === 'composer' ? columns.composer : undefined}
 					required={'required' in field}
 					placeholder={field.name === 'composer' && fromContents ? t.pieceEditor.composerFromContents(composerLine(fromContents) ?? '') : 'placeholder' in field ? field.placeholder : undefined}
 					maxlength="1000"

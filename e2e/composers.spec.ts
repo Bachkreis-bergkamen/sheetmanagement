@@ -28,7 +28,7 @@ test('a new piece is offered the archive’s spelling of its composer (#638)', a
 	await resetDemo(page);
 	await open(page, '/stuecke');
 	await page.getByRole('button', { name: /ohne Noten/ }).click();
-	const composer = page.getByRole('combobox', { name: /Komponist/ });
+	const composer = page.getByRole('combobox', { name: 'Komponist', exact: true });
 	await composer.fill('Beethoven');
 	await page.getByRole('button', { name: 'So schreiben' }).click();
 	await expect(composer).toHaveValue('Ludwig van Beethoven');

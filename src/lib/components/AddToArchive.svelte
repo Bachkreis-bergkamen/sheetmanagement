@@ -42,7 +42,7 @@
 			</label>
 			<label class="field">
 				{t.archive.composer}
-				<input name="composer" maxlength="200" bind:value={composer} list="archive-composers" autocomplete="off" />
+				<input name="composer" maxlength="200" bind:value={composer} aria-label={t.archive.composer} list="archive-composers" autocomplete="off" />
 				<ComposerUsual value={composer} use={(name) => (composer = name)} />
 			</label>
 			<datalist id="archive-composers">

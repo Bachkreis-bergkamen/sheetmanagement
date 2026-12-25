@@ -2,7 +2,10 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import { joinList, splitList } from '#lib/repertoire/lists.ts';
 
-	/** Under a composer field (#638): offers the archive's one spelling for what was typed. */
+	/**
+	 * Under a composer field (#638): offers the archive's one spelling for what was typed. Inside a
+	 * label, the field needs its own aria-label, or this becomes part of its name.
+	 */
 	let { value, use }: { value: string | undefined; use: (name: string) => void } = $props();
 
 	const names = $derived(splitList(value));
