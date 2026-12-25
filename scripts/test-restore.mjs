@@ -5,18 +5,24 @@
  * back and compares it with the file.
  *
  *   node scripts/test-restore.mjs <path to daten-….json>
+ *   node scripts/test-restore.mjs <folder from scripts/outside-copy.mjs fetch>
+ *
+ * Of the second backup's folder (#639) it also looks at the scans and photos: that all are there in
+ * their full size, and that a few of each really are PDFs and pictures.
  *
  * The database is Cloudflare's D1 running on this machine, in memory: it starts empty and is gone
  * when the script ends. Nothing here connects to the live app, its database or Google, so no login
  * is needed, and nothing from the file leaves this machine. The file holds members' names and addresses, so only counts, table and column names
  * are printed, never a value. Ends with exit code 1 if anything was lost or changed.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const path = process.argv[2];
+const given = process.argv[2] && resolve(process.argv[2]);
+const copy = given && existsSync(join(given, 'inhalt.json')) ? given : null;
+const path = copy ? join(copy, 'daten.json') : given;
 if (!path) {
 	console.error('Which file? node scripts/test-restore.mjs <path to daten-….json>');
 	process.exit(1);
@@ -111,6 +117,8 @@ try {
 		log(`  not known to this version of the app: ${unknown} table(s), ${passedOver} value(s)`);
 	}
 
+	if (copy) checkFiles(copy);
+
 	// The restored database has to work, not just hold the rows: read it the way the pages do.
 	const [repertoire, access] = [await getRepertoire({ force: true }), await getAccessList()];
 	if (!repertoire.ok || !access) throw new Problem("The app can't read the restored database.");
@@ -127,6 +135,25 @@ try {
 	rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
+
+/** The scans and photos of a second backup: all there in full size, and a few of each kind looked into. */
+function checkFiles(folder) {
+	const { files } = JSON.parse(readFileSync(join(folder, 'inhalt.json'), 'utf8'));
+	const onDisk = (file) => join(folder, ...file.local.split('/'));
+	const lost = files.filter((file) => !existsSync(onDisk(file)) || statSync(onDisk(file)).size !== file.bytes);
+	const startsWith = (file, ...starts) => {
+		const head = readFileSync(onDisk(file)).subarray(0, 1024).toString('latin1');
+		return starts.some((start) => head.includes(start));
+	};
+	const sample = (list) => [...list].sort(() => Math.random() - 0.5).slice(0, 5);
+	const whole = files.filter((file) => !lost.includes(file));
+	const scans = sample(whole.filter((file) => /^Noten\/.*\.pdf$/i.test(file.path)));
+	const photos = sample(whole.filter((file) => file.path.startsWith('Fotos/')));
+	// The first bytes of a PDF, and of WebP, JPEG and PNG.
+	const wrong = [...scans.filter((file) => !startsWith(file, '%PDF-')), ...photos.filter((file) => !startsWith(file, 'WEBP', '\xff\xd8\xff', '\x89PNG'))];
+	log(`\nScans and photos: ${files.length} in the copy, ${lost.length} missing or cut off; looked into ${scans.length} scans and ${photos.length} photos, ${wrong.length} not readable`);
+	if (lost.length || wrong.length) failed = true;
+}
 
 /** Columns whose values differ between two lists of rows in the same order. */
 function differingColumns(before, after) {

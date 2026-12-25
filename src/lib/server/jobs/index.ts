@@ -2,6 +2,7 @@ import * as t from '#lib/i18n/texts.ts';
 import { getStore } from '../db/index.ts';
 import { appEnv } from '../env.ts';
 import { sendAudienceMails } from '../audience.ts';
+import { copyOutside, copySettings } from '../outside-copy/index.ts';
 import { checkConnections } from './check.ts';
 import { backupData } from './backup.ts';
 import { announceErrors } from './errors.ts';
@@ -35,6 +36,8 @@ interface Job {
 	/** Runs when its last run is at least this old. */
 	everyMinutes: number;
 	run: () => Promise<JobResult>;
+	/** Missing: always. While off it takes no place in a call of the trigger; by hand it says why it's off. */
+	isOn?: () => boolean;
 }
 
 export const JOBS = {
@@ -52,7 +55,9 @@ export const JOBS = {
 	// The morning after a concert at the latest; in step, it reads no more than the cached archive.
 	program: { everyMinutes: 6 * 60, run: () => rollCurrentProgram() },
 	// Released mails about a concert, a few per run.
-	audience: { everyMinutes: 10, run: sendAudienceMails }
+	audience: { everyMinutes: 10, run: sendAudienceMails },
+	// Last, so it takes only the places the others leave: a round has days (#639).
+	copy: { everyMinutes: 10, run: () => copyOutside(), isOn: () => copySettings().on }
 } satisfies Record<string, Job>;
 
 export type JobName = keyof typeof JOBS;
@@ -61,6 +66,8 @@ export const JOB_NAMES = Object.keys(JOBS) as JobName[];
 export function isJobName(name: string): name is JobName {
 	return (JOB_NAMES as string[]).includes(name);
 }
+
+export const isJobOn = (name: JobName): boolean => (JOBS[name] as Job).isOn?.() ?? true;
 
 export interface JobRun extends JobResult {
 	at: number;
@@ -86,6 +93,7 @@ const RUNNING_MS = 15 * 60 * 1000;
 /** The jobs to run now; those that died last time come last, so they can't hold up the others. */
 export function dueJobs(runs: JobRuns, now: number): JobName[] {
 	const due = JOB_NAMES.filter((name) => {
+		if (!isJobOn(name)) return false;
 		const last = runs[name];
 		const every = last?.died ? Math.min(JOBS[name].everyMinutes, RETRY_MINUTES) : JOBS[name].everyMinutes;
 		return !last || now - last.at >= every * 60 * 1000 - SLACK_MS;

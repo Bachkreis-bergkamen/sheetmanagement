@@ -23,7 +23,7 @@ vi.mock('#lib/server/google/calendar.ts', () => ({ listEvents: () => google.even
 vi.mock('#lib/server/services.ts', async (actual) => ({ ...(await actual<object>()), getGoogle: () => google.get(), requireSetting: () => 'kalender', driveWriteEnabled: () => false }));
 vi.mock('#lib/server/repertoire.ts', () => ({ getRepertoire: async () => ({ ok: true, repertoire: { pieces: [1, 2], concerts: [1], problems: [] } }) }));
 vi.mock('#lib/server/jobs/errors.ts', () => ({ KEEP_ERRORS_DAYS: 30 }));
-vi.mock('#lib/server/jobs/index.ts', () => ({ JOB_NAMES: ['warm', 'backup'], JOBS: { warm: { everyMinutes: 10 }, backup: { everyMinutes: 7 * 24 * 60 } }, lastRuns: async () => runs.value }));
+vi.mock('#lib/server/jobs/index.ts', () => ({ isJobOn: () => true, JOB_NAMES: ['warm', 'backup'], JOBS: { warm: { everyMinutes: 10 }, backup: { everyMinutes: 7 * 24 * 60 } }, lastRuns: async () => runs.value }));
 vi.mock('#lib/server/mail/index.ts', () => ({ mailAccount: async () => mail.account, mailError: async () => mail.error }));
 vi.mock('#lib/server/push/index.ts', () => ({ pushReady: () => push.ready }));
 vi.mock('#lib/server/version-check.ts', () => ({ freshness: () => fresh() }));

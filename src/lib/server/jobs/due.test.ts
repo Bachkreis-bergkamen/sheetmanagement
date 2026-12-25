@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../env.ts', () => ({ appEnv: () => ({}) }));
 vi.mock('../audience.ts', () => ({ sendAudienceMails: vi.fn() }));
 vi.mock('./warm.ts', () => ({ warmCaches: vi.fn() }));
+const copy = vi.hoisted(() => ({ on: false }));
+vi.mock('../outside-copy/index.ts', () => ({ copyOutside: vi.fn(), copySettings: () => copy }));
 vi.mock('./website.ts', () => ({ watchWebsite: vi.fn() }));
 vi.mock('./reminders.ts', () => ({ sendReminders: vi.fn() }));
 vi.mock('./check.ts', () => ({ checkConnections: vi.fn() }));
@@ -27,6 +29,13 @@ describe('dueJobs', () => {
 
 	it('runs a job that never ran', () => {
 		expect(dueJobs({}, now)).toEqual(['warm', 'website', 'reminders', 'check', 'parts', 'retention', 'errors', 'backup', 'tickets', 'trips', 'program', 'audience']);
+	});
+
+	it('leaves out the copy outside while it is off, and puts it last when it is on', () => {
+		copy.on = true;
+		expect(dueJobs({}, now).at(-1)).toBe('copy');
+		copy.on = false;
+		expect(dueJobs({}, now)).not.toContain('copy');
 	});
 
 	it('waits until the interval has passed, with a minute of slack', () => {

@@ -1,6 +1,7 @@
 // The English texts, one module per area of the app, so a page loads only the ones it reads (#356).
 // Import them as `import * as t from '#lib/i18n/texts.ts'`, not from here.
 export { nav } from './nav.ts';
+export { outsideCopy } from './outsideCopy.ts';
 export { todo } from './todo.ts';
 export { orchestraSwitch } from './orchestraSwitch.ts';
 export { composerTidy } from './composerTidy.ts';

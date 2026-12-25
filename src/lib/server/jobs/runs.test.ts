@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryStore } from '../db/memory.ts';
 
-const state = { store: memoryStore(), kv: null as object | null, order: [] as string[], onParts: async () => {} };
+const state = { store: memoryStore(), kv: null as object | null, order: [] as string[], copy: true, onParts: async () => {} };
 const job = (name: string) => async () => (state.order.push(name), { ok: true, summary: 'done' });
 
 vi.mock('../env.ts', () => ({ appEnv: () => ({ CACHE: { get: async () => state.kv } }) }));
 vi.mock('../db/index.ts', () => ({ getStore: () => state.store }));
 vi.mock('../audience.ts', () => ({ sendAudienceMails: job('audience') }));
 vi.mock('./warm.ts', () => ({ warmCaches: job('warm') }));
+vi.mock('../outside-copy/index.ts', () => ({ copyOutside: job('copy'), copySettings: () => ({ on: state.copy }) }));
 vi.mock('./website.ts', () => ({ watchWebsite: job('website') }));
 vi.mock('./reminders.ts', () => ({ sendReminders: job('reminders') }));
 vi.mock('./check.ts', () => ({ checkConnections: job('check') }));
@@ -29,14 +30,15 @@ const MINUTE = 60_000;
 
 describe('the last runs', () => {
 	beforeEach(() => {
-		Object.assign(state, { store: memoryStore(), kv: null, order: [], onParts: async () => {} });
+		Object.assign(state, { store: memoryStore(), kv: null, order: [], copy: true, onParts: async () => {} });
 	});
 
 	it('runs a few due jobs per call and the others on the next ones, and records a failure', async () => {
 		const start = Date.now();
 		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(0, 4));
 		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(4, 8));
-		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(8));
+		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(8, 12));
+		expect(Object.keys(await runDueJobs(start))).toEqual(JOB_NAMES.slice(12));
 		expect(await runDueJobs(start)).toEqual({});
 		const runs = await lastRuns();
 		expect(Object.keys(runs)).toEqual(JOB_NAMES);
@@ -46,7 +48,8 @@ describe('the last runs', () => {
 	});
 
 	it('goes on after a job the Worker died in: the ones before stay done, the others run, it comes last', async () => {
-		// Not about the website's check, which would take a place in every call.
+		// Not about the website's check and the copy outside, which would take a place in every call.
+		state.copy = false;
 		state.kv = { website: { ok: true, summary: '', at: Date.now() + 120 * MINUTE, ms: 1, auto: true } };
 		// The Worker is gone in the middle of "parts": its call never comes back.
 		const died = new Promise<void>((resolve) => (state.onParts = () => (resolve(), new Promise(() => {}))));
