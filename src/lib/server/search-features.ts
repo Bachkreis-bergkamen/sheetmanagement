@@ -59,7 +59,7 @@ export const ENTRIES: Entry[] = [
 	profile('look', 'app', t.finder.titles.look, 'sun'),
 	profile('tour', 'app', t.tour.label, 'sparkle'),
 	{ key: 'practiceTime', href: '/ueben/zeit', route: '/ueben/zeit', title: t.practice.title, icon: 'clock' },
-	{ key: 'myData', href: '/profil/daten', route: '/profil/daten', title: t.myData.title, sub: t.nav.profile, icon: 'download' },
+	{ key: 'myData', href: '/profil/daten', route: '/profil/[area]', title: t.myData.title, sub: t.nav.profile, icon: 'download' },
 	profile('password', 'passwort', t.password.profileTitle, 'lock'),
 	profile('accessLink', 'zugangslink', t.ownLink.title, 'link'),
 	profile('signOut', 'konten', t.finder.titles.signOut, 'logout'),
