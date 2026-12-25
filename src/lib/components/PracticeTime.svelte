@@ -6,6 +6,7 @@
 	import { practiceMonth, practiceWeek, totalSeconds, type PracticeDay } from '#lib/practice/practice.ts';
 	import { treeStage, type TreeStage } from '#lib/practice/tree.ts';
 	import Icon from './Icon.svelte';
+	import PracticeCat from './PracticeCat.svelte';
 	import PracticeTree from './PracticeTree.svelte';
 	import Segmented from './Segmented.svelte';
 
@@ -14,9 +15,10 @@
 		on,
 		days,
 		today,
+		planted = false,
 		markedParts = 0,
 		message
-	}: { on: boolean; days: PracticeDay[]; today: string; markedParts?: number; message?: string } = $props();
+	}: { on: boolean; days: PracticeDay[]; today: string; /** Their tree stands in the orchestra's forest too. */ planted?: boolean; markedParts?: number; message?: string } = $props();
 
 	const saving = new FormState();
 	let view = $state<'week' | 'month'>('week');
@@ -48,7 +50,7 @@
 </script>
 
 <section class="ui-card practice" id="probenzeit">
-	<p class="private"><Icon name="shield" size={14} />{t.practice.private}</p>
+	<p class="private"><Icon name="shield" size={14} />{planted ? t.practice.privateForest : t.practice.private}</p>
 
 	{#if !on && !days.length}
 		<p><strong>{t.practice.question}</strong></p>
@@ -67,6 +69,7 @@
 		<div class="grow">
 			<div class="tree">
 				<PracticeTree {stage} />
+				<span class="cat"><PracticeCat awake={days.some((day) => day.day === today && day.seconds > 0)} /></span>
 			</div>
 			<div class="stage">
 				<span class="ui-label">{t.practiceTree.title}</span>
@@ -81,6 +84,7 @@
 			</div>
 		</div>
 		<p class="ui-hint small">{t.practiceTree.hint}</p>
+		<a class="btn secondary forest" href="/ueben/wald"><Icon name="users" size={16} />{t.forest.link}</a>
 
 		<div class="overview">
 			<div class="head">
@@ -165,7 +169,18 @@
 	}
 
 	.tree {
+		position: relative;
 		flex: 0 0 150px;
+	}
+
+	.cat {
+		position: absolute;
+		right: -14px;
+		bottom: 2px;
+	}
+
+	.forest {
+		justify-self: start;
 	}
 
 	.stage {

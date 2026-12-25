@@ -21,7 +21,7 @@ const concert = (id: string, date: string, more = {}) => {
 	const event = { id, type: 'konzert', displayTitle: id, start: `${date}T17:00:00`, end: `${date}T19:00:00`, allDay: false, past: false, location: 'Aula', date: { long: date } };
 	return { id, title: id, dateKey: date, label: { long: date }, orchestras: ['EO'], partners: [guest], program: [{ title: 'Egmont', pieceId: 'egmont', orchestra: 'EO, KCH' }], event, ...more };
 };
-const concerts = [concert('herbst', '2099-11-15'), concert('gast', '2099-12-01', { organizer: guest }), concert('damals', '2020-11-15')];
+const concerts = [concert('herbst', '2099-11-15'), concert('gast', '2099-12-01', { organizer: guest, program: [{ title: 'Egmont' }, { title: 'Bolero' }] }), concert('damals', '2020-11-15')];
 const library = {
 	today: '2099-01-01',
 	concerts,
@@ -97,6 +97,8 @@ describe('what the website reads is as docs/openapi.yaml says', () => {
 		expect(problemsOf('ConcertFeed', feed)).toEqual([]);
 		expect(feed.upcoming[0]).toMatchObject({ tickets: true, trip: { slug: 'italienreise' }, text: both, ticketNote: both, program: [{ about: { paragraphs: [expect.anything()] } }] });
 		expect(feed.upcoming[1].organizer.name).toBe('Kammerchor');
+		// Two pieces to choose from: the audience is asked for its favourite.
+		expect(feed.upcoming[1].voting).toEqual({ from: '2099-12-01T17:00', until: '2099-12-02' });
 		expect(feed.past).toHaveLength(1);
 	});
 

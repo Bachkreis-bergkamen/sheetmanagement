@@ -449,6 +449,7 @@
 			streak={days}
 			practising={data.practising}
 			{treeTime}
+			practisedToday={data.practisedToday}
 			stages={stageList}
 			{cards}
 			{instrument}

@@ -193,7 +193,7 @@ it('asks for what the website lacks about a concert soon, and goes to the first 
 });
 
 it('puts scans on the page they are done on, and leaves out pages with nothing open', () => {
-	const none = { reports: 0, wishes: 0, requests: 0, newcomers: 0, loans: 0, instruments: 0, duties: 0, website: 0, photos: 0, attendance: 0, polls: 0, scans: 0, gapScans: 0, kummerAnswers: 0, kummerInbox: 0 };
+	const none = { reports: 0, wishes: 0, requests: 0, newcomers: 0, loans: 0, instruments: 0, duties: 0, website: 0, photos: 0, greetings: 0, attendance: 0, polls: 0, scans: 0, gapScans: 0, kummerAnswers: 0, kummerInbox: 0 };
 	expect(countsByPage({ ...none, reports: 1, scans: 3, gapScans: 2, kummerAnswers: 1, kummerInbox: 1 })).toEqual({ '/meldungen': 2, '/fehlende-stimmen': 2, '/kummerkasten': 2 });
 	expect(countsByPage(none)).toEqual({});
 	expect(countsByPage(null)).toEqual({});

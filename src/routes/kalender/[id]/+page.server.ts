@@ -18,6 +18,7 @@ import { eventOpenRehearsal, saveOpenRehearsal } from '#lib/server/event-page/op
 import { eventRehearsalNote, saveRehearsalNote } from '#lib/server/event-page/rehearsal-note.ts';
 import { answerEvent, eventSignups, withdrawAnswer } from '#lib/server/event-page/signups.ts';
 import { eventDateInfo, saveDateInfo } from '#lib/server/date-info.ts';
+import { changeGreeting, eventFavourites } from '#lib/server/favourites.ts';
 import { eventInvite, visitorPage } from '#lib/server/event-page/invite.ts';
 import { plainText } from '#lib/events/plain-text.ts';
 
@@ -47,6 +48,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			mapUrl: mapUrl(location),
 			visitorPage: await visitorPage(concert!.id, library),
 			program,
+			favourites: await eventFavourites(concert, locals),
 			// Its photos and impressions (#66), also for concerts long before the calendar.
 			album: await albumLink(locals, 'termin', concert!.id, isPastConcert(concert!, library.today))
 		};
@@ -133,6 +135,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		orchestras: orchestraChoice(event, orchestra, locals),
 		editing: dateForm(event, schedule.ok ? schedule.events : [], orchestra, locals),
 		mapUrl: mapUrl(event.location),
+		// The audience's favourite piece and their greetings (#668), from the day after.
+		favourites: event.type === 'konzert' ? await eventFavourites(concert, locals) : null,
 		program
 	};
 };
@@ -151,5 +155,6 @@ export const actions: Actions = {
 	currentProgram: ({ request, locals, params }) => syncProgramFolder(params.id, request, locals),
 	dateInfo: ({ request, locals, params }) => saveDateInfo(params.id, request, locals),
 	openRehearsal: ({ request, locals, params }) => saveOpenRehearsal(params.id, request, locals),
+	greeting: ({ request, locals, params }) => changeGreeting(params.id, request, locals),
 	rehearsalNote: ({ request, locals, params }) => saveRehearsalNote(params.id, request, locals)
 };

@@ -1,6 +1,7 @@
 import { sqlData } from './data-sql.ts';
 import { sqlTickets } from './tickets-sql.ts';
 import { fingerprint, type ErrorGroup, type ErrorSource } from '#lib/errors/errors.ts';
+import type { Planted } from '#lib/practice/forest.ts';
 import type { VitalCount } from '#lib/vitals/vitals.ts';
 import { reminderKey, type Account, type MarkShare, type OAuthGrant, type PageCount, type PageMarks, type PartCheck, type PracticeDay, type PushDevice, type SentReminder, type Store, type TourOutcome } from './types.ts';
 
@@ -263,6 +264,19 @@ export function sqlStore(db: D1): Store {
 		async deletePractice(email) {
 			await run('DELETE FROM practice_days WHERE email = ?', email);
 		},
+
+		inForest: async (email) => (await all('SELECT 1 FROM practice_forest WHERE email = ?', email)).length > 0,
+		async setInForest(email, on) {
+			if (on) await run('INSERT OR IGNORE INTO practice_forest (email) VALUES (?)', email);
+			else await run('DELETE FROM practice_forest WHERE email = ?', email);
+		},
+		forest: (since) =>
+			all<Planted>(
+				`SELECT f.email, COALESCE(SUM(d.seconds), 0) AS total, COALESCE(SUM(CASE WHEN d.day >= ? THEN d.seconds END), 0) AS since
+				FROM practice_forest f JOIN practice_opt_in o ON o.email = f.email LEFT JOIN practice_days d ON d.email = f.email
+				GROUP BY f.email`,
+				since
+			),
 
 		async drillSharing(email) {
 			const [row] = await all<{ board: number; leaders: number; parents: number }>('SELECT board, leaders, parents FROM drill_sharing WHERE email = ?', email);

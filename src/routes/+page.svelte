@@ -2,6 +2,7 @@
 	import SeasonMark from '#lib/components/SeasonMark.svelte';
 	import * as t from '#lib/i18n/texts.ts';
 	import AlbumRecall from '#lib/components/AlbumRecall.svelte';
+	import BuddyCard from '#lib/components/BuddyCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InstallHint from '#lib/components/InstallHint.svelte';
 	import SignupAnswers from '#lib/components/SignupAnswers.svelte';
@@ -167,7 +168,7 @@
 	// Everything waiting, as one number; the list is on "Zu erledigen" (#185).
 	const todoCount = $derived(
 		data.todo
-			? [data.todo.reports, data.todo.wishes, data.todo.requests, data.todo.newcomers, data.todo.loans, data.todo.instruments, data.todo.duties, data.todo.website, data.todo.photos, data.todo.attendance, data.todo.polls, data.todo.scans, data.todo.kummerAnswers, data.todo.kummerInbox].reduce((sum, n) => sum + n, 0)
+			? [data.todo.reports, data.todo.wishes, data.todo.requests, data.todo.newcomers, data.todo.loans, data.todo.instruments, data.todo.duties, data.todo.website, data.todo.photos, data.todo.greetings, data.todo.attendance, data.todo.polls, data.todo.scans, data.todo.kummerAnswers, data.todo.kummerInbox].reduce((sum, n) => sum + n, 0)
 			: 0
 	);
 </script>
@@ -290,9 +291,11 @@
 	<!-- Below the next date, not above it: on phones, until the app is on the home screen or the member said no (#279). -->
 	<InstallHint name={data.orchestraShortName} logo={data.logo} />
 
-	{#if later.length || todoCount || data.help.length || data.news.pieces.length || data.lookBack || recall || data.remembered}
+	{#if later.length || todoCount || data.help.length || data.news.pieces.length || data.lookBack || recall || data.remembered || data.buddies}
 		<div class="side">
 			{#if recall}<AlbumRecall {recall} ondismiss={() => dismissRecall(recall.album)} />{/if}
+
+			{#if data.buddies}<BuddyCard {...data.buddies} />{/if}
 
 			{#if later.length}
 				<section aria-labelledby="later-title">

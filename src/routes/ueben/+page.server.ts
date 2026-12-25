@@ -3,6 +3,7 @@ import { config } from '#lib/config/index.ts';
 import { parseInstruments } from '#lib/music/my-parts.ts';
 import { totalSeconds } from '#lib/practice/practice.ts';
 import { getStore } from '#lib/server/db/index.ts';
+import { today } from '#lib/server/members.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { practisedConcerts, programFor } from '#lib/server/my-concerts.ts';
 import { getAccessList, getMusicConfig } from '#lib/server/repertoire.ts';
@@ -28,7 +29,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	]);
 	const member = email ? access?.membersByEmail.get(email) : undefined;
 	// The practice tree's total, shown on the page: only the member's own, and only with practice time on.
-	const treeSeconds = signedIn && email && practising ? await getStore().practiceOf(email).then(totalSeconds, () => null) : null;
+	const practised = signedIn && email && practising ? await getStore().practiceOf(email).catch(() => null) : null;
+	const treeSeconds = practised && totalSeconds(practised);
 	const state = signedIn && email && access && !locals.access.parent?.only ? await sharingState(access, email).catch(() => null) : null;
 	const board = state && email && access ? await boardFor(access, email, state).catch(() => null) : null;
 	// Drills an administrator opened for this member (#327), on top of what their progress opens.
@@ -49,6 +51,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		// Time in the rounds goes to practice time (the tree) only when the member records it; null without an account.
 		practising: signedIn ? practising : null,
 		treeSeconds,
+		practisedToday: !!practised?.some(({ day, seconds }) => day === today() && seconds > 0),
 		// Null without an account: sharing needs someone signed in.
 		sharing: state ? { chosen: state.chosen, effective: state.effective, child: state.child, consented: state.consented } : null,
 		board,

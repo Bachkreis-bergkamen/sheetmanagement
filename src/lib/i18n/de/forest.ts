@@ -1,0 +1,27 @@
+/** The orchestra's forest (#665): the practice trees of all who take part, without names. */
+export const forest = {
+	title: 'Orchesterwald',
+	link: 'Zum Orchesterwald',
+	lead: 'Hier wachsen die Übebäume aller, die mitmachen, zu einem Wald zusammen.',
+	private: 'Kein Baum trägt einen Namen, und niemand sieht, wer mitmacht oder wie lange jemand übt.',
+	goalTitle: (concert: string) => `Gemeinsam bis „${concert}“`,
+	goalDay: (day: string) => `Konzert am ${day}`,
+	done: (done: number, hours: number) => `${done} von ${hours} Stunden`,
+	reached: 'Geschafft! Alles, was jetzt noch kommt, ist Zugabe.',
+	goalHint: 'Das Ziel ist eine Stunde pro Baum und Woche. Es wächst mit, wenn jemand dazukommt.',
+	picture: (trees: number) => `Ein Wald aus ${trees} Übebäumen`,
+	trees: (n: number) => `${n} Bäume`,
+	more: (n: number) => (n === 1 ? 'und noch einer, der nicht mehr aufs Bild passt' : `und noch ${n}, die nicht mehr aufs Bild passen`),
+	mine: 'Deiner',
+	few: 'Noch ist hier nur Wiese. Ab drei Bäumen wird der Wald sichtbar, damit niemand ausrechnen kann, wer wie viel übt.',
+	plantTitle: 'Mach mit',
+	plant: 'Meinen Baum pflanzen',
+	plantHint: 'Dein Baum steht dann ohne Namen im Wald, so weit gewachsen wie bei dir. Zur gemeinsamen Summe zählt deine Übezeit seit Beginn der Vorbereitung auf das Konzert.',
+	plantTurnsOn: 'Dafür wird deine Übezeit eingeschaltet; ohne sie wächst der Baum nicht.',
+	planted: 'Dein Baum steht im Wald.',
+	notGrowing: 'Deine Übezeit ist ausgeschaltet, darum fehlt dein Baum gerade im Wald.',
+	turnOn: 'Übezeit einschalten',
+	remove: 'Meinen Baum wieder herausnehmen',
+	failed: 'Das hat nicht geklappt. Bitte gleich noch einmal versuchen.',
+	unavailable: 'Der Wald lässt sich gerade nicht laden. Bitte versuch es gleich noch einmal.'
+};

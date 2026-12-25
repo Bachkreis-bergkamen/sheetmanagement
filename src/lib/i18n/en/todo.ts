@@ -17,6 +17,7 @@ export const todo: Texts['todo'] = {
 		duty: 'Fill duties',
 		website: 'Missing on the website',
 		photo: 'Approve photos and recordings',
+		greeting: 'Greetings from the audience',
 		attendance: 'Take attendance',
 		poll: 'Date polls to answer',
 		other: 'Also'

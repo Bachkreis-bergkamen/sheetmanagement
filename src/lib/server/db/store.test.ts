@@ -166,6 +166,30 @@ describeStore('store', { sql: sqlStore, memory: memoryStore }, (make) => {
 		expect((await store.practiceOf('b@x.org')).length).toBe(1);
 	});
 
+	it('gathers the forest from those who planted a tree and have practice time on (#665)', async () => {
+		const store = make();
+		for (const email of ['a@x.org', 'b@x.org', 'c@x.org']) {
+			await store.setPracticeOn(email, true);
+			await store.addPractice(email, '2026-10-20', 40, 1000);
+			await store.addPractice(email, '2026-10-24', 60, 1000);
+		}
+		await store.setInForest('a@x.org', true);
+		await store.setInForest('a@x.org', true);
+		await store.setInForest('b@x.org', true);
+		expect(await store.inForest('a@x.org')).toBe(true);
+		expect(await store.inForest('c@x.org')).toBe(false);
+		// Planted, but nothing practised yet.
+		await store.setPracticeOn('new@x.org', true);
+		await store.setInForest('new@x.org', true);
+		await store.setPracticeOn('b@x.org', false);
+		expect((await store.forest('2026-10-21')).sort((a, b) => a.email.localeCompare(b.email))).toEqual([
+			{ email: 'a@x.org', total: 100, since: 60 },
+			{ email: 'new@x.org', total: 0, since: 0 }
+		]);
+		await store.setInForest('a@x.org', false);
+		expect(await store.inForest('a@x.org')).toBe(false);
+	});
+
 	it('keeps what members share from the Übebereich, and forgets it when they stop', async () => {
 		const store = make();
 		const row = (day: string, skill: string, answers: number) => ({ day, skill, answers, right: answers - 1, seconds: answers * 3 });

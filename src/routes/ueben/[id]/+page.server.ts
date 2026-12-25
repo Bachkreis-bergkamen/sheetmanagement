@@ -11,6 +11,7 @@ import { neighbourParts } from '#lib/server/my-concerts.ts';
 import { archivePart, offersFor, ownPart } from '#lib/server/practice.ts';
 import { randomSteps } from '#lib/server/random-piece.ts';
 import { getAccessList, getFeedback, getMusicConfig, getPartAssignments } from '#lib/server/repertoire.ts';
+import { takesFor } from '#lib/server/takes.ts';
 import { signupsIfOn } from '#lib/server/signups.ts';
 import { isActiveReport } from '#lib/feedback/feedback.ts';
 import type { PageServerLoad } from './$types';
@@ -44,7 +45,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const found = own ?? (member ? archivePart(catalog.catalog, params.id) : null);
 	if (!found) elsewhere();
 	const day = today();
-	const [days, marks, offers, shared, feedback, assignments, signups, follows] = await Promise.all([
+	const [days, marks, offers, shared, feedback, assignments, signups, follows, section] = await Promise.all([
 		on && own ? store.practiceOf(email) : [],
 		store.marksOf(email, params.id).catch(() => []),
 		own ? offersFor(email, params.id).catch(() => []) : [],
@@ -52,7 +53,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		getFeedback().catch(() => null),
 		getPartAssignments(),
 		signupsIfOn().catch(() => null),
-		followsOf(params.id)
+		followsOf(params.id),
+		takesFor(locals, params.id, !!own)
 	]);
 	const recordings = library.piecesById.get(found!.piece.id)?.sheet?.recordings ?? [];
 	return {
@@ -69,6 +71,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		recording: listeningOf(recordings, found!.piece.parts),
 		// Where each line begins in a recording, for the bar that runs along.
 		follows,
+		// Passages others with this part have played in (#666).
+		section,
 		marks: Object.fromEntries(marks.map((page) => [page.page, page.strokes])),
 		offers,
 		// When the member last offered their notes here to their section.

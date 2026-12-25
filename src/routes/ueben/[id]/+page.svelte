@@ -5,6 +5,7 @@
 	import PracticeScore from '#lib/components/PracticeScore.svelte';
 	import RandomMode from '#lib/components/RandomMode.svelte';
 	import PracticeTools from '#lib/components/PracticeTools.svelte';
+	import SectionTakes from '#lib/components/SectionTakes.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import { showError } from '#lib/forms.svelte.ts';
 	import { BEAT_SECONDS, PracticeClock } from '#lib/practice/practice.ts';
@@ -30,6 +31,7 @@
 	 */
 	const tools = $derived([
 		...(data.recording ? [{ value: 'recording' as const, label: t.practice.recording.title }] : []),
+		...(data.section && (data.section.canRecord || data.section.takes.length) ? [{ value: 'takes' as const, label: t.takes.title }] : []),
 		{ value: 'tools' as const, label: t.practice.viewer.tools }
 	]);
 
@@ -197,8 +199,12 @@
 
 {#snippet toolPanel(tool: string)}
 	<!-- Another part has another recording; a running metronome carries on. -->
-	{#key tool === 'recording' ? data.file : tool}
-		<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} {follower} />
+	{#key tool === 'tools' ? tool : data.file}
+		{#if tool === 'takes'}
+			{#if data.section}<SectionTakes file={data.file} takes={data.section.takes} canRecord={data.section.canRecord} />{/if}
+		{:else}
+			<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} {follower} />
+		{/if}
 	{/key}
 {/snippet}
 

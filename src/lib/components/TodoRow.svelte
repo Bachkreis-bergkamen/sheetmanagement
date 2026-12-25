@@ -16,14 +16,14 @@
 		const label = shortDateLabel(item.date, today, config.locale);
 		return item.kind === 'poll' || item.kind === 'loan' || item.kind === 'instrument' ? t.todo.until(label) : label;
 	});
-	const kind = $derived(showKind && group && group.key !== 'other' && item.kind !== 'photo' ? t.todo.kinds[group.key] : '');
+	const kind = $derived(showKind && group && group.key !== 'other' && item.kind !== 'photo' && item.kind !== 'greeting' ? t.todo.kinds[group.key] : '');
 	const facts = $derived([kind, item.detail, when].filter(Boolean).join(' · '));
 </script>
 
 <a href={item.href} class="row">
 	<span class="row-icon"><Icon name={group?.icon ?? 'check'} size={18} /></span>
 	<span class="row-body">
-		<strong>{#if item.count && item.kind !== 'photo'}{item.count} {/if}{item.title}</strong>
+		<strong>{#if item.count && item.kind !== 'photo' && item.kind !== 'greeting'}{item.count} {/if}{item.title}</strong>
 		{#if facts}<span>{facts}</span>{/if}
 	</span>
 	<span class="chevron"><Icon name="chevron" size={16} /></span>
