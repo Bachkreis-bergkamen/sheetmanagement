@@ -10,6 +10,8 @@ Das Wichtigste auf einer Seite. Die Wörter in **fett** stehen so in der App. Ni
 - **Mit dem Gruppenlink oder QR-Code deines Orchesters:** genauso eintragen. Danach schaltet dich die Verwaltung frei, und du meldest dich mit E-Mail und Passwort an.
 - **Mit einem persönlichen Zugangslink:** öffnen und **Anmelden**. Wer den Link hat, ist als du angemeldet, also nicht weitergeben.
 
+Handy verloren? Unter **Profil → Anmeldung & Sicherheit → Auf allen Geräten abmelden** beendest du alle Anmeldungen außer der, die du gerade benutzt.
+
 Steht dort **Zugang beantragen**, kennt die App deine Adresse noch nicht. Schick die Anfrage ab; die Verwaltung schaltet dich frei.
 
 ## Die App kennenlernen

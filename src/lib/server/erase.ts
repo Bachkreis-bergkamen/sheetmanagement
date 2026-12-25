@@ -159,6 +159,7 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		store.setMailOptOut(email, false),
 		store.setTour(email, null),
 		store.deleteAccount(email),
+		store.forgetSessionEnds([email, ...aliases]),
 		store.setPracticeOn(email, false),
 		store.deletePractice(email),
 		store.setDrillSharing(email, { board: false, leaders: false, parents: false }),

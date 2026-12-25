@@ -581,6 +581,14 @@ test('what the website lacks about a concert is one click from its field (#640)'
 	await expect(missing.getByRole('link', { name: 'Englischer Text' })).toHaveCount(0);
 });
 
+test('a member signs out on all other devices (#637)', async ({ page }) => {
+	await open(page, '/profil/anmeldung');
+	page.once('dialog', (dialog) => void dialog.accept());
+	await page.getByRole('button', { name: 'Auf allen Geräten abmelden' }).click();
+	await expect(page.getByText('Alle anderen Geräte müssen sich neu anmelden.')).toBeVisible();
+	await expectAccessible(page);
+});
+
 test('an editor changes a text of the website, and takes it back', async ({ page }) => {
 	const outline = { revision: 'e2e', pages: [{ id: 'orchester', title: 'Orchester', texts: [{ key: 'orchester.lead', de: 'Viele fangen klein an.', en: 'Many start small.' }] }] };
 	// The website sends its texts itself, from Worker to Worker.

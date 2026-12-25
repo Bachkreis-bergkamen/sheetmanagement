@@ -135,6 +135,13 @@ export interface Store {
 	/** Forgets an account; for "Mitglied löschen". */
 	deleteAccount(email: string): Promise<void>;
 
+	/** Sessions of this address from before this moment (seconds since the epoch) have ended; null: none were. */
+	sessionsEndedAt(email: string): Promise<number | null>;
+	/** Ends the sessions of these addresses that began before `at`. */
+	endSessions(emails: string[], at: number): Promise<void>;
+	/** Forgets it again; for "Mitglied löschen". */
+	forgetSessionEnds(emails: string[]): Promise<void>;
+
 	/** Counts one opening of a page (#185): its route pattern, on a day, by role. Nothing about who. */
 	countPage(day: string, route: string, role: PageRole): Promise<void>;
 	/** The openings since a day ("2026-10-09"), summed per route and role, most opened first. */

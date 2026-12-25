@@ -416,6 +416,14 @@
 										{/if}
 									</div>
 								</div>
+								<div class="link-box">
+									<span class="caption">{t.everywhere.title}</span>
+									<p class="meta">{t.everywhere.adminHint}</p>
+									{#if form && 'signedOut' in form && form.signedOut === member.email}<p role="status">{t.everywhere.adminDone(member.name)}</p>{/if}
+									<div class="row-buttons">
+										<button class="btn ghost small" disabled={saving.busy} formaction="?/everywhere" formnovalidate onclick={confirmLink(t.everywhere.adminConfirm(member.name))}>{t.everywhere.title}</button>
+									</div>
+								</div>
 								<div class="row-buttons footer">
 									<button class="btn" disabled={saving.busy}><Icon name="check" size={16} />{t.admin.save}</button>
 									<button class="btn ghost" type="button" onclick={() => (editing = null)}>{t.admin.cancel}</button>

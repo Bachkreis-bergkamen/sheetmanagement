@@ -23,6 +23,7 @@ Unter **Verwaltung → Mitglieder & Rechte** (`/admin`).
 | **Zugangsanfragen** | Jemand hat sich angemeldet und wartet. **Freischalten** oder **Ablehnen**. |
 | **Mitglied hinzufügen** | Du kennst die E-Mail-Adresse schon. |
 | **Zugangslink erzeugen** | Für Mitglieder ohne Google-Konto. Der Link meldet ohne Passwort an und gilt, bis du ihn sperrst. |
+| **Auf allen Geräten abmelden** | Wenn jemand ein Handy verloren hat. Beendet alle Anmeldungen, verbundene Apps und Benachrichtigungen. Der Zugangslink gilt weiter, bis du ihn erneuerst oder sperrst. |
 
 Meldet sich jemand mit einer zweiten Adresse an, trag sie unter **Weitere Adressen** ein.
 

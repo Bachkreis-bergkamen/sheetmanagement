@@ -3,6 +3,7 @@ import { normalizeEmail, parseLinkVersion } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { setPassword, withinAttempts } from '#lib/server/auth/accounts.ts';
 import { authConfig, currentSession, startSession } from '#lib/server/auth/index.ts';
+import { signOutEverywhere } from '#lib/server/auth/everywhere.ts';
 import { passwordProblem, verifyPassword } from '#lib/server/auth/password.ts';
 import { isOn } from '#lib/server/env.ts';
 import { getStore } from '#lib/server/db/index.ts';
@@ -115,4 +116,23 @@ export async function disconnectApp(locals: App.Locals, request: Request) {
 		console.error('Disconnecting an app failed:', error);
 		return fail(503, { appMessage: t.mcp.profile.failed });
 	}
+}
+
+/** Ends the member's sessions on all other devices; this one goes on with a new one. */
+export async function endOtherSessions(locals: App.Locals, request: Request, cookies: Cookies) {
+	const email = signedInEmail(locals);
+	const keep = String((await request.formData()).get('endpoint') ?? '');
+	const auth = authConfig();
+	const session = await currentSession(cookies);
+	try {
+		await signOutEverywhere(email, keep);
+	} catch (error) {
+		console.error('Signing out everywhere failed:', error);
+		return fail(503, { everywhereMessage: t.everywhere.failed });
+	}
+	if (session && auth.mode === 'on') {
+		const { email, name, link, pw } = session;
+		await startSession(cookies, auth.sessionSecret, { email, name, ...(link !== undefined ? { link } : {}), ...(pw !== undefined ? { pw } : {}) });
+	}
+	return { everywhereDone: true };
 }

@@ -59,6 +59,7 @@ export { demo } from './demo.ts';
 export { viewer } from './viewer.ts';
 export { password } from './password.ts';
 export { ownLink } from './ownLink.ts';
+export { everywhere } from './everywhere.ts';
 export { accessLink } from './accessLink.ts';
 export { email } from './email.ts';
 export { access } from './access.ts';

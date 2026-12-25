@@ -15,6 +15,16 @@
 	// Without a clipboard the fields below are selectable.
 	const copier = new Copier();
 	const appCopier = new Copier();
+	const everywhere = new FormState();
+	/** This device's push address, so its notifications stay on. */
+	let endpoint = $state('');
+	$effect(() => {
+		void navigator.serviceWorker
+			?.getRegistration()
+			.then((found) => found?.pushManager?.getSubscription())
+			.then((subscription) => (endpoint = subscription?.endpoint ?? ''))
+			.catch(() => {});
+	});
 	const linkConfirm = $derived(data.accessLink?.viaLink ? t.ownLink.confirmRenewViaLink : t.ownLink.confirmRenew);
 </script>
 
@@ -124,5 +134,19 @@
 			</button>
 		</div>
 		<input class="feed-url" readonly value={data.apps.url} aria-label={t.mcp.profile.title} onfocus={(event) => event.currentTarget.select()} />
+	</section>
+{/if}
+
+{#if data.member}
+	<section class="ui-card feed" id="ueberall">
+		<h2><Icon name="logout" size={18} />{t.everywhere.title}</h2>
+		<p class="muted">{t.everywhere.lead}</p>
+		<p class="muted small">{t.everywhere.also}{#if data.accessLink?.state === 'active'}{' '}{t.everywhere.link}{/if}</p>
+		{#if form && 'everywhereMessage' in form && form.everywhereMessage}<p class="msg error" role="alert">{form.everywhereMessage}</p>{/if}
+		{#if form && 'everywhereDone' in form}<p class="msg ok" role="status">{t.everywhere.done}</p>{/if}
+		<form method="POST" action="?/everywhere" use:enhance={everywhere.submit()} onsubmit={(event) => confirm(t.everywhere.confirm) || event.preventDefault()}>
+			<input type="hidden" name="endpoint" value={endpoint} />
+			<button class="btn secondary" disabled={everywhere.busy}><Icon name="logout" size={16} />{t.everywhere.title}</button>
+		</form>
 	</section>
 {/if}

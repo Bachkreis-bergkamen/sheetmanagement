@@ -4,7 +4,9 @@ import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { authConfig } from '#lib/server/auth/index.ts';
 import { createInvite, inviteUrl, removeInvite } from '#lib/server/auth/invites.ts';
+import { signOutEverywhere } from '#lib/server/auth/everywhere.ts';
 import { linkToken, nextLinkVersion, revokedLinkVersion } from '#lib/server/auth/links.ts';
+import { getAccessList } from '#lib/server/repertoire.ts';
 import { readTab, updateRecord } from '#lib/server/sheet-writes.ts';
 import { qrPath } from '#lib/tickets/qr.ts';
 import { change, field } from './change.ts';
@@ -38,6 +40,19 @@ export async function accessLink(request: Request, origin: string) {
 	});
 	if ('status' in result || version <= 0) return result;
 	return { ...result, link: { email, url: `${origin}/auth/link/${await linkToken(email, version, auth.sessionSecret)}` } };
+}
+
+/** Signs a member out on all their devices, e.g. for someone who lost their phone and can't get in. */
+export async function endSessions(request: Request) {
+	const email = normalizeEmail(field(await request.formData(), 'email'));
+	try {
+		if (!(await getAccessList())?.membersByEmail.has(email)) return fail(400, { message: t.admin.memberGone });
+		await signOutEverywhere(email);
+		return { signedOut: email };
+	} catch (error) {
+		console.error('Signing a member out everywhere failed:', error);
+		return fail(503, { message: t.everywhere.failed });
+	}
 }
 
 /** A link for someone new, who fills in their own details; shown right away to copy and send. `by`: the admin. */

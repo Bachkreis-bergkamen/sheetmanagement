@@ -10,6 +10,8 @@ export interface Session {
 	name: string;
 	/** Expiry, seconds since the epoch. */
 	exp: number;
+	/** When it began, seconds since the epoch; missing on older sessions, which began SESSION_DAYS before `exp`. */
+	iat?: number;
 	/** Signed in with a personal access link of this version; a newer version in the sheet ends the session. */
 	link?: number;
 	/** Signed in with a password; the account's stamp then. A new password changes it, which ends the session. */
@@ -17,6 +19,10 @@ export interface Session {
 }
 
 export const SESSION_DAYS = 30;
+
+/** When a session began, for "Auf allen Geräten abmelden". */
+export const beganAt = ({ iat, exp }: Pick<Session, 'iat' | 'exp'>) => iat ?? exp - SESSION_DAYS * 86_400;
+
 const encoder = new TextEncoder();
 
 export function base64url(bytes: Uint8Array | ArrayBuffer): string {
@@ -75,6 +81,7 @@ export async function verifySession(
 		if (!valid) return null;
 		const session = JSON.parse(new TextDecoder().decode(fromBase64url(payload))) as Session;
 		if (typeof session.email !== 'string' || typeof session.exp !== 'number') return null;
+		if (session.iat !== undefined && !Number.isInteger(session.iat)) return null;
 		if (session.link !== undefined && !Number.isInteger(session.link)) return null;
 		if (session.pw !== undefined && typeof session.pw !== 'string') return null;
 		return session.exp * 1000 > now ? session : null;

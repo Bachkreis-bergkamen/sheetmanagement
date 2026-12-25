@@ -5,7 +5,7 @@ import { askLonger, confirmReceipt } from '#lib/server/lending-wishes.ts';
 import { readOutcome } from '#lib/tour/tour.ts';
 import { deletePartNotes, deletePracticeTime, saveMail, savePhotoConsent, savePractice } from './choices.ts';
 import { saveMember } from './member.ts';
-import { changeAccessLink, changePassword, disconnectApp, renewFeed, revokeFeed } from './sign-in.ts';
+import { changeAccessLink, changePassword, disconnectApp, endOtherSessions, renewFeed, revokeFeed } from './sign-in.ts';
 import { signedIn } from './signed-in.ts';
 
 /**
@@ -20,6 +20,7 @@ export const profileActions = {
 	feed: ({ locals }) => renewFeed(locals),
 	feedRevoke: ({ locals }) => revokeFeed(locals),
 	appRevoke: ({ locals, request }) => disconnectApp(locals, request),
+	everywhere: ({ locals, request, cookies }) => endOtherSessions(locals, request, cookies),
 
 	/** The borrower has the instrument, in the state noted (#296). */
 	confirmLoan: ({ locals, request }) => {
