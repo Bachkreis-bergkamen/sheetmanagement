@@ -3,6 +3,7 @@
 	import Crumbs from '#lib/components/Crumbs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InstrumentGlyph from '#lib/components/InstrumentGlyph.svelte';
+	import StandInLinks from '#lib/components/StandInLinks.svelte';
 	import StepIn from '#lib/components/StepIn.svelte';
 	import SeatingChart from '#lib/components/SeatingChart.svelte';
 	import Title from '#lib/components/Title.svelte';
@@ -110,7 +111,7 @@
 							<form method="POST" action="?/addFree" use:enhance={submit}>
 								<input type="hidden" name="section" value={section.id} />
 								<input type="hidden" name="at" value={section.chairs.length} />
-								<button class="link small" disabled={saving.busy}>
+								<button class="btn ghost small" disabled={saving.busy}>
 									<Icon name="plus" size={14} />{t.bestuhlung.addFree}<span class="sr-only"> ({section.label})</span>
 								</button>
 							</form>
@@ -171,6 +172,8 @@
 			<button class="btn" disabled={saving.busy}><Icon name="plus" size={16} />{t.bestuhlung.add}</button>
 		</form>
 	</section>
+
+	{#if data.links}<StandInLinks people={data.links} concert={data.title} />{/if}
 {/if}
 
 {#if stepIn && chairToFill}
@@ -206,7 +209,7 @@
 		{/if}
 	{:else}
 		<span class="empty">{t.bestuhlung.empty}</span>
-		{#if stepIn}<button type="button" class="link small no-print" onclick={() => (chairToFill = { instrument, part: chair.part })}>{t.bestuhlung.stepIn.ask}<span class="sr-only"> ({chair.part})</span></button>{/if}
+		{#if stepIn}<button type="button" class="btn ghost small no-print" onclick={() => (chairToFill = { instrument, part: chair.part })}>{t.bestuhlung.stepIn.ask}<span class="sr-only"> ({chair.part})</span></button>{/if}
 	{/if}
 {/snippet}
 

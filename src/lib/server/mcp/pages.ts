@@ -143,10 +143,10 @@ const revivers = (streamed: Streamed): Record<string, (value: unknown) => unknow
 
 /**
  * Links that are keys in themselves: a personal access link, an invitation, a password link, a
- * reminder's answer link, a calendar feed. A page shows them to the member to copy; an app gets
+ * reminder's answer link, a stand-in's link, a calendar feed. A page shows them to the member to copy; an app gets
  * them withheld, so ending its connection ends everything it can do.
  */
-const KEYS = /(?:https?:\/\/[^\s"'<>]*)?\/(?:auth\/(?:link|einladung|passwort)\/[^\s"'<>?#]+|antwort\/[^\s"'<>?#]+|kalender\/[^\s"'<>/?#]+\.ics)/g;
+const KEYS = /(?:https?:\/\/[^\s"'<>]*)?\/(?:auth\/(?:link|einladung|passwort)\/[^\s"'<>?#]+|(?:antwort|aushilfe)\/[^\s"'<>?#]+|kalender\/[^\s"'<>/?#]+\.ics)/g;
 
 export const withheld = (text: string) => text.replace(KEYS, '(link withheld: the member copies it in the app)');
 

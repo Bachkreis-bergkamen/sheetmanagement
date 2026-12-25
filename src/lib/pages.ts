@@ -80,7 +80,7 @@ export const PAGES = {
 	'/kalender/[id]/musikfolge.csv': { feature: 'musicReport', rights: PROGRAMMES, endpoint: true },
 	'/kalender/[id]/stimmensatz': { rights: PIECES },
 	// The Bestuhlungsplan from the sign-ups: names, so for those who see who comes.
-	'/kalender/[id]/bestuhlung': { feature: 'signups', rights: ['anmeldungen.sehen'] },
+	'/kalender/[id]/bestuhlung': { feature: 'signups', rights: ['anmeldungen.sehen'], closedToApps: ['link', 'blockLink'] },
 	'/kalender/[id]/anwesenheit': { feature: 'attendance', rights: ['anwesenheit.erfassen'] },
 	// Parents help out at a date's Dienste and drive too (#298, #196).
 	'/kalender/[id]/dienste': { feature: 'duties', parents: 'open' },
@@ -227,6 +227,9 @@ export const PAGES = {
 	'/antwort/[token]': SIGN_IN,
 	// Answering a date poll from a personal link: the same, one link per person and poll.
 	'/antwort/umfrage/[token]': { ...SIGN_IN, feature: 'polls' },
+	// What someone helping out at a concert needs (#620): the signed link is the proof.
+	'/aushilfe/[token]': { ...SIGN_IN, feature: 'signups' },
+	'/aushilfe/[token]/noten/[id]': { ...SIGN_IN, feature: 'signups', endpoint: true },
 	// Linked from Google's sign-in screen, so they must be readable without an account.
 	'/datenschutz': { public: true },
 	'/nutzungsbedingungen': { public: true },

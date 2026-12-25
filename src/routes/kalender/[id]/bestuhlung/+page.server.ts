@@ -3,21 +3,15 @@ import { countingMembers, isAdminOnly, mayFor } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { readInstrumentation } from '#lib/music/instrumentation.ts';
-import { commonInstruments, formatInstrument, parseInstruments, playableInstruments } from '#lib/music/my-parts.ts';
-import { readState, writeState } from '#lib/server/app-state.ts';
+import { commonInstruments, formatInstrument, parseInstruments } from '#lib/music/my-parts.ts';
 import { getLibrary, orchestraOf } from '#lib/server/library.ts';
 import { getAccessList, getMusicConfig, getSignups } from '#lib/server/repertoire.ts';
-import { applyChange, mergeBesetzung, readEdits, type SeatedPerson, type SeatingChange } from '#lib/signups/seating.ts';
+import { changeEdits, editsOf, onStage } from '#lib/server/seating-edits.ts';
+import { blockStandInLink, createStandInLink, standInLinks } from '#lib/server/stand-ins.ts';
+import { mergeBesetzung, type SeatedPerson, type SeatingChange } from '#lib/signups/seating.ts';
 import { sectionOf } from '#lib/signups/signups.ts';
 import { standIns } from '#lib/signups/step-in.ts';
 import type { Actions, PageServerLoad } from './$types';
-
-/** What the planners changed by hand, per date: kept in the app's store, not in the sheet. */
-const keyOf = (id: string) => `bestuhlung:${id}`;
-/** Who plays on stage: no score, no reductions. */
-const onStage = () => playableInstruments(config).filter((name) => config.instruments.find((instrument) => instrument.name === name)?.family !== 'partitur');
-const instruments = () => new Set(onStage());
-const readEditsOf = (id: string) => readState(keyOf(id), (value) => readEdits(value, instruments()));
 
 /**
  * A concert's Bestuhlungsplan: who said yes (or maybe), in the section they play at this date,
@@ -35,7 +29,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		error(404, t.messages.noEvent);
 	}
 	const head = { id: event.id, title: event.displayTitle, date: event.date.long };
-	const [signups, access, music, edits] = await Promise.all([getSignups(), getAccessList(), getMusicConfig(), readEditsOf(event.id)]);
+	const [signups, access, music, edits] = await Promise.all([getSignups(), getAccessList(), getMusicConfig(), editsOf(event.id)]);
 	if (!signups) return { ...head, state: 'not-set-up' as const };
 
 	const answers = signups.byEvent.get(event.id) ?? [];
@@ -82,7 +76,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 					url: `/kalender/${encodeURIComponent(event.id)}`
 				}
 			};
-	return { ...head, state: 'ready' as const, people, needed, noInstrument, open, edits, instruments: picks(), stepIn };
+	return { ...head, state: 'ready' as const, people, needed, noInstrument, open, edits, instruments: picks(), stepIn, links: await standInLinks(locals, event, edits, url.origin) };
 };
 
 /** The usual instruments first, then the rest, for the form that puts someone down by hand. */
@@ -92,8 +86,11 @@ const picks = () => {
 	return { common: all.filter((name) => common.has(name)), more: all.filter((name) => !common.has(name)) };
 };
 
+/** Links are changed on their own (server/stand-ins.ts). */
+type ByHand = Exclude<SeatingChange['kind'], 'setLink'>;
+
 /** One change from the form, checked; null if it doesn't fit. */
-function changeFrom(kind: SeatingChange['kind'], data: FormData): SeatingChange | null {
+function changeFrom(kind: ByHand, data: FormData): SeatingChange | null {
 	const text = (key: string) => String(data.get(key) ?? '').trim();
 	const id = text('id');
 	const newId = () => crypto.randomUUID().slice(0, 8);
@@ -101,13 +98,13 @@ function changeFrom(kind: SeatingChange['kind'], data: FormData): SeatingChange 
 		case 'addPerson': {
 			const instrument = text('instrument');
 			const number = Number(text('number'));
-			if (!text('name') || !instruments().has(instrument)) return null;
+			if (!text('name') || !onStage().includes(instrument)) return null;
 			return { kind, id: newId(), name: text('name'), instrument, ...(Number.isInteger(number) && number > 0 && number < 10 ? { number } : {}) };
 		}
 		case 'addFree': {
 			const section = text('section');
 			const at = Number(text('at'));
-			if (!instruments().has(section.split(':')[0])) return null;
+			if (!onStage().includes(section.split(':')[0])) return null;
 			return { kind, id: newId(), section, at: Number.isInteger(at) && at >= 0 ? at : 0 };
 		}
 		case 'moveFree':
@@ -120,7 +117,7 @@ function changeFrom(kind: SeatingChange['kind'], data: FormData): SeatingChange 
 
 /** Reads what's kept, makes the one change and keeps the result: a change made meanwhile by someone else stays. */
 const change =
-	(kind: SeatingChange['kind']): Actions[string] =>
+	(kind: ByHand): Actions[string] =>
 	async ({ params, request }) => {
 		const library = await getLibrary();
 		const event = library.schedule.ok ? library.schedule.byId.get(params.id) : undefined;
@@ -128,8 +125,7 @@ const change =
 		const wanted = changeFrom(kind, await request.formData());
 		if (!wanted) return fail(400, { message: t.bestuhlung.invalid });
 		try {
-			const next = applyChange(await readEditsOf(event.id), wanted);
-			if (next) await writeState(keyOf(event.id), next);
+			await changeEdits(event.id, wanted);
 		} catch {
 			return fail(503, { message: t.bestuhlung.failed });
 		}
@@ -141,5 +137,7 @@ export const actions: Actions = {
 	removePerson: change('removePerson'),
 	addFree: change('addFree'),
 	removeFree: change('removeFree'),
-	moveFree: change('moveFree')
+	moveFree: change('moveFree'),
+	link: ({ params, request, locals }) => createStandInLink(params.id, request, locals),
+	blockLink: ({ params, request, locals }) => blockStandInLink(params.id, request, locals)
 };
