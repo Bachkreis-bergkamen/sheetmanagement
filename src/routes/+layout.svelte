@@ -41,8 +41,8 @@
 	const pageKey = $derived(inRandomMode(page.url, page.route.id) ? 'random-mode' : path);
 	// The practice tools' own window (#410): the tools alone, without the app's bars.
 	const bare = $derived(page.route.id === '/ueben/[id]/werkzeuge');
-	// Someone answering a poll from their personal link has no use for the menu: it only leads to the sign-in.
-	const guest = $derived(page.route.id === '/antwort/umfrage/[token]');
+	// Someone answering a poll or helping out with their personal link has no use for the menu: it only leads to the sign-in.
+	const guest = $derived(page.route.id === '/antwort/umfrage/[token]' || page.route.id === '/aushilfe/[token]');
 	// Signing in: black like the top of the website, which links here (#629).
 	const front = $derived(!!page.route.id && (page.route.id === '/anmelden' || /^\/auth\/(passwort|einladung|link)(\/|$)/.test(page.route.id)));
 	// The practice viewer gets the whole width: two pages side by side, and room beside a page for the tools (#410).

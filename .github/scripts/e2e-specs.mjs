@@ -29,6 +29,7 @@ const INSTALL = 'e2e/install.spec.ts';
 const ACCESS = 'e2e/access.spec.ts';
 const RECORDING = 'e2e/recording-loop.spec.ts';
 const NEWCOMERS = 'e2e/newcomers.spec.ts';
+const STAND_INS = 'e2e/stand-ins.spec.ts';
 const SWITCH = 'e2e/orchestra-switch.spec.ts';
 const ASKS = 'e2e/rehearsal-asks.spec.ts';
 const MEMORIES = 'e2e/start-memories.spec.ts';
@@ -92,7 +93,8 @@ const ROUTES = {
 	install: [INSTALL, PAGES],
 	profil: [PAGES, FLOWS, TOUR, INSTALL],
 	admin: [PAGES, FLOWS, SWITCH, NEWCOMERS],
-	kalender: [PAGES, FLOWS, TOUR, ACCESS, ASKS],
+	aushilfe: [STAND_INS],
+	kalender: [PAGES, FLOWS, TOUR, ACCESS, ASKS, STAND_INS],
 	stuecke: [PAGES, FLOWS, TOUR, ACCESS],
 	'manifest.webmanifest': [INSTALL],
 	'pdfjs-wasm': [PRACTICE, PAGES, FLOWS] // the score viewer's PDF engine
