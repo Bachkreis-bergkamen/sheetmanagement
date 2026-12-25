@@ -3,12 +3,13 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import ConcertRow from '../ConcertRow.svelte';
 	import EventRow from '../EventRow.svelte';
+	import FactsText from '../FactsText.svelte';
 	import OrchestraSeating from '../OrchestraSeating.svelte';
 	import RecordingCard from '../RecordingCard.svelte';
 	import YoutubePlayer from '../YoutubePlayer.svelte';
 	import type { PieceData } from './types.ts';
 
-	/** Beside the parts, only to know: how it sounds, where it's played next, where it was, what else there is. */
+	/** Beside the parts, only to know: how it sounds, where it's played next, its background, where it was, what else there is. */
 	let { data }: { data: PieceData } = $props();
 
 	const piece = $derived(data.piece);
@@ -64,6 +65,14 @@
 					<li><EventRow {event} /></li>
 				{/each}
 			</ul>
+		</section>
+	{/if}
+
+	{#if piece.facts.paragraphs.length}
+		<!-- Background (#411): where it comes from, stories to tell; what the Moderation and the Programmheft print. -->
+		<section class="block" aria-labelledby="facts-title">
+			<h2 class="ui-label" id="facts-title">{t.facts.title}</h2>
+			<div class="ui-card facts"><FactsText facts={piece.facts} /></div>
 		</section>
 	{/if}
 
@@ -138,6 +147,11 @@
 	.tag.program {
 		background: var(--accent);
 		color: var(--accent-contrast);
+	}
+
+	.facts {
+		padding: var(--space-4);
+		font-size: var(--text-sm);
 	}
 
 	.besetzung {

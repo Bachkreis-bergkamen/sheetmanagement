@@ -5,7 +5,7 @@ export const scanWish = {
 	button: 'Scan wünschen',
 	partIn: (part: string, piece: string) => `Scan von „${part}“ für ${piece} wünschen`,
 	pieceMissing: 'Stück nicht dabei?',
-	partMissing: 'Fehlt hier eine Stimme?',
+	partMissing: 'Fehlt eine Stimme oder stimmt etwas nicht?',
 	noMusic: 'Du brauchst die Noten?',
 	signInNeeded: 'Zum Wünschen bitte anmelden.',
 	pieceTitle: 'Welches Stück?',

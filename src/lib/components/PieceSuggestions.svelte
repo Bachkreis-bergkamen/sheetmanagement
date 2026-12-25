@@ -94,6 +94,9 @@
 		[...suggestions, ...fromArchive, ...fromPartsList].filter((a, i, all) => all.findIndex((s) => s.field === a.field && s.value === a.value) === i)
 	);
 
+	/** The parts' own Besetzung is offered right at its field already, so it isn't listed again. */
+	const listed = $derived(shown.filter((s) => !(s.field === 'instrumentation' && s.source === 'parts')));
+
 	/**
 	 * "Automatisch ausfüllen": every source in turn, each picking for the fields still empty before
 	 * the next asks, so a composer read off the score narrows the search on Wikidata and a recording
@@ -338,7 +341,7 @@
 
 <section class="suggest" aria-labelledby="suggest-title">
 	<h2 id="suggest-title"><Icon name="sparkle" size={16} />{t.suggest.title}</h2>
-	<p class="muted">{t.suggest.lead}</p>
+	<p class="muted">{t.suggest.autoLead}</p>
 
 	<div class="sources">
 		<button class="btn secondary" type="button" onclick={autoFill} disabled={!!busy || !!auto}>
@@ -353,7 +356,6 @@
 			<Icon name="headphones" size={16} />{t.suggest.youtube}
 		</a>
 	</div>
-	<p class="hint">{t.suggest.autoLead}</p>
 
 	{#if picks && !auto}
 		<!-- What was found, ticked by default: a wrong one is unticked before it reaches the form. -->
@@ -391,9 +393,9 @@
 		</fieldset>
 	{/if}
 
-	{#if shown.length}
+	{#if listed.length}
 		<ul class="list">
-			{#each shown as suggestion (suggestion.field + suggestion.value)}
+			{#each listed as suggestion (suggestion.field + suggestion.value)}
 				<li>
 					<span class="field">{columns[suggestion.field]}</span>
 					<span class="value">{suggestion.value}</span>

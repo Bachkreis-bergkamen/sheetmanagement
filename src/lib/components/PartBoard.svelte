@@ -210,12 +210,14 @@
 	}
 </script>
 
-{#snippet fileItem(file: BoardFile, from?: string)}
+{#snippet fileItem(file: BoardFile, slot?: BoardSlot)}
+	{@const from = slot?.text}
 	<BoardFileItem
 		{file}
 		{from}
 		{rows}
 		disabled={busy}
+		merging={selected.length > 0}
 		selected={selected.includes(file.id)}
 		crooked={work.crooked[file.id]}
 		ontoggle={() => toggle(file.id)}
@@ -223,6 +225,7 @@
 		onsplit={() => openSplit(file)}
 		onfix={() => (fixing = file)}
 		onrestore={() => restoreOriginals([file])}
+		onreplace={slot?.files.length === 1 ? (pdf) => uploadTo(slot, pdf, true) : undefined}
 	/>
 {/snippet}
 
@@ -289,7 +292,7 @@
 		{#each shown.slots as slot (slot.text)}
 			<BoardRow {slot} disabled={busy} ondrop={(event) => dropOn(event, slot)} onupload={(file) => uploadTo(slot, file, slot.files.length > 0)} onmissing={() => markMissing(slot)}>
 				{#snippet files()}
-					{#each slot.files as file (file.id)}{@render fileItem(file, slot.text)}{/each}
+					{#each slot.files as file (file.id)}{@render fileItem(file, slot)}{/each}
 				{/snippet}
 			</BoardRow>
 		{/each}
@@ -319,7 +322,7 @@
 
 	{#if selected.length}
 		<div class="selection" role="status">
-			<span>{b.selected(selected.length)}</span>
+			<span>{b.selected(selected.length)}{#if selected.length < 2}. {b.mergeHint}{/if}</span>
 			<button class="btn primary" type="button" disabled={busy || selected.length < 2} onclick={() => (merging = [...allFiles.values()].filter((file) => selected.includes(file.id)))}>{b.mergeButton}</button>
 			<button class="btn ghost" type="button" onclick={() => (selected = [])}>{b.clear}</button>
 		</div>
@@ -367,18 +370,15 @@
 		/* Never wider than its place, whatever the names or the font inside. */
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
-		padding: var(--space-3);
-		border: 2px dashed var(--hairline);
-		border-radius: var(--radius-m);
 	}
-	.board.dragging {
-		border-color: var(--accent);
+	.board.dragging .rows {
+		outline: 2px dashed var(--accent);
+		outline-offset: 2px;
 	}
 	/* Easier to hit than the small buttons elsewhere. */
 	.board :global(.btn.small) {
 		min-height: 2.75rem;
 		padding-inline: 0.75rem;
-		font-size: 0.9em;
 	}
 	.head {
 		display: flex;
@@ -410,7 +410,10 @@
 	.rows {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-2);
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-l);
+		background: var(--surface);
+		box-shadow: var(--shadow);
 	}
 	.loose {
 		display: grid;

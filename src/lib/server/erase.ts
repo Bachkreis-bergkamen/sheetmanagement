@@ -18,6 +18,8 @@ import { authorKey, kummerStore } from './kummer.ts';
 import { audienceStore } from './audience.ts';
 import { newcomerStore } from './newcomers.ts';
 import { rehearsalAskStore } from './rehearsal-asks.ts';
+import { buddiesOf, buddyStore } from './buddies.ts';
+import { forgetTakes, takesBy } from './takes.ts';
 import { deleteRows, readTab, SheetLayoutError, updateRecords } from './sheet-writes.ts';
 
 /**
@@ -72,7 +74,7 @@ async function kummerCount(email: string): Promise<number> {
 
 async function storedItems(email: string): Promise<EraseItem[]> {
 	const store = getStore();
-	const [devices, reminders, optOut, tour, practiceOn, practice, marks, polls, kummer, drillSharing, drillConsent, trips, drillProgress, lent, duties, photos, album, practiceList, asks] = await Promise.all([
+	const [devices, reminders, optOut, tour, practiceOn, practice, marks, polls, kummer, drillSharing, drillConsent, trips, drillProgress, lent, duties, photos, album, practiceList, asks, planted, takes, buddies] = await Promise.all([
 		store.pushOf(email),
 		store.remindersOf(email),
 		store.mailOptOuts(),
@@ -91,16 +93,21 @@ async function storedItems(email: string): Promise<EraseItem[]> {
 		store.photoConsentAll().then((all) => (all.has(email) ? 1 : 0)),
 		albumStore().then((album) => album?.countBy(email) ?? 0),
 		practiceListStore().then((list) => list?.of(email) ?? []),
-		rehearsalAskStore().then((store) => store?.of(email) ?? [])
+		rehearsalAskStore().then((store) => store?.of(email) ?? []),
+		store.inForest(email),
+		takesBy(email),
+		buddiesOf(email)
 	]);
 	const items: EraseItem[] = [
 		{ where: t.erase.stored.devices, count: devices.length, how: 'remove' },
 		{ where: t.erase.stored.reminders, count: reminders.length, how: 'remove' },
-		{ where: t.erase.stored.settings, count: [optOut.has(email), tour, practiceOn].filter(Boolean).length, how: 'remove' },
+		{ where: t.erase.stored.settings, count: [optOut.has(email), tour, practiceOn, planted].filter(Boolean).length, how: 'remove' },
 		{ where: t.erase.stored.practice, count: practice.length, how: 'remove' },
 		{ where: t.erase.stored.drills, count: (drillSharing ? 1 : 0) + (drillConsent ? 1 : 0) + (drillProgress ? 1 : 0), how: 'remove' },
 		{ where: t.practiceList.data, count: practiceList.length, how: 'remove' },
 		{ where: t.rehearsalAsks.data, count: asks.length, how: 'remove' },
+		{ where: t.takes.data, count: takes.length, how: 'remove' },
+		{ where: t.buddies.data, count: (buddies.offers ? 1 : 0) + buddies.pairs.length, how: 'remove' },
 		{ where: t.erase.stored.marks, count: marks.length, how: 'remove' },
 		{ where: t.erase.stored.polls, count: polls, how: 'anonymise' },
 		{ where: t.erase.stored.trips, count: trips, how: 'remove' },
@@ -163,6 +170,7 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		store.forgetSessionEnds([email, ...aliases]),
 		store.setPracticeOn(email, false),
 		store.deletePractice(email),
+		store.setInForest(email, false),
 		store.setDrillSharing(email, { board: false, leaders: false, parents: false }),
 		store.setDrillConsent(email, '', false),
 		store.setDrillUnlocks(email, [], ''),
@@ -176,6 +184,8 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		store.deleteMarks(email),
 		practiceListStore().then((list) => list?.forget(email)),
 		rehearsalAskStore().then((store) => store?.forget(email)),
+		forgetTakes(email),
+		buddyStore().then((store) => store?.forget(email)),
 		newcomerStore().then((store) => store?.remove(email)),
 		audienceStore().then((store) => store?.remove(email)),
 		// Apps connected over MCP (docs/wiki/MCP.md): their tokens stop at once.

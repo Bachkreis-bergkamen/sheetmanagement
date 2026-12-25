@@ -41,6 +41,7 @@ page leaks data, a button can't be reached by keyboard).
 | `recording-loop.spec.ts` | practising with a Hörbeispiel: slower, a passage in a loop, against a stand-in for YouTube's player; tapping a part's lines along, and the bar that then follows |
 | `website-stories.spec.ts` | a memory from the website is corrected, approved and then public; the donation project |
 | `newcomers.spec.ts` | a request from the website becomes an invitation with everything filled in |
+| `together.spec.ts` | the cat, the forest, recordings from the section, buddies, and the audience's favourite after a concert |
 | `sectionals.spec.ts` | a member proposes a sectional to their own section, picks a date, and only that section has it in the calendar |
 | `stand-ins.spec.ts` | someone helping out opens their link: this concert, their own parts and nothing else |
 | `orchestra-switch.spec.ts` | many members change orchestra at once, with preview and undo |

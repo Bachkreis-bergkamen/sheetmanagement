@@ -69,7 +69,9 @@
 		<button type="button" class="text" onclick={() => (zoomed = !zoomed)} aria-pressed={zoomed}>{zoomed ? t.viewer.smaller : t.viewer.larger}</button>
 		<a class="text" href="/api/noten/{encodeURIComponent(fileId)}" target="_blank" rel="noopener noreferrer"><Icon name="external" size={14} />{t.viewer.open}</a>
 	</div>
-	<div class="box" bind:this={box}>
+	<!-- It scrolls when the page is taller or zoomed, so the keyboard can reach it. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div class="box" bind:this={box} role="region" aria-label={t.piece.tabs.music} tabindex="0">
 		{#if error}
 			<p class="note">{error}</p>
 		{:else if loading}

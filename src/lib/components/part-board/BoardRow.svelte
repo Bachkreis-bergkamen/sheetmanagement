@@ -25,6 +25,9 @@
 
 	const b = t.pieceFolder.board;
 	const empty = $derived(!slot.files.length);
+	/** A single real file is replaced from its own menu; otherwise the row takes the upload. */
+	const uploads = $derived(slot.files.length !== 1 || slot.files[0].status === 'missing');
+	const unfilled = $derived(slot.files.every((file) => file.status === 'missing'));
 	let over = $state(false);
 </script>
 
@@ -54,14 +57,11 @@
 		{/if}
 		{#each slot.standIns as file (file.id)}<BoardTag>{file.label}</BoardTag>{/each}
 	</div>
-	{#if empty}
-		<p class="drop-hint">{b.dropHint}</p>
-	{:else}
-		<ul>{@render files()}</ul>
-	{/if}
+	{#if !empty}<ul>{@render files()}</ul>{/if}
+	{#if uploads}
 	<div class="row-actions">
 		<label class="btn ghost small">
-			<Icon name="up" size={14} />{empty ? b.uploadHere : b.replaceFile}
+			<Icon name="up" size={14} />{unfilled ? b.uploadHere : b.replaceFile}
 			<input
 				class="sr-only"
 				type="file"
@@ -78,60 +78,61 @@
 			<button class="btn ghost small" type="button" {disabled} onclick={onmissing}>{b.markMissing}</button>
 		{/if}
 	</div>
+	{/if}
 </li>
 
 <style>
+	/* A line of the list: the part, its file, and what the row still needs. */
 	.row {
-		display: grid;
-		grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) auto;
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--hairline);
-		border-radius: var(--radius-m);
+		gap: 0 var(--space-3);
+		min-height: 3.5rem;
+		padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
 		transition: background var(--fast) var(--ease);
 	}
-	.row.empty {
-		border-style: dashed;
+	.row:not(:first-child) {
+		border-top: 1px solid var(--hairline);
 	}
 	.row.over {
-		border-color: var(--accent);
 		background: var(--accent-soft);
 	}
 	.slot {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.15rem;
-		justify-items: start;
+		display: flex;
+		flex: 0 0 11rem;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-2);
+		min-width: 0;
 	}
 	ul {
 		display: grid;
-		gap: 0.35rem;
+		flex: 1 1 14rem;
 		min-width: 0;
-		list-style: none;
 		margin: 0;
 		padding: 0;
-	}
-	.drop-hint {
-		margin: 0;
-		color: var(--text-muted);
-		font-size: 0.9em;
+		list-style: none;
 	}
 	.row-actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
-		justify-content: end;
+		gap: var(--space-1);
+		margin-left: auto;
 	}
 	label.btn {
 		cursor: pointer;
 	}
+	/* On a phone the part stands over its file. */
 	@media (max-width: 40rem) {
 		.row {
-			grid-template-columns: minmax(0, 1fr);
+			padding-block: var(--space-2);
+		}
+		.slot {
+			flex-basis: 100%;
 		}
 		.row-actions {
-			justify-content: start;
+			margin-left: calc(var(--space-2) * -1);
 		}
 	}
 </style>

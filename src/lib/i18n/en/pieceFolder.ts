@@ -2,7 +2,8 @@ import type { Texts } from '../types.ts';
 
 /** Notes on a piece from rehearsals (#125). */
 export const pieceFolder: Texts['pieceFolder'] = {
-	title: 'Sheet music in Drive',
+	title: 'Parts and files',
+	pageTitle: (piece: string) => `Sheet music: ${piece}`,
 	createLead: 'This piece has no folder in the music archive yet. The name follows the naming convention; you can change it first.',
 	folderName: 'Folder name',
 	create: 'Create folder in Drive',
@@ -40,7 +41,7 @@ export const pieceFolder: Texts['pieceFolder'] = {
 	unknownPart: (part: string) => `“${part}” isn't a part the app knows.`,
 	board: {
 		title: 'Parts and instrumentation',
-		lead: 'Each row is a part of the instrumentation. Drop a PDF on a row to upload it under the right name; drag a file onto another row to rename it in Drive. Drop several PDFs anywhere here and the app assigns the ones it recognises.',
+		lead: 'Drop PDFs here or choose them, and the app matches them to the parts. Drag a file onto another row to rename it in Drive.',
 		fromFiles: 'No instrumentation is set for this piece; the rows come from the files.',
 		setBesetzung: 'Set the instrumentation',
 		uploading: 'Uploading …',
@@ -59,16 +60,20 @@ export const pieceFolder: Texts['pieceFolder'] = {
 		noFile: 'missing',
 		markedMissing: 'marked missing',
 		sharedFrom: (parts: string) => `plays from ${parts}`,
-		dropHint: 'Drop a PDF here',
+		/** The menu with everything one can do to a file. */
+		more: (name: string) => `More for “${name}”`,
+		moveLabel: 'Put on another part',
+		choosePart: 'Choose a part …',
+		mergeWith: 'Merge with others',
+		mergeHint: 'Tick another file to merge.',
 		uploadHere: 'Upload',
 		replaceFile: 'Replace',
 		markMissing: 'Mark as missing',
 		marking: 'Adding a placeholder …',
-		move: 'Move …',
 		moveTo: (name: string) => `Put ${name} on another part`,
 		select: (name: string) => `Select ${name} for merging`,
 		loose: 'Not assigned',
-		looseLead: 'Drag onto a row or choose “Move …”; the file then gets that part’s name.',
+		looseLead: 'Drag onto a row or choose a part in the menu beside it; the file then gets that part’s name.',
 		unread: 'Name not recognised.',
 		unlisted: (voices: string) => `${voices} isn't in the instrumentation.`,
 		addVoice: 'Add to the instrumentation',

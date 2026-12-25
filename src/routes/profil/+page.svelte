@@ -105,6 +105,8 @@
 			<SettingRow href="/ueben/zeit" icon="clock" title={t.practice.title} state={practice} />
 			<!-- Their own look back at a year (#592). -->
 			<SettingRow href="/rueckblick" icon="sparkle" title={t.myYear.profileTitle} state={states.year} />
+			<!-- Looking after new members (#667). -->
+			<SettingRow href="/patenschaften" icon="users" title={t.buddies.title} state={t.buddies.profileState} />
 		{/if}
 		<SettingRow href="/profil/daten" icon="download" title={t.myData.title} state={states.data} />
 		{#if data.member}

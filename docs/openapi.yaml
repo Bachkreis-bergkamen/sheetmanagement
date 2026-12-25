@@ -83,6 +83,34 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TripFeed' }
         '404': { description: The feature is off }
+  /api/lieblingsstueck:
+    post:
+      tags: [Website]
+      summary: The audience's favourite piece of the evening
+      description: One vote, only counted, with a greeting if they like. Open while the concert's `voting` in /api/konzerte says so, and only through the service binding.
+      operationId: voteForFavourite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [concert, piece]
+              properties:
+                concert: { type: string, description: The concert's id }
+                piece: { type: string, description: The title as in the concert's programme }
+                greeting: { type: string, maxLength: 300, description: Members read it once an organiser has let it through }
+      responses:
+        '200':
+          description: Counted
+          content:
+            application/json:
+              schema: { type: object, required: [ok], properties: { ok: { type: boolean, const: true } } }
+        '400': { description: '`problem`: piece or greeting' }
+        '403': { description: Not through the service binding }
+        '409': { description: '`problem`: closed' }
+        '429': { description: '`problem`: rate' }
+        '503': { description: '`problem`: unavailable' }
   /api/gesucht:
     get:
       tags: [Website]
@@ -754,6 +782,11 @@ components:
           description: The published trip it belongs to, see /api/fahrten
           required: [slug, title]
           properties: { slug: { type: string }, title: { type: string } }
+        voting:
+          type: object
+          description: When its programme page asks the audience for their favourite piece, on the orchestra's clock; gone once it is over
+          required: [from, until]
+          properties: { from: { type: string, description: '"2027-03-01T17:00"' }, until: { type: string, description: 'The last day, "2027-03-02"' } }
     ProgrammeText:
       type: array
       description: One paragraph or source, as text and links

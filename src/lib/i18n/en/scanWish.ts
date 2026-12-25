@@ -6,7 +6,7 @@ export const scanWish: Texts['scanWish'] = {
 	button: 'Ask for a scan',
 	partIn: (part: string, piece: string) => `Ask for a scan of “${part}” for ${piece}`,
 	pieceMissing: 'Piece not here?',
-	partMissing: 'Is a part missing here?',
+	partMissing: 'Is a part missing or something wrong?',
 	noMusic: 'Do you need the music?',
 	signInNeeded: 'Please sign in to ask for a scan.',
 	pieceTitle: 'Which piece?',

@@ -2,6 +2,7 @@ import { readState, recordIn, sortedByKey, stringsIn, writeState } from './app-s
 import type { Store } from './db/types.ts';
 import { isPastConcert, type Library, type LibraryConcert } from './library.ts';
 import type { FeedEvent } from '#lib/events/ical.ts';
+import type { Voting } from '#lib/favourites/favourites.ts';
 import { safeLink } from '#lib/links.ts';
 import { slug } from '#lib/music/my-parts.ts';
 import { parseFacts, type ParsedFacts } from '#lib/repertoire/facts.ts';
@@ -67,6 +68,8 @@ export interface PublicConcert {
 	tickets?: boolean;
 	/** The published trip it belongs to (public-trips.ts); its page is at that slug in /api/fahrten. */
 	trip?: { slug: string; title: string };
+	/** When its programme page asks for the favourite piece (#668); votes go to /api/lieblingsstueck. */
+	voting?: Voting;
 }
 
 /** A guest choir or orchestra from the "Ensembles" tab; only what it would show on its own site. */

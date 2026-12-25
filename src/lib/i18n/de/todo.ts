@@ -15,6 +15,7 @@ export const todo = {
 		duty: 'Dienste besetzen',
 		website: 'Fehlt auf der Website',
 		photo: 'Fotos, Aufnahmen und Geschichten freigeben',
+		greeting: 'Grüße aus dem Publikum',
 		attendance: 'Anwesenheit eintragen',
 		poll: 'Terminumfragen beantworten',
 		other: 'Außerdem'

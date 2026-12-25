@@ -10,6 +10,7 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '../Icon.svelte';
 	import PracticeHistory from '../PracticeHistory.svelte';
+	import PracticeCat from '../PracticeCat.svelte';
 	import PracticeTree from '../PracticeTree.svelte';
 	import TodayGoal from './TodayGoal.svelte';
 
@@ -20,6 +21,7 @@
 		streak,
 		practising,
 		treeTime,
+		practisedToday,
 		stages: stageList,
 		cards,
 		instrument,
@@ -43,6 +45,8 @@
 		practising: boolean | null;
 		/** The tree's seconds so far. */
 		treeTime: number;
+		/** Practice time counted today, also from the parts; the cat is awake then. */
+		practisedToday: boolean;
 		stages: Stage[];
 		cards: Record<DrillCard, CardState>;
 		instrument: ProfileId;
@@ -81,9 +85,12 @@
 	<div class="standing">
 		{#if practising !== null}
 			<!-- The practice tree, to the page with all of their practice time. -->
-			<a class="tree-link" href="/ueben/zeit" aria-label={tx.treeLink}>
-				<span class="tree-picture"><PracticeTree stage={tree} /></span>
-			</a>
+			<div class="tree-spot">
+				<a class="tree-link" href="/ueben/zeit" aria-label={tx.treeLink}>
+					<span class="tree-picture"><PracticeTree stage={tree} /></span>
+				</a>
+				<span class="cat"><PracticeCat awake={practisedToday || minutes > 0} /></span>
+			</div>
 		{/if}
 		<div class="standing-text">
 			{#if practising !== null}
@@ -94,6 +101,7 @@
 						<span style:width="{tree.progress * 100}%"></span>
 					</span>
 					<small>{t.practiceTree.next(t.practice.duration(treeLeft), treeName(nextTree))}</small>
+					<a class="tree-on" href="/ueben/wald">{t.forest.title}</a>
 				{:else}
 					<strong class="tree-name">{tx.treeStart}</strong>
 					{#if practising === false}<a class="tree-on" href="/ueben/zeit">{tx.treeOff}</a>{/if}
@@ -207,6 +215,18 @@
 		background: var(--accent-soft);
 	}
 
+	.tree-spot {
+		position: relative;
+		flex: none;
+	}
+
+	/* On the grass beside the trunk, a little over the edge. */
+	.cat {
+		position: absolute;
+		right: -20px;
+		bottom: -4px;
+	}
+
 	.tree-picture {
 		display: block;
 	}
@@ -233,7 +253,9 @@
 	}
 
 	.tree-on {
+		color: var(--accent);
 		font-size: var(--text-xs);
+		text-decoration: underline;
 	}
 
 	.tree-bar {

@@ -14,6 +14,7 @@ import { DUTY_RIGHT, dutyStore } from './duties.ts';
 import { LENDING_RIGHT, lendingStore } from './lending.ts';
 import { ALBUM_RIGHT, albumStore } from './album.ts';
 import { unansweredPolls } from './polls.ts';
+import { waitingGreetings } from './favourites.ts';
 import { waitingNewcomers } from './newcomers.ts';
 import { unreadKummer } from './kummer.ts';
 import { getSchedule } from './schedule.ts';
@@ -40,6 +41,8 @@ export interface OpenWork {
 	website: number;
 	/** Photos members uploaded that wait for approval (#66), and memories from the website. */
 	photos: number;
+	/** Greetings from the audience someone has to let through (#668). */
+	greetings: number;
 	attendance: number;
 	/** The oldest rehearsal without attendance. */
 	attendanceUrl?: string;
@@ -73,6 +76,7 @@ export async function openWork(locals: App.Locals): Promise<OpenWork | null> {
 		duties: open.duties.length,
 		website: open.website.length,
 		photos: open.photos + open.stories,
+		greetings: open.greetings.reduce((sum, { count }) => sum + count, 0),
 		attendance: open.untaken.length,
 		attendanceUrl: open.untaken[0] ? attendanceUrl(open.untaken[0].id) : undefined,
 		polls: open.polls.length,
@@ -86,7 +90,7 @@ export async function openWork(locals: App.Locals): Promise<OpenWork | null> {
 
 /** One thing waiting for someone, on the "Zu erledigen" list (#185). */
 export interface OpenItem {
-	kind: 'report' | 'wish' | 'request' | 'newcomer' | 'loan' | 'instrument' | 'duty' | 'website' | 'photo' | 'attendance' | 'poll' | 'scans' | 'kummerAnswers' | 'kummerInbox';
+	kind: 'report' | 'wish' | 'request' | 'newcomer' | 'loan' | 'instrument' | 'duty' | 'website' | 'photo' | 'greeting' | 'attendance' | 'poll' | 'scans' | 'kummerAnswers' | 'kummerInbox';
 	/** What it is about: the piece, the wish, the person, the rehearsal. */
 	title: string;
 	/** What to do or what's wrong, short. */
@@ -132,6 +136,7 @@ export async function openItems(locals: App.Locals): Promise<OpenItem[]> {
 		...open.website.map(({ title, day, missing }) => ({ kind: 'website' as const, title, detail: missing.map(({ gap }) => t.concert.publish.gaps[gap]).join(', '), date: day, href: missing[0].href })),
 		...(open.photos ? [{ kind: 'photo' as const, title: t.album.waiting(open.photos), count: open.photos, href: '/fotos/freigabe' }] : []),
 		...(open.stories ? [{ kind: 'photo' as const, title: t.stories.waiting(open.stories), count: open.stories, href: '/fotos/geschichten' }] : []),
+		...open.greetings.map(({ id, title, count }) => ({ kind: 'greeting' as const, title, detail: t.favourites.todo(count), count, href: `/kalender/${encodeURIComponent(id)}#lieblingsstueck` })),
 		...open.untaken.map((event) => ({ kind: 'attendance' as const, title: event.displayTitle, date: day(event.start), href: attendanceUrl(event.id) })),
 		...open.polls.map((poll) => ({ kind: 'poll' as const, title: poll.title, date: poll.deadline, href: `/termine/${poll.id}` })),
 		...(open.gapScans ? [{ kind: 'scans' as const, title: t.home.todo.scans(open.gapScans), count: open.gapScans, href: '/fehlende-stimmen?meine' }] : []),
@@ -161,7 +166,7 @@ async function read(locals: App.Locals) {
 	const attendance = on.attendance && rights.has('anwesenheit.erfassen') && locals.auth === 'on';
 	const today = eventDay({ start: new Date().toISOString(), allDay: false }, config.timeZone);
 	// Six reads from D1, side by side: one after the other they were six round trips on every page with counts.
-	const [polls, kummer, instruments, duties, photos, website, newcomers, stories] = await Promise.all([
+	const [polls, kummer, instruments, duties, photos, website, newcomers, stories, greetings] = await Promise.all([
 		on.polls && locals.auth === 'on' ? unansweredPolls(locals, today).catch(() => []) : [],
 		on.kummer ? unreadKummer(locals).catch(() => ({ answers: 0, inbox: 0 })) : { answers: 0, inbox: 0 },
 		rights.has(LENDING_RIGHT) && locals.auth === 'on' ? dueInstruments(today) : [],
@@ -169,9 +174,10 @@ async function read(locals: App.Locals) {
 		rights.has(ALBUM_RIGHT) && locals.auth === 'on' ? waitingPhotos() : 0,
 		locals.auth === 'on' ? websiteGaps(locals, { urgent: true }).catch(() => null) : null,
 		admin ? waitingNewcomers() : [],
-		on.album && rights.has(ALBUM_RIGHT) && locals.auth === 'on' ? waitingStories() : 0
+		on.album && rights.has(ALBUM_RIGHT) && locals.auth === 'on' ? waitingStories() : 0,
+		locals.auth === 'on' ? waitingGreetings(locals) : []
 	]);
-	if (!reports && !admin && !attendance && !polls.length && !kummer.answers && !kummer.inbox && !instruments.length && !duties.length && !photos && !stories && !website?.length) return null;
+	if (!reports && !admin && !attendance && !polls.length && !kummer.answers && !kummer.inbox && !instruments.length && !duties.length && !photos && !stories && !greetings.length && !website?.length) return null;
 	const [feedback, access, loans, taken, schedule, scans] = await Promise.all([
 		getFeedback(),
 		admin ? getAccessList() : null,
@@ -209,6 +215,7 @@ async function read(locals: App.Locals) {
 		duties,
 		photos,
 		stories,
+		greetings,
 		website: website ?? [],
 		untaken,
 		polls,

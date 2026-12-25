@@ -85,6 +85,10 @@ The trips an organiser published on the trip's page (box *Website*). `upcoming` 
 
 `stops` (places with days and a position rounded to about a kilometre) is there only when the organiser chose to show the places. `concerts` lists the trip's published concerts, never those of a `probenfahrt`; each of them carries `trip: { slug, title }` in `/api/konzerte`. Participants, plan, rooms and lists are never in the feed. Photos come from `/api/fotos?fahrt=<id>`.
 
+### `POST /api/lieblingsstueck`: the audience's favourite
+
+From a concert's start until the end of the next day, its entry in `/api/konzerte` has `voting: { from, until }`, and the website's programme page asks for the favourite piece of the evening: `{ "concert": "<id>", "piece": "<title>", "greeting": "…" }`. Votes are only counted; members see the result on the concert's page from the day after, a greeting once someone with *programme.bearbeiten* has let it through. Only through the website's service binding.
+
 ### `GET /api/gesucht`: open seats
 
 The instruments someone ticked under **Website → Gerade suchen wir** (right *website.bearbeiten*); never worked out from the member list. An empty list means there is nothing to show. Cached for 1 minute.

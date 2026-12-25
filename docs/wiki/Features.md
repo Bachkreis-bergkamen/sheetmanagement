@@ -14,7 +14,11 @@ Each feature an orchestra doesn't use can be turned off; see [[Configuration]].
 
 **Calendar and sign-ups.** Rehearsals and concerts from Google Calendar. "I'm coming", "Maybe" or "I can't" in one tap, with a +1 for concerts. Reminders about unanswered dates by push notification or email, and a message to everyone who said yes when a date moves or is called off.
 
-**Practice.** A metronome, a tuner and a drone next to the part. A bar can run along in the music while a recording plays, once one member has tapped the part's lines along to it. A private *practice list*: pieces marked on “My parts” wait on top of the practice area until they’re ticked off. A *random piece* mode opens one part after another from the archive, for sight-reading.
+**Practice.** A metronome, a tuner and a drone next to the part. A bar can run along in the music while a recording plays, once one member has tapped the part's lines along to it. A private *practice list*: pieces marked on “My parts” wait on top of the practice area until they’re ticked off. With *section recordings* a member plays a difficult passage, and the others with the same part practise along, slower or in a loop. Those who like plant their practice tree in the *orchestra's forest*, which grows towards the next concert without names or numbers per person. A cat sits at the tree. A *random piece* mode opens one part after another from the archive, for sight-reading.
+
+**Buddies.** On `/patenschaften` members offer to look after someone new; those who manage the members bring two together, the best match suggested first. The new member sees their buddy on the start page. It ends by itself after 120 days.
+
+**Favourite of the evening.** After a published concert the audience chooses its favourite piece on the website's programme page and may leave a greeting. Members see the result on the concert's page the next day, greetings once an organiser has let them through.
 
 **Inviting an audience.** Once a concert is published, members send friends and family a picture in the look of its poster with a ready text, from the phone's share sheet. The picture is drawn on their device.
 

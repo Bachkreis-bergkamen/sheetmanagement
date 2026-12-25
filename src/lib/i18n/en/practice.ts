@@ -4,6 +4,7 @@ export const practice: Texts['practice'] = {
 	title: 'Practice time',
 	lead: 'How long you had your instrument’s parts open, by week and month, and a tree that grows with it.',
 	private: 'Only you can see your practice time: not the admins, not other members, not in any report.',
+	privateForest: 'Only you can see your practice time. Your tree stands in the orchestra’s forest without a name, and your hours count towards the total of all together.',
 	how: 'It counts while a part of your instrument from “My parts” is open in the app and the page is visible. After 20 minutes without a tap, scroll or key it pauses; one opening counts for at most 3 hours, one day for at most 12. Rounds in the practice room count too, with the time you spend answering. Parts opened in Drive or on paper don’t count.',
 	question: 'Would you like to record your practice time?',
 	turnOn: 'Record practice time',

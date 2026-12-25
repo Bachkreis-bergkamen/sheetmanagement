@@ -34,6 +34,8 @@ export const finder = {
 		photoConsent: 'einwilligung bilder erlaubnis video',
 		look: 'dunkelmodus dark mode hell dunkel design groß größer lesbar textgröße',
 		tour: 'hilfe anleitung einführung erklärung tutorial',
+		forest: 'wald bäume gemeinsam ziel stunden katze',
+		buddies: 'pate patin neue mitglieder helfen buddy mentor einsteiger',
 		practiceTime: 'übebaum baum üben minuten stunden',
 		myData: 'datenauskunft export dsgvo herunterladen',
 		password: 'kennwort anmeldung login ändern',

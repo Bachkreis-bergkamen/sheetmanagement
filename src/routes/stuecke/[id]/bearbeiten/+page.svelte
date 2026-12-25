@@ -13,11 +13,11 @@
 	import { gapsFor, type DetailGap } from '#lib/repertoire/details.ts';
 	import ComposerUsual from '#lib/components/ComposerUsual.svelte';
 	import { composerLine, contentsComposers, SHOWN_COMPOSERS } from '#lib/repertoire/contents.ts';
-	import Crumbs from '#lib/components/Crumbs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InstrumentationField from '#lib/components/InstrumentationField.svelte';
 	import FactsField from '#lib/components/FactsField.svelte';
 	import { maxLength } from '#lib/repertoire/piece-edit.ts';
+	import PieceEditTabs from '#lib/components/piece-page/PieceEditTabs.svelte';
 	import PieceSuggestions from '#lib/components/PieceSuggestions.svelte';
 	import Title from '#lib/components/Title.svelte';
 
@@ -144,19 +144,13 @@
 
 <Title title={t.pieceEditor.title(data.piece.title)} />
 
-<Crumbs
-	items={[
-		{ href: '/stuecke', label: t.pieces.title },
-		{ href: `/stuecke/${encodeURIComponent(data.piece.id)}`, label: data.piece.title }
-	]}
-/>
+<PieceEditTabs piece={data.piece} current="bearbeiten" />
 <h1>{t.pieceEditor.title(data.piece.title)}</h1>
 
 {#if data.state === 'not-in-sheet' || !values}
 	<p class="msg info">{t.pieceEditor.notInSheet}</p>
 {:else}
-	<p class="lead">{t.pieceEditor.lead}</p>
-	{#if data.piece.folderName}<p class="folder"><Icon name="folder" size={14} />{data.piece.folderName}</p>{/if}
+	{#if data.piece.folderName}<p class="lead"><Icon name="folder" size={14} />{data.piece.folderName}. {t.pieceEditor.lead}</p>{/if}
 	{#if form?.message}<p class="msg error" role="alert">{form.message}</p>{/if}
 
 	{#if data.list}
@@ -177,7 +171,7 @@
 				{#if marks.instrumentation}{@render mark('instrumentation')}{/if}
 			</div>
 		{:else}
-		<label class="field" class:wide={'wide' in field} class:suggested={!!marks[field.name]} oninput={() => delete marks[field.name]}>
+		<label class="field" class:wide={'wide' in field || field.name === 'composer'} class:suggested={!!marks[field.name]} oninput={() => delete marks[field.name]}>
 			{columns[field.name]}
 			<span class="input">
 				{#if field.name === 'recording'}
@@ -364,17 +358,14 @@
 	}
 
 	.lead {
-		margin-bottom: var(--space-2);
-		color: var(--text-muted);
-	}
-
-	.folder {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-1);
 		margin-bottom: var(--space-4);
 		color: var(--text-muted);
 		font-size: var(--text-sm);
+	}
+
+	.lead :global(svg) {
+		margin-right: var(--space-1);
+		vertical-align: -2px;
 	}
 
 	.msg {

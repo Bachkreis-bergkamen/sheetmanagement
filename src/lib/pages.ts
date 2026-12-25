@@ -91,6 +91,8 @@ export const PAGES = {
 	'/stuecke': { nav: [{ group: 'musik', label: t.nav.pieces, icon: 'music' }] },
 	'/stuecke/[id]': {},
 	'/stuecke/[id]/bearbeiten': { rights: PIECES },
+	// Its files, scans and who plays what; each section only for whose rights cover it.
+	'/stuecke/[id]/noten': { rights: ['stuecke.bearbeiten', 'archiv.bearbeiten', 'programme.bearbeiten'] },
 	'/stuecke/[id]/stimmensatz': { rights: PIECES },
 	'/stuecke/[id]/hochladen': { endpoint: true },
 	// Asking for a scan of a part or piece the archive lacks: onto the scanning team's board.
@@ -99,6 +101,8 @@ export const PAGES = {
 	'/ueben': { feature: 'drills', nav: [{ group: 'musik', label: t.nav.drills, icon: 'note' }] },
 	// The member's own practice time; it also counts while the drills are off.
 	'/ueben/zeit': {},
+	// Everyone's trees together (#665), which stand on that practice time.
+	'/ueben/wald': {},
 	'/ueben/[id]': {},
 	'/ueben/[id]/werkzeuge': {},
 	// The random mode: picks a part and opens it in the viewer, so it stays with it when the drills are off.
@@ -184,6 +188,8 @@ export const PAGES = {
 	// The error page `handle` renders for a refused Seite; parents may be refused too.
 	'/verweigert/[status]': { parents: 'open', apps: false },
 	'/admin': { rights: ADMIN, closedToApps: ['link', 'everywhere', 'invite', 'inviteGroup', 'inviteRevoke', 'addMember', 'approve'], nav: [{ group: 'mitglieder', label: t.nav.admin, icon: 'shield', when: 'signedIn' }] },
+	// Members offer to look after someone new (#667); the page itself lets only the admins pair.
+	'/patenschaften': {},
 	'/admin/orchesterwechsel': { rights: ADMIN },
 	// Who asked to play along on the website (#621); inviting stays in the browser, as on /admin.
 	'/admin/mitspielen': { rights: ADMIN, closedToApps: ['invite'] },
@@ -264,6 +270,7 @@ export const PAGES = {
 	'/api/konzerte.ics': { public: true, endpoint: true },
 	'/api/fahrten': { feature: 'trips', public: true, endpoint: true },
 	// The instruments the website says the orchestras are looking for, ticked on /website.
+	'/api/lieblingsstueck': { public: true, endpoint: true },
 	'/api/gesucht': { public: true, endpoint: true },
 	// Rehearsals of the grown-ups' orchestras anyone may come and try, opened on their page.
 	'/api/offene-proben': { public: true, endpoint: true },
@@ -307,6 +314,8 @@ export const PAGES = {
 	'/api/ueben/notizen/angebot': { endpoint: true },
 	'/api/ueben/notizen/teilen': { endpoint: true },
 	'/api/ueben/balken': { endpoint: true },
+	'/api/ueben/einspielungen': { endpoint: true },
+	'/api/ueben/einspielungen/[id]': { endpoint: true },
 	'/api/ueben/fortschritt': { feature: 'drills', endpoint: true },
 	'/api/ueben/runde': { feature: 'drills', endpoint: true },
 	'/api/ueben/tage': { feature: 'drills', endpoint: true },

@@ -15,6 +15,7 @@
 	import EventPublish from '#lib/components/date-page/EventPublish.svelte';
 	import EventRehearsals from '#lib/components/date-page/EventRehearsals.svelte';
 	import OpenRehearsal from '#lib/components/date-page/OpenRehearsal.svelte';
+	import Favourites from '#lib/components/date-page/Favourites.svelte';
 	import FactRow from '#lib/components/date-page/FactRow.svelte';
 	import Section from '#lib/components/date-page/Section.svelte';
 	import ToolLinks from '#lib/components/date-page/ToolLinks.svelte';
@@ -229,6 +230,8 @@
 {#if isConcert}
 	<EventProgram {id} program={data.program} {inlineTools} result={form} />
 {/if}
+
+{#if data.favourites}<Favourites favourites={data.favourites} result={form} />{/if}
 
 {#if data.kind === 'event' && isConcert}
 	<EventRehearsals {data} {inlineTools} planSaved={page.url.searchParams.has('probenplan')} />

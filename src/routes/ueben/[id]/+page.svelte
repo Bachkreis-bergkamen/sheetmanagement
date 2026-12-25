@@ -30,6 +30,7 @@
 	 */
 	const tools = $derived([
 		...(data.recording ? [{ value: 'recording' as const, label: t.practice.recording.title }] : []),
+		...(data.section && (data.section.canRecord || data.section.takes.length) ? [{ value: 'takes' as const, label: t.takes.title }] : []),
 		{ value: 'tools' as const, label: t.practice.viewer.tools }
 	]);
 
@@ -197,8 +198,16 @@
 
 {#snippet toolPanel(tool: string)}
 	<!-- Another part has another recording; a running metronome carries on. -->
-	{#key tool === 'recording' ? data.file : tool}
-		<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} {follower} />
+	{#key tool === 'tools' ? tool : data.file}
+		{#if tool === 'takes'}
+			{#if data.section}
+				{@const { takes, canRecord } = data.section}
+				<!-- Its player and recorder load only when opened. -->
+				{#await import('#lib/components/SectionTakes.svelte') then { default: SectionTakes }}<SectionTakes file={data.file} {takes} {canRecord} />{/await}
+			{/if}
+		{:else}
+			<PracticeTools tool={tool === 'recording' ? 'recording' : 'tools'} recording={data.recording} title={data.piece.title} {follower} />
+		{/if}
 	{/key}
 {/snippet}
 
