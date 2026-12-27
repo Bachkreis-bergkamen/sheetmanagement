@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
@@ -6,6 +7,7 @@
 	import { config } from '#lib/config/index.ts';
 	import { dateFormat } from '#lib/events/format.ts';
 	import * as t from '#lib/i18n/texts.ts';
+	import { MAX_TITLES, yearStory } from '#lib/repertoire/year-story.ts';
 
 	/** "Dein Jahr" (#592): the member's own concerts, rehearsals, pieces and practice of one year. */
 	let { data } = $props();
@@ -27,6 +29,20 @@
 	const practised = (seconds: number) => t.practice.duration(seconds < 36_000 ? seconds : seconds - (seconds % 3600));
 	/** Practice time stays out of the shared text: it is only ever shown to the member. */
 	const shareText = $derived(look ? t.myYear.share(data.orchestraShortName, look.year, counts.map(({ value, label }) => `${value} ${label}`)) : '');
+
+	/** The same year, one thing per screen; the start page's card opens it right away. */
+	const slides = $derived(look ? yearStory(look) : []);
+	let playing = $state(page.url.searchParams.has('geschichte'));
+	const picture = $derived(
+		look && {
+			title: t.myYear.pictureTitle,
+			year: look.year,
+			orchestra: t.myYear.story.with(data.orchestraShortName),
+			// Shorter than on the tiles: "Stücke" fits beside the others at one size.
+			counts: counts.map((tile) => (tile.label === t.myYear.pieces(look.pieces) ? { ...tile, label: t.myYear.picturePieces(look.pieces) } : tile)),
+			concerts: look.concerts.slice(0, MAX_TITLES).map(({ concert }) => concert.title)
+		}
+	);
 </script>
 
 <Title {title} />
@@ -43,6 +59,19 @@
 {#if !look}
 	<p class="ui-placeholder">{t.myYear.empty}</p>
 {:else}
+	{#if slides.length && picture}
+		<button type="button" class="play" onclick={() => (playing = true)}>
+			{#if data.brand.look === 'bold'}<img src={data.logo} alt="" />{/if}
+			<span class="play-icon"><Icon name="play" size={22} /></span>
+			<span class="play-label">{t.myYear.story.play}</span>
+		</button>
+		{#if playing}
+			<!-- Its own chunk: full of motion, and only for those who open it. -->
+			{#await import('#lib/components/YearStory.svelte') then { default: YearStory }}
+				<YearStory year={look.year} {slides} {picture} {shareText} cover={data.cover} accentDark={data.accentDark} onclose={() => (playing = false)} />
+			{/await}
+		{/if}
+	{/if}
 	<ul class="tiles">
 		{#each counts as tile (tile.label)}
 			<li class="ui-card tile"><strong>{tile.value}</strong><span class="tile-label">{tile.label}</span></li>
@@ -149,6 +178,61 @@
 	.years a[aria-current] {
 		border-color: var(--accent);
 		background: var(--accent-soft);
+	}
+
+	/* The story card in small: always dark, the emblem dim behind (#163). */
+	.play {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		width: 100%;
+		min-height: 88px;
+		margin-bottom: var(--space-4);
+		padding: var(--space-4) var(--space-5);
+		overflow: hidden;
+		border: 0;
+		border-radius: var(--radius-l);
+		background: var(--brand-ink);
+		box-shadow: inset 0 0 0 1px var(--hairline);
+		color: #f2eee4;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.play img {
+		position: absolute;
+		top: 50%;
+		right: -20px;
+		width: 200px;
+		translate: 0 -50%;
+		opacity: 0.2;
+	}
+
+	.play-icon {
+		position: relative;
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		background: var(--accent-dark, var(--brand));
+		color: #0b0b0a;
+		transition: scale var(--fast) var(--ease);
+	}
+
+	.play:hover .play-icon {
+		scale: 1.06;
+	}
+
+	.play-label {
+		position: relative;
+		font-family: var(--font-display);
+		font-size: var(--text-2xl);
+		font-weight: 700;
+		line-height: 1.1;
 	}
 
 	.tiles {

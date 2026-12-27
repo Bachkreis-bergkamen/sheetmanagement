@@ -24,5 +24,35 @@ export const myYear = {
 	cardHint: 'Konzerte, Proben und Stücke auf einen Blick',
 	profileTitle: 'Dein Jahr',
 	profileLead: 'Deine Konzerte, Proben und Stücke, Jahr für Jahr. Das siehst nur du.',
-	open: 'Rückblick ansehen'
+	open: 'Rückblick ansehen',
+	pictureTitle: 'Mein Jahr',
+	picturePieces: (n: number) => (n === 1 ? 'Stück' : 'Stücke'),
+	/** The year as a story, one thing per screen. */
+	story: {
+		play: 'Als Geschichte ansehen',
+		card: 'Tippen und zurückschauen',
+		label: (year: number) => `Dein Jahr ${year} als Geschichte`,
+		next: 'Weiter',
+		back: 'Zurück',
+		close: 'Schließen',
+		position: (at: number, of: number) => `Seite ${at} von ${of}`,
+		start: { small: (name: string) => (name ? `${name}, das war` : 'Das war'), big: (year: number) => `dein Jahr ${year}` },
+		concerts: 'Mal standst du auf der Bühne',
+		rehearsals: (n: number) => (n === 1 ? 'Probe hast du mitgespielt' : 'Proben hast du mitgespielt'),
+		busiest: (month: string) => `Am meisten los war im ${month}.`,
+		pieces: (n: number) => (n === 1 ? 'Stück lag auf deinem Pult' : 'Stücke lagen auf deinem Pult'),
+		composer: (name: string, pieces: number) => `Am häufigsten: ${name}, mit ${pieces} Stücken.`,
+		debuts: 'Zum allerersten Mal',
+		debutsLead: 'Das hatte das Orchester noch nie gespielt. Du warst dabei.',
+		practice: 'hast du geübt',
+		practiceDays: (days: number) => (days === 1 ? 'An einem Tag.' : `An ${days} Tagen, jeder Punkt ist einer.`),
+		private: 'Das siehst nur du. Auf dem Bild zum Teilen steht es nicht.',
+		end: 'Danke, dass du dabei warst',
+		with: (orchestra: string) => `mit ${orchestra}`,
+		picture: (year: number) => `Bild zum Teilen: Mein Jahr ${year}`,
+		pictureFailed: 'Das Bild konnte nicht gezeichnet werden.',
+		share: 'Bild teilen',
+		save: 'Bild speichern',
+		again: 'Noch einmal'
+	}
 };

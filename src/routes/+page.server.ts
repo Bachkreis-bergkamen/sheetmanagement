@@ -1,6 +1,8 @@
 import { askedDates, getLibrary, namedItem, shownDates } from '#lib/server/library.ts';
 import { getRehearsalNotes, getRehearsalPlan } from '#lib/server/repertoire.ts';
 import { currentRehearsalNote } from '#lib/notes/rehearsal-notes.ts';
+import { concertDay } from '#lib/server/concert-day.ts';
+import { isDemo } from '#lib/server/env.ts';
 import { offeredYear } from '#lib/server/my-year.ts';
 import { myAnswers } from '#lib/server/signups.ts';
 import { albumRecall, rememberedConcert } from '#lib/server/start-memories.ts';
@@ -15,7 +17,7 @@ import { allDateInfo } from '#lib/server/date-info.ts';
 import { timed } from '#lib/server/timing.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	// Everything starts at once (#349): the cached sheet and calendar, and the reads from D1, which
 	// used to wait for the library first. The Dienste only wait for the dates to filter them by.
 	// A member's next rehearsal is one of their own orchestras, also when they plan everyone's. So is
@@ -54,10 +56,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 	]);
 	const result = library.schedule;
 	if (!result.ok)
-		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, concertAsks: false, help: [], news, info: {}, lookBack: null, recall, remembered, buddies };
+		return { calendar: result.reason, nextConcert: null, nextRehearsal: null, rehearsalFor: undefined, rehearsalParts: undefined, rehearsing: [], program: [], lastNote: null, todo: open, answers: null, concertAsks: false, help: [], news, info: {}, today: null, lookBack: null, recall, remembered, buddies };
 
 	const concerts = upcoming.filter((event) => event.type === 'konzert');
-	const nextConcert = concerts.find(asked) ?? concerts[0] ?? null;
+	const soonest = concerts.find(asked) ?? concerts[0] ?? null;
+	// The demo shows the day of the concert with ?konzerttag, since its concert is always weeks away.
+	const nextConcert = soonest && isDemo() && url.searchParams.has('konzerttag') ? { ...soonest, daysUntil: 0 } : soonest;
 	const nextRehearsal = upcoming.find((event) => (event.type === 'probe' || event.type === 'generalprobe') && asked(event)) ?? null;
 	const program = nextConcert
 		? (library.concertsById.get(nextConcert.id)?.program ?? []).map(({ title, pieceId }) => ({ title, pieceId }))
@@ -86,6 +90,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 		last && (last.note.practise || last.note.next)
 			? { url: `/kalender/${encodeURIComponent(last.event.id)}`, date: last.event.date.long, practise: last.note.practise, next: last.note.next }
 			: null;
+	const concertToday = await concertDay(nextConcert, {
+		mine: !!nextConcert && asked(nextConcert),
+		answer: nextConcert ? answers?.[nextConcert.id] : undefined,
+		info: nextConcert ? info.get(nextConcert.id) : undefined,
+		seen: result.events.filter(asked),
+		email: locals.access.user?.email
+	});
 	return {
 		calendar: 'ok' as const,
 		lastNote,
@@ -100,6 +111,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		news,
 		// When to be there, what to wear and bring on the two dates shown (#570).
 		info: Object.fromEntries([nextRehearsal, nextConcert].flatMap((event) => (event && info.has(event.id) ? [[event.id, info.get(event.id)!]] : []))),
+		// On the day of a concert the member plays: its stations, for the first card.
+		today: concertToday,
 		// "Bist du dabei?" right on the cards: the member's answers, null without sign-ups.
 		answers,
 		// The concert of another orchestra, shown without the question.

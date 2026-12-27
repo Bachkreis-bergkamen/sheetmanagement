@@ -34,6 +34,12 @@ Ohne Empfang merkt sich das Gerät deine Antwort und schickt sie, sobald du wied
 
 Im **Profil** auf **Rückblick ansehen**: deine Konzerte, Proben und Stücke, Jahr für Jahr, und deine Übezeit, falls du sie eingeschaltet hast. Von Mitte Dezember bis Ende Januar steht der Rückblick auch auf der **Übersicht**. Gezählt wird die Anwesenheitsliste; wo keine geführt wurde, zählt deine Zusage. Nur du siehst diese Seite. **Teilen** schickt die Zahlen ohne deine Übezeit weiter.
 
+**Als Geschichte ansehen** zeigt dasselbe Bildschirm für Bildschirm: Tippen oder Wischen blättert weiter. Am Ende steht ein Bild zum Teilen oder Speichern, auch ohne deine Übezeit.
+
+## Am Konzerttag
+
+Am Tag eines Konzerts, bei dem du mitspielst, zeigt die **Übersicht** den Ablauf: wie lange es noch bis zum nächsten Punkt ist, wann du da sein musst, deine Dienste, Beginn und Ende, dazu die Kleidung und den Weg. Unter **Eingepackt?** hakst du ab, was schon in der Tasche ist. Das merkt sich nur dein Gerät. Die Angaben kommen aus **Gut zu wissen** beim Termin.
+
 ## Deine Noten
 
 **Meine Noten** zeigt deine Stimmen in der Reihenfolge des Programms. Solange das nächste Konzert noch kein Programm hat, bleiben dort die Noten vom letzten. Welche das sind, richtet sich nach den Instrumenten in deinem **Profil**.
@@ -72,6 +78,7 @@ Im **Profil** auf **Kalender-Link erzeugen** und dann **Im Kalender abonnieren**
 
 ## Üben
 
+- **Für die nächste Probe:** Ganz oben im **Übebereich** stehen die Stücke aus dem Probenplan der nächsten Probe und was beim letzten Mal zum Üben notiert wurde. Ein Tipp öffnet deine Stimme.
 - **Übeliste:** In **Meine Noten** bei einem Stück auf **Auf die Übeliste** tippen. Im **Übebereich** stehen diese Stücke oben, ein Tipp öffnet deine Stimme. Mit **Sitzt** kommt es wieder von der Liste. Sie gilt auf allen deinen Geräten, und nur du siehst sie.
 - **Zufallsstück:** Der Knopf im **Notenarchiv**, in **Meine Noten** und im **Übebereich** öffnet irgendeine Stimme deines Instruments aus dem Archiv. **Nächstes** bringt die nächste, auch im Vollbild; kein Stück kommt doppelt, bevor alle dran waren. Mit **Alle** kommen auch Stimmen anderer Instrumente.
 - Neben jeder Stimme gibt es Metronom, Stimmgerät und Liegeton.

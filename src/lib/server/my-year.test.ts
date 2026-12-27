@@ -35,7 +35,7 @@ vi.mock('./library.ts', async (original) => ({
 	shownDates: async () => () => true
 }));
 vi.mock('./members.ts', () => ({ today: () => state.today }));
-vi.mock('./env.ts', async (original) => ({ ...(await original<typeof import('./env.ts')>()), isOn: () => state.attendanceOn }));
+vi.mock('./env.ts', async (original) => ({ ...(await original<typeof import('./env.ts')>()), isOn: () => state.attendanceOn, orchestra: () => ({ cover: { field: '#f3c50b', ink: '#0b0b0a' }, colours: { dark: '#e6b422' } }) }));
 vi.mock('./feedback.ts', () => ({ feedbackUser: (locals: App.Locals) => (locals.access.member ? locals.access.user : null) }));
 vi.mock('./signups.ts', () => ({ myAnswers: async () => state.answers }));
 vi.mock('./repertoire.ts', async (original) => ({
@@ -88,7 +88,7 @@ describe('the look back', () => {
 	it('is empty for someone new, and closed without signing in', async () => {
 		state.answers = null;
 		state.practiceOn = false;
-		expect(await myYearView(signedIn, null)).toEqual({ years: [], look: null });
+		expect(await myYearView(signedIn, null)).toMatchObject({ years: [], look: null });
 		await expect(myYearView(stranger, null)).rejects.toMatchObject({ status: 403 });
 	});
 });
