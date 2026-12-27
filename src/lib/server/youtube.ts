@@ -86,10 +86,8 @@ const demoVideos = ({ title, composer }: PieceToHear): Video[] => [
 	{ id: 'eRsGyueVLvQ', title: `${title} (live)`, channel: 'Beispielkanal', seconds: 248 }
 ];
 
-/** Recordings of a piece, best first. Throws when YouTube can't be asked, YoutubeSpentError when not again today. */
-export async function findRecordings(piece: PieceToHear): Promise<FoundRecording[]> {
-	if (isDemo()) return rankRecordings(piece, demoVideos(piece));
-	const query = recordingQuery(piece);
+/** The hits for a search, kept so that it is only asked once. */
+async function searchOnce(query: string): Promise<Video[]> {
 	const { value } = await cached<Video[]>({
 		key: `youtube:v1:${searchText(query).replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 300)}`,
 		maxAgeMs: MAX_AGE_MS,
@@ -98,5 +96,25 @@ export async function findRecordings(piece: PieceToHear): Promise<FoundRecording
 		waitUntil: runInBackground,
 		timeoutMs: TIMEOUT_MS * 2
 	});
-	return rankRecordings(piece, value);
+	return value;
+}
+
+/**
+ * Recordings of a piece, best first. When none of the archive's own arrangement turns up, the
+ * piece is searched for without its arranger. `search` is there for tests.
+ * Throws when YouTube can't be asked, YoutubeSpentError when not again today.
+ */
+export async function findRecordings(piece: PieceToHear, search: (query: string) => Promise<Video[]> = searchOnce): Promise<FoundRecording[]> {
+	if (isDemo()) return rankRecordings(piece, demoVideos(piece));
+	const hits = await search(recordingQuery(piece));
+	const found = rankRecordings(piece, hits);
+	if (!piece.arranger || found.some(({ fits }) => fits)) return found;
+	try {
+		const more = await search(recordingQuery({ ...piece, arranger: undefined }));
+		const seen = new Set(hits.map(({ id }) => id));
+		return rankRecordings(piece, [...hits, ...more.filter(({ id }) => !seen.has(id))]);
+	} catch (cause) {
+		if (!found.length) throw cause;
+		return found;
+	}
 }

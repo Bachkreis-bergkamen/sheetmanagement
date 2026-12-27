@@ -23,6 +23,8 @@ describe('recordings for a piece', () => {
 		['somebody else’s', { title: 'Elegie', composer: 'Gabriel Fauré' }, 'Massenet: Elegie'],
 		['a lesson', { title: 'Kanon', composer: 'Johann Pachelbel' }, 'Pachelbel Canon Piano Tutorial'],
 		['a title that could be any', { title: 'Choral', composer: 'Bach' }, 'Bach: Choral'],
+		['a compilation', { title: 'Transformers', composer: 'S.Jablonsky' }, 'TRANSFORMERS | Compilation MIX | Steve Jablonsky'],
+		['any number from the film', { title: 'Transformers', composer: 'S.Jablonsky' }, 'Steve Jablonsky - Arrival to Earth (Transformers OST)'],
 		['no known composer', { title: 'Sword Dance' }, 'Sword Dance']
 	])('are only offered, not chosen: %s', (_, piece, title) => {
 		expect(best(piece, video(title))).toMatchObject({ fits: false });
@@ -33,6 +35,15 @@ describe('recordings for a piece', () => {
 		const original = video('ABBA - Dancing Queen');
 		expect(best(piece, original)).toMatchObject({ fits: true, lengthFits: false });
 		expect(best(piece, original, video('Dancing Queen, arr. Daryl McKenzie'))).toMatchObject({ title: 'Dancing Queen, arr. Daryl McKenzie', lengthFits: true });
+	});
+
+	it('leave out what names neither the piece nor its people', () => {
+		expect(rankRecordings({ title: 'Zumba Zumba' }, [video('Burning Love | Senior Fitness | Zumba Gold')])).toEqual([]);
+		expect(rankRecordings({ title: 'Viva la Vida', composer: 'Coldplay' }, [video('North West Harpist For Weddings'), video('Viva La Vida (live)')])).toHaveLength(1);
+	});
+
+	it('know a composer written with a bare initial', () => {
+		expect(best({ title: 'Transformers', composer: 'S.Jablonsky' }, video('Steve Jablonsky: Transformers'))).toMatchObject({ fits: true });
 	});
 
 	it('leave out what is too short or too long, and show three at most', () => {
