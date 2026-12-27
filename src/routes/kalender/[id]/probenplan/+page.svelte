@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { foldPast } from '#lib/events/fold-past.ts';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import { guardUnsaved } from '#lib/unsaved.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Crumbs from '#lib/components/Crumbs.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import SaveBar from '#lib/components/SaveBar.svelte';
 	import Title from '#lib/components/Title.svelte';
 
 	let { data, form } = $props();
@@ -40,6 +41,9 @@
 	});
 	const unplanned = $derived(counts.filter((piece) => piece.inProgram && !piece.total).length);
 	const concertUrl = $derived(`/kalender/${encodeURIComponent(data.concert.id)}`);
+	/** Back to where planners came from. */
+	const planningUrl = $derived(`${concertUrl}?planung=proben`);
+	const { folded, shown } = $derived(foldPast(data.state === 'ready' ? data.rehearsals : []));
 
 	// svelte-ignore state_referenced_locally
 	const saved = payload;
@@ -48,7 +52,7 @@
 
 <Title title={t.rehearsalPlan.edit} />
 
-<Crumbs items={[{ href: '/kalender', label: t.concerts.title }, { href: concertUrl, label: data.concert.title }]} />
+<Crumbs items={[{ href: '/kalender', label: t.concerts.title }, { href: planningUrl, label: data.concert.title }]} />
 
 <header class="head">
 	<h1>{t.rehearsalPlan.pageTitle(data.concert.title)}</h1>
@@ -99,8 +103,9 @@
 		{#if counts.some((piece) => piece.asks)}<p class="muted">{t.rehearsalAsks.explain}</p>{/if}
 	</section>
 
+	{#snippet list(rehearsals: typeof shown)}
 	<ol class="rehearsals">
-		{#each data.rehearsals as rehearsal (rehearsal.id)}
+		{#each rehearsals as rehearsal (rehearsal.id)}
 			{@const chosen = selected[rehearsal.id]}
 			<li class="rehearsal" class:past={rehearsal.past}>
 				<div class="when">
@@ -143,13 +148,20 @@
 			</li>
 		{/each}
 	</ol>
+	{/snippet}
 
-	<form method="POST" use:enhance={saving.submit()}>
+	{#if folded.length}
+		<details class="ui-card ui-disclosure past-ones">
+			<summary>{t.concert.pastRehearsals(folded.length)}</summary>
+			{@render list(folded)}
+		</details>
+	{/if}
+	{@render list(shown)}
+
+	<SaveBar {saving} cancelUrl={planningUrl}>
 		<input type="hidden" name="plan" value={payload} />
 		<input type="hidden" name="version" value={data.version} />
-		<button class="button" disabled={saving.busy}><Icon name="check" size={16} />{t.rehearsalPlan.save}</button>
-		<a class="cancel" href={concertUrl}>{t.rehearsalPlan.cancel}</a>
-	</form>
+	</SaveBar>
 {/if}
 
 <style>
@@ -378,34 +390,8 @@
 		cursor: pointer;
 	}
 
-	form {
-		display: flex;
-		align-items: center;
-		gap: var(--space-4);
-	}
-
-	.button {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-2) var(--space-5);
-		border: 0;
-		border-radius: var(--radius-pill);
-		background: var(--accent);
-		color: var(--accent-contrast);
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.button:disabled {
-		opacity: 0.6;
-		cursor: progress;
-	}
-
-	.cancel {
-		color: var(--text-muted);
-		font-weight: 500;
+	.past-ones {
+		margin-bottom: var(--space-3);
 	}
 
 	.notice,

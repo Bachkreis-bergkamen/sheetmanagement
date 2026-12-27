@@ -3,6 +3,7 @@
 	import Icon from '../Icon.svelte';
 	import ProgramList from '../ProgramList.svelte';
 	import DriveCard from './DriveCard.svelte';
+	import ProgramSaved from './ProgramSaved.svelte';
 	import Section from './Section.svelte';
 	import type { FormResult, Program } from './types.ts';
 
@@ -35,9 +36,7 @@
 			<a href={program.groups[0].editUrl}><Icon name="edit" size={16} />{t.editor.edit}</a>
 		{/if}
 	{/snippet}
-	{#if program.saved}<p class="ui-saved" role="status"><Icon name="check" size={16} />{t.editor.saved}</p>{/if}
-	{#if program.driveAuto === 'ok'}<p class="ui-saved" role="status"><Icon name="folder" size={16} />{t.currentProgram.autoDone}</p>{/if}
-	{#if program.driveAuto === 'fehler'}<p class="ui-saved warn" role="status"><Icon name="alert" size={16} />{t.currentProgram.autoFailed}</p>{/if}
+	<ProgramSaved {program} />
 	{#if program.sharedFrom}
 		<p class="note">
 			<Icon name="link" size={16} />
@@ -55,7 +54,7 @@
 	{#if program.canEdit && program.suggestions && inlineTools}
 		<p class="note">
 			<Icon name="bulb" size={16} />
-			<a href="/kalender/{id}/programm">{t.editor.openSuggestions(program.suggestions)}</a>
+			<a href="/kalender/{id}/programm#vorschlaege">{t.editor.openSuggestions(program.suggestions)}</a>
 		</p>
 	{/if}
 	{#each program.groups as group (group.orchestra)}

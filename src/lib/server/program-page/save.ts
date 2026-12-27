@@ -113,7 +113,7 @@ export async function saveProgram(id: string, request: Request) {
 	// The orchestra's next concert: its pieces go into "01 | Aktuelles Programm" too (#60).
 	// The programme is saved either way; the concert page says how Drive went.
 	const drive = await syncIfCurrent(id, changed);
-	redirect(303, `/kalender/${encodeURIComponent(id)}?gespeichert${drive ? `&drive=${drive}` : ''}`);
+	redirect(303, `/kalender/${encodeURIComponent(id)}?planung=programm&gespeichert${drive ? `&drive=${drive}` : ''}`);
 }
 
 /** Plays another concert's programme from now on; this concert's own rows go. */
@@ -149,5 +149,5 @@ export async function shareProgram(id: string, request: Request) {
 		const { status, message } = notSaved('Sharing a programme', cause, t.messages.sheetFailed);
 		return fail(status, { message });
 	}
-	redirect(303, `/kalender/${encodeURIComponent(id)}?gespeichert`);
+	redirect(303, `/kalender/${encodeURIComponent(id)}?planung=programm&gespeichert`);
 }

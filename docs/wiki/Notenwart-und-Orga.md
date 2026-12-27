@@ -68,18 +68,18 @@ Unter **Leihmaterial** stehen geliehene Noten mit Rückgabedatum. Zwei Wochen vo
 ## Ein Konzert von Anfang bis Ende
 
 1. **Termin:** in Google Calendar anlegen. Konzerte erkennt die App am Titel und trägt sie von selbst ein.
-2. **Programm:** beim Konzert **Programm bearbeiten**. Stücke suchen, sortieren, speichern. Was es noch nicht gibt, legst du dort als **neues Stück** an.
-3. **Proben:** **Probenplan bearbeiten** und für jede Probe antippen, welche Stücke dran sind. Oben steht, wie oft jedes Stück dran ist, und wie viele Mitglieder es sich mit **Bitte proben** gewünscht haben, ohne Namen.
-4. **Besetzung:** Beim Termin siehst du die Zusagen je Stimme. **Bestuhlung** macht daraus einen Sitzplan. Eine Aushilfe ohne Konto trägst du dort mit Namen ein und erstellst ihr einen **Link**: Er zeigt ihr Termine, Programm und nur die eigenen Noten, endet mit dem Konzerttag und lässt sich jederzeit sperren.
-5. **Dienste:** Aufbau, Kasse und Kuchen anlegen. Mitglieder tragen sich selbst ein. Eine gute Liste lässt sich **als Vorlage speichern**.
-6. **Konzert-Check:** zeigt beim Konzert, was steht und was fehlt.
-7. **Musikfolge (GEMA):** beim Drucken eines Konzerts, auch als CSV. Sie braucht volle Komponistennamen; **Online nachschlagen** beim Stück ergänzt sie.
+2. **Planung:** Beim Konzert auf **Planung** tippen. Dort steht je Zeile ein Bereich (Programm, Proben, Noten, Mitwirkende, Website und Karten, Drucken) mit dem, was noch offen ist. Ein Tipp auf die Zeile klappt den Rest auf.
+3. **Programm:** in der Zeile **Programm** auf **Bearbeiten**. Stücke suchen, sortieren, speichern. Notiz, Mitspielende, Sätze und **Entfernen** stehen hinter den drei Punkten beim Stück. Was es noch nicht gibt, legst du dort als **neues Stück** an.
+4. **Proben:** in der Zeile **Proben** auf **Bearbeiten** und für jede Probe antippen, welche Stücke dran sind. Oben steht, wie oft jedes Stück dran ist, und wie viele Mitglieder es sich mit **Bitte proben** gewünscht haben, ohne Namen.
+5. **Besetzung:** Beim Termin siehst du die Zusagen je Stimme. **Bestuhlung** macht daraus einen Sitzplan. Eine Aushilfe ohne Konto trägst du dort mit Namen ein und erstellst ihr einen **Link**: Er zeigt ihr Termine, Programm und nur die eigenen Noten, endet mit dem Konzerttag und lässt sich jederzeit sperren.
+6. **Dienste:** Aufbau, Kasse und Kuchen anlegen. Mitglieder tragen sich selbst ein. Eine gute Liste lässt sich **als Vorlage speichern**.
+7. **Musikfolge (GEMA):** in der Zeile **Drucken**, auch als CSV. Sie braucht volle Komponistennamen; **Online nachschlagen** beim Stück ergänzt sie.
 
 **Fahrt auf der Website:** Auf der Seite der Fahrt unten unter „Website“ einen Text schreiben und veröffentlichen. Die Website bekommt Name, Tage, Orchester, den Text und bei Konzertfahrten die veröffentlichten Konzerte, nie Teilnehmende, Plan oder Listen. Die Orte kommen nur mit, wenn du es ankreuzt, am besten erst nach der Fahrt.
 
 **Konzert veröffentlichen:** Beim Konzert unter **Planung** bei „Website“ auf **Veröffentlichen**. Dann steht es auf der Website, und Mitglieder können mit einem fertigen Bild und Text Freunde und Familie einladen. Der **Hinweis zu Karten**, etwa „Eintritt frei“, steht mit auf der Einladung. Mit dem Haken bei **Texte zu den Stücken zeigen** steht das Wissenswerte zu jedem Stück im Programm fürs Handy auf der Website.
 
-**Mail an Interessierte:** Wer sich auf der Website für Konzert-Mails eingetragen hat, bekommt eine Mail je Konzert. Sie entsteht aus dem, was auf der Website steht. Du siehst sie auf der Seite des Konzerts im Kasten **Website** und gibst sie dort einmal frei, am besten zwei Wochen vorher; dann steht sie auch unter „Zu erledigen“.
+**Mail an Interessierte:** Wer sich auf der Website für Konzert-Mails eingetragen hat, bekommt eine Mail je Konzert. Sie entsteht aus dem, was auf der Website steht. Du siehst sie beim Konzert unter **Planung** bei **Website** und gibst sie dort einmal frei, am besten zwei Wochen vorher; dann steht sie auch unter „Zu erledigen“.
 
 **Offene Probe:** Auf der Seite einer Probe ganz unten auf **Auf der Website einladen**. Dann stehen Tag, Uhrzeit, Ort und die geplanten Stücke auf der Website unter „Mitspielen“, und wer kommen möchte, meldet sich dort per Formular an. Das geht nur bei Proben, in denen kein Jugendorchester mitspielt.
 

@@ -1,12 +1,10 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '../Icon.svelte';
-	import Section from './Section.svelte';
 	import type { FormResult, Program } from './types.ts';
 
 	/** The concert in the public feed the orchestra's website reads (#197): a switch, saved at once, and what the website shows with it. */
@@ -18,13 +16,13 @@
 	/** The field a list of gaps links to (?website=textEn, #640): the texts open, the cursor in it. */
 	const asked = $derived(page.url.searchParams.get('website'));
 	let fields = $state<HTMLFormElement>();
-	afterNavigate(({ type }) => {
-		const field = asked && type !== 'form' ? fields?.elements.namedItem(asked) : null;
+	onMount(() => {
+		const field = asked ? fields?.elements.namedItem(asked) : null;
 		if (field instanceof HTMLElement) field.focus();
 	});
 </script>
 
-<Section title={t.concert.publish.title} id="website">
+<div>
 	<form class="publish" method="POST" action="?/publish" use:enhance={publishSave.submit()}>
 		<input type="hidden" name="published" value={program.published ? '' : 'on'} />
 		<span class="publish-state" class:on={program.published}>
@@ -86,7 +84,7 @@
 		</details>
 	{/if}
 	{@render children?.()}
-</Section>
+</div>
 
 <style>
 	.publish {
@@ -96,9 +94,6 @@
 		justify-content: space-between;
 		gap: var(--space-2) var(--space-3);
 		margin: 0 0 var(--space-3);
-		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-m);
 	}
 
 	.invite-hint {

@@ -105,14 +105,21 @@ test('answering from the start page', async ({ page }) => {
 test('the programme editor saves', async ({ page }) => {
 	// One list for the whole concert (#502): EO's pieces, the finale they play together, A's.
 	await open(page, '/kalender/demo-herbstkonzert/programm?orchester=EO');
-	const remove = page.getByRole('button', { name: 'Entfernen' });
-	const before = await remove.count();
+	const pieces = page.locator('.entries > li');
+	const before = await pieces.count();
 	expect(before).toBeGreaterThan(1);
-	await remove.last().click();
+	// What's set per piece, and removing it, waits behind the three dots.
+	await expect(page.getByRole('button', { name: 'Entfernen' })).toHaveCount(0);
+	await pieces.last().getByRole('button', { name: /anpassen$/ }).click();
+	await page.getByRole('textbox', { name: /^Notiz: / }).fill('Zugabe');
+	await pieces.first().getByRole('button', { name: /anpassen$/ }).click();
+	await expect(pieces.last()).toContainText('Zugabe');
+	await pieces.first().getByRole('button', { name: 'Entfernen' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Programm gespeichert.')).toBeVisible();
 	await open(page, '/kalender/demo-herbstkonzert/programm?orchester=EO');
-	await expect(page.getByRole('button', { name: 'Entfernen' })).toHaveCount(before - 1);
+	await expect(pieces).toHaveCount(before - 1);
+	await expect(pieces.last()).toContainText('Zugabe');
 });
 
 test('a new piece straight from the programme, with a guard against duplicates (#192)', async ({ page }) => {
@@ -356,20 +363,48 @@ test('picking the part for a concert doesn’t say I’m coming (#505)', async (
 	await expect(page.getByRole('button', { name: 'Ich komme' })).not.toHaveAttribute('aria-pressed', 'true');
 });
 
+test('planning a concert: one row per area, unfolded where a link or a return asks for it', async ({ page }) => {
+	await open(page, '/kalender/demo-herbstkonzert?planung');
+	const area = (name: string) => page.getByRole('button', { name, exact: true });
+	// What's open is a link at once; forms and tables wait for a tap.
+	await expect(page.getByRole('link', { name: 'Bei 2 Stücken fehlen Stimmen oder Seiten' })).toBeVisible();
+	await expect(page.getByLabel('Veranstalter')).toBeHidden();
+	await area('Mitwirkende').click();
+	await expect(page.getByLabel('Veranstalter')).toBeVisible();
+	for (const name of ['Programm', 'Proben', 'Noten', 'Website', 'Drucken']) await area(name).click();
+	await expectAccessible(page);
+	await area('Drucken').click();
+	await expect(page.getByRole('link', { name: 'Musikfolge (GEMA)' })).toBeHidden();
+	// Back from a page of the planning, its area is open again.
+	await page.getByRole('link', { name: 'Probenplan bearbeiten' }).click();
+	await page.getByRole('link', { name: 'Abbrechen' }).click();
+	await expect(area('Proben')).toHaveAttribute('aria-expanded', 'true');
+	await expect(area('Noten')).toHaveAttribute('aria-expanded', 'false');
+	// The website's list of gaps links to a field: its row is open, the cursor in it.
+	await open(page, '/kalender/demo-herbstkonzert?planung&website=textEn#website');
+	await expect(page.getByLabel('Text (englisch)')).toBeFocused();
+	// A link to the piece wishes unfolds them in the editor.
+	await open(page, '/kalender/demo-herbstkonzert/programm#vorschlaege');
+	await expect(page.getByRole('heading', { name: 'Gewünscht' })).toBeVisible();
+	await expectAccessible(page);
+});
+
 test('the current programme in Drive follows the programme (#60)', async ({ page }) => {
 	// Planners keep it under "Planung". EO and A play this concert, each with its own programme
 	// and folder; the finale they play together is in both.
-	await open(page, '/kalender/demo-herbstkonzert?planung');
+	await open(page, '/kalender/demo-herbstkonzert?planung=programm');
 	const drive = page.locator('form.drive').first();
 	const driveA = page.locator('form.drive').last();
 	await expect(drive).toContainText('4 von 5 Stücken');
 	await expect(driveA).toContainText('Noch kein Programmordner für A');
 	// Changing EO's own pieces syncs EO's folder only; A's is made by its own button.
 	await open(page, '/kalender/demo-herbstkonzert/programm?orchester=EO');
-	await page.locator('.entries li', { hasText: 'Eine kleine Nachtmusik' }).getByRole('button', { name: 'Entfernen' }).click();
+	const piece = page.locator('.entries li', { hasText: 'Eine kleine Nachtmusik' });
+	await piece.getByRole('button', { name: /anpassen$/ }).click();
+	await piece.getByRole('button', { name: 'Entfernen' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Auch im Drive-Ordner »Aktuelles Programm« abgeglichen.')).toBeVisible();
-	await open(page, '/kalender/demo-herbstkonzert?planung');
+	// Saving leads back to the planning, with the programme's row still open.
 	await expect(drive).toContainText('Alle 4 Stücke');
 	await expect(driveA).toContainText('Noch kein Programmordner für A');
 	await drive.getByRole('button', { name: 'Abgleichen' }).click();

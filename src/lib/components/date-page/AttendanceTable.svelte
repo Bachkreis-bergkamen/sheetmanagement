@@ -1,6 +1,5 @@
 <script lang="ts">
 	import * as t from '#lib/i18n/texts.ts';
-	import Section from './Section.svelte';
 	import type { EventData } from './types.ts';
 
 	/** For planners: who came to a concert's rehearsals, in all and per piece. */
@@ -8,8 +7,9 @@
 </script>
 
 {#if summary.table}
-	<Section title={t.attendance.overview}>
-		<div class="ui-card attendance">
+	<details class="ui-disclosure">
+		<summary>{t.attendance.overview}</summary>
+		<div>
 			<p class="hint">{t.attendance.overviewLead(summary.taken)} {t.attendance.overviewHint}</p>
 			<div class="scroll">
 				<table>
@@ -34,14 +34,10 @@
 				</table>
 			</div>
 		</div>
-	</Section>
+	</details>
 {/if}
 
 <style>
-	.attendance {
-		padding: var(--space-4);
-	}
-
 	.hint {
 		margin: 0 0 var(--space-3);
 		color: var(--text-muted);
