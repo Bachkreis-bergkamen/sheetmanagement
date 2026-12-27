@@ -9,7 +9,7 @@ const date = { long: 'Donnerstag, 31. Dezember 2026', time: '', day: '31', month
 const event = (id: string, type: string, more = {}) => ({ id, type, past: false, daysUntil: 4, start: '2026-12-31', allDay: true, displayTitle: id, concertId: 'konzert', date, ...more });
 const state = { asked: ['probe'], items: [] as { title: string; pieceId?: string }[], note: undefined as string | undefined };
 vi.mock('cloudflare:workers', () => ({ env: {} }));
-vi.mock('./library.ts', () => ({ askedDates: async () => (one: { id: string }) => state.asked.includes(one.id) }));
+vi.mock('./library.ts', () => ({ orchestraOf: () => undefined, askedDates: async () => (one: { id: string }) => state.asked.includes(one.id) }));
 vi.mock('./my-concerts.ts', () => ({ lastNoteFor: () => ({ date: '', practise: 'Takt 82 langsam', next: '' }) }));
 vi.mock('./my-parts-page/rehearsal.ts', () => ({ rehearsalOf: async (_: unknown, id: string | null) => (id ? { id, concertId: 'konzert', items: state.items, note: state.note } : null) }));
 vi.mock('./practice-list.ts', () => ({ listedPieces: (_: unknown, ids: string[]) => ids.map((id) => ({ id, title: id, part: null, href: `/stuecke/${id}` })) }));

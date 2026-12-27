@@ -17,6 +17,7 @@ import { allDateInfo } from './date-info.ts';
 import { getLibrary, namedItem, type Library } from './library.ts';
 import { today } from './members.ts';
 import { notSaved } from './not-saved.ts';
+import { forOrchestra } from '#lib/music/flex-tables.ts';
 import { getMusicConfig, getPartAssignments, getRehearsalPlan } from './repertoire.ts';
 import { getSchedule } from './schedule.ts';
 import { changeEdits, editsOf } from './seating-edits.ts';
@@ -108,10 +109,11 @@ async function programOf(library: Library, event: ShownEvent, person: ManualPers
 			{ piece: piece?.sheet?.title ?? item.title, concerts: concert?.sheet ? [concert.sheet.title, concert.sheet.ref] : [] },
 			config
 		);
+		const table = forOrchestra(music, item.orchestra ?? concert?.orchestra);
 		const mine = new Map<string, Part>();
 		for (const choice of choices) {
-			const { own, shared } = matchParts(parts, choice, music);
-			const found = own.length || shared.length ? [...own, ...shared] : standInParts(parts, choice, music, piece?.sheet?.instrumentation);
+			const { own, shared } = matchParts(parts, choice, table);
+			const found = own.length || shared.length ? [...own, ...shared] : standInParts(parts, choice, table, piece?.sheet?.instrumentation);
 			for (const part of found) if (part.mimeType === PDF) mine.set(part.id, part);
 		}
 		return {

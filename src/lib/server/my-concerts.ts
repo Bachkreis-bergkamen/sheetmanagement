@@ -3,6 +3,7 @@ import { config, type OrchestraConfig } from '#lib/config/index.ts';
 import type { Glyph } from '#lib/music/instrument-glyph.ts';
 import { partGlyph } from '#lib/music/instrument-glyph.ts';
 import { standInParts } from '#lib/music/instrumentation.ts';
+import { forOrchestra } from '#lib/music/flex-tables.ts';
 import { matchParts, parseInstruments, playedParts, playingAt, type InstrumentChoice } from '#lib/music/my-parts.ts';
 import { pickedAt, type PartAssignment } from '#lib/music/part-assignments.ts';
 import type { Signups } from '#lib/signups/signups.ts';
@@ -120,6 +121,8 @@ function partsAt(concerts: LibraryConcert[], library: Library, member: Member, m
 			const piece = item.pieceId ? library.piecesById.get(item.pieceId) : undefined;
 			if (!piece?.detail) continue;
 			const parts = playedParts(piece.detail, item.movements, item.sections);
+			// With the table of the orchestra they play this piece in.
+			const table = forOrchestra(music, item.orchestra ?? concert.orchestra, member.orchestras);
 			const { choices: played } = pickedAt(
 				{ email: member.email, choices },
 				assignments,
@@ -127,8 +130,8 @@ function partsAt(concerts: LibraryConcert[], library: Library, member: Member, m
 				config
 			);
 			for (const choice of played) {
-				const match = matchParts(parts, choice, music);
-				for (const part of [...match.own, ...match.shared, ...standInParts(parts, choice, music, piece.sheet?.instrumentation)]) {
+				const match = matchParts(parts, choice, table);
+				for (const part of [...match.own, ...match.shared, ...standInParts(parts, choice, table, piece.sheet?.instrumentation)]) {
 					if (part.mimeType !== PDF || part.status === 'missing' || found.has(part.id)) continue;
 					found.set(part.id, { id: part.id, label: part.label, piece: item.title, pieceId: piece.id, glyph: partGlyph(part) });
 				}

@@ -164,7 +164,7 @@ Step 8 already added the areas sign-in needs: **Mitglieder**, **Gruppen**, **Rec
 
 - Renaming a piece in the app also renames it in every programme row of **Programm**, since programmes find pieces by title.
 
-- The **Instrument** column in Mitglieder drives **Meine Noten**: write it like a part name (`Geige 2`, `2. Violine`, `Klarinette`, `Cello`). Members without one pick it once on the page, which saves it there. Which shared parts (`B-Stimmen`, `Holz` …) an instrument reads from is set in the config preset (`sharedParts`), as is who plays which voice of a flexible arrangement (`flexVoices`).
+- The **Instrument** column in Mitglieder drives **Meine Noten**: write it like a part name (`Geige 2`, `2. Violine`, `Klarinette`, `Cello`). Members without one pick it once on the page, which saves it there. Which shared parts (`B-Stimmen`, `Holz` …) an instrument reads from is set in the config preset (`sharedParts`). Who plays which voice of a flexible arrangement starts from the preset's `flexVoices` and is changed on **Einstellungen**, for all orchestras or for one.
 - Every member can report a problem with a part (flag button on the piece page) and add wishes and +1s on **Wünsche**. Both are stored in their own areas, **Meldungen** and **Wünsche**; **Daten → Jetzt einrichten** adds them if they're missing.
 - **Fehlende Stimmen** mirrors `/fehlende-stimmen`: one entry per part whose file name says `FEHLT`, `LEER` or `UNVOLLSTÄNDIG`. The app rewrites it when it syncs with Drive (at most every few minutes); an entry disappears once its file is renamed, and **erledigt** stays ticked while the gap is still listed.
 

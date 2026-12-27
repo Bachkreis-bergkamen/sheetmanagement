@@ -77,3 +77,28 @@ test('an upload is declined with a reason its sender sees', async ({ page }) => 
 	await expect(mine).toContainText('nicht übernommen');
 	await expect(mine).toContainText('Seite 2 fehlt');
 });
+
+test('a voice of a flexible arrangement that is missing in one key is uploaded', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/stuecke/demo-tedeum');
+	await page.getByText(/^Alle \d+ Stimmen/).click();
+	await page.getByRole('radio', { name: 'Es', exact: true }).click();
+	await page.getByRole('link', { name: 'Stimme 1 in Es hochladen oder wünschen' }).click();
+	await expect(page).toHaveURL(/\/scan-wunsch\?stueck=demo-tedeum&instrument=Stimme&nummer=1&stimmung=Es/);
+	await expect(page.getByLabel('Nummer')).toHaveValue('1');
+	await expect(page.getByLabel('Stimmung')).toHaveValue('Es');
+	await expectAccessible(page);
+	await page.getByLabel('Fotos oder PDF auswählen').setInputFiles([photo('eins.png')]);
+	await page.getByRole('button', { name: 'Abschicken' }).click();
+	await expect(page.getByRole('status').filter({ hasText: '„Stimme 1 in Es“ ist angekommen' })).toBeVisible();
+
+	await switchRole(page, 'verwaltung');
+	await open(page, '/meldungen');
+	await page.getByRole('article').filter({ hasText: 'Neue Stimme' }).getByRole('button', { name: 'Ins Archiv übernehmen' }).click();
+	await expect(page.getByText(/^Übernommen: .*Stimme 1 in Es\.pdf$/)).toBeVisible();
+	await switchRole(page, 'mitglied');
+	await open(page, '/stuecke/demo-tedeum');
+	await page.getByText(/^Alle \d+ Stimmen/).click();
+	await page.getByRole('radio', { name: 'Es', exact: true }).click();
+	await expect(page.locator('ul.voices > li').first()).toContainText('Stimme 1 in Es');
+});

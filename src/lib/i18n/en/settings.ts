@@ -78,6 +78,21 @@ export const settings: Texts['settings'] = {
 	instrumentsSaved: 'Saved. Applies to everyone at once.',
 	invalidInstrument: (name: string) =>
 		`For “${name}”: at most 30 characters for the name, at most 12 spellings of 40 characters each, only letters, digits, spaces, full stop and hyphen; 1 to 4 per copy.`,
+	flex: {
+		title: 'Flexible arrangements: who plays which part',
+		lead: 'For pieces with parts 1 to 5. The app takes the first part in the order that exists in the instrument’s key.',
+		empty: 'Empty fields take the default, shown in grey. A dash (–) means: plays none.',
+		emptyOrchestra: (name: string) => `Only fill in what ${name} does differently from everyone. A dash (–) means: plays none.`,
+		scope: 'Applies to',
+		all: 'All',
+		player: 'Instrument',
+		key: 'Reads in',
+		voices: 'Parts in order',
+		add: 'Another instrument',
+		save: 'Save parts',
+		saved: 'Saved. Applies at once.',
+		invalid: (player: string) => `For “${player}”: please enter the parts as numbers from 1 to 9 with commas, e.g. “2, 3”.`
+	},
 	emptyIsDefault: 'Empty fields use the installation’s default, shown in grey in the field.',
 	save: 'Save',
 	saved: 'Saved. The changes apply to everyone at once.',

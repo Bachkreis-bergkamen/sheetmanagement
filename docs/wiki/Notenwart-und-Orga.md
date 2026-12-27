@@ -35,12 +35,14 @@ Hochladen und Umbenennen gehen nur, wenn die App in Drive schreiben darf. Sonst 
 
 ### Flexible Besetzung (Stimme 1 bis 5)
 
-Eine Datei pro Stimme und Stimmung genügt: **Titel - Stimme 3 in Es**. Wer welche Stimme spielt, steht einmal für das ganze Orchester in einer Tabelle (`flexVoices` in der Konfiguration), je Instrument mit der Stimmung und den Stimmen in der Reihenfolge, in der sie infrage kommen. Fehlt die erste, nimmt die App die nächste, die es in dieser Stimmung gibt.
+Eine Datei pro Stimme und Stimmung genügt: **Titel - Stimme 3 in Es**. Wer welche Stimme spielt, steht in einer Tabelle unter **Einstellungen → Flexible Besetzung: Wer spielt welche Stimme**, je Instrument mit der Stimmung und den Stimmen in der Reihenfolge, in der sie infrage kommen. Fehlt die erste, nimmt die App die nächste, die es in dieser Stimmung gibt.
 
+- Die Tabelle gilt unter **Alle** für jedes Orchester. Unter **EO**, **A** oder **B** trägst du nur ein, was dort anders ist. Leere Felder nehmen den grau gezeigten Wert, ein Strich (**–**) heißt: spielt keine.
+- Bei einem Stück zählt das Orchester, das es im Konzert spielt. Spielen mehrere zusammen, zählt das eigene Orchester des Mitglieds.
 - Eine Datei, die das Instrument nennt (**Tenor-Saxophon IV**, **Stimme 4 in C: Viola**), geht vor.
 - Soll jemand eine andere Stimme spielen, teilst du sie beim Stück unter **Noten** bei **Stimmenzuteilung** zu, zum Beispiel **Stimme 2**. Die Stimmung ergibt sich aus dem Instrument.
 - In der Besetzung steht **Stimme 1 bis 5**. Eine Stimme ist da, sobald es sie in einer Stimmung gibt.
-- Auf der Seite des Stücks stehen die Stimmen untereinander, darüber ein Umschalter für die Stimmung.
+- Auf der Seite des Stücks stehen die Stimmen untereinander, darüber ein Umschalter für die Stimmung. Fehlt eine Stimme in der gewählten Stimmung, führt **Hochladen oder wünschen** daneben zum Formular, in dem Nummer und Stimmung schon stehen. Hochgeladenes erscheint wie jede andere Stimme unter **Meldungen**.
 
 ### Schiefe und unsaubere Scans
 

@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { listeningOf } from '#lib/music/listen.ts';
+import { forOrchestra } from '#lib/music/flex-tables.ts';
 import { followsOf } from '#lib/server/follow.ts';
 import { FILE_ORIGINS, partUrl, getCatalog } from '#lib/server/catalog.ts';
 import { getStore } from '#lib/server/db/index.ts';
@@ -41,7 +42,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	]);
 	if (!catalog.ok) error(503, t.messages.archiveUnavailable);
 	const member = access?.membersByEmail.get(email);
-	const own = member ? ownPart(catalog.catalog, member.instrument ?? '', music, params.id) : null;
+	const own = member ? ownPart(catalog.catalog, member.instrument ?? '', music, params.id, member.orchestras) : null;
 	const found = own ?? (member ? archivePart(catalog.catalog, params.id) : null);
 	if (!found) elsewhere();
 	const day = today();
@@ -80,7 +81,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		// The pieces before and after on the programme, for the member's own parts.
 		neighbours: own && member ? neighbourParts(params.id, library, member, music, assignments.assignments, signups) : { previous: null, next: null },
 		// In the random mode ("Zufallsstück", /ueben/zufall): the parts before and after in its shuffle.
-		random: randomSteps(catalog.catalog, member?.instrument ?? '', music, found!.piece.id, url.searchParams),
+		random: randomSteps(catalog.catalog, member?.instrument ?? '', forOrchestra(music, undefined, member?.orchestras), found!.piece.id, url.searchParams),
 		// Problems with this part still looked after, so nobody reports them twice (#306).
 		reports: (feedback?.reports ?? []).filter((report) => report.fileId === params.id && isActiveReport(report)).map(({ kind, comment }) => ({ kind, comment })),
 		canReport: !!feedback?.tables.reports

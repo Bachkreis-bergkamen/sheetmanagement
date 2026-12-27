@@ -26,6 +26,7 @@ export const scanWish: Texts['scanWish'] = {
 	already: 'This is already on the scanning team’s list.',
 	titleMissing: 'Please give the title of the piece.',
 	partNeeded: 'Please choose which part is missing.',
+	voiceNeeded: 'Please choose the part’s number and key.',
 	hasPart: (part: string) => `“${part}” is already in the library. Is something wrong with it? Then report it on the piece’s page.`,
 	failed: 'Your wish couldn’t be saved just now. Please try again.',
 	mine: 'Your wishes',

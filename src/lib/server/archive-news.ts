@@ -1,16 +1,18 @@
 import { normalizeEmail, type AccessList } from '#lib/access/access.ts';
-import { config } from '#lib/config/index.ts';
-import { flexKeyOf, parseInstruments, sharedPartsFor, voiceName } from '#lib/music/my-parts.ts';
+import { config, type OrchestraConfig } from '#lib/config/index.ts';
+import { forEachOrchestra } from '#lib/music/flex-tables.ts';
+import { playsFlex, parseInstruments, sharedPartsFor, voiceName } from '#lib/music/my-parts.ts';
 import { pieceNews, type PieceNews } from '#lib/music/recent.ts';
 import type { PieceDetail } from '#lib/music/types.ts';
 import type { Library } from './library.ts';
-import { getAccessList } from './repertoire.ts';
+import { getAccessList, getMusicConfig } from './repertoire.ts';
 
 /** The instruments whose parts are the member's: their own, those they share ("Streicher") and numbered voices ("Stimme"), where they play one. */
-export function playedBy(locals: App.Locals, access: AccessList | null): Set<string> {
+export function playedBy(locals: App.Locals, access: AccessList | null, music: OrchestraConfig): Set<string> {
 	const email = locals.access.user ? normalizeEmail(locals.access.user.email) : null;
 	const member = email ? access?.membersByEmail.get(email) : undefined;
-	return new Set(parseInstruments(member?.instrument ?? '', config).flatMap((choice) => [choice.instrument, ...sharedPartsFor(choice.instrument, config), ...(flexKeyOf(choice, config) ? [voiceName(config)!] : [])]));
+	const tables = forEachOrchestra(music, member?.orchestras ?? []);
+	return new Set(parseInstruments(member?.instrument ?? '', config).flatMap((choice) => [choice.instrument, ...sharedPartsFor(choice.instrument, config), ...(tables.some((table) => playsFlex(choice.instrument, table)) ? [voiceName(config)!] : [])]));
 }
 
 export interface NewInArchive {
@@ -29,7 +31,8 @@ const HOME_DAYS = 14;
  */
 export async function homeNews(library: Library, locals: App.Locals, now = Date.now()): Promise<{ pieces: NewInArchive[] }> {
 	if (!library.catalog.ok) return { pieces: [] };
-	const played = playedBy(locals, await getAccessList().catch(() => null));
+	const [access, music] = await Promise.all([getAccessList().catch(() => null), getMusicConfig()]);
+	const played = playedBy(locals, access, music);
 	// The library's pieces, not the catalog's: their titles as corrected in the sheet (#430).
 	return { pieces: pickHomeNews(library.pieces, played, now) };
 }

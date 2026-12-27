@@ -3,6 +3,7 @@ import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import type { Stroke } from '#lib/practice/marks.ts';
 import { standInParts } from '#lib/music/instrumentation.ts';
+import { forEachOrchestra } from '#lib/music/flex-tables.ts';
 import { matchParts, parseInstruments, playedParts } from '#lib/music/my-parts.ts';
 import type { Part, PieceDetail } from '#lib/music/types.ts';
 import type { Catalog } from '#lib/music/catalog.ts';
@@ -30,17 +31,20 @@ export function archivePart(catalog: Catalog, fileId: string): { piece: PieceDet
  * null for any other file. Only these count as
  * practice time.
  */
-export function ownPart(catalog: Catalog, instrument: string, music: OrchestraConfig, fileId: string): { piece: PieceDetail; part: Part } | null {
+export function ownPart(catalog: Catalog, instrument: string, music: OrchestraConfig, fileId: string, orchestras: readonly string[] = []): { piece: PieceDetail; part: Part } | null {
 	const choices = parseInstruments(instrument, music);
 	if (!choices.length) return null;
 	for (const piece of catalog.pieces) {
 		const parts = playedParts(piece);
 		const part = parts.find((p) => p.id === fileId && p.mimeType === PDF);
 		if (!part) continue;
-		const mine = choices.some((choice) => {
-			const match = matchParts(parts, choice, music);
-			return match.own.includes(part) || match.shared.includes(part) || standInParts(parts, choice, music).includes(part);
-		});
+		// In any of their orchestras: each may share out the voices of a flexible arrangement differently.
+		const mine = forEachOrchestra(music, orchestras).some((table) =>
+			choices.some((choice) => {
+				const match = matchParts(parts, choice, table);
+				return match.own.includes(part) || match.shared.includes(part) || standInParts(parts, choice, table).includes(part);
+			})
+		);
 		return mine ? { piece, part } : null;
 	}
 	return null;
@@ -63,7 +67,7 @@ export async function requireOwnPart(email: string, file: string): Promise<void>
 	const [catalog, access, music] = await Promise.all([getCatalog(), getAccessList(), getMusicConfig()]);
 	if (!catalog.ok) error(503, t.messages.archiveUnavailable);
 	const member = access?.membersByEmail.get(email);
-	if (!member || !ownPart(catalog.catalog, member.instrument ?? '', music, file)) error(404, t.messages.noFile);
+	if (!member || !ownPart(catalog.catalog, member.instrument ?? '', music, file, member.orchestras)) error(404, t.messages.noFile);
 }
 
 /**
@@ -75,7 +79,7 @@ export async function offersFor(email: string, file: string): Promise<{ id: stri
 	if (!shares.length || !catalog.ok) return [];
 	return shares.flatMap((share) => {
 		const sender = access?.membersByEmail.get(share.sender);
-		if (!sender || !ownPart(catalog.catalog, sender.instrument ?? '', music, file)) return [];
+		if (!sender || !ownPart(catalog.catalog, sender.instrument ?? '', music, file, sender.orchestras)) return [];
 		return [{ id: share.id, from: sender.name || t.practice.share.someone, pages: share.pages }];
 	});
 }

@@ -4,6 +4,7 @@
 	import { config } from '#lib/config/index.ts';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
+	import FlexTableForm from '#lib/components/FlexTableForm.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
@@ -265,6 +266,8 @@
 			</div>
 		</details>
 	</form>
+
+	<FlexTableForm flex={data.flex} {form} />
 {/if}
 
 <style>

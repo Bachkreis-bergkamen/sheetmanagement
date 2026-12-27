@@ -29,9 +29,9 @@ export const load: PageServerLoad = async ({ params }) => {
 			// Each player with what they play in this piece: their own instruments, or the part assigned to them (#262).
 			const occasion = { piece: piece?.sheet?.title ?? item.title, concerts: concert.sheet ? [concert.sheet.title] : [] };
 			const players = members.flatMap((member) =>
-				choicesAt({ email: member.email, choices: parseInstruments(member.instrument ?? '', music) }, assignments.assignments, occasion, music)
+				choicesAt({ email: member.email, choices: parseInstruments(member.instrument ?? '', music) }, assignments.assignments, occasion, music).map((choice) => ({ ...choice, orchestras: member.orchestras }))
 			);
-			return { title: item.title, pieceId: item.pieceId ?? undefined, parts: partSet(parts, players, music) };
+			return { title: item.title, pieceId: item.pieceId ?? undefined, parts: partSet(parts, players, music, item.orchestra ?? concert.orchestra) };
 		})
 	};
 };

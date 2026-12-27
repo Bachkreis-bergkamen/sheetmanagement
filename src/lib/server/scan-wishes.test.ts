@@ -7,9 +7,12 @@ import { formData, type FormFields } from '#lib/testing/form.ts';
 /** /scan-wunsch: what a member may wish for, checked against the archive and not the form. */
 
 const part = (id: string, label: string, instrument: string, numbers: number[] = [], status = 'ok') => ({ id, label, status, section: '', kind: 'stimme', instruments: [instrument], voices: [{ instrument, numbers }] });
+/** "Stimme 2" of a flexible arrangement; without a key it's as it sounds. */
+const flexPart = (id: string, number: number, key?: string, status = 'ok') => ({ ...part(id, `Stimme ${number}`, 'Stimme', [], status), instruments: [], voices: [], flex: { numbers: [number], key } });
 const pieces = [
 	{ id: 'egmont', title: 'Egmont', composer: 'Beethoven', detail: { parts: [part('f1', 'Bratsche', 'Viola'), part('f2', 'Kontrabass', 'Kontrabass', [], 'missing'), part('f3', 'Klarinette I & II in B', 'Klarinette', [1, 2])] } },
 	{ id: 'tanz', title: 'Ungarischer Tanz' },
+	{ id: 'tedeum', title: 'Te Deum', detail: { parts: [flexPart('s1', 1, 'B'), flexPart('s2', 2), flexPart('s3', 3, 'Es', 'missing'), { ...flexPart('s4', 4, 'C'), voices: [{ instrument: 'Viola', numbers: [] }] }] } },
 	{ id: 'finlandia', title: 'Finlandia', composer: 'Sibelius', detail: { parts: [part('f4', 'Kontrabass', 'Kontrabass', [], 'empty'), part('f5', 'Flöte II', 'Flöte', [2], 'missing')] } }
 ];
 let uploads = true;
@@ -72,6 +75,23 @@ describe('sending a wish', () => {
 		expect(add).toHaveBeenLastCalledWith(mia, expect.objectContaining({ part: 'Klarinette III' }));
 	});
 
+	it('takes a numbered voice in one key, only of a flexible arrangement', async () => {
+		const wish = (number: string, voiceKey: string, pieceId = 'tedeum') => send({ pieceId, instrument: 'Stimme', number, voiceKey });
+		await wish('2', 'B');
+		expect(add).toHaveBeenLastCalledWith(mia, expect.objectContaining({ kind: 'missing', part: 'Stimme 2 in B', fileId: '' }));
+		await wish('3', 'Es');
+		expect(add).toHaveBeenLastCalledWith(mia, expect.objectContaining({ part: 'Stimme 3 in Es', fileId: 's3' }));
+		// Only written for the violas: whoever else reads in C still lacks it.
+		await wish('4', 'C');
+		expect(add).toHaveBeenLastCalledWith(mia, expect.objectContaining({ part: 'Stimme 4 in C' }));
+		add.mockClear();
+		expect(await wish('2', 'C')).toMatchObject({ status: 400, data: { message: t.scanWish.hasPart('Stimme 2 in C') } });
+		expect(await wish('2', '')).toMatchObject({ status: 400, data: { message: t.scanWish.voiceNeeded } });
+		expect(await wish('7', 'C')).toMatchObject({ status: 400, data: { message: t.scanWish.voiceNeeded } });
+		expect(await wish('2', 'B', 'egmont')).toMatchObject({ status: 400, data: { message: t.scanWish.partNeeded } });
+		expect(add).not.toHaveBeenCalled();
+	});
+
 	it('refuses a part that is there, no part, and an unknown piece', async () => {
 		expect(await send({ pieceId: 'egmont', instrument: 'Viola' })).toMatchObject({ status: 400, data: { message: t.scanWish.hasPart('Bratsche') } });
 		expect(await send({ pieceId: 'egmont', instrument: 'Klarinette', number: '2' })).toMatchObject({ status: 400 });
@@ -97,7 +117,7 @@ describe('the page', () => {
 			{ ...row, id: 'r2', kind: 'missing', reportedBy: 'Ben <ben@example.org>' },
 			{ ...row, id: 'r3', kind: 'pages', reportedBy: 'Mia <mia@example.org>' }
 		);
-		expect(await view('')).toMatchObject({ state: 'ready', mine: [{ id: 'r1' }], archive: [{ id: 'egmont' }, { id: 'tanz' }, { id: 'finlandia' }] });
+		expect(await view('')).toMatchObject({ state: 'ready', mine: [{ id: 'r1' }], archive: [{ id: 'egmont' }, { id: 'tanz' }, { id: 'tedeum' }, { id: 'finlandia' }] });
 		expect(await view('', guest)).toEqual({ state: 'sign-in' });
 	});
 
@@ -107,6 +127,11 @@ describe('the page', () => {
 		// The score can be wished for like a part; each is offered once, as the list on the page needs.
 		expect(instruments.filter((name) => name === 'Partitur')).toHaveLength(1);
 		expect(await view('?stueck=weg&titel=Bolero')).toMatchObject({ piece: undefined, title: 'Bolero' });
+	});
+
+	it('offers the numbered voices of a flexible arrangement', async () => {
+		expect(await view('?stueck=tedeum&instrument=Stimme&nummer=5&stimmung=Es')).toMatchObject({ instrument: 'Stimme', number: 5, voiceKey: 'Es', flex: { numbers: [1, 2, 3, 4, 5] } });
+		expect(await view('?stueck=egmont&instrument=Stimme&nummer=5&stimmung=Es')).toMatchObject({ instrument: '', number: null, voiceKey: '', flex: null });
 	});
 
 	const gaps = async () => ((await view('')) as { gaps: { title: string; part: string; href: string }[] }).gaps;

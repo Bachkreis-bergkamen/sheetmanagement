@@ -54,7 +54,7 @@ export const offersOn = () => !!offerStorage();
 
 const sameOffer = (offer: Pick<Offer, 'pieceId' | 'part'>, other: { pieceId: string; part: string }) => offer.pieceId === other.pieceId && normalize(offer.part) === normalize(other.part);
 
-/** Keeps a member's PDF for the part the address names, as the page's form does: "stueck", "instrument", "nummer", "hinweis". */
+/** Keeps a member's PDF for the part the address names, as the page's form does: "stueck", "instrument", "nummer", "stimmung" (for a numbered voice), "hinweis". */
 export async function addOffer(locals: App.Locals, url: URL, request: Request): Promise<{ part: string }> {
 	const user = feedbackUser(locals);
 	if (!user) error(403, t.scanWish.signInNeeded);
@@ -63,7 +63,7 @@ export async function addOffer(locals: App.Locals, url: URL, request: Request): 
 	const piece = (await getLibrary()).piecesById.get(url.searchParams.get('stueck') ?? '');
 	if (!piece) error(404, t.messages.noPiece);
 	if (!takesParts(piece)) error(409, t.offers.problems.notHere);
-	const wanted = missingPart(piece, url.searchParams.get('instrument') ?? '', url.searchParams.get('nummer'));
+	const wanted = missingPart(piece, url.searchParams.get('instrument') ?? '', url.searchParams.get('nummer'), url.searchParams.get('stimmung'));
 	if (typeof wanted === 'string') error(400, wanted);
 	if (!partFileName(piece, wanted.part)) error(400, t.scanWish.partNeeded);
 

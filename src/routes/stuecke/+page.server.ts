@@ -7,7 +7,7 @@ import { forMember } from '#lib/music/part-assignments.ts';
 import type { PieceSummary } from '#lib/music/types.ts';
 import { audioParts } from '#lib/music/listen.ts';
 import { feedbackUser } from '#lib/server/feedback.ts';
-import { getAccessList, getPartAssignments, getPieceNotes } from '#lib/server/repertoire.ts';
+import { getAccessList, getMusicConfig, getPartAssignments, getPieceNotes } from '#lib/server/repertoire.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { pieceFindables } from '#lib/server/piece-search.ts';
 import { difficultyOptions, genreOptions, lengthOf, pieceGenres, type Length } from '#lib/music/piece-filters.ts';
@@ -62,7 +62,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	// What's the member's: their instruments (and the parts they share, "Streicher"), the pieces
 	// a part was assigned to them in, and what the coming concerts play.
 	const email = locals.access.user ? normalizeEmail(locals.access.user.email) : null;
-	const played = playedBy(locals, access);
+	const played = playedBy(locals, access, await getMusicConfig());
 	const assignedTitles = new Set(
 		assignments.assignments
 			.filter((assignment) => email && forMember(assignment) && normalizeEmail(assignment.who) === email && assignment.pieceName)

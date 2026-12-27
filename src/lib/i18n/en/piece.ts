@@ -17,6 +17,7 @@ export const piece: Texts['piece'] = {
 	flex: {
 		key: 'Key',
 		all: 'All',
+		wish: (n: number, key: string) => `Upload or ask for part ${n} in ${key}`,
 		voice: (n: number) => `Part ${n}`,
 		elsewhere: (key: string, keys: string[]) => `not in ${key}, only in ${keys.join(', ').replace(/, (?=[^,]*$)/, ' and ')}`
 	},

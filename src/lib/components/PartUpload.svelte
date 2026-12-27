@@ -15,12 +15,14 @@
 		pieceId: string;
 		instrument: string;
 		number: string;
+		/** The key of a flexible arrangement's voice ("C"); empty for any other part. */
+		voiceKey?: string;
 		comment: string;
 		/** Pages are chosen. */
 		active?: boolean;
 		ondone: (part: string) => unknown;
 	}
-	let { pieceId, instrument, number, comment, active = $bindable(false), ondone }: Props = $props();
+	let { pieceId, instrument, number, voiceKey = '', comment, active = $bindable(false), ondone }: Props = $props();
 
 	const tx = t.offers;
 	interface Page {
@@ -56,7 +58,7 @@
 			if (made.pages > OFFER_MAX_PAGES) return showError(tx.problems.tooMany(OFFER_MAX_PAGES));
 			if (made.pdf.size > OFFER_MAX_BYTES) return showError(tx.problems.tooLarge(OFFER_MAX_BYTES / 1024 / 1024));
 			working = 'sending';
-			const query = new URLSearchParams({ stueck: pieceId, instrument, nummer: number, hinweis: comment });
+			const query = new URLSearchParams({ stueck: pieceId, instrument, nummer: number, ...(voiceKey ? { stimmung: voiceKey } : {}), hinweis: comment });
 			const response = await fetch(`${OFFERS_URL}?${query}`, { method: 'POST', headers: { 'content-type': 'application/pdf', accept: 'application/json' }, body: made.pdf });
 			const answer = (await response.json().catch(() => null)) as { part?: string; message?: string } | null;
 			// A server error has no message of its own worth reading.
