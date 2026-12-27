@@ -12,6 +12,13 @@ export const piece = {
 	tabs: { label: 'Stück bearbeiten', details: 'Angaben', music: 'Noten', print: 'Drucken' },
 	/** Over the one card with all parts. */
 	partsTitle: 'Stimmen',
+	/** A flexible arrangement: Stimme 1 to 5, in the key chosen above them. */
+	flex: {
+		key: 'Stimmung',
+		all: 'Alle',
+		voice: (n: number) => `Stimme ${n}`,
+		elsewhere: (key: string, keys: string[]) => `nicht in ${key}, nur in ${keys.join(', ').replace(/, (?=[^,]*$)/, ' und ')}`
+	},
 	/** Opens the other parts, for whoever has one of their own. */
 	allParts: (n: number) => (n === 1 ? 'Alle Stimmen (1)' : `Alle ${n} Stimmen zeigen`),
 	/** The page's tabs, one subject at a time. */

@@ -69,6 +69,7 @@ export const concert = {
 	sharedWith: 'Dieses Programm gilt auch für',
 	description: 'Notiz aus dem Kalender',
 	views: { label: 'Ansicht', overview: 'Übersicht', planning: 'Planung' },
-	tools: 'Werkzeuge',
+	/** The rows of "Planung" that no other text names. */
+	areas: { parts: 'Noten', websiteAndTickets: 'Website und Karten' },
 	lastAttendance: 'Anwesenheit der letzten Probe'
 } as const;

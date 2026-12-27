@@ -238,3 +238,20 @@ test('the areas of the profile, and the old links into it (#625)', async ({ page
 	await page.goto('/profil#leihinstrumente');
 	await expect(page).toHaveURL(/\/profil\/leihinstrumente$/);
 });
+
+test('a flexible arrangement: the voices in one key, with a switch for the others', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/stuecke/demo-tedeum');
+	// The demo member plays Geige II: voice 2, in C.
+	await expect(page.getByRole('link', { name: 'Deine Stimme: Stimme 2 in C' })).toBeVisible();
+	await page.getByText(/^Alle \d+ Stimmen/).click();
+	const keys = page.getByRole('radiogroup', { name: 'Stimmung' });
+	await expect(keys.getByRole('radio', { name: 'C', exact: true })).toBeChecked();
+	await expect(page.locator('ul.voices > li')).toHaveCount(5);
+	await expect(page.locator('ul.voices > li.own')).toContainText('Stimme 2 in C');
+	await keys.getByRole('radio', { name: 'Es', exact: true }).click();
+	await expect(page.locator('ul.voices > li')).toHaveCount(5);
+	await expect(page.locator('ul.voices > li').first()).toContainText('nicht in Es, nur in B und C');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+	await expectAccessible(page);
+});

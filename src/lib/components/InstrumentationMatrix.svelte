@@ -27,10 +27,10 @@
 	const SYMBOL: Record<Coverage, string> = { own: '●', shared: '◐', problem: '!', none: '–' };
 </script>
 
-<!-- Mostly for the people planning the programme, so it starts folded. -->
-<details class="block">
-	<summary class="head">
-		<h2>{t.instrumentation.title}</h2>
+<!-- A wide table, so it starts folded. -->
+<details class="ui-disclosure">
+	<summary>
+		{t.instrumentation.title}
 		{#if anyPlayed && gaps}<strong class="gaps">{t.instrumentation.gaps(gaps)}</strong>{/if}
 	</summary>
 	<p class="lead">{t.instrumentation.lead}</p>
@@ -75,63 +75,25 @@
 </details>
 
 <style>
-	.block {
-		margin: var(--space-6) 0;
-	}
-
-	summary.head {
-		cursor: pointer;
-		list-style: none;
-	}
-
-	summary.head::-webkit-details-marker {
-		display: none;
-	}
-
-	summary.head h2::before {
-		content: '▸ ';
-		color: var(--text-muted);
-	}
-
-	details[open] summary.head h2::before {
-		content: '▾ ';
-	}
-
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
-		margin-bottom: var(--space-2);
-	}
-
-	h2 {
-		margin-left: var(--space-1);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-	}
-
 	.toggle {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
 		color: var(--text-muted);
 		font-size: var(--text-sm);
+		margin-bottom: var(--space-3);
 		cursor: pointer;
 	}
 
 	.lead {
-		margin: 0 0 var(--space-3) var(--space-1);
+		margin: 0 0 var(--space-2);
 		color: var(--text-muted);
-		font-size: var(--text-md);
+		font-size: var(--text-sm);
 	}
 
 	.gaps {
 		color: var(--warn);
+		font-size: var(--text-sm);
 	}
 
 	.scroll {

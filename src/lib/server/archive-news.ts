@@ -1,16 +1,16 @@
 import { normalizeEmail, type AccessList } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
-import { parseInstruments, sharedPartsFor } from '#lib/music/my-parts.ts';
+import { flexKeyOf, parseInstruments, sharedPartsFor, voiceName } from '#lib/music/my-parts.ts';
 import { pieceNews, type PieceNews } from '#lib/music/recent.ts';
 import type { PieceDetail } from '#lib/music/types.ts';
 import type { Library } from './library.ts';
 import { getAccessList } from './repertoire.ts';
 
-/** The instruments whose parts are the member's: their own and those they share ("Streicher"). */
+/** The instruments whose parts are the member's: their own, those they share ("Streicher") and numbered voices ("Stimme"), where they play one. */
 export function playedBy(locals: App.Locals, access: AccessList | null): Set<string> {
 	const email = locals.access.user ? normalizeEmail(locals.access.user.email) : null;
 	const member = email ? access?.membersByEmail.get(email) : undefined;
-	return new Set(parseInstruments(member?.instrument ?? '', config).flatMap((choice) => [choice.instrument, ...sharedPartsFor(choice.instrument, config)]));
+	return new Set(parseInstruments(member?.instrument ?? '', config).flatMap((choice) => [choice.instrument, ...sharedPartsFor(choice.instrument, config), ...(flexKeyOf(choice, config) ? [voiceName(config)!] : [])]));
 }
 
 export interface NewInArchive {

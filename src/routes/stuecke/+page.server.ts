@@ -11,7 +11,7 @@ import { getAccessList, getPartAssignments, getPieceNotes } from '#lib/server/re
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { pieceFindables } from '#lib/server/piece-search.ts';
 import { difficultyOptions, genreOptions, lengthOf, pieceGenres, type Length } from '#lib/music/piece-filters.ts';
-import { pieceNews, type PieceNews } from '#lib/music/recent.ts';
+import { isPlayedBy, pieceNews, type PieceNews } from '#lib/music/recent.ts';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -89,7 +89,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		instruments: findables.get(id)?.instruments ?? [],
 		songs: findables.get(id)?.songs ?? [],
 		notes: findables.get(id)?.notes ?? [],
-		mine: (findables.get(id)?.instruments ?? []).some((name) => played.has(name)),
+		mine: (detail?.parts ?? []).some((part) => isPlayedBy(part, played)),
 		assigned: assignedTitles.has(normalize(sheet?.title ?? title)),
 		coming: coming.has(id),
 		genres: pieceGenres({ genre: sheet?.genre, category }, config.genres ?? []),

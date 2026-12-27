@@ -35,6 +35,8 @@ export const editor: Texts['editor'] = {
 	playedBy: 'Played by',
 	playsAlong: 'Also playing',
 	allSections: 'all; tap the ones played',
+	/** What's set per piece, and removing it, unfolds from here. */
+	adjust: (piece: string) => `Adjust “${piece}”`,
 	up: 'Move up',
 	down: 'Move down',
 	remove: 'Remove',

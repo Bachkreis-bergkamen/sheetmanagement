@@ -365,6 +365,31 @@ export const bachkreis: OrchestraConfig = {
 
 	// No sourceUrl: many members are kids and teens, and the repository leads to a personal profile.
 
+	// Flexible arrangements in numbered voices ("Stimme 3 in Es"): who plays which, the preferred one first.
+	flexVoices: {
+		Flöte: { key: 'C', voices: [1, 2] },
+		Oboe: { key: 'C', voices: [1, 2] },
+		'Klarinette 1': { key: 'B', voices: [1, 2, 3] },
+		'Klarinette 2': { key: 'B', voices: [2, 3, 1] },
+		Bassklarinette: { key: 'B', voices: [5, 4] },
+		Fagott: { key: 'C', voices: [4, 5] },
+		'Alt-Saxophon': { key: 'Es', voices: [2, 3, 4] },
+		'Tenor-Saxophon': { key: 'B', voices: [4, 3] },
+		'Bariton-Saxophon': { key: 'Es', voices: [5, 4] },
+		Horn: { key: 'F', voices: [3, 4] },
+		'Trompete 1': { key: 'B', voices: [1, 2, 3] },
+		'Trompete 2': { key: 'B', voices: [2, 3, 1] },
+		Posaune: { key: 'C', voices: [4, 5] },
+		Bariton: { key: 'C', voices: [4, 5] },
+		Tuba: { key: 'C', voices: [5] },
+		'Geige 1': { key: 'C', voices: [1, 2] },
+		'Geige 2': { key: 'C', voices: [2, 3] },
+		'Geige 3': { key: 'C', voices: [3, 2] },
+		Viola: { key: 'C', voices: [3, 4] },
+		Violoncello: { key: 'C', voices: [4, 5] },
+		Kontrabass: { key: 'C', voices: [5] }
+	},
+
 	// Flexible arrangements: who reads from the C, B, Es and F parts, and the family parts.
 	sharedParts: {
 		'C-Stimmen': ['Flöte', 'Piccolo', 'Blockflöte', 'Oboe', 'Geige', 'Klavier', 'Synthesizer', 'Glockenspiel'],

@@ -93,8 +93,8 @@ export function partBoard(parts: Part[], instrumentation: string | undefined, co
 		.filter((part) => !used.has(part.id))
 		.map((part) => ({
 			...fileOf(part),
-			reason: part.kind === 'sonstiges' || !part.voices.length ? ('unread' as const) : ('unlisted' as const),
-			...(part.voices.length && part.kind !== 'sonstiges' ? { voices: instrumentationFromParts([part], config) } : {})
+			reason: part.kind === 'sonstiges' || (!part.voices.length && !part.flex) ? ('unread' as const) : ('unlisted' as const),
+			...((part.voices.length || part.flex) && part.kind !== 'sonstiges' ? { voices: instrumentationFromParts([part], config) } : {})
 		}));
 	return { slots, loose, fromFiles };
 }

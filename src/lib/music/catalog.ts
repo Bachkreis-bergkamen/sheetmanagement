@@ -56,6 +56,7 @@ function buildPiece(piece: IndexedPiece, config: OrchestraConfig, matcher: Instr
 					family: parsed.family,
 					instruments: parsed.instruments,
 					voices: parsed.voices,
+					...(parsed.flex ? { flex: parsed.flex } : {}),
 					// File names keep the config's words; the screen says "für Bratsche" as everywhere else (#457).
 					notes: parsed.notes
 						.filter((note) => note !== redundant)

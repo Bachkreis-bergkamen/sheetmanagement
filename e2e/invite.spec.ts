@@ -34,6 +34,7 @@ test('a concert that is not published offers no invitation (#608)', async ({ pag
 	await resetDemo(page);
 	await open(page, '/kalender/demo-herbstkonzert');
 	await page.getByRole('radio', { name: /Planung/ }).click();
+	await page.getByRole('button', { name: 'Website', exact: true }).click();
 	await page.getByRole('button', { name: 'Zurückziehen' }).click();
 	await expect(page.getByText('Danach können Mitglieder')).toBeVisible();
 	await expect(page.getByRole('button', { name: NAME })).toHaveCount(0);

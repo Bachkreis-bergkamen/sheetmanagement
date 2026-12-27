@@ -33,6 +33,8 @@ export const editor = {
 	playedBy: 'Gespielt von',
 	playsAlong: 'Mit dabei',
 	allSections: 'alle; tippe die an, die gespielt werden',
+	/** What's set per piece, and removing it, unfolds from here. */
+	adjust: (piece: string) => `„${piece}“ anpassen`,
 	up: 'Nach oben',
 	down: 'Nach unten',
 	remove: 'Entfernen',

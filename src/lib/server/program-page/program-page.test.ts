@@ -80,7 +80,7 @@ beforeEach(() => {
 describe('saving a programme', () => {
 	it('replaces the concert’s own rows only, and marks the wishes taken in', async () => {
 		const request = post({ entries: entries('Egmont', 'Moldau'), version: await version('Frühling'), wishes: 'w1, w2' });
-		expect(await outcome(saveProgram('fruehling', request))).toBe('/kalender/fruehling?gespeichert');
+		expect(await outcome(saveProgram('fruehling', request))).toBe('/kalender/fruehling?planung=programm&gespeichert');
 		expect(played('Frühling')).toEqual(['1 Egmont', '2 Moldau']);
 		expect(played('Herbst')).toEqual(['1 Bolero']);
 		expect(planWishes).toHaveBeenCalledWith(['w1', 'w2']);
@@ -92,7 +92,7 @@ describe('saving a programme', () => {
 			outcome(saveProgram('fruehling', post({ entries: entries('Egmont'), version: seen }))),
 			outcome(saveProgram('fruehling', post({ entries: entries('Finlandia'), version: seen })))
 		]);
-		expect(both).toEqual(['/kalender/fruehling?gespeichert', { status: 409, message: t.editor.conflict }]);
+		expect(both).toEqual(['/kalender/fruehling?planung=programm&gespeichert', { status: 409, message: t.editor.conflict }]);
 		expect(played('Frühling')).toEqual(['1 Egmont']);
 	});
 
@@ -112,7 +112,7 @@ describe('saving a programme', () => {
 describe('playing another concert’s programme', () => {
 	it('names the other concert and drops the own rows', async () => {
 		const request = post({ source: 'Herbst', version: await version('Frühling') });
-		expect(await outcome(shareProgram('fruehling', request))).toBe('/kalender/fruehling?gespeichert');
+		expect(await outcome(shareProgram('fruehling', request))).toBe('/kalender/fruehling?planung=programm&gespeichert');
 		expect(sheet.tabs.concerts![0].sameProgramAs).toBe('Herbst');
 		expect(played('Frühling')).toEqual([]);
 		expect(played('Herbst')).toEqual(['1 Bolero']);

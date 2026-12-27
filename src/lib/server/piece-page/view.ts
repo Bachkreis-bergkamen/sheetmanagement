@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { isActiveReport, REPORT_KINDS, type ReportKind } from '#lib/feedback/feedback.ts';
 import { config } from '#lib/config/index.ts';
 import { normalizeEmail } from '#lib/access/access.ts';
-import { commonInstruments, matchParts, parseInstruments, playableInstruments, playedParts } from '#lib/music/my-parts.ts';
+import { commonInstruments, flexKeyOf, matchParts, parseInstruments, playableInstruments, playedParts } from '#lib/music/my-parts.ts';
 import { feedbackUser } from '#lib/server/feedback.ts';
 import { features } from '#lib/server/env.ts';
 import { getAccessList, getFeedback, getLoans, getMusicConfig, getPartAssignments, getPieceNotes, getRehearsalPlan } from '#lib/server/repertoire.ts';
@@ -77,6 +77,8 @@ export async function pieceView(locals: App.Locals, id: string, url: URL) {
 		// Our own recordings of it from concerts (#408), for members, starting where it starts.
 		recordings,
 		banner,
+		// The key a flexible arrangement's voices open in: the member's.
+		flexKey: flexKeyOf(choices[0], music),
 		canEdit: locals.access.rights.has('stuecke.bearbeiten') && !!sheet,
 		saved: url.searchParams.has('gespeichert'),
 		// How many programmes followed a rename.

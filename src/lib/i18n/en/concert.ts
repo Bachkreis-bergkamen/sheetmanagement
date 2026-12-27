@@ -69,6 +69,7 @@ export const concert: Texts['concert'] = {
 	sharedWith: 'This programme also applies to',
 	description: 'Note from the calendar',
 	views: { label: 'View', overview: 'Overview', planning: 'Planning' },
-	tools: 'Tools',
+	/** The rows of "Planung" that no other text names. */
+	areas: { parts: 'Sheet music', websiteAndTickets: 'Website and tickets' },
 	lastAttendance: 'Attendance at the last rehearsal'
 };

@@ -1,5 +1,6 @@
 import type { SeatingFamily, SeatingSection } from '#lib/music/seating.ts';
 import type { ScoredVoice } from '#lib/music/instrumentation.ts';
+import { isVoiceName } from '#lib/music/instrument-label.ts';
 
 /**
  * A concert's Bestuhlungsplan from its sign-ups: not the chairs a Besetzung needs, as on a
@@ -165,13 +166,14 @@ export function initialsOf(name: string): string {
 
 /**
  * The Besetzung of several pieces as one: per instrument every part number any of them has.
- * Soloists are left out: they come with the piece, not from the sign-ups.
+ * Soloists are left out: they come with the piece, not from the sign-ups. So are the numbered
+ * voices of a flexible arrangement, which any instrument may play: no chair is theirs.
  */
 export function mergeBesetzung(pieces: ScoredVoice[][]): ScoredVoice[] {
 	const merged = new Map<string, Set<number>>();
 	for (const voices of pieces) {
 		for (const voice of voices) {
-			if (voice.solo) continue;
+			if (voice.solo || isVoiceName(voice.instrument)) continue;
 			const numbers = merged.get(voice.instrument) ?? new Set<number>();
 			for (const n of voice.numbers) numbers.add(n);
 			merged.set(voice.instrument, numbers);
