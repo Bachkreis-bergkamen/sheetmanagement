@@ -108,6 +108,11 @@ test('a member reports a problem with a part; the organisers’ pages stay close
 	await resetDemo(page, 'mitglied');
 	await open(page, '/stuecke/demo-egmont');
 	await expect(page.getByRole('link', { name: 'Noten verwalten' })).toHaveCount(0);
+	// Their own part is the one large button; the others wait behind one tap.
+	await expect(page.getByRole('link', { name: 'Deine Stimme: Geige II' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Oboe' }).first()).toBeHidden();
+	await page.getByText('Alle 12 Stimmen zeigen').click();
+	await expect(page.getByRole('link', { name: 'Oboe' }).first()).toBeVisible();
 	await page.getByRole('button', { name: 'Problem melden' }).click();
 	await page.getByLabel('Art des Problems').selectOption({ label: 'Schlechter Scan' });
 	await page.getByLabel('Was ist betroffen?').selectOption('Oboe');

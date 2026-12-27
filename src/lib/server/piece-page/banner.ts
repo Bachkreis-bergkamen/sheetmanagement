@@ -27,7 +27,8 @@ async function pictureOf(piece: LibraryPiece) {
 		film || manyComposers(piece.composer)
 			? [null, null, null]
 			: await Promise.all([portraitFor(piece.composer), bandFor(piece.composer), screen ? null : musicalArt(piece.title, piece.composer)]);
-	const logo = film ?? stage ?? (portrait ? null : band);
+	// A band's own logo before a photo of someone who happens to have its name.
+	const logo = film ?? stage ?? (portrait && !(portrait.modern && band) ? null : band);
 	return {
 		film: logo && {
 			// The picture's file in the address too: the browser keeps each answer for a month, so another picture needs another address.
@@ -48,7 +49,9 @@ async function pictureOf(piece: LibraryPiece) {
 		portrait: portrait && {
 			src: `/api/portraet?komponist=${encodeURIComponent(portrait.query)}`,
 			name: portrait.name,
-			source: portraitPageUrl(portrait.file)
+			source: portraitPageUrl(portrait.file),
+			author: portrait.author,
+			licence: portrait.licence
 		}
 	};
 }

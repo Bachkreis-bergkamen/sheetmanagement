@@ -16,8 +16,12 @@ export const piece: Texts['piece'] = {
 	assignParts: 'Assign parts',
 	/** Over the one card with all parts. */
 	partsTitle: 'Parts',
+	/** Opens the other parts, for whoever has one of their own. */
+	allParts: (n: number) => (n === 1 ? 'All parts (1)' : `Show all ${n} parts`),
 	/** The side column: upcoming dates, where it was played, related pieces. */
 	about: 'About the piece',
+	/** The folded card with the Besetzung, past concerts and related pieces. */
+	more: 'More about the piece',
 	upcoming: 'Coming up',
 	recording: 'Recording',
 	recordings: 'Recordings',
@@ -85,6 +89,8 @@ export const piece: Texts['piece'] = {
 	driveHint: 'Opens in Google Drive (needs access to the music folder).',
 	portrait: (name: string) => `Portrait of ${name}`,
 	portraitCredit: 'Image: Wikimedia Commons',
+	/** Names author and licence, as the free licences ask for it. */
+	pictureCredit: (author: string | undefined, licence: string | undefined) => `Image: ${[author, licence, 'Wikimedia Commons'].filter(Boolean).join(', ')}`,
 	filmPicture: (film: string) => `Picture for the film ${film}`,
 	musicalPicture: (musical: string) => `Picture for the musical ${musical}`,
 	bandPicture: (band: string) => `Logo of ${band}`,
