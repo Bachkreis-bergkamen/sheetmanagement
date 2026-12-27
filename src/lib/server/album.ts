@@ -14,6 +14,7 @@ import { notShownAt } from './photos.ts';
 import { demoState, featureStore } from './feature-store.ts';
 import { getAccessList } from './repertoire.ts';
 import { storyStore } from './stories.ts';
+import { offerBytes } from './offers.ts';
 import { takeBytes } from './takes.ts';
 import { tripStore } from './trips.ts';
 
@@ -211,13 +212,14 @@ export async function myAlbum(email: string) {
 
 /** The storage budget and what's used of it (#408), photos of lent instruments and practice recordings included. */
 export async function storageUse(store: AlbumStore): Promise<{ stored: number; budget: number }> {
-	const [album, instruments, stories, takes] = await Promise.all([
+	const [album, instruments, stories, takes, offers] = await Promise.all([
 		store.storedBytes(),
 		lendingStore().then((lending) => lending?.photoBytes() ?? 0),
 		storyStore().then((kept) => kept?.photoBytes() ?? 0),
-		takeBytes()
+		takeBytes(),
+		offerBytes()
 	]);
-	return { stored: album + instruments + stories + takes, budget: storageBudget(isDemo() ? undefined : appEnv().PHOTOS_MAX_GB) };
+	return { stored: album + instruments + stories + takes + offers, budget: storageBudget(isDemo() ? undefined : appEnv().PHOTOS_MAX_GB) };
 }
 
 /**

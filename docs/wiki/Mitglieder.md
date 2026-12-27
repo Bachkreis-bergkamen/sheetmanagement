@@ -52,7 +52,8 @@ Am Tag eines Konzerts, bei dem du mitspielst, zeigt die **Übersicht** den Ablau
 
 - **Du spielst nur eine von zwei Stimmen?** Wähl sie unter **Im Konzert spielst du**.
 - **Deine Stimme fehlt?** Gibt es eine passende andere, steht sie als **Ersatz** dabei. Mit **Ersatzstimmen mitnehmen** kommt sie in die PDF und den Auftrittsmodus.
-- **Eine Stimme oder ein ganzes Stück fehlt im Archiv?** Tippe auf **Scan wünschen**: in **Meine Noten**, beim Stück oder im **Notenarchiv**. Der Wunsch steht sofort beim Scan-Team auf der Liste, und du bekommst Bescheid, wenn er gescannt ist. Was aus deinen Wünschen geworden ist, steht auf derselben Seite.
+- **Eine Stimme oder ein ganzes Stück fehlt im Archiv?** Tippe daneben auf **Hochladen oder wünschen** oder **Scan wünschen**: in **Meine Noten**, beim Stück oder im **Notenarchiv**. Der Wunsch steht sofort beim Scan-Team auf der Liste, und du bekommst Bescheid, wenn er gescannt ist. Was aus deinen Wünschen geworden ist, steht auf derselben Seite.
+- **Du hast die fehlende Stimme selbst?** Dann lade sie dort gleich hoch, als PDF oder als Fotos der Seiten. Jemand aus dem Notenteam schaut kurz drüber, danach steht sie allen zur Verfügung, und du bekommst Bescheid. Unter **Noten fehlen?** siehst du auch, was für dein Instrument noch gesucht wird.
 - **Ein Stück soll noch einmal geprobt werden?** Tippe auf **Bitte proben** und nenn auf Wunsch die Stelle. Wer den Probenplan macht, sieht nur, wie viele sich das wünschen, nie deinen Namen. Nach der Probe verschwindet der Wunsch.
 - **Mit der Stimme stimmt etwas nicht?** **Problem melden**: Dann kümmert sich jemand darum.
 

@@ -1,24 +1,44 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { FormState } from '#lib/forms.svelte.ts';
+	import { invalidateAll } from '$app/navigation';
+	import { FormState, showError } from '#lib/forms.svelte.ts';
+	import { offerUrl } from '#lib/offers/offers.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { searchText } from '#lib/music/text.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import InstrumentSelect from '#lib/components/InstrumentSelect.svelte';
+	import PartUpload from '#lib/components/PartUpload.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
 
 	/**
 	 * Asking for a scan: of a part, once a piece from the archive is chosen (?stueck=…), else of a
 	 * whole piece the archive doesn't have. While typing its title, similar pieces it does have
-	 * are offered, so nobody asks for one that's there.
+	 * are offered, so nobody asks for one that's there. Whoever has the part uploads it instead of
+	 * asking for it; before a piece is chosen, the gaps in the member's own part say where that helps.
 	 */
 
 	let { data, form } = $props();
 	const saving = new FormState();
 
 	let title = $state(untrack(() => (data.state === 'ready' ? data.title : '')));
+	// Which part it is, for both ways: asking for it and uploading it.
+	let instrument = $derived(data.state === 'ready' ? data.instrument : '');
+	let number = $derived(data.state === 'ready' && data.number ? String(data.number) : '');
+	let comment = $state('');
+	/** Pages are chosen: then it's an upload, and asking for a scan steps aside. */
+	let uploading = $state(false);
+	let arrived = $state('');
+
+	async function withdraw(offer: { id: string; part: string }) {
+		if (!confirm(t.offers.withdrawAsk(offer.part))) return;
+		const answer = await fetch(offerUrl(offer.id), { method: 'DELETE' }).catch(() => null);
+		// Gone already (someone decided meanwhile): the list says what became of it.
+		if (!answer?.ok && answer?.status !== 404) showError(t.offers.problems.failed);
+		arrived = '';
+		await invalidateAll();
+	}
 	const MAX_MATCHES = 6;
 	const matches = $derived.by(() => {
 		const words = searchText(title).split(/\s+/).filter(Boolean);
@@ -35,15 +55,34 @@
 {:else if data.state === 'not-set-up'}
 	<p class="msg info">{t.reports.notSetUp}</p>
 {:else}
-	{#if form?.message}
+	{#if arrived}
+		<p class="msg ok" role="status"><Icon name="check" size={16} />{t.offers.thanks(arrived)}</p>
+	{:else if form?.message}
 		<p class="msg error" role="alert">{form.message}</p>
 	{:else if form?.wished}
 		<p class="msg ok" role="status"><Icon name="check" size={16} />{form.wished === 'new' ? t.scanWish.thanks : t.scanWish.already}</p>
 	{/if}
 
+	{#if data.gaps.length}
+		<section class="yours" aria-labelledby="yours-title">
+			<h2 class="ui-label" id="yours-title">{t.offers.yours}</h2>
+			<p class="ui-hint">{t.offers.yoursLead}</p>
+			<ul class="matches">
+				{#each data.gaps as gap (gap.href)}
+					<li>
+						<a href={gap.href} aria-label={t.offers.missingIn(gap.part, gap.title)}>
+							<Icon name="up" size={16} />
+							<span>{gap.title}<span class="ui-hint">{` · ${gap.part}`}</span></span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
 	<!-- A new form per piece, so its fields start from that piece. -->
 	{#key data.piece?.id}
-		<form class="wish ui-card" method="POST" use:enhance={saving.submit({ reset: true, onSuccess: () => (title = '') })}>
+		<form class="wish ui-card" method="POST" use:enhance={saving.submit({ reset: true, onSuccess: () => ((title = ''), (comment = ''), (arrived = '')) })}>
 			{#if data.piece}
 				<input type="hidden" name="pieceId" value={data.piece.id} />
 				<div class="chosen wide">
@@ -56,11 +95,11 @@
 				{#if data.piece.hasMusic}
 					<label class="field">
 						{t.scanWish.part}
-						<InstrumentSelect name="instrument" required value={data.instrument} common={data.common} groups={[{ names: data.instruments }]} />
+						<InstrumentSelect name="instrument" required bind:value={instrument} common={data.common} groups={[{ names: data.instruments }]} />
 					</label>
 					<label class="field">
 						{t.scanWish.number}
-						<select name="number" value={data.number ? String(data.number) : ''}>
+						<select name="number" bind:value={number}>
 							<option value="">–</option>
 							{#each ['I', 'II', 'III', 'IV'] as roman, i (roman)}<option value={String(i + 1)}>{roman}</option>{/each}
 						</select>
@@ -95,13 +134,57 @@
 			{/if}
 			<label class="field wide">
 				{t.scanWish.comment}
-				<input name="comment" maxlength="1000" placeholder={t.scanWish.commentHint} autocomplete="off" />
+				<input name="comment" maxlength="1000" bind:value={comment} placeholder={t.scanWish.commentHint} autocomplete="off" />
 			</label>
-			<div class="wide">
-				<button class="btn" disabled={saving.busy}><Icon name="plus" size={16} />{t.scanWish.send}</button>
-			</div>
+			{#if data.piece?.takesUpload}
+				<div class="wide have">
+					<PartUpload
+						pieceId={data.piece.id}
+						{instrument}
+						{number}
+						{comment}
+						bind:active={uploading}
+						ondone={(part) => {
+							arrived = part;
+							comment = '';
+							scrollTo({ top: 0 });
+							return invalidateAll();
+						}}
+					/>
+				</div>
+			{/if}
+			{#if !uploading}
+				<div class="wide ask">
+					{#if data.piece?.takesUpload}<span class="ui-hint">{t.offers.or}</span>{/if}
+					<button class="btn" class:secondary={data.piece?.takesUpload} disabled={saving.busy}><Icon name="plus" size={16} />{t.scanWish.send}</button>
+				</div>
+			{/if}
 		</form>
 	{/key}
+
+	{#if data.offers.length}
+		<section class="sent" aria-labelledby="offers-title">
+			<h2 class="ui-label" id="offers-title">{t.offers.mine}</h2>
+			<ul class="mine ui-list">
+				{#each data.offers as offer (offer.id)}
+					<li>
+						<div>
+							<a class="piece" href="/stuecke/{encodeURIComponent(offer.pieceId)}">{offer.piece}</a>
+							<span class="ui-hint">{offer.part} · {offer.date}</span>
+							{#if offer.note}<p class="note">{offer.note}</p>{/if}
+							{#if offer.status === 'waiting'}
+								<p class="note own">
+									<a href={offerUrl(offer.id)} target="_blank" rel="noopener">{t.offers.look}</a>
+									<button type="button" onclick={() => withdraw(offer)}>{t.offers.withdraw}</button>
+								</p>
+							{/if}
+						</div>
+						<span class="status" class:done={offer.status === 'accepted'}>{t.offers.status[offer.status]}</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	{#if data.mine.length}
 		<section aria-labelledby="mine-title">
@@ -178,6 +261,43 @@
 
 	.matches :global(.ui-hint) {
 		font-weight: 400;
+	}
+
+	.yours,
+	.sent {
+		margin-bottom: var(--space-6);
+	}
+
+	.yours > p {
+		margin: var(--space-1) 0 0;
+	}
+
+	.have {
+		padding-top: var(--space-3);
+		border-top: 1px solid var(--hairline);
+	}
+
+	.ask {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+	}
+
+	.own {
+		display: flex;
+		gap: var(--space-4);
+	}
+
+	.own a,
+	.own button {
+		padding: var(--space-1) 0;
+		border: 0;
+		background: none;
+		color: var(--accent);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
 	}
 
 	.mine {

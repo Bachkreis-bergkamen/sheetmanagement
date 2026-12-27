@@ -22,6 +22,8 @@
 	const saving = new FormState();
 	const submit = saving.submit({ reset: true });
 	const sent = saving.submit({ onSuccess: () => showToast(t.reports.sent) });
+	const accepted = saving.submit({ onSuccess: () => form && 'offerAccepted' in form && form.offerAccepted && showToast(t.offers.accepted(form.offerAccepted)) });
+	const declined = saving.submit({ onSuccess: () => showToast(t.offers.declined) });
 
 	type View = 'inbox' | 'scan' | 'done';
 	const PARAM: Record<View, string | null> = { inbox: null, scan: 'scannen', done: 'erledigt' };
@@ -43,7 +45,7 @@
 		mineOnly ? data.scan.map((group) => ({ ...group, jobs: group.jobs.filter((job) => job.mine) })).filter((group) => group.jobs.length) : data.scan
 	);
 	const counts = $derived({
-		inbox: data.inbox.length + data.found.length,
+		inbox: data.offers.length + data.inbox.length + data.found.length,
 		scan: data.scan.reduce((sum, group) => sum + group.jobs.length, 0),
 		done: data.done.length
 	});
@@ -112,6 +114,32 @@
 		<section class="column" class:shown={view === 'inbox'} aria-labelledby="col-inbox">
 			<h2 id="col-inbox">{t.reports.tabs.inbox} <span class="count">{counts.inbox}</span></h2>
 			{#if !counts.inbox}<p class="empty">{t.reports.noInbox}</p>{/if}
+			<!-- Parts members uploaded: one look, one tap, and they're in the archive. -->
+			{#each data.offers as offer (offer.id)}
+				<article class="card offer">
+					<div class="meta">
+						{@render pieceName(offer)}
+						<span>{t.reports.by(offer.by, offer.date)}</span>
+					</div>
+					<p class="what"><strong>{offer.part}</strong><span class="kind new">{t.offers.uploaded}</span></p>
+					{#if offer.comment}<p class="comment">{t.common.quote(offer.comment)}</p>{/if}
+					<div class="tools"><a class="look" href={offer.url} target="_blank" rel="noopener"><Icon name="eye" size={14} />{t.offers.look}</a></div>
+					<div class="moves">
+						<form method="POST" action="?/acceptOffer" use:enhance={accepted} title={t.offers.acceptHint}>
+							<input type="hidden" name="id" value={offer.id} />
+							<button class="btn secondary small" disabled={saving.busy}><Icon name="check" size={14} />{t.offers.accept}</button>
+						</form>
+						<details class="change">
+							<summary>{t.offers.decline}</summary>
+							<form method="POST" action="?/declineOffer" use:enhance={declined} class="triage decline">
+								<input type="hidden" name="id" value={offer.id} />
+								<input class="wide" name="note" maxlength="500" placeholder={t.offers.declineNote} aria-label={t.offers.declineNote} autocomplete="off" />
+								<button class="btn small ghost" disabled={saving.busy}>{t.offers.declineConfirm}</button>
+							</form>
+						</details>
+					</div>
+				</article>
+			{/each}
 			{#each data.inbox as report (report.id)}
 				<article class="card">
 					<div class="meta">
@@ -426,6 +454,11 @@
 		color: var(--warn);
 		font-size: var(--text-2xs);
 		font-weight: 700;
+	}
+
+	.kind.new {
+		background: color-mix(in oklab, var(--ok) 14%, transparent);
+		color: var(--ok);
 	}
 
 	.comment,

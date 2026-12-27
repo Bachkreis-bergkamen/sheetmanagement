@@ -46,6 +46,7 @@ vi.mock('#lib/server/library.ts', () => ({
 
 const { pickConcertPart, pickPiecePart } = await import('./picks.ts');
 const { saveInstruments } = await import('./instruments.ts');
+const { gapFor } = await import('./view.ts');
 
 const signedIn = { auth: 'on', access: { user: { email: 'Mia@x.org', name: 'Mia' }, member: true } } as unknown as App.Locals;
 const stranger = { auth: 'on', access: { user: null, member: false } } as unknown as App.Locals;
@@ -111,5 +112,17 @@ describe('the instruments', () => {
 		expect(await saveInstruments(signedIn, new FormData())).toBeNull();
 		expect(await saveInstruments(signedIn, formData({ instrument: 'Nasenflöte' }))).toBeNull();
 		expect(sheet.tabs.members![0].instrument).toBe('Geige');
+	});
+});
+
+describe('the part to upload where one is missing', () => {
+	const flutes = [{ instrument: 'Flöte', numbers: [1] }];
+
+	it('is the missing one, with its number', () => {
+		expect(gapFor({ status: 'missing', voices: flutes }, { instrument: 'Flöte', numbers: [] })).toEqual({ instrument: 'Flöte', number: 1 });
+	});
+
+	it('is none for a part that is there', () => {
+		expect(gapFor({ status: 'ok', voices: flutes }, { instrument: 'Flöte', numbers: [] })).toBeUndefined();
 	});
 });

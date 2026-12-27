@@ -60,7 +60,7 @@ export class GoogleClient {
 	/** Like request(), but the response itself, for answers that matter by their headers. */
 	async send(
 		url: string,
-		{ params, method = 'GET', body, headers = {} }: { params?: Params; method?: string; body?: unknown; headers?: Record<string, string> } = {}
+		{ params, method = 'GET', body, headers = {}, timeoutMs = REQUEST_TIMEOUT_MS }: { params?: Params; method?: string; body?: unknown; headers?: Record<string, string>; timeoutMs?: number } = {}
 	): Promise<Response> {
 		const target = new URL(url);
 		for (const [name, value] of Object.entries(params ?? {})) {
@@ -83,7 +83,7 @@ export class GoogleClient {
 					},
 					// A Blob goes as is (an upload's content), anything else as JSON.
 					body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
-					signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+					signal: AbortSignal.timeout(timeoutMs)
 				});
 			} catch (error) {
 				if (method === 'GET' && lostOnTheWay(error) && attempt + 1 < MAX_ATTEMPTS) {

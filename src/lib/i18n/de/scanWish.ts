@@ -1,9 +1,9 @@
 export const scanWish = {
-	title: 'Scan-Wunsch',
-	lead: 'Fehlt ein Stück oder eine Stimme im Archiv? Dein Wunsch landet direkt auf der Liste des Scan-Teams.',
+	title: 'Noten fehlen?',
+	lead: 'Fehlt ein Stück oder eine Stimme im Archiv? Wünsch dir einen Scan, oder lade die Stimme gleich selbst hoch.',
 	/** The links that lead here, each after its question. */
 	button: 'Scan wünschen',
-	partIn: (part: string, piece: string) => `Scan von „${part}“ für ${piece} wünschen`,
+	partIn: (part: string, piece: string) => `„${part}“ für ${piece} hochladen oder wünschen`,
 	pieceMissing: 'Stück nicht dabei?',
 	partMissing: 'Fehlt eine Stimme oder stimmt etwas nicht?',
 	noMusic: 'Du brauchst die Noten?',
