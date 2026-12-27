@@ -1,5 +1,5 @@
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * The pieces each member still wants to practise (#603), by the piece's id: in D1 with plain SQL
@@ -25,26 +25,22 @@ export const SCHEMA = [
 	)`
 ];
 
-export class SqlPracticeListStore implements PracticeListStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlPracticeListStore extends SqlTables implements PracticeListStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async of(email: string) {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT piece_id FROM practice_list WHERE email = ? ORDER BY added_at, rowid').bind(email).all<{ piece_id: string }>();
+		const results = await this.rows<{ piece_id: string }>('SELECT piece_id FROM practice_list WHERE email = ? ORDER BY added_at, rowid', email);
 		return results.map((row) => row.piece_id);
 	}
 
 	async set(email: string, pieceId: string, on: boolean, now = new Date().toISOString()) {
-		await this.ready();
 		if (!on) {
-			await this.db.prepare('DELETE FROM practice_list WHERE email = ? AND piece_id = ?').bind(email, pieceId).run();
+			await this.run('DELETE FROM practice_list WHERE email = ? AND piece_id = ?', email, pieceId);
 			return;
 		}
-		await this.db.batch([
+		await this.batch([
 			this.db.prepare('INSERT INTO practice_list (email, piece_id, added_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(email, pieceId, now),
 			this.db
 				.prepare('DELETE FROM practice_list WHERE email = ?1 AND rowid NOT IN (SELECT rowid FROM practice_list WHERE email = ?1 ORDER BY added_at DESC, rowid DESC LIMIT ?2)')
@@ -53,8 +49,7 @@ export class SqlPracticeListStore implements PracticeListStore {
 	}
 
 	async forget(email: string) {
-		await this.ready();
-		await this.db.prepare('DELETE FROM practice_list WHERE email = ?').bind(email).run();
+		await this.run('DELETE FROM practice_list WHERE email = ?', email);
 	}
 }
 

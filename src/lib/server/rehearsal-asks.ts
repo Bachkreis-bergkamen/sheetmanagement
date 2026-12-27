@@ -1,4 +1,3 @@
-import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { currentStatus, normalizeEmail, playsIn, type Member } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
@@ -7,13 +6,11 @@ import * as t from '#lib/i18n/texts.ts';
 import { parseInstruments } from '#lib/music/my-parts.ts';
 import { passageOf, standing, summarise, type AskSummary, type HeldRehearsal, type RehearsalAsk } from '#lib/rehearsals/asks.ts';
 import type { RehearsalPlan } from '#lib/rehearsals/plan.ts';
-import type { D1 } from './db/sql.ts';
-import { isDemo } from './env.ts';
 import { feedbackUser } from './feedback.ts';
 import { getLibrary, isPastConcert, namedItem, orchestraOf, type Library, type LibraryConcert } from './library.ts';
 import { programFor } from './my-concerts.ts';
 import { notSaved } from './not-saved.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 import { MemoryRehearsalAskStore, SqlRehearsalAskStore, type RehearsalAskStore } from './rehearsal-asks-store.ts';
 import { getAccessList, getRehearsalPlan } from './repertoire.ts';
 
@@ -22,18 +19,10 @@ import { getAccessList, getRehearsalPlan } from './repertoire.ts';
  * themselves ever gets their own ask back; everyone else gets numbers from `asksFor`.
  */
 
-let demo: Promise<MemoryRehearsalAskStore> | null = null;
-const sql = perDatabase((db) => new SqlRehearsalAskStore(db));
+const current = featureStore((db) => new SqlRehearsalAskStore(db), demoAsks);
 
 export async function rehearsalAskStore(): Promise<RehearsalAskStore | null> {
-	if (isDemo()) return (demo ??= demoAsks());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-/** Back to the sample asks, with the rest of the demo. */
-export function resetDemoRehearsalAsks() {
-	demo = null;
+	return current();
 }
 
 /** For the next concert with rehearsals ahead: three violins and a flute want one piece. */

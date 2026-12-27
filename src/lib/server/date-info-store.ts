@@ -1,6 +1,6 @@
 import type { DateInfo } from '#lib/events/date-info.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * Where "Gut zu wissen" of a date is kept (#570), by calendar event id: in D1 with plain SQL on a
@@ -21,35 +21,30 @@ export const SCHEMA = [
 	)`
 ];
 
-export class SqlDateInfoStore implements DateInfoStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlDateInfoStore extends SqlTables implements DateInfoStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async all() {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT event_id, data FROM date_info').all<{ event_id: string; data: string }>();
+		const results = await this.rows<{ event_id: string; data: string }>('SELECT event_id, data FROM date_info');
 		return new Map(results.map((row) => [row.event_id, JSON.parse(row.data) as DateInfo]));
 	}
 
 	async of(eventId: string) {
-		await this.ready();
-		const row = await this.db.prepare('SELECT data FROM date_info WHERE event_id = ?').bind(eventId).first<{ data: string }>();
+		const row = await this.row<{ data: string }>('SELECT data FROM date_info WHERE event_id = ?', eventId);
 		return row ? (JSON.parse(row.data) as DateInfo) : null;
 	}
 
 	async save(eventId: string, info: DateInfo, now = new Date().toISOString()) {
-		await this.ready();
 		if (!Object.keys(info).length) {
-			await this.db.prepare('DELETE FROM date_info WHERE event_id = ?').bind(eventId).run();
+			await this.run('DELETE FROM date_info WHERE event_id = ?', eventId);
 			return;
 		}
-		await this.db
-			.prepare('INSERT INTO date_info (event_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (event_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
-			.bind(eventId, JSON.stringify(info), now)
-			.run();
+		await this.run(
+			'INSERT INTO date_info (event_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (event_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at',
+			eventId, JSON.stringify(info), now
+		);
 	}
 }
 

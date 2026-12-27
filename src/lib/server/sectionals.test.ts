@@ -11,7 +11,8 @@ vi.mock('./env.ts', () => ({ isDemo: () => true }));
 vi.mock('./members.ts', () => ({ today: () => state.today }));
 vi.mock('./repertoire.ts', () => ({ getAccessList: async () => ({ members: state.members, membersByEmail: new Map(state.members.map((one) => [one.email, one])) }) }));
 
-const { agreedSectionals, pollStore, pollViewer, proposalChoices, proposeSectional, pruneSectionals, resetDemoPolls, unansweredPolls, visiblePolls } = await import('./polls.ts');
+const { agreedSectionals, pollStore, pollViewer, proposalChoices, proposeSectional, pruneSectionals, unansweredPolls, visiblePolls } = await import('./polls.ts');
+const { resetDemoStores } = await import('./feature-store.ts');
 
 const as = (name: string, rights: string[] = []) =>
 	({ access: { user: { email: `${name}@example.org`, name }, member: state.members.find((one) => one.name === name), rights: new Set(rights) } }) as unknown as App.Locals;
@@ -30,7 +31,7 @@ function proposal(section = 'Geige II', dates = ['2027-01-20', '2027-01-21']) {
 const titles = async (name: string) => (await visiblePolls(as(name))).filter((poll) => poll.sectional).map((poll) => poll.title);
 
 beforeEach(() => {
-	resetDemoPolls();
+	resetDemoStores();
 	state.today = '2027-01-10';
 	state.members = [member('mia', 'Geige II'), member('greta', 'Geige II'), member('jonas', 'Geige I'), member('anna', 'Geige II', { orchestras: ['A'] }), member('ida', 'Flöte'), member('vera', '', { status: 'verwaltung' })];
 });

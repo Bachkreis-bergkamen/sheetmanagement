@@ -1,6 +1,6 @@
 import { GREETINGS_MAX, type Greeting } from '#lib/favourites/favourites.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * The audience's votes, as counts only, and their greetings (#668): in D1 with plain SQL on a
@@ -39,43 +39,40 @@ export const SCHEMA = [
 	'CREATE INDEX IF NOT EXISTS audience_greetings_concert ON audience_greetings (concert_id)'
 ];
 
-export class SqlFavouriteStore implements FavouriteStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
-	}
-
-	private async run(sql: string, ...values: unknown[]) {
-		await this.ready();
-		await this.db.prepare(sql).bind(...values).run();
-	}
-
-	private async all<T>(sql: string, ...values: unknown[]) {
-		await this.ready();
-		return (await this.db.prepare(sql).bind(...values).all<T>()).results;
+export class SqlFavouriteStore extends SqlTables implements FavouriteStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	vote(concertId: string, title: string) {
-		return this.run('INSERT INTO favourite_votes (concert_id, title, votes) VALUES (?, ?, 1) ON CONFLICT (concert_id, title) DO UPDATE SET votes = votes + 1', concertId, title);
+		return this.run(
+			'INSERT INTO favourite_votes (concert_id, title, votes) VALUES (?, ?, 1) ON CONFLICT (concert_id, title) DO UPDATE SET votes = votes + 1',
+			concertId, title
+		);
 	}
 
 	async votes(concertId: string) {
-		const rows = await this.all<{ title: string; votes: number }>('SELECT title, votes FROM favourite_votes WHERE concert_id = ?', concertId);
+		const rows = await this.rows<{ title: string; votes: number }>('SELECT title, votes FROM favourite_votes WHERE concert_id = ?', concertId);
 		return new Map(rows.map((row) => [row.title, row.votes]));
 	}
 
 	greet({ id, concertId, text, at }: Omit<Greeting, 'shown'>) {
-		return this.run('INSERT INTO audience_greetings (id, concert_id, text, at) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT count(*) FROM audience_greetings WHERE concert_id = ?2) < ?5', id, concertId, text, at, GREETINGS_MAX);
+		return this.run(
+			'INSERT INTO audience_greetings (id, concert_id, text, at) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT count(*) FROM audience_greetings WHERE concert_id = ?2) < ?5',
+			id, concertId, text, at, GREETINGS_MAX
+		);
 	}
 
 	async greetings(concertId: string) {
-		const rows = await this.all<Omit<Greeting, 'shown'> & { shown: number }>('SELECT id, concert_id AS concertId, text, at, shown FROM audience_greetings WHERE concert_id = ? ORDER BY at, id', concertId);
+		const rows = await this.rows<Omit<Greeting, 'shown'> & { shown: number }>(
+			'SELECT id, concert_id AS concertId, text, at, shown FROM audience_greetings WHERE concert_id = ? ORDER BY at, id',
+			concertId
+		);
 		return rows.map((row) => ({ ...row, shown: !!row.shown }));
 	}
 
 	async waiting() {
-		const rows = await this.all<{ id: string; n: number }>('SELECT concert_id AS id, count(*) AS n FROM audience_greetings WHERE shown = 0 GROUP BY concert_id');
+		const rows = await this.rows<{ id: string; n: number }>('SELECT concert_id AS id, count(*) AS n FROM audience_greetings WHERE shown = 0 GROUP BY concert_id');
 		return new Map(rows.map((row) => [row.id, row.n]));
 	}
 

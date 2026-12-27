@@ -1,13 +1,11 @@
-import { env } from 'cloudflare:workers';
 import { isAdminOnly, normalizeEmail, type AccessList } from '#lib/access/access.ts';
 import { eventPlaces, openDuties } from '#lib/duties/duties.ts';
 import { DEMO_ADMIN, DEMO_DESK_PARTNER, DEMO_MEMBER } from './demo/data.ts';
 import { MemoryDutyStore, SqlDutyStore, type DutyStore } from './duties-store.ts';
-import { features, isDemo } from './env.ts';
+import { features } from './env.ts';
 import { today } from './members.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 import { getAccessList } from './repertoire.ts';
-import type { D1 } from './db/sql.ts';
 
 /**
  * Dienste for dates (#298) live in D1, the binding "DB"; without it the pages say they aren't
@@ -16,19 +14,11 @@ import type { D1 } from './db/sql.ts';
 
 export const DUTY_RIGHT = 'dienste.verwalten';
 
-let demo: Promise<MemoryDutyStore> | null = null;
-const sql = perDatabase((db) => new SqlDutyStore(db));
+const current = featureStore((db) => new SqlDutyStore(db), demoDuties);
 
 export async function dutyStore(): Promise<DutyStore | null> {
 	if (!features().duties) return null;
-	if (isDemo()) return (demo ??= demoDuties());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-/** Back to the sample jobs, with the rest of the demo. */
-export function resetDemoDuties() {
-	demo = null;
+	return current();
 }
 
 /** Who can take a job: members who play or help, by name; with `parents`, parent accounts too (#299). */

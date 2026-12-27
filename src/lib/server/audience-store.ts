@@ -1,5 +1,5 @@
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * Who gets an email about each concert (bachkreis-seite #54), and the mails still to go out: in D1
@@ -61,27 +61,15 @@ export const SCHEMA = [
 	)`
 ];
 
-export class SqlAudienceStore implements AudienceStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlAudienceStore extends SqlTables implements AudienceStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
-	private async all<T>(sql: string, ...values: unknown[]): Promise<T[]> {
-		await this.ready();
-		return (await this.db.prepare(sql).bind(...values).all<T>()).results;
-	}
-
-	private async run(sql: string, ...values: unknown[]) {
-		await this.ready();
-		await this.db.prepare(sql).bind(...values).run();
-	}
-
-	private readonly number = async (sql: string, ...values: unknown[]) => (await this.all<{ n: number }>(sql, ...values))[0].n;
+	private readonly number = async (sql: string, ...values: unknown[]) => (await this.rows<{ n: number }>(sql, ...values))[0].n;
 
 	async ask(email: string, lang: AudienceLang, token: string, at: string) {
-		const [kept] = await this.all<{ token: string }>(
+		const [kept] = await this.rows<{ token: string }>(
 			`INSERT INTO audience (email, lang, token, asked_at)
 			 SELECT ?1, ?2, ?3, ?4 WHERE (SELECT count(*) FROM audience WHERE email <> ?1) < ?5
 			 ON CONFLICT (email) DO UPDATE SET lang = excluded.lang, asked_at = excluded.asked_at WHERE confirmed_at IS NULL
@@ -96,7 +84,7 @@ export class SqlAudienceStore implements AudienceStore {
 	}
 
 	async confirm(token: string, at: string) {
-		return (await this.all('UPDATE audience SET confirmed_at = coalesce(confirmed_at, ?) WHERE token = ? RETURNING email', at, token)).length > 0;
+		return (await this.rows('UPDATE audience SET confirmed_at = coalesce(confirmed_at, ?) WHERE token = ? RETURNING email', at, token)).length > 0;
 	}
 
 	async leave(token: string) {
@@ -123,19 +111,22 @@ export class SqlAudienceStore implements AudienceStore {
 	}
 
 	async take(limit: number) {
-		const mails = await this.all<AudienceMail>(
+		const mails = await this.rows<AudienceMail>(
 			`SELECT concert_id AS concertId, email, lang, token, tries FROM audience_mails JOIN audience USING (email)
 			 WHERE confirmed_at IS NOT NULL ORDER BY tries, concert_id, email LIMIT ?`,
 			limit
 		);
 		if (mails.length) {
-			await this.db.batch(mails.map(({ concertId, email }) => this.db.prepare('DELETE FROM audience_mails WHERE concert_id = ? AND email = ?').bind(concertId, email)));
+			await this.batch(mails.map(({ concertId, email }) => this.db.prepare('DELETE FROM audience_mails WHERE concert_id = ? AND email = ?').bind(concertId, email)));
 		}
 		return mails;
 	}
 
 	putBack({ concertId, email, tries }: AudienceMail) {
-		return this.run('INSERT INTO audience_mails (concert_id, email, tries) SELECT ?1, email, ?3 FROM audience WHERE email = ?2 ON CONFLICT DO NOTHING', concertId, email, tries);
+		return this.run(
+			'INSERT INTO audience_mails (concert_id, email, tries) SELECT ?1, email, ?3 FROM audience WHERE email = ?2 ON CONFLICT DO NOTHING',
+			concertId, email, tries
+		);
 	}
 
 	prune(before: string) {

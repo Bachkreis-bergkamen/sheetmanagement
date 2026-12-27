@@ -1,4 +1,3 @@
-import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { currentStatus, normalizeEmail, type Member } from '#lib/access/access.ts';
 import { PAIR_DAYS, pairEnds, type Pair, type Player } from '#lib/buddies/buddies.ts';
@@ -9,13 +8,11 @@ import { daysBefore } from '#lib/page-counts.ts';
 import { parentsOf } from '#lib/parents/photos.ts';
 import { requireRight } from './auth/index.ts';
 import { MemoryBuddyStore, SqlBuddyStore, type BuddyStore } from './buddies-store.ts';
-import type { D1 } from './db/sql.ts';
 import { DEMO_DESK_PARTNER, DEMO_MEMBER } from './demo/data.ts';
-import { isDemo } from './env.ts';
 import { feedbackUser } from './feedback.ts';
 import { today } from './members.ts';
 import { notSaved } from './not-saved.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 import { notify } from './push/index.ts';
 import { getAccessList } from './repertoire.ts';
 
@@ -27,17 +24,10 @@ import { getAccessList } from './repertoire.ts';
 
 const MANAGE = 'mitglieder.verwalten';
 
-let demo: Promise<MemoryBuddyStore> | null = null;
-const sql = perDatabase((db) => new SqlBuddyStore(db));
+const current = featureStore((db) => new SqlBuddyStore(db), demoBuddies);
 
 export async function buddyStore(): Promise<BuddyStore | null> {
-	if (isDemo()) return (demo ??= demoBuddies());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-export function resetDemoBuddies() {
-	demo = null;
+	return current();
 }
 
 /** The demo member's desk partner looks after them; two others offer to. */

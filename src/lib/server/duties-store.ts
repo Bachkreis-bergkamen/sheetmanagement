@@ -1,6 +1,6 @@
 import type { DutyJob, DutySlot, DutyTake, DutyTemplate, NewDutySlot, NewRide, Ride } from '#lib/duties/duties.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * Where the Dienste for dates are kept (#298): in D1 with plain SQL on a deployment, in memory
@@ -192,210 +192,179 @@ const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 const SLOT_ORDER = 'ORDER BY event_day, from_time IS NULL, from_time, created_at';
 const TAKE_ORDER = 'ORDER BY created_at';
 
-export class SqlDutyStore implements DutyStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlDutyStore extends SqlTables implements DutyStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async slots(): Promise<DutySlot[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`SELECT * FROM duty_slots ${SLOT_ORDER}`).all<SlotRow>();
+		const results = await this.rows<SlotRow>(`SELECT * FROM duty_slots ${SLOT_ORDER}`);
 		return results.map(toSlot);
 	}
 
 	async slotsOf(eventId: string): Promise<DutySlot[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`SELECT * FROM duty_slots WHERE event_id = ? ${SLOT_ORDER}`).bind(eventId).all<SlotRow>();
+		const results = await this.rows<SlotRow>(`SELECT * FROM duty_slots WHERE event_id = ? ${SLOT_ORDER}`, eventId);
 		return results.map(toSlot);
 	}
 
 	async slot(id: string): Promise<DutySlot | null> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM duty_slots WHERE id = ?').bind(id).first<SlotRow>();
+		const row = await this.row<SlotRow>('SELECT * FROM duty_slots WHERE id = ?', id);
 		return row ? toSlot(row) : null;
 	}
 
 	async addSlot(slot: NewDutySlot, now = new Date().toISOString()): Promise<DutySlot> {
-		await this.ready();
 		const id = newId();
-		await this.db
-			.prepare('INSERT INTO duty_slots (id, event_id, event_day, event_title, task, from_time, to_time, needed, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-			.bind(id, slot.eventId, slot.eventDay, slot.eventTitle, slot.task, slot.from ?? null, slot.to ?? null, slot.needed, slot.note ?? null, now)
-			.run();
+		await this.run(
+			'INSERT INTO duty_slots (id, event_id, event_day, event_title, task, from_time, to_time, needed, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+			id, slot.eventId, slot.eventDay, slot.eventTitle, slot.task, slot.from ?? null, slot.to ?? null, slot.needed, slot.note ?? null, now
+		);
 		return toSlot({ id, event_id: slot.eventId, event_day: slot.eventDay, event_title: slot.eventTitle, task: slot.task, from_time: slot.from ?? null, to_time: slot.to ?? null, needed: slot.needed, note: slot.note ?? null, created_at: now });
 	}
 
 	async updateSlot(id: string, job: DutyJob): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare('UPDATE duty_slots SET task = ?, from_time = ?, to_time = ?, needed = ?, note = ? WHERE id = ?')
-			.bind(job.task, job.from ?? null, job.to ?? null, job.needed, job.note ?? null, id)
-			.run();
+		await this.run(
+			'UPDATE duty_slots SET task = ?, from_time = ?, to_time = ?, needed = ?, note = ? WHERE id = ?',
+			job.task, job.from ?? null, job.to ?? null, job.needed, job.note ?? null, id
+		);
 	}
 
 	async removeSlot(id: string): Promise<void> {
-		await this.ready();
 		// Together (#351): nobody stays on a job that is gone.
-		await this.db.batch([this.db.prepare('DELETE FROM duty_takes WHERE slot_id = ?').bind(id), this.db.prepare('DELETE FROM duty_slots WHERE id = ?').bind(id)]);
+		await this.batch([this.db.prepare('DELETE FROM duty_takes WHERE slot_id = ?').bind(id), this.db.prepare('DELETE FROM duty_slots WHERE id = ?').bind(id)]);
 	}
 
 	async renameEvent(eventId: string, day: string, title: string): Promise<void> {
-		await this.ready();
-		await this.db.batch([
+		await this.batch([
 			this.db.prepare('UPDATE duty_slots SET event_day = ?, event_title = ? WHERE event_id = ?').bind(day, title, eventId),
 			this.db.prepare('UPDATE duty_rides SET event_day = ?, event_title = ? WHERE event_id = ?').bind(day, title, eventId)
 		]);
 	}
 
 	async takes(): Promise<DutyTake[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`SELECT * FROM duty_takes ${TAKE_ORDER}`).all<TakeRow>();
+		const results = await this.rows<TakeRow>(`SELECT * FROM duty_takes ${TAKE_ORDER}`);
 		return results.map(toTake);
 	}
 
 	async takesOf(eventId: string): Promise<DutyTake[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`SELECT * FROM duty_takes WHERE event_id = ? ${TAKE_ORDER}`).bind(eventId).all<TakeRow>();
+		const results = await this.rows<TakeRow>(`SELECT * FROM duty_takes WHERE event_id = ? ${TAKE_ORDER}`, eventId);
 		return results.map(toTake);
 	}
 
 	async takesBy(email: string): Promise<DutyTake[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`SELECT * FROM duty_takes WHERE email = ? ${TAKE_ORDER}`).bind(email).all<TakeRow>();
+		const results = await this.rows<TakeRow>(`SELECT * FROM duty_takes WHERE email = ? ${TAKE_ORDER}`, email);
 		return results.map(toTake);
 	}
 
 	async take(slotId: string, person: { email: string; name: string; by?: string }, now = new Date().toISOString()) {
-		await this.ready();
 		const slot = await this.slot(slotId);
 		if (!slot) return 'gone' as const;
-		if (await this.db.prepare('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?').bind(slotId, person.email).first()) return 'already' as const;
+		if (await this.row('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?', slotId, person.email)) return 'already' as const;
 		// One statement, so two people taking the last place at once can't both get it.
-		await this.db
-			.prepare(
-				`INSERT OR IGNORE INTO duty_takes (slot_id, event_id, email, name, by_email, created_at)
+		await this.run(
+			`INSERT OR IGNORE INTO duty_takes (slot_id, event_id, email, name, by_email, created_at)
 				SELECT ?, ?, ?, ?, ?, ?
-				WHERE (SELECT COUNT(*) FROM duty_takes WHERE slot_id = ?) < (SELECT needed FROM duty_slots WHERE id = ?)`
-			)
-			.bind(slotId, slot.eventId, person.email, person.name, person.by ?? null, now, slotId, slotId)
-			.run();
-		const row = await this.db.prepare('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?').bind(slotId, person.email).first();
+				WHERE (SELECT COUNT(*) FROM duty_takes WHERE slot_id = ?) < (SELECT needed FROM duty_slots WHERE id = ?)`,
+			slotId, slot.eventId, person.email, person.name, person.by ?? null, now, slotId, slotId
+		);
+		const row = await this.row('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?', slotId, person.email);
 		return row ? ('taken' as const) : ('full' as const);
 	}
 
 	async leave(slotId: string, email: string): Promise<boolean> {
-		await this.ready();
-		const on = await this.db.prepare('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?').bind(slotId, email).first();
+		const on = await this.row('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?', slotId, email);
 		if (!on) return false;
-		await this.db.prepare('DELETE FROM duty_takes WHERE slot_id = ? AND email = ?').bind(slotId, email).run();
+		await this.run('DELETE FROM duty_takes WHERE slot_id = ? AND email = ?', slotId, email);
 		return true;
 	}
 
 	async offer(slotId: string, email: string, offered: boolean): Promise<boolean> {
-		await this.ready();
-		const on = await this.db.prepare('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?').bind(slotId, email).first();
+		const on = await this.row('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?', slotId, email);
 		if (!on) return false;
-		await this.db.prepare('UPDATE duty_takes SET offered = ? WHERE slot_id = ? AND email = ?').bind(offered ? 1 : 0, slotId, email).run();
+		await this.run('UPDATE duty_takes SET offered = ? WHERE slot_id = ? AND email = ?', offered ? 1 : 0, slotId, email);
 		return true;
 	}
 
 	async takeOver(slotId: string, from: string, person: { email: string; name: string }, now = new Date().toISOString()) {
-		await this.ready();
-		if (await this.db.prepare('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?').bind(slotId, person.email).first()) return 'already' as const;
+		if (await this.row('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?', slotId, person.email)) return 'already' as const;
 		// One statement, so two people taking over the same place can't both get it.
-		await this.db
-			.prepare(
-				`UPDATE duty_takes SET email = ?, name = ?, by_email = NULL, offered = 0, created_at = ?
+		await this.run(
+			`UPDATE duty_takes SET email = ?, name = ?, by_email = NULL, offered = 0, created_at = ?
 				WHERE slot_id = ? AND email = ? AND offered = 1
-				AND NOT EXISTS (SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?)`
-			)
-			.bind(person.email, person.name, now, slotId, from, slotId, person.email)
-			.run();
-		const row = await this.db.prepare('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?').bind(slotId, person.email).first();
+				AND NOT EXISTS (SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?)`,
+			person.email, person.name, now, slotId, from, slotId, person.email
+		);
+		const row = await this.row('SELECT 1 FROM duty_takes WHERE slot_id = ? AND email = ?', slotId, person.email);
 		return row ? ('taken' as const) : ('gone' as const);
 	}
 
 	async nudge(eventId: string, by: string, now = new Date().toISOString()): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare('INSERT INTO duty_nudges (event_id, by_email, requested_at) VALUES (?, ?, ?) ON CONFLICT (event_id) DO UPDATE SET by_email = excluded.by_email, requested_at = excluded.requested_at')
-			.bind(eventId, by, now)
-			.run();
+		await this.run(
+			'INSERT INTO duty_nudges (event_id, by_email, requested_at) VALUES (?, ?, ?) ON CONFLICT (event_id) DO UPDATE SET by_email = excluded.by_email, requested_at = excluded.requested_at',
+			eventId, by, now
+		);
 	}
 
 	async nudges() {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM duty_nudges').all<{ event_id: string; by_email: string; requested_at: string }>();
+		const results = await this.rows<{ event_id: string; by_email: string; requested_at: string }>('SELECT * FROM duty_nudges');
 		return results.map((row) => ({ eventId: row.event_id, by: row.by_email, requestedAt: row.requested_at }));
 	}
 
 	async rides(): Promise<Ride[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM duty_rides ORDER BY event_day, created_at').all<RideRow>();
+		const results = await this.rows<RideRow>('SELECT * FROM duty_rides ORDER BY event_day, created_at');
 		return results.map(toRide);
 	}
 
 	async ridesOf(eventId: string): Promise<Ride[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM duty_rides WHERE event_id = ? ORDER BY created_at').bind(eventId).all<RideRow>();
+		const results = await this.rows<RideRow>('SELECT * FROM duty_rides WHERE event_id = ? ORDER BY created_at', eventId);
 		return results.map(toRide);
 	}
 
 	async addRide(ride: NewRide, now = new Date().toISOString()): Promise<Ride> {
-		await this.ready();
 		const id = newId();
-		await this.db
-			.prepare('INSERT INTO duty_rides (id, event_id, event_day, event_title, email, name, kind, from_place, seats, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-			.bind(id, ride.eventId, ride.eventDay, ride.eventTitle, ride.email, ride.name, ride.kind, ride.from, ride.seats, ride.note ?? null, now)
-			.run();
+		await this.run(
+			'INSERT INTO duty_rides (id, event_id, event_day, event_title, email, name, kind, from_place, seats, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+			id, ride.eventId, ride.eventDay, ride.eventTitle, ride.email, ride.name, ride.kind, ride.from, ride.seats, ride.note ?? null, now
+		);
 		const { note, ...rest } = ride;
 		return { ...rest, ...(note ? { note } : {}), id, createdAt: now };
 	}
 
 	async removeRide(id: string, email: string): Promise<boolean> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT 1 FROM duty_rides WHERE id = ? AND email = ?').bind(id, email).first();
+		const row = await this.row('SELECT 1 FROM duty_rides WHERE id = ? AND email = ?', id, email);
 		if (!row) return false;
-		await this.db.prepare('DELETE FROM duty_rides WHERE id = ? AND email = ?').bind(id, email).run();
+		await this.run('DELETE FROM duty_rides WHERE id = ? AND email = ?', id, email);
 		return true;
 	}
 
 	async templates(): Promise<DutyTemplate[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM duty_templates ORDER BY name').all<TemplateRow>();
+		const results = await this.rows<TemplateRow>('SELECT * FROM duty_templates ORDER BY name');
 		return results.map(toTemplate);
 	}
 
 	async saveTemplate(name: string, jobs: DutyJob[], now = new Date().toISOString()): Promise<DutyTemplate> {
-		await this.ready();
 		const id = newId();
-		await this.db
-			.prepare('INSERT INTO duty_templates (id, name, jobs, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (name) DO UPDATE SET jobs = excluded.jobs')
-			.bind(id, name, JSON.stringify(jobs), now)
-			.run();
-		const row = await this.db.prepare('SELECT * FROM duty_templates WHERE name = ?').bind(name).first<TemplateRow>();
+		await this.run(
+			'INSERT INTO duty_templates (id, name, jobs, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (name) DO UPDATE SET jobs = excluded.jobs',
+			id, name, JSON.stringify(jobs), now
+		);
+		const row = await this.row<TemplateRow>('SELECT * FROM duty_templates WHERE name = ?', name);
 		return toTemplate(row!);
 	}
 
 	async removeTemplate(id: string): Promise<void> {
-		await this.ready();
-		await this.db.prepare('DELETE FROM duty_templates WHERE id = ?').bind(id).run();
+		await this.run('DELETE FROM duty_templates WHERE id = ?', id);
 	}
 
 	async countBy(email: string): Promise<number> {
-		await this.ready();
-		const row = await this.db
-			.prepare('SELECT (SELECT COUNT(*) FROM duty_takes WHERE email = ?) + (SELECT COUNT(*) FROM duty_rides WHERE email = ?) AS n')
-			.bind(email, email)
-			.first<{ n: number }>();
+		const row = await this.row<{ n: number }>(
+			'SELECT (SELECT COUNT(*) FROM duty_takes WHERE email = ?) + (SELECT COUNT(*) FROM duty_rides WHERE email = ?) AS n',
+			email, email
+		);
 		return row?.n ?? 0;
 	}
 
 	async forget(email: string): Promise<void> {
-		await this.ready();
-		await this.db.batch([this.db.prepare('DELETE FROM duty_takes WHERE email = ?').bind(email), this.db.prepare('DELETE FROM duty_rides WHERE email = ?').bind(email)]);
+		await this.batch([this.db.prepare('DELETE FROM duty_takes WHERE email = ?').bind(email), this.db.prepare('DELETE FROM duty_rides WHERE email = ?').bind(email)]);
 	}
 }
 

@@ -10,7 +10,7 @@ const store = vi.hoisted(() => {
 	return { current: null as unknown };
 });
 vi.mock('./env.ts', () => ({ isDemo: () => false, isOn: () => true, appEnv: () => ({}) }));
-vi.mock('./polls-store.ts', () => ({ perDatabase: () => () => store.current }));
+vi.mock('./feature-store.ts', () => ({ demoState: () => () => null, featureStore: () => () => store.current }));
 vi.mock('./feedback.ts', () => ({ feedbackUser: (locals: App.Locals) => locals.access.user }));
 
 const names = ['a', 'b', 'c', 'd'];

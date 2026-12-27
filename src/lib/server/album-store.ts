@@ -1,6 +1,6 @@
 import type { AlbumComment, AlbumPhoto, AlbumVideo, NewAlbumComment, NewAlbumPhoto, NewAlbumVideo, OwnAlbum } from '#lib/album/album.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * Where the photo album's records are kept (#66): in D1 with plain SQL on a deployment, in
@@ -218,15 +218,12 @@ const videoData = (video: Pick<AlbumVideo, 'title' | 'start' | 'pieces' | 'appro
 /** The rowid last: several added within one millisecond stay in the order they were added; the ids are random. */
 const ORDER = 'ORDER BY day DESC, album, created_at, rowid';
 
-export class SqlAlbumStore implements AlbumStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlAlbumStore extends SqlTables implements AlbumStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async photos(filter: { album?: string; status?: AlbumPhoto['status']; public?: boolean; email?: string } = {}): Promise<AlbumPhoto[]> {
-		await this.ready();
 		const where: string[] = [];
 		const values: unknown[] = [];
 		if (filter.album !== undefined) (where.push('album = ?'), values.push(filter.album));
@@ -234,186 +231,156 @@ export class SqlAlbumStore implements AlbumStore {
 		if (filter.public !== undefined) (where.push('public = ?'), values.push(filter.public ? 1 : 0));
 		if (filter.email !== undefined) (where.push('email = ?'), values.push(filter.email));
 		const sql = `SELECT * FROM album_photos ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ${ORDER}`;
-		const { results } = await this.db.prepare(sql).bind(...values).all<PhotoRow>();
+		const results = await this.rows<PhotoRow>(sql, ...values);
 		return results.map(toPhoto);
 	}
 
 	async photo(id: string): Promise<AlbumPhoto | null> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM album_photos WHERE id = ?').bind(id).first<PhotoRow>();
+		const row = await this.row<PhotoRow>('SELECT * FROM album_photos WHERE id = ?', id);
 		return row ? toPhoto(row) : null;
 	}
 
 	async addPhoto(photo: NewAlbumPhoto, now = new Date().toISOString()): Promise<AlbumPhoto> {
-		await this.ready();
 		const id = newId();
-		await this.db
-			.prepare('INSERT INTO album_photos (id, album, kind, title, day, status, public, email, name, bytes, data, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)')
-			.bind(id, photo.album, photo.kind, photo.title, photo.day, 'pending', photo.email, photo.name, photo.bytes, JSON.stringify(photoData(photo)), now)
-			.run();
+		await this.run(
+			'INSERT INTO album_photos (id, album, kind, title, day, status, public, email, name, bytes, data, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)',
+			id, photo.album, photo.kind, photo.title, photo.day, 'pending', photo.email, photo.name, photo.bytes, JSON.stringify(photoData(photo)), now
+		);
 		return (await this.photo(id))!;
 	}
 
 	async approve(id: string, isPublic: boolean, by: string, credit?: string): Promise<boolean> {
 		const photo = await this.photo(id);
 		if (!photo) return false;
-		await this.db
-			.prepare("UPDATE album_photos SET status = 'approved', public = ?, data = ? WHERE id = ?")
-			.bind(isPublic ? 1 : 0, JSON.stringify(photoData({ ...photo, credit: credit ?? photo.credit, approvedBy: photo.approvedBy ?? by })), id)
-			.run();
+		await this.run("UPDATE album_photos SET status = 'approved', public = ?, data = ? WHERE id = ?", isPublic ? 1 : 0, JSON.stringify(photoData({ ...photo, credit: credit ?? photo.credit, approvedBy: photo.approvedBy ?? by })), id);
 		return true;
 	}
 
 	async removePhoto(id: string): Promise<boolean> {
 		if (!(await this.photo(id))) return false;
-		await this.db.prepare('DELETE FROM album_photos WHERE id = ?').bind(id).run();
+		await this.run('DELETE FROM album_photos WHERE id = ?', id);
 		return true;
 	}
 
 	async pendingCount(): Promise<number> {
-		await this.ready();
-		const row = await this.db
-			.prepare("SELECT (SELECT COUNT(*) FROM album_photos WHERE status = 'pending') + (SELECT COUNT(*) FROM album_videos WHERE status = 'pending') AS n")
-			.first<{ n: number }>();
+		const row = await this.row<{ n: number }>("SELECT (SELECT COUNT(*) FROM album_photos WHERE status = 'pending') + (SELECT COUNT(*) FROM album_videos WHERE status = 'pending') AS n");
 		return row?.n ?? 0;
 	}
 
 	async storedBytes(): Promise<number> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT COALESCE(SUM(bytes), 0) AS n FROM album_photos').first<{ n: number }>();
+		const row = await this.row<{ n: number }>('SELECT COALESCE(SUM(bytes), 0) AS n FROM album_photos');
 		return row?.n ?? 0;
 	}
 
 	async uploadsOf(email: string, since: string): Promise<{ since: number; waiting: number }> {
-		await this.ready();
-		const row = await this.db
-			.prepare("SELECT COALESCE(SUM(created_at >= ?), 0) AS since, COALESCE(SUM(status = 'pending'), 0) AS waiting FROM album_photos WHERE email = ?")
-			.bind(since, email)
-			.first<{ since: number; waiting: number }>();
+		const row = await this.row<{ since: number; waiting: number }>("SELECT COALESCE(SUM(created_at >= ?), 0) AS since, COALESCE(SUM(status = 'pending'), 0) AS waiting FROM album_photos WHERE email = ?", since, email);
 		return { since: row?.since ?? 0, waiting: row?.waiting ?? 0 };
 	}
 
 	async videos(filter: { album?: string; status?: AlbumVideo['status']; email?: string } = {}): Promise<AlbumVideo[]> {
-		await this.ready();
 		const where: string[] = [];
 		const values: unknown[] = [];
 		if (filter.album !== undefined) (where.push('album = ?'), values.push(filter.album));
 		if (filter.status) (where.push('status = ?'), values.push(filter.status));
 		if (filter.email !== undefined) (where.push('email = ?'), values.push(filter.email));
 		const sql = `SELECT * FROM album_videos ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ${ORDER}`;
-		const { results } = await this.db.prepare(sql).bind(...values).all<VideoRow>();
+		const results = await this.rows<VideoRow>(sql, ...values);
 		return results.map(toVideo);
 	}
 
 	async video(id: string): Promise<AlbumVideo | null> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM album_videos WHERE id = ?').bind(id).first<VideoRow>();
+		const row = await this.row<VideoRow>('SELECT * FROM album_videos WHERE id = ?', id);
 		return row ? toVideo(row) : null;
 	}
 
 	async addVideo(video: NewAlbumVideo, now = new Date().toISOString()): Promise<AlbumVideo> {
-		await this.ready();
 		const id = newId();
-		await this.db
-			.prepare('INSERT INTO album_videos (id, album, kind, title, day, status, youtube, email, name, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-			.bind(id, video.album, video.kind, video.albumTitle, video.day, 'pending', video.youtube, video.email, video.name, JSON.stringify(videoData(video)), now)
-			.run();
+		await this.run(
+			'INSERT INTO album_videos (id, album, kind, title, day, status, youtube, email, name, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+			id, video.album, video.kind, video.albumTitle, video.day, 'pending', video.youtube, video.email, video.name, JSON.stringify(videoData(video)), now
+		);
 		return (await this.video(id))!;
 	}
 
 	async approveVideo(id: string, by: string): Promise<boolean> {
 		const video = await this.video(id);
 		if (!video) return false;
-		await this.db
-			.prepare("UPDATE album_videos SET status = 'approved', data = ? WHERE id = ?")
-			.bind(JSON.stringify(videoData({ ...video, approvedBy: video.approvedBy ?? by })), id)
-			.run();
+		await this.run("UPDATE album_videos SET status = 'approved', data = ? WHERE id = ?", JSON.stringify(videoData({ ...video, approvedBy: video.approvedBy ?? by })), id);
 		return true;
 	}
 
 	async removeVideo(id: string): Promise<boolean> {
 		if (!(await this.video(id))) return false;
-		await this.db.prepare('DELETE FROM album_videos WHERE id = ?').bind(id).run();
+		await this.run('DELETE FROM album_videos WHERE id = ?', id);
 		return true;
 	}
 
 	async comments(album: string): Promise<AlbumComment[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM album_comments WHERE album = ? ORDER BY created_at, rowid').bind(album).all<CommentRow>();
+		const results = await this.rows<CommentRow>('SELECT * FROM album_comments WHERE album = ? ORDER BY created_at, rowid', album);
 		return results.map(toComment);
 	}
 
 	async commentsBy(email: string): Promise<AlbumComment[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM album_comments WHERE email = ? ORDER BY created_at, rowid').bind(email).all<CommentRow>();
+		const results = await this.rows<CommentRow>('SELECT * FROM album_comments WHERE email = ? ORDER BY created_at, rowid', email);
 		return results.map(toComment);
 	}
 
 	async comment(id: string): Promise<AlbumComment | null> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM album_comments WHERE id = ?').bind(id).first<CommentRow>();
+		const row = await this.row<CommentRow>('SELECT * FROM album_comments WHERE id = ?', id);
 		return row ? toComment(row) : null;
 	}
 
 	async addComment(comment: NewAlbumComment, now = new Date().toISOString()): Promise<AlbumComment> {
-		await this.ready();
 		const id = newId();
-		await this.db
-			.prepare('INSERT INTO album_comments (id, album, email, name, text, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-			.bind(id, comment.album, comment.email, comment.name, comment.text, now)
-			.run();
+		await this.run(
+			'INSERT INTO album_comments (id, album, email, name, text, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+			id, comment.album, comment.email, comment.name, comment.text, now
+		);
 		return { ...comment, id, createdAt: now };
 	}
 
 	async removeComment(id: string): Promise<boolean> {
 		if (!(await this.comment(id))) return false;
-		await this.db.prepare('DELETE FROM album_comments WHERE id = ?').bind(id).run();
+		await this.run('DELETE FROM album_comments WHERE id = ?', id);
 		return true;
 	}
 
 	async commentCounts(): Promise<Map<string, number>> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT album, COUNT(*) AS n FROM album_comments GROUP BY album').all<{ album: string; n: number }>();
+		const results = await this.rows<{ album: string; n: number }>('SELECT album, COUNT(*) AS n FROM album_comments GROUP BY album');
 		return new Map(results.map((row) => [row.album, row.n]));
 	}
 
 	async ownAlbums(): Promise<OwnAlbum[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM album_own ORDER BY day DESC, title').all<OwnRow>();
+		const results = await this.rows<OwnRow>('SELECT * FROM album_own ORDER BY day DESC, title');
 		return results.map(toOwn);
 	}
 
 	async ownAlbum(id: string): Promise<OwnAlbum | null> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM album_own WHERE id = ?').bind(id).first<OwnRow>();
+		const row = await this.row<OwnRow>('SELECT * FROM album_own WHERE id = ?', id);
 		return row ? toOwn(row) : null;
 	}
 
 	async addOwnAlbum(album: Omit<OwnAlbum, 'id' | 'createdAt'>, now = new Date().toISOString()): Promise<OwnAlbum> {
-		await this.ready();
 		const id = newId().slice(0, 12);
-		await this.db.prepare('INSERT INTO album_own (id, title, day, email, created_at) VALUES (?, ?, ?, ?, ?)').bind(id, album.title, album.day, album.email, now).run();
+		await this.run('INSERT INTO album_own (id, title, day, email, created_at) VALUES (?, ?, ?, ?, ?)', id, album.title, album.day, album.email, now);
 		return { ...album, id, createdAt: now };
 	}
 
 	async moveAlbum(from: string, to: string): Promise<void> {
-		await this.ready();
-		await this.db.batch(['album_photos', 'album_videos', 'album_comments'].map((table) => this.db.prepare(`UPDATE ${table} SET album = ? WHERE album = ?`).bind(to, from)));
+		await this.batch(['album_photos', 'album_videos', 'album_comments'].map((table) => this.db.prepare(`UPDATE ${table} SET album = ? WHERE album = ?`).bind(to, from)));
 	}
 
 	async countBy(email: string): Promise<number> {
-		await this.ready();
-		const row = await this.db
-			.prepare('SELECT (SELECT COUNT(*) FROM album_photos WHERE email = ?) + (SELECT COUNT(*) FROM album_videos WHERE email = ?) + (SELECT COUNT(*) FROM album_comments WHERE email = ?) AS n')
-			.bind(email, email, email)
-			.first<{ n: number }>();
+		const row = await this.row<{ n: number }>(
+			'SELECT (SELECT COUNT(*) FROM album_photos WHERE email = ?) + (SELECT COUNT(*) FROM album_videos WHERE email = ?) + (SELECT COUNT(*) FROM album_comments WHERE email = ?) AS n',
+			email, email, email
+		);
 		return row?.n ?? 0;
 	}
 
 	async forget(email: string, stand: { email: string; name: string }): Promise<void> {
-		await this.ready();
 		// Together (#351): nobody is left half forgotten.
-		await this.db.batch([
+		await this.batch([
 			this.db.prepare("UPDATE album_photos SET data = json_remove(data, '$.credit') WHERE email = ? AND json_extract(data, '$.credit') = name").bind(email),
 			this.db.prepare('UPDATE album_photos SET email = ?, name = ? WHERE email = ?').bind(stand.email, stand.name, email),
 			this.db.prepare('UPDATE album_videos SET email = ?, name = ? WHERE email = ?').bind(stand.email, stand.name, email),

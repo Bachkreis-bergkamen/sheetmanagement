@@ -1,5 +1,5 @@
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * Memories people sent through the orchestra's website (bachkreis-seite #55), until approved seen
@@ -75,30 +75,23 @@ const fromRow = (row: Row): Story => ({
 	approvedAt: row.approved_at
 });
 
-export class SqlStoryStore implements StoryStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
-	}
-
-	private async all<T>(sql: string, ...values: unknown[]): Promise<T[]> {
-		await this.ready();
-		return (await this.db.prepare(sql).bind(...values).all<T>()).results;
+export class SqlStoryStore extends SqlTables implements StoryStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async list(only?: 'waiting' | 'approved') {
 		const where = only ? `WHERE approved_at IS ${only === 'approved' ? 'NOT NULL' : 'NULL'}` : '';
-		return (await this.all<Row>(`SELECT * FROM stories ${where} ORDER BY year, sent_at, id`)).map(fromRow);
+		return (await this.rows<Row>(`SELECT * FROM stories ${where} ORDER BY year, sent_at, id`)).map(fromRow);
 	}
 
 	async get(id: string) {
-		const [row] = await this.all<Row>('SELECT * FROM stories WHERE id = ?', id);
+		const [row] = await this.rows<Row>('SELECT * FROM stories WHERE id = ?', id);
 		return row ? fromRow(row) : null;
 	}
 
 	async add({ id, year, text, name, photo, sentAt }: Omit<Story, 'approvedAt'>) {
-		const added = await this.all(
+		const added = await this.rows(
 			`INSERT INTO stories (id, year, text, name, photo_width, photo_height, photo_bytes, sent_at)
 			 SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM stories WHERE approved_at IS NULL) < ? RETURNING id`,
 			id,
@@ -115,23 +108,23 @@ export class SqlStoryStore implements StoryStore {
 	}
 
 	async approve(id: string, { year, text, name }: StoryWords, at: string) {
-		return (await this.all('UPDATE stories SET year = ?, text = ?, name = ?, approved_at = coalesce(approved_at, ?) WHERE id = ? RETURNING id', year, text, name, at, id)).length > 0;
+		return (await this.rows('UPDATE stories SET year = ?, text = ?, name = ?, approved_at = coalesce(approved_at, ?) WHERE id = ? RETURNING id', year, text, name, at, id)).length > 0;
 	}
 
 	async dropPhoto(id: string) {
-		await this.all('UPDATE stories SET photo_width = NULL, photo_height = NULL, photo_bytes = NULL WHERE id = ?', id);
+		await this.rows('UPDATE stories SET photo_width = NULL, photo_height = NULL, photo_bytes = NULL WHERE id = ?', id);
 	}
 
 	async remove(id: string) {
-		await this.all('DELETE FROM stories WHERE id = ?', id);
+		await this.rows('DELETE FROM stories WHERE id = ?', id);
 	}
 
 	async waitingCount() {
-		return (await this.all<{ n: number }>('SELECT count(*) AS n FROM stories WHERE approved_at IS NULL'))[0].n;
+		return (await this.rows<{ n: number }>('SELECT count(*) AS n FROM stories WHERE approved_at IS NULL'))[0].n;
 	}
 
 	async photoBytes() {
-		return (await this.all<{ n: number }>('SELECT coalesce(sum(photo_bytes), 0) AS n FROM stories'))[0].n;
+		return (await this.rows<{ n: number }>('SELECT coalesce(sum(photo_bytes), 0) AS n FROM stories'))[0].n;
 	}
 }
 

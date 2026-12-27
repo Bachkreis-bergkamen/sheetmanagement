@@ -1,23 +1,11 @@
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 import type { NewPoll, Poll, PollResponse } from '#lib/polls/polls.ts';
 
 /**
  * Where date polls (#95) are kept. In D1 with plain SQL on a deployment, in memory for the
  * demo; both behave the same, and the tests run the SQL against SQLite.
  */
-/**
- * One store per database binding, kept between requests (#346): a store makes its tables on
- * first use and remembers that it did, which a new store on every call never could.
- */
-export function perDatabase<T>(make: (db: D1) => T): (db: D1) => T {
-	let kept: { db: D1; store: T } | undefined;
-	return (db) => {
-		if (kept?.db !== db) kept = { db, store: make(db) };
-		return kept.store;
-	};
-}
-
 export interface PollStore {
 	list(): Promise<Poll[]>;
 	get(id: string): Promise<{ poll: Poll; responses: PollResponse[] } | null>;
@@ -123,44 +111,33 @@ const toResponse = (row: ResponseRow): PollResponse => ({
 
 const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 
-export class SqlPollStore implements PollStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlPollStore extends SqlTables implements PollStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async list(): Promise<Poll[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`${POLLS} ORDER BY polls.created_at DESC`).all<PollRow>();
+		const results = await this.rows<PollRow>(`${POLLS} ORDER BY polls.created_at DESC`);
 		return results.map(toPoll);
 	}
 
 	async get(id: string) {
-		await this.ready();
-		const row = await this.db.prepare(`${POLLS} WHERE polls.id = ?`).bind(id).first<PollRow>();
+		const row = await this.row<PollRow>(`${POLLS} WHERE polls.id = ?`, id);
 		if (!row) return null;
-		const { results } = await this.db
-			.prepare('SELECT email, name, choices, comment, updated_at FROM poll_responses WHERE poll_id = ? ORDER BY name')
-			.bind(id)
-			.all<ResponseRow>();
+		const results = await this.rows<ResponseRow>('SELECT email, name, choices, comment, updated_at FROM poll_responses WHERE poll_id = ? ORDER BY name', id);
 		return { poll: toPoll(row), responses: results.map(toResponse) };
 	}
 
 	async unanswered(email: string): Promise<Poll[]> {
-		await this.ready();
-		const { results } = await this.db
-			.prepare(
-				`${POLLS} WHERE polls.closed_at IS NULL
-				AND NOT EXISTS (SELECT 1 FROM poll_responses WHERE poll_id = polls.id AND email = ?) ORDER BY polls.created_at DESC`
-			)
-			.bind(email)
-			.all<PollRow>();
+		const results = await this.rows<PollRow>(
+			`${POLLS} WHERE polls.closed_at IS NULL
+				AND NOT EXISTS (SELECT 1 FROM poll_responses WHERE poll_id = polls.id AND email = ?) ORDER BY polls.created_at DESC`,
+			email
+		);
 		return results.map(toPoll);
 	}
 
 	async create(poll: NewPoll, by: { email: string; name: string }): Promise<Poll> {
-		await this.ready();
 		const created: Poll = { ...poll, id: newId(), createdBy: by.email, createdByName: by.name, createdAt: new Date().toISOString(), chosen: [] };
 		const insert = this.db
 			.prepare(
@@ -179,7 +156,7 @@ export class SqlPollStore implements PollStore {
 			);
 		const { sectional } = created;
 		// Together: a proposal without its section would be for nobody.
-		await this.db.batch([
+		await this.batch([
 			insert,
 			...(sectional
 				? [this.db.prepare('INSERT INTO poll_sections (poll_id, section, orchestra, place) VALUES (?, ?, ?, ?)').bind(created.id, sectional.section, sectional.orchestra, sectional.place ?? null)]
@@ -189,33 +166,24 @@ export class SqlPollStore implements PollStore {
 	}
 
 	async respond(id: string, response: PollResponse): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare(
-				`INSERT INTO poll_responses (poll_id, email, name, choices, comment, updated_at) VALUES (?, ?, ?, ?, ?, ?)
-				ON CONFLICT (poll_id, email) DO UPDATE SET name = excluded.name, choices = excluded.choices, comment = excluded.comment, updated_at = excluded.updated_at`
-			)
-			.bind(id, response.email, response.name, JSON.stringify(response.choices), response.comment ?? null, response.updatedAt)
-			.run();
+		await this.run(
+			`INSERT INTO poll_responses (poll_id, email, name, choices, comment, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+				ON CONFLICT (poll_id, email) DO UPDATE SET name = excluded.name, choices = excluded.choices, comment = excluded.comment, updated_at = excluded.updated_at`,
+			id, response.email, response.name, JSON.stringify(response.choices), response.comment ?? null, response.updatedAt
+		);
 	}
 
 	async close(id: string, chosen: string[]): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare('UPDATE polls SET closed_at = ?, chosen = ? WHERE id = ?')
-			.bind(new Date().toISOString(), chosen.length ? chosen.join(',') : null, id)
-			.run();
+		await this.run('UPDATE polls SET closed_at = ?, chosen = ? WHERE id = ?', new Date().toISOString(), chosen.length ? chosen.join(',') : null, id);
 	}
 
 	async reopen(id: string): Promise<void> {
-		await this.ready();
-		await this.db.prepare('UPDATE polls SET closed_at = NULL, chosen = NULL WHERE id = ?').bind(id).run();
+		await this.run('UPDATE polls SET closed_at = NULL, chosen = NULL WHERE id = ?', id);
 	}
 
 	async remove(id: string): Promise<void> {
-		await this.ready();
 		// Together (#351): a poll never stays without its answers or the other way round.
-		await this.db.batch([
+		await this.batch([
 			this.db.prepare('DELETE FROM poll_responses WHERE poll_id = ?').bind(id),
 			this.db.prepare('DELETE FROM poll_sections WHERE poll_id = ?').bind(id),
 			this.db.prepare('DELETE FROM polls WHERE id = ?').bind(id)
@@ -223,30 +191,25 @@ export class SqlPollStore implements PollStore {
 	}
 
 	async answersOf(email: string) {
-		await this.ready();
-		const { results } = await this.db
-			.prepare(
-				`SELECT p.*, s.section, s.orchestra, s.place, r.email, r.name, r.choices, r.comment, r.updated_at
+		const results = await this.rows<PollRow & ResponseRow>(
+			`SELECT p.*, s.section, s.orchestra, s.place, r.email, r.name, r.choices, r.comment, r.updated_at
 				FROM poll_responses r JOIN polls p ON p.id = r.poll_id LEFT JOIN poll_sections s ON s.poll_id = p.id
-				WHERE r.email = ? ORDER BY p.created_at`
-			)
-			.bind(email)
-			.all<PollRow & ResponseRow>();
+				WHERE r.email = ? ORDER BY p.created_at`,
+			email
+		);
 		return results.map((row) => ({ poll: toPoll(row), response: toResponse(row) }));
 	}
 
 	async countBy(email: string): Promise<number> {
-		await this.ready();
-		const row = await this.db
-			.prepare('SELECT (SELECT COUNT(*) FROM poll_responses WHERE email = ?) + (SELECT COUNT(*) FROM polls WHERE created_by = ?) AS n')
-			.bind(email, email)
-			.first<{ n: number }>();
+		const row = await this.row<{ n: number }>(
+			'SELECT (SELECT COUNT(*) FROM poll_responses WHERE email = ?) + (SELECT COUNT(*) FROM polls WHERE created_by = ?) AS n',
+			email, email
+		);
 		return row?.n ?? 0;
 	}
 
 	async forget(email: string, stand: { email: string; name: string }): Promise<void> {
-		await this.ready();
-		await this.db.batch([
+		await this.batch([
 			this.db.prepare('UPDATE poll_responses SET email = ?, name = ?, comment = NULL WHERE email = ?').bind(stand.email, stand.name, email),
 			this.db.prepare('UPDATE polls SET created_by = ?, created_by_name = ? WHERE created_by = ?').bind(stand.email, stand.name, email)
 		]);

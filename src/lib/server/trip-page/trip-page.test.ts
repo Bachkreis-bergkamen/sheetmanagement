@@ -24,7 +24,7 @@ vi.mock('#lib/server/trip-geo.ts', () => ({ ensureLookups: async () => null }));
 vi.mock('#lib/server/repertoire.ts', () => ({ getAccessList: async () => ({ members: people, membersByEmail: new Map(people.map((one) => [one.email, one])) }) }));
 vi.mock('#lib/server/library.ts', () => ({ getLibrary: async () => ({ schedule: { ok: false } }) }));
 // The database binding is the test's own store; everything else about opening a trip is the real thing.
-vi.mock('#lib/server/polls-store.ts', () => ({ perDatabase: () => () => state.store }));
+vi.mock('#lib/server/feature-store.ts', () => ({ demoState: () => () => null, featureStore: () => () => state.store }));
 vi.hoisted(() => Object.assign(globalThis, { __sveltekit_cloudflare_platform: { env: { DB: {} } } }));
 
 const { confirmChild, decline, signUp, withdrawChild } = await import('./signup.ts');

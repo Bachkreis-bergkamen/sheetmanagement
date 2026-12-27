@@ -1,4 +1,3 @@
-import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
@@ -6,30 +5,20 @@ import { goesOn, inOrder, KEEP_DAYS, type Newcomer } from '#lib/newcomers/newcom
 import { daysBefore } from '#lib/page-counts.ts';
 import { authConfig } from './auth/index.ts';
 import { createInvite, dropExpired, inviteUrl } from './auth/invites.ts';
-import type { D1 } from './db/sql.ts';
-import { isDemo } from './env.ts';
 import { today } from './members.ts';
 import { MemoryNewcomerStore, SqlNewcomerStore, type NewcomerStore } from './newcomers-store.ts';
 import { notSaved } from './not-saved.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 
 /**
  * /admin/mitspielen (#621): who asked to play along on the website, until they're answered and
  * invited. The website's message puts them here (website-message.ts); nobody is written to by the app.
  */
 
-let demo: Promise<MemoryNewcomerStore> | null = null;
-const sql = perDatabase((db) => new SqlNewcomerStore(db));
+const current = featureStore((db) => new SqlNewcomerStore(db), demoNewcomers);
 
 export async function newcomerStore(): Promise<NewcomerStore | null> {
-	if (isDemo()) return (demo ??= demoNewcomers());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-/** Back to the sample requests, with the rest of the demo. */
-export function resetDemoNewcomers() {
-	demo = null;
+	return current();
 }
 
 async function demoNewcomers() {

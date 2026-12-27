@@ -1,14 +1,12 @@
-import { env } from 'cloudflare:workers';
 import { normalizeEmail, type Member } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { asks, canSeePoll, mayPropose, OPEN_PROPOSALS, ownSections, sectionalFromForm } from '#lib/polls/audience.ts';
 import { datesFromForm, daysOf, isOpen, type Poll, type Sectional } from '#lib/polls/polls.ts';
 import { DEMO_ADMIN } from './demo/data.ts';
-import { isDemo } from './env.ts';
 import { today } from './members.ts';
-import { MemoryPollStore, perDatabase, SqlPollStore, type PollStore } from './polls-store.ts';
-import type { D1 } from './db/sql.ts';
+import { featureStore } from './feature-store.ts';
+import { MemoryPollStore, SqlPollStore, type PollStore } from './polls-store.ts';
 import { getAccessList } from './repertoire.ts';
 import { daysBefore } from '#lib/page-counts.ts';
 
@@ -17,18 +15,10 @@ import { daysBefore } from '#lib/page-counts.ts';
  * says it isn't set up. The demo keeps them in memory, with a sample poll.
  */
 
-let demo: MemoryPollStore | null = null;
-const sql = perDatabase((db) => new SqlPollStore(db));
+const current = featureStore((db) => new SqlPollStore(db), demoPolls);
 
 export function pollStore(): PollStore | null {
-	if (isDemo()) return (demo ??= demoPolls());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-/** Back to the sample poll, with the rest of the demo. */
-export function resetDemoPolls() {
-	demo = null;
+	return current();
 }
 
 export interface PollViewer {

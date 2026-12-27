@@ -1,6 +1,6 @@
 import type { RehearsalAsk } from '#lib/rehearsals/asks.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * The asks of "Bitte proben" (#615), one per member, concert and piece: in D1 with plain SQL on a
@@ -30,21 +30,13 @@ export const SCHEMA = [
 
 const COLUMNS = 'email, concert_id AS concertId, piece_id AS pieceId, passage, asked_at AS askedAt';
 
-export class SqlRehearsalAskStore implements RehearsalAskStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
-	}
-
-	private async run(sql: string, ...values: string[]) {
-		await this.ready();
-		await this.db.prepare(sql).bind(...values).run();
+export class SqlRehearsalAskStore extends SqlTables implements RehearsalAskStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	private async read(where: string, value: string) {
-		await this.ready();
-		return (await this.db.prepare(`SELECT ${COLUMNS} FROM rehearsal_asks WHERE ${where} = ? ORDER BY asked_at`).bind(value).all<RehearsalAsk>()).results;
+		return (await this.rows<RehearsalAsk>(`SELECT ${COLUMNS} FROM rehearsal_asks WHERE ${where} = ? ORDER BY asked_at`, value));
 	}
 
 	of(email: string) {

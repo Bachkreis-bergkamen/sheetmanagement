@@ -2,7 +2,7 @@ import type { InstrumentLoan, LendInstrument, LoanWish, NewInstrumentLoan, NewLe
 import type { InstrumentPhoto, NewInstrumentPhoto } from '#lib/lending/photos.ts';
 import type { NewServiceEntry, ServiceEntry } from '#lib/lending/service.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * Where the instruments the orchestra lends out are kept (#296): in D1 with plain SQL on a
@@ -159,124 +159,100 @@ const instrumentData = ({ kind: _, status: __, ...rest }: NewLendInstrument): In
 const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 const LATEST = 'ORDER BY from_day DESC, created_at DESC';
 
-export class SqlLendingStore implements LendingStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlLendingStore extends SqlTables implements LendingStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async instruments(): Promise<LendInstrument[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM lending_instruments ORDER BY kind, created_at').all<InstrumentRow>();
+		const results = await this.rows<InstrumentRow>('SELECT * FROM lending_instruments ORDER BY kind, created_at');
 		return results.map(toInstrument);
 	}
 
 	async instrument(id: string): Promise<LendInstrument | null> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM lending_instruments WHERE id = ?').bind(id).first<InstrumentRow>();
+		const row = await this.row<InstrumentRow>('SELECT * FROM lending_instruments WHERE id = ?', id);
 		return row ? toInstrument(row) : null;
 	}
 
 	async addInstrument(instrument: NewLendInstrument, now = new Date().toISOString()): Promise<LendInstrument> {
-		await this.ready();
 		const id = newId();
-		await this.db
-			.prepare('INSERT INTO lending_instruments (id, kind, status, data, created_at) VALUES (?, ?, ?, ?, ?)')
-			.bind(id, instrument.kind, instrument.status, JSON.stringify(instrumentData(instrument)), now)
-			.run();
+		await this.run(
+			'INSERT INTO lending_instruments (id, kind, status, data, created_at) VALUES (?, ?, ?, ?, ?)',
+			id, instrument.kind, instrument.status, JSON.stringify(instrumentData(instrument)), now
+		);
 		return { ...instrument, id, createdAt: now };
 	}
 
 	async updateInstrument(id: string, instrument: NewLendInstrument): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare('UPDATE lending_instruments SET kind = ?, status = ?, data = ? WHERE id = ?')
-			.bind(instrument.kind, instrument.status, JSON.stringify(instrumentData(instrument)), id)
-			.run();
+		await this.run(
+			'UPDATE lending_instruments SET kind = ?, status = ?, data = ? WHERE id = ?',
+			instrument.kind, instrument.status, JSON.stringify(instrumentData(instrument)), id
+		);
 	}
 
 	async removeInstrument(id: string): Promise<boolean> {
-		await this.ready();
-		await this.db.prepare('DELETE FROM lending_instruments WHERE id = ? AND NOT EXISTS (SELECT 1 FROM lending_loans WHERE instrument_id = ?) AND NOT EXISTS (SELECT 1 FROM lending_services WHERE instrument_id = ?) AND NOT EXISTS (SELECT 1 FROM lending_photos WHERE instrument_id = ?)').bind(id, id, id, id).run();
+		await this.run(
+			'DELETE FROM lending_instruments WHERE id = ? AND NOT EXISTS (SELECT 1 FROM lending_loans WHERE instrument_id = ?) AND NOT EXISTS (SELECT 1 FROM lending_services WHERE instrument_id = ?) AND NOT EXISTS (SELECT 1 FROM lending_photos WHERE instrument_id = ?)',
+			id, id, id, id
+		);
 		return !(await this.instrument(id));
 	}
 
 	async loans(): Promise<InstrumentLoan[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`SELECT * FROM lending_loans ${LATEST}`).all<LoanRow>();
+		const results = await this.rows<LoanRow>(`SELECT * FROM lending_loans ${LATEST}`);
 		return results.map(toLoan);
 	}
 
 	async loansOf(email: string): Promise<InstrumentLoan[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`SELECT * FROM lending_loans WHERE email = ? ${LATEST}`).bind(email).all<LoanRow>();
+		const results = await this.rows<LoanRow>(`SELECT * FROM lending_loans WHERE email = ? ${LATEST}`, email);
 		return results.map(toLoan);
 	}
 
 	async lend(loan: NewInstrumentLoan, now = new Date().toISOString()): Promise<InstrumentLoan | null> {
-		await this.ready();
 		const id = newId();
 		const data: LoanData = { by: loan.by, ...(loan.handover ? { handover: loan.handover } : {}) };
 		// One statement, so two people lending the same instrument at once can't both succeed.
-		await this.db
-			.prepare(
-				`INSERT INTO lending_loans (id, instrument_id, email, name, from_day, due_day, data, created_at)
+		await this.run(
+			`INSERT INTO lending_loans (id, instrument_id, email, name, from_day, due_day, data, created_at)
 				SELECT ?, ?, ?, ?, ?, ?, ?, ?
 				WHERE EXISTS (SELECT 1 FROM lending_instruments WHERE id = ? AND status = 'available')
-				AND NOT EXISTS (SELECT 1 FROM lending_loans WHERE instrument_id = ? AND returned_day IS NULL)`
-			)
-			.bind(id, loan.instrumentId, loan.email, loan.name, loan.from, loan.due ?? null, JSON.stringify(data), now, loan.instrumentId, loan.instrumentId)
-			.run();
-		const row = await this.db.prepare('SELECT * FROM lending_loans WHERE id = ?').bind(id).first<LoanRow>();
+				AND NOT EXISTS (SELECT 1 FROM lending_loans WHERE instrument_id = ? AND returned_day IS NULL)`,
+			id, loan.instrumentId, loan.email, loan.name, loan.from, loan.due ?? null, JSON.stringify(data), now, loan.instrumentId, loan.instrumentId
+		);
+		const row = await this.row<LoanRow>('SELECT * FROM lending_loans WHERE id = ?', id);
 		return row ? toLoan(row) : null;
 	}
 
 	async setDue(loanId: string, due: string | undefined): Promise<boolean> {
-		await this.ready();
-		const row = await this.db.prepare("UPDATE lending_loans SET due_day = ?, data = json_remove(data, '$.wish', '$.declined') WHERE id = ? AND returned_day IS NULL RETURNING id").bind(due ?? null, loanId).first<{ id: string }>();
+		const row = await this.row<{ id: string }>("UPDATE lending_loans SET due_day = ?, data = json_remove(data, '$.wish', '$.declined') WHERE id = ? AND returned_day IS NULL RETURNING id", due ?? null, loanId);
 		return !!row;
 	}
 
 	// One statement each, so a wish and its answer at the same moment can't overwrite each other.
 	async setWish(loanId: string, email: string, wish: LoanWish): Promise<boolean> {
-		await this.ready();
-		const row = await this.db
-			.prepare("UPDATE lending_loans SET data = json_set(json_remove(data, '$.declined'), '$.wish', json(?)) WHERE id = ? AND email = ? AND returned_day IS NULL RETURNING id")
-			.bind(JSON.stringify(wish), loanId, email)
-			.first<{ id: string }>();
+		const row = await this.row<{ id: string }>("UPDATE lending_loans SET data = json_set(json_remove(data, '$.declined'), '$.wish', json(?)) WHERE id = ? AND email = ? AND returned_day IS NULL RETURNING id", JSON.stringify(wish), loanId, email);
 		return !!row;
 	}
 
 	async declineWish(loanId: string, declined: { due: string; note?: string }): Promise<boolean> {
-		await this.ready();
-		const row = await this.db
-			.prepare("UPDATE lending_loans SET data = json_set(json_remove(data, '$.wish'), '$.declined', json(?)) WHERE id = ? AND returned_day IS NULL AND json_extract(data, '$.wish.due') = ? RETURNING id")
-			.bind(JSON.stringify(declined), loanId, declined.due)
-			.first<{ id: string }>();
+		const row = await this.row<{ id: string }>("UPDATE lending_loans SET data = json_set(json_remove(data, '$.wish'), '$.declined', json(?)) WHERE id = ? AND returned_day IS NULL AND json_extract(data, '$.wish.due') = ? RETURNING id", JSON.stringify(declined), loanId, declined.due);
 		return !!row;
 	}
 
 	async confirm(loanId: string, email: string, day: string): Promise<boolean> {
-		await this.ready();
-		const row = await this.db
-			.prepare("UPDATE lending_loans SET data = json_set(data, '$.confirmed', COALESCE(json_extract(data, '$.confirmed'), ?)) WHERE id = ? AND email = ? AND returned_day IS NULL RETURNING id")
-			.bind(day, loanId, email)
-			.first<{ id: string }>();
+		const row = await this.row<{ id: string }>("UPDATE lending_loans SET data = json_set(data, '$.confirmed', COALESCE(json_extract(data, '$.confirmed'), ?)) WHERE id = ? AND email = ? AND returned_day IS NULL RETURNING id", day, loanId, email);
 		return !!row;
 	}
 
 	async services(instrumentId: string): Promise<ServiceEntry[]> {
-		await this.ready();
-		const { results } = await this.db
-			.prepare('SELECT * FROM lending_services WHERE instrument_id = ? ORDER BY day DESC, created_at DESC')
-			.bind(instrumentId)
-			.all<{ id: string; instrument_id: string; day: string; data: string; created_at: string }>();
+		const results = await this.rows<{ id: string; instrument_id: string; day: string; data: string; created_at: string }>(
+			'SELECT * FROM lending_services WHERE instrument_id = ? ORDER BY day DESC, created_at DESC',
+			instrumentId
+		);
 		return results.map((row) => ({ id: row.id, instrumentId: row.instrument_id, day: row.day, ...(JSON.parse(row.data) as ServiceData), createdAt: row.created_at }));
 	}
 
 	async addService(entry: NewServiceEntry, next?: string, now = new Date().toISOString()): Promise<ServiceEntry> {
-		await this.ready();
 		const id = newId();
 		const statements = [
 			this.db
@@ -285,64 +261,58 @@ export class SqlLendingStore implements LendingStore {
 		];
 		if (next) statements.push(this.db.prepare("UPDATE lending_instruments SET data = json_set(data, '$.checkDue', ?) WHERE id = ?").bind(next, entry.instrumentId));
 		else if (entry.kind === 'check') statements.push(this.db.prepare("UPDATE lending_instruments SET data = json_remove(data, '$.checkDue') WHERE id = ?").bind(entry.instrumentId));
-		await this.db.batch(statements);
+		await this.batch(statements);
 		return { ...entry, id, createdAt: now };
 	}
 
 	async removeService(id: string, instrumentId: string): Promise<void> {
-		await this.ready();
-		await this.db.prepare('DELETE FROM lending_services WHERE id = ? AND instrument_id = ?').bind(id, instrumentId).run();
+		await this.run('DELETE FROM lending_services WHERE id = ? AND instrument_id = ?', id, instrumentId);
 	}
 
 	async photos(instrumentId: string): Promise<InstrumentPhoto[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM lending_photos WHERE instrument_id = ? ORDER BY day DESC, created_at DESC').bind(instrumentId).all<PhotoRow>();
+		const results = await this.rows<PhotoRow>('SELECT * FROM lending_photos WHERE instrument_id = ? ORDER BY day DESC, created_at DESC', instrumentId);
 		return results.map(toPhoto);
 	}
 
 	async photo(id: string): Promise<InstrumentPhoto | null> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM lending_photos WHERE id = ?').bind(id).first<PhotoRow>();
+		const row = await this.row<PhotoRow>('SELECT * FROM lending_photos WHERE id = ?', id);
 		return row ? toPhoto(row) : null;
 	}
 
 	async addPhoto({ instrumentId, day, bytes, ...rest }: NewInstrumentPhoto, now = new Date().toISOString()): Promise<InstrumentPhoto> {
-		await this.ready();
 		const id = newId();
 		const data: PhotoData = rest;
-		await this.db.prepare('INSERT INTO lending_photos (id, instrument_id, day, bytes, data, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(id, instrumentId, day, bytes, JSON.stringify(data), now).run();
+		await this.run(
+			'INSERT INTO lending_photos (id, instrument_id, day, bytes, data, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+			id, instrumentId, day, bytes, JSON.stringify(data), now
+		);
 		return { id, instrumentId, day, bytes, ...data, createdAt: now };
 	}
 
 	async removePhoto(id: string): Promise<void> {
-		await this.ready();
-		await this.db.prepare('DELETE FROM lending_photos WHERE id = ?').bind(id).run();
+		await this.run('DELETE FROM lending_photos WHERE id = ?', id);
 	}
 
 	async photoBytes(): Promise<number> {
-		await this.ready();
-		return (await this.db.prepare('SELECT COALESCE(SUM(bytes), 0) AS n FROM lending_photos').first<{ n: number }>())?.n ?? 0;
+		return (await this.row<{ n: number }>('SELECT COALESCE(SUM(bytes), 0) AS n FROM lending_photos'))?.n ?? 0;
 	}
 
 	async giveBack(loanId: string, returned: string, returnNote?: string): Promise<boolean> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM lending_loans WHERE id = ? AND returned_day IS NULL').bind(loanId).first<LoanRow>();
+		const row = await this.row<LoanRow>('SELECT * FROM lending_loans WHERE id = ? AND returned_day IS NULL', loanId);
 		if (!row) return false;
 		const { wish: _, declined: __, ...kept } = JSON.parse(row.data) as LoanData;
 		const data: LoanData = { ...kept, ...(returnNote ? { returnNote } : {}) };
-		await this.db.prepare('UPDATE lending_loans SET returned_day = ?, data = ? WHERE id = ? AND returned_day IS NULL').bind(returned, JSON.stringify(data), loanId).run();
+		await this.run('UPDATE lending_loans SET returned_day = ?, data = ? WHERE id = ? AND returned_day IS NULL', returned, JSON.stringify(data), loanId);
 		return true;
 	}
 
 	async countBy(email: string): Promise<number> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT COUNT(*) AS n FROM lending_loans WHERE email = ?').bind(email).first<{ n: number }>();
+		const row = await this.row<{ n: number }>('SELECT COUNT(*) AS n FROM lending_loans WHERE email = ?', email);
 		return row?.n ?? 0;
 	}
 
 	async forget(email: string, stand: { email: string; name: string }): Promise<void> {
-		await this.ready();
-		await this.db.prepare("UPDATE lending_loans SET email = ?, name = ?, data = json_remove(data, '$.wish', '$.declined') WHERE email = ?").bind(stand.email, stand.name, email).run();
+		await this.run("UPDATE lending_loans SET email = ?, name = ?, data = json_remove(data, '$.wish', '$.declined') WHERE email = ?", stand.email, stand.name, email);
 	}
 }
 

@@ -1,6 +1,6 @@
 import type { Take } from '#lib/practice/takes.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * The records of the practice recordings (#666), in D1 with plain SQL on a deployment, in memory
@@ -35,43 +35,40 @@ export const SCHEMA = [
 
 const COLUMNS = 'id, file, email, label, type, bytes, seconds, created_at AS createdAt';
 
-export class SqlTakeStore implements TakeStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlTakeStore extends SqlTables implements TakeStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
-	private async all(where: string, value: string) {
-		await this.ready();
-		return (await this.db.prepare(`SELECT ${COLUMNS} FROM practice_takes WHERE ${where} = ? ORDER BY created_at DESC, rowid DESC`).bind(value).all<Take>()).results;
+	private async where(column: string, value: string) {
+		return (await this.rows<Take>(`SELECT ${COLUMNS} FROM practice_takes WHERE ${column} = ? ORDER BY created_at DESC, rowid DESC`, value));
 	}
 
 	of(file: string) {
-		return this.all('file', file);
+		return this.where('file', file);
 	}
 
 	by(email: string) {
-		return this.all('email', email);
+		return this.where('email', email);
 	}
 
 	async get(id: string) {
-		return (await this.all('id', id))[0] ?? null;
+		return (await this.where('id', id))[0] ?? null;
 	}
 
 	async add({ id, file, email, label, type, bytes, seconds, createdAt }: Take) {
-		await this.ready();
-		await this.db.prepare('INSERT INTO practice_takes (id, file, email, label, type, bytes, seconds, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, file, email, label, type, bytes, seconds, createdAt).run();
+		await this.run(
+			'INSERT INTO practice_takes (id, file, email, label, type, bytes, seconds, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+			id, file, email, label, type, bytes, seconds, createdAt
+		);
 	}
 
 	async remove(id: string) {
-		await this.ready();
-		await this.db.prepare('DELETE FROM practice_takes WHERE id = ?').bind(id).run();
+		await this.run('DELETE FROM practice_takes WHERE id = ?', id);
 	}
 
 	async storedBytes() {
-		await this.ready();
-		return (await this.db.prepare('SELECT COALESCE(SUM(bytes), 0) AS bytes FROM practice_takes').all<{ bytes: number }>()).results[0].bytes;
+		return (await this.rows<{ bytes: number }>('SELECT COALESCE(SUM(bytes), 0) AS bytes FROM practice_takes'))[0].bytes;
 	}
 }
 

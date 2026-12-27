@@ -1,11 +1,9 @@
-import { env } from 'cloudflare:workers';
 import { isAdminOnly, normalizeEmail, type AccessList } from '#lib/access/access.ts';
 import { DEMO_DESK_PARTNER, DEMO_MEMBER } from './demo/data.ts';
-import { features, isDemo } from './env.ts';
+import { features } from './env.ts';
 import { MemoryLendingStore, SqlLendingStore, type LendingStore } from './lending-store.ts';
 import { today } from './members.ts';
-import { perDatabase } from './polls-store.ts';
-import type { D1 } from './db/sql.ts';
+import { featureStore } from './feature-store.ts';
 
 /**
  * The instruments the orchestra lends out (#296) live in D1, the binding "DB"; without it the
@@ -14,19 +12,11 @@ import type { D1 } from './db/sql.ts';
 
 export const LENDING_RIGHT = 'instrumente.verwalten';
 
-let demo: Promise<MemoryLendingStore> | null = null;
-const sql = perDatabase((db) => new SqlLendingStore(db));
+const current = featureStore((db) => new SqlLendingStore(db), demoLending);
 
 export async function lendingStore(): Promise<LendingStore | null> {
 	if (!features().lending) return null;
-	if (isDemo()) return (demo ??= demoLending());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-/** Back to the sample instruments, with the rest of the demo. */
-export function resetDemoLending() {
-	demo = null;
+	return current();
 }
 
 /** Who an instrument can go to: members who play, by name. */

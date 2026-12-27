@@ -15,7 +15,7 @@ const people = [
 vi.hoisted(() => Object.assign(globalThis, { __sveltekit_cloudflare_platform: { env: { DB: {} } } }));
 vi.mock('#lib/server/env.ts', () => ({ features: () => ({ duties: true }), isDemo: () => false }));
 vi.mock('#lib/server/members.ts', () => ({ today: () => '2027-01-10' }));
-vi.mock('#lib/server/polls-store.ts', () => ({ perDatabase: () => () => state.store }));
+vi.mock('#lib/server/feature-store.ts', () => ({ demoState: () => () => null, featureStore: () => () => state.store }));
 vi.mock('#lib/server/repertoire.ts', () => ({ getAccessList: async () => ({ members: people, membersByEmail: new Map(people.map((one) => [one.email, one])) }) }));
 vi.mock('#lib/server/auth/index.ts', async () => {
 	const { error } = await import('@sveltejs/kit');

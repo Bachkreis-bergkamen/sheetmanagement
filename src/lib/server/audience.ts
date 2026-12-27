@@ -1,4 +1,3 @@
-import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import { formatDay } from '#lib/events/format.ts';
@@ -11,13 +10,12 @@ import { buyer } from '#lib/tickets/tickets.ts';
 import { readState, recordIn, sortedByKey, writeState } from './app-state.ts';
 import { MemoryAudienceStore, SqlAudienceStore, type AudienceLang, type AudienceStore } from './audience-store.ts';
 import { getStore } from './db/index.ts';
-import type { D1 } from './db/sql.ts';
-import { isDemo, orchestra } from './env.ts';
+import { orchestra } from './env.ts';
 import type { JobResult } from './jobs/index.ts';
 import { getLibrary, type Library } from './library.ts';
 import { mailReady, sendMail } from './mail/index.ts';
 import { today } from './members.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 import { publicDetails, publicFeed, publishedIds, type PublicConcert } from './public-concerts.ts';
 import { withSheetLock } from './sheet-lock.ts';
 import { concertOnWebsite, openWebsite, websiteUrl } from './website-texts.ts';
@@ -40,17 +38,10 @@ export const DUE_DAYS = 14;
 /** An address nobody confirmed is deleted after this many days. */
 const CONFIRM_DAYS = 7;
 
-let demo: Promise<MemoryAudienceStore> | null = null;
-const sql = perDatabase((db) => new SqlAudienceStore(db));
+const current = featureStore((db) => new SqlAudienceStore(db), demoAudience);
 
 export async function audienceStore(): Promise<AudienceStore | null> {
-	if (isDemo()) return (demo ??= demoAudience());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-export function resetDemoAudience() {
-	demo = null;
+	return current();
 }
 
 async function demoAudience() {

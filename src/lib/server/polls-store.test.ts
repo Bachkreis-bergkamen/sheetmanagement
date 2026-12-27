@@ -1,9 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { describeStore } from '#lib/testing/stores.ts';
 import type { NewPoll } from '#lib/polls/polls.ts';
-import { MemoryPollStore, perDatabase, SCHEMA, SqlPollStore } from './polls-store.ts';
-import { localD1 } from './db/local-d1.ts';
-import type { D1 } from './db/sql.ts';
+import { MemoryPollStore, SqlPollStore } from './polls-store.ts';
 
 // Node's own SQLite; the project has no Node types, so the little that's used is typed here.
 
@@ -111,29 +109,5 @@ describeStore('polls', { sql: (db) => new SqlPollStore(db), memory: () => new Me
 		await store.remove(id);
 		expect(await store.get(id)).toBeNull();
 		expect(await store.list()).toEqual([]);
-	});
-});
-
-describe('perDatabase (#346)', () => {
-	it('keeps one store per binding, so its tables are made once', async () => {
-		const made: string[] = [];
-		const counting = (): D1 => {
-			const db = localD1();
-			return {
-				prepare: (sql) => {
-					if (sql.startsWith('CREATE TABLE')) made.push(sql);
-					return db.prepare(sql);
-				},
-				batch: (list) => db.batch(list)
-			};
-		};
-		const store = perDatabase((db) => new SqlPollStore(db));
-		const db = counting();
-		await store(db).list();
-		await store(db).list();
-		expect(store(db)).toBe(store(db));
-		expect(made).toHaveLength(SCHEMA.length);
-		// Another binding (a new deployment, a test) gets its own.
-		expect(store(counting())).not.toBe(store(db));
 	});
 });
