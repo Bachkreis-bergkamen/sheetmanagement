@@ -70,8 +70,6 @@
 
 		{#if notes.current.length}
 			{@render list(notes.current)}
-		{:else if notes.form}
-			<p class="ui-muted none">{t.pieceNotes.none}</p>
 		{/if}
 
 		{#if notes.form}
@@ -179,10 +177,6 @@
 	.tag.concert {
 		background: var(--surface-2);
 		color: var(--text);
-	}
-
-	.none {
-		margin: 0 0 var(--space-2) var(--space-1);
 	}
 
 	.meta {

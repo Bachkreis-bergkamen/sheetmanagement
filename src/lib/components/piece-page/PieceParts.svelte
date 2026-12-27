@@ -36,6 +36,9 @@
 	const inDrive = $derived(shown.some((part) => part.status !== 'missing' && !part.url.startsWith('/')));
 	const manage = $derived(`/stuecke/${encodeURIComponent(piece.id)}/noten`);
 
+	// Whoever has a part of their own opens it at the top of the page: the others wait behind one tap.
+	// Those who look after the sheet music, and everyone else, see all of them.
+	const folded = $derived(!data.canManageMusic && data.mine.some((part) => part.status !== 'missing'));
 	const mineIds = $derived(new Set(data.mine.map((part) => part.id)));
 	// A part someone reported gets a quiet word beside its name, nothing louder.
 	const reported = $derived(new Map(data.reports.open.filter((report) => report.fileId).map((report) => [report.fileId, report])));
@@ -102,7 +105,8 @@
 		</div>
 	</div>
 	{#if gaps > 0}<p class="gaps"><Icon name="alert" size={16} />{t.piece.missingSummary(gaps)}</p>{/if}
-	<div class="parts-card">
+	<svelte:element this={folded ? 'details' : 'div'} class="parts-card" class:ui-disclosure={folded}>
+	{#if folded}<summary>{t.piece.allParts(shown.filter((part) => part.status !== 'missing' && part.kind !== 'audio').length)}</summary>{/if}
 	{#each groups as group (`${current?.key}:${group.key}`)}
 		<h3 class="group-head">{t.piece.groups[group.key]}</h3>
 		<ul class="parts">
@@ -120,7 +124,7 @@
 			{/each}
 		</ul>
 	{/each}
-	</div>
+	</svelte:element>
 	{#if inDrive}<p class="hint">{t.piece.driveHint}</p>{/if}
 </section>
 {/if}
@@ -261,6 +265,10 @@
 		overflow: hidden;
 	}
 
+	.parts-card summary {
+		padding: var(--space-2) var(--space-4);
+	}
+
 	.group-head {
 		margin: 0;
 		padding: var(--space-3) var(--space-4) var(--space-1);
@@ -289,6 +297,11 @@
 		box-shadow:
 			0 1px 0 var(--hairline),
 			1px 0 0 var(--hairline);
+	}
+
+	/* A family's last part without a neighbour takes the whole row, so no empty cell stays beside it. */
+	.parts > :global(li:last-child:nth-child(odd)) {
+		grid-column: 1 / -1;
 	}
 
 	.part {
