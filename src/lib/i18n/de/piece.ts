@@ -16,6 +16,7 @@ export const piece = {
 	flex: {
 		key: 'Stimmung',
 		all: 'Alle',
+		wish: (n: number, key: string) => `Stimme ${n} in ${key} hochladen oder wünschen`,
 		voice: (n: number) => `Stimme ${n}`,
 		elsewhere: (key: string, keys: string[]) => `nicht in ${key}, nur in ${keys.join(', ').replace(/, (?=[^,]*$)/, ' und ')}`
 	},

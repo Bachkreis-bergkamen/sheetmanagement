@@ -285,3 +285,14 @@ export function newId(): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(6));
 	return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+
+/** A part to ask for or upload: "Klarinette" and 2, or a numbered voice with the key it is wanted in ("Stimme", 2, "C"). */
+export interface WantedPart {
+	instrument: string;
+	number?: number;
+	key?: string;
+}
+
+/** The scan wish with the piece and the part already filled in. */
+export const scanWishHref = (pieceId: string, { instrument, number, key }: WantedPart): string =>
+	`/scan-wunsch?${new URLSearchParams({ stueck: pieceId, instrument, ...(number ? { nummer: String(number) } : {}), ...(key ? { stimmung: key } : {}) })}`;

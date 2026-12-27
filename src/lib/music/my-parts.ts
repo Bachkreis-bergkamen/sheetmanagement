@@ -262,6 +262,16 @@ function flexRules({ instrument, numbers }: InstrumentChoice, config: OrchestraC
 export const playsFlex = (instrument: string, config: OrchestraConfig) =>
 	Object.entries(config.flexVoices ?? {}).some(([player, { voices }]) => voices.length > 0 && player.replace(/ \d+$/, '') === instrument);
 
+/** The voice of a flexible arrangement this player would read, had the piece a file of it: the first of theirs it has in any key. */
+export function wantedVoice(parts: Part[], choice: InstrumentChoice, config: OrchestraConfig): { instrument: string; number: number; key: string } | undefined {
+	const there = new Set(parts.flatMap((part) => part.flex?.numbers ?? []));
+	const instrument = voiceName(config);
+	const rule = flexRules(choice.on ?? choice, config).find(({ voices }) => voices.length);
+	if (!there.size || !instrument || !rule) return undefined;
+	const number = (choice.on ? choice.numbers : rule.voices).find((voice) => there.has(voice));
+	return number ? { instrument, number, key: rule.key } : undefined;
+}
+
 /** The key this player reads numbered voices in, for the switch above them on a piece's page. */
 export const flexKeyOf = (choice: InstrumentChoice | undefined, config: OrchestraConfig): string | undefined => choice && flexRules(choice.on ?? choice, config)[0]?.key;
 

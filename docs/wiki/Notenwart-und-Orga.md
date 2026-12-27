@@ -42,7 +42,7 @@ Eine Datei pro Stimme und Stimmung genügt: **Titel - Stimme 3 in Es**. Wer welc
 - Eine Datei, die das Instrument nennt (**Tenor-Saxophon IV**, **Stimme 4 in C: Viola**), geht vor.
 - Soll jemand eine andere Stimme spielen, teilst du sie beim Stück unter **Noten** bei **Stimmenzuteilung** zu, zum Beispiel **Stimme 2**. Die Stimmung ergibt sich aus dem Instrument.
 - In der Besetzung steht **Stimme 1 bis 5**. Eine Stimme ist da, sobald es sie in einer Stimmung gibt.
-- Auf der Seite des Stücks stehen die Stimmen untereinander, darüber ein Umschalter für die Stimmung.
+- Auf der Seite des Stücks stehen die Stimmen untereinander, darüber ein Umschalter für die Stimmung. Fehlt eine Stimme in der gewählten Stimmung, führt **Hochladen oder wünschen** daneben zum Formular, in dem Nummer und Stimmung schon stehen. Hochgeladenes erscheint wie jede andere Stimme unter **Meldungen**.
 
 ### Schiefe und unsaubere Scans
 

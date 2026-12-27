@@ -3,7 +3,7 @@ import { config } from '#lib/config/index.ts';
 import { planFlexSave, readSettings } from '#lib/settings.ts';
 import { addableInstruments, flexFromForm, flexScopes } from './flex-form.ts';
 import { flexChanges, forEachOrchestra, forOrchestra, parseVoices, readFlexTable, withFlexSettings, writeFlexTable } from './flex-tables.ts';
-import { matchParts, parseInstruments, playsFlex } from './my-parts.ts';
+import { matchParts, parseInstruments, playsFlex, wantedVoice } from './my-parts.ts';
 import { createInstrumentMatcher, parsePartName } from './part-name.ts';
 import { partSet } from './part-set.ts';
 import type { Part } from './types.ts';
@@ -61,6 +61,15 @@ describe('the table per orchestra', () => {
 		expect(forOrchestra(config, 'A')).toBe(config);
 		expect(forEachOrchestra(config, [])).toEqual([config]);
 		expect(forEachOrchestra(music, ['EO', 'A'])).toHaveLength(2);
+	});
+});
+
+describe('the voice someone lacks', () => {
+	it('is the first of theirs the piece has at all, in their key', () => {
+		const lacks = (instrument: string, files = parts) => wantedVoice(files, parseInstruments(instrument, config)[0], config);
+		expect(lacks('Alt-Saxophon')).toEqual({ instrument: 'Stimme', number: 2, key: 'Es' });
+		expect(lacks('Kontrabass', parts.slice(0, 6))).toBeUndefined();
+		expect(lacks('Alt-Saxophon', [])).toBeUndefined();
 	});
 });
 

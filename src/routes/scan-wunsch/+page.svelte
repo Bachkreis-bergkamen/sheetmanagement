@@ -26,6 +26,9 @@
 	// Which part it is, for both ways: asking for it and uploading it.
 	let instrument = $derived(data.state === 'ready' ? data.instrument : '');
 	let number = $derived(data.state === 'ready' && data.number ? String(data.number) : '');
+	let voiceKey = $derived(data.state === 'ready' ? data.voiceKey : '');
+	/** A voice of a flexible arrangement is chosen: it has a number and a key. */
+	const voice = $derived(data.state === 'ready' && data.flex?.instrument === instrument ? data.flex : null);
 	let comment = $state('');
 	/** Pages are chosen: then it's an upload, and asking for a scan steps aside. */
 	let uploading = $state(false);
@@ -99,11 +102,20 @@
 					</label>
 					<label class="field">
 						{t.scanWish.number}
-						<select name="number" bind:value={number}>
+						<select name="number" bind:value={number} required={!!voice}>
 							<option value="">–</option>
-							{#each ['I', 'II', 'III', 'IV'] as roman, i (roman)}<option value={String(i + 1)}>{roman}</option>{/each}
+							{#each voice ? voice.numbers.map(String) : ['I', 'II', 'III', 'IV'] as label, i (label)}<option value={String(i + 1)}>{label}</option>{/each}
 						</select>
 					</label>
+					{#if voice}
+						<label class="field">
+							{t.piece.flex.key}
+							<select name="voiceKey" bind:value={voiceKey} required>
+								<option value="">–</option>
+								{#each voice.keys as key (key)}<option value={key}>{key}</option>{/each}
+							</select>
+						</label>
+					{/if}
 					{#if data.piece.present.length}<p class="ui-hint wide">{t.scanWish.present(data.piece.present.join(', '))}</p>{/if}
 				{:else}
 					<p class="ui-hint wide">{t.scanWish.wholePiece}</p>
@@ -142,6 +154,7 @@
 						pieceId={data.piece.id}
 						{instrument}
 						{number}
+						voiceKey={voice ? voiceKey : ''}
 						{comment}
 						bind:active={uploading}
 						ondone={(part) => {

@@ -115,7 +115,7 @@
 		{@const flex = group.parts.filter((part) => part.flex)}
 		{@const others = group.parts.filter((part) => !part.flex)}
 		<!-- A flexible arrangement: its voices in one key at a time, not every voice in every key at once. -->
-		{#if flex.length}{#key piece.id}<FlexVoices parts={flex} preset={data.flexKey} {row} />{/key}{/if}
+		{#if flex.length}{#key piece.id}<FlexVoices parts={flex} preset={data.flexKey} {row} wishFor={data.reports.state === 'ready' ? piece.id : undefined} />{/key}{/if}
 		{#if others.length}
 			<ul class="parts">
 				{#each others as part (part.id)}{@render row(part)}{/each}

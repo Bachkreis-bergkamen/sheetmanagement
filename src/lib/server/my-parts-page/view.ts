@@ -1,5 +1,6 @@
 import { currentStatus, normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
+import type { WantedPart } from '#lib/feedback/feedback.ts';
 import { shortDateLabel } from '#lib/repertoire/dates.ts';
 import {
 	commonInstruments,
@@ -11,8 +12,11 @@ import {
 	playedParts,
 	playingAt,
 	sectionsOf,
-	type InstrumentChoice
+	type InstrumentChoice,
+	voiceName,
+	wantedVoice
 } from '#lib/music/my-parts.ts';
+import { flexKey } from '#lib/music/flex-rows.ts';
 import { partGlyph } from '#lib/music/instrument-glyph.ts';
 import type { Part } from '#lib/music/types.ts';
 import { audioParts, audioUrl } from '#lib/music/listen.ts';
@@ -156,6 +160,8 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 						// For reporting the part as missing (#306).
 						instrument: choice.instrument,
 						number: choice.numbers.length === 1 ? choice.numbers[0] : undefined,
+						// In a flexible arrangement it's a numbered voice that is missing: "Stimme 2 in C".
+						voice: match.own.length || match.shared.length ? undefined : wantedVoice(parts, choice, table),
 						assigned: !!choice.assigned,
 						// Without a part: whether the Besetzung has the instrument (#506). False: it doesn't play
 						// here, nothing is missing; true: the part is missing; undefined: nobody can tell.
@@ -228,7 +234,9 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 }
 
 /** What a member's missing part (a placeholder) is for: the part to upload or wish for, "Flöte" and 1. */
-export function gapFor(part: Pick<Part, 'status' | 'voices'>, choice: InstrumentChoice): { instrument: string; number?: number } | undefined {
+export function gapFor(part: Pick<Part, 'status' | 'voices' | 'flex'>, choice: InstrumentChoice): WantedPart | undefined {
+	const flexVoice = voiceName(config);
+	if (part.status === 'missing' && part.flex && !part.voices.length && flexVoice) return { instrument: flexVoice, number: part.flex.numbers[0], key: flexKey(part.flex) };
 	const voice = part.status === 'missing' ? part.voices.find((each) => each.instrument === choice.instrument) : undefined;
 	return voice && { instrument: voice.instrument, number: voice.numbers.find((number) => !choice.numbers.length || choice.numbers.includes(number)) };
 }
