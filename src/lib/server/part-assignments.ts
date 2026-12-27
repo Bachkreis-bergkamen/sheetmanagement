@@ -5,8 +5,8 @@ import { formatDay } from '#lib/events/format.ts';
 import { newId } from '#lib/feedback/feedback.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { instrumentLabel } from '#lib/music/instrument-label.ts';
-import { formatInstrument, parseInstruments, playableInstruments, PART_NUMBERS } from '#lib/music/my-parts.ts';
-import { assignmentsOf, checkAssignment, forMember, ownPicksAt, type PartAssignment } from '#lib/music/part-assignments.ts';
+import { formatInstrument, parseInstruments, playableInstruments, PART_NUMBERS, voiceName } from '#lib/music/my-parts.ts';
+import { parseAssigned, assignmentsOf, checkAssignment, forMember, ownPicksAt, type PartAssignment } from '#lib/music/part-assignments.ts';
 import { formText } from './feedback.ts';
 import { getLibrary, isPastConcert, type Library, type LibraryConcert, type LibraryPiece } from './library.ts';
 import { today } from './members.ts';
@@ -53,7 +53,7 @@ function whoLabel(who: string, access: AccessList | null): string {
 }
 
 const partLabel = (part: string) => {
-	const choices = parseInstruments(part, config);
+	const choices = parseAssigned(part, config);
 	return choices.length ? choices.map(formatInstrument).join(', ') : part;
 };
 
@@ -84,13 +84,21 @@ export function assignmentList(library: Library, piece: LibraryPiece, assignment
 		.filter((assignment) => !assignment.past);
 }
 
+/** The parts to give: the piece's numbered voices first ("Stimme 2"), where it has some, then the instruments. */
+function partOptions(piece: LibraryPiece) {
+	const voice = voiceName(config);
+	const numbers = [...new Set((piece.detail?.parts ?? []).flatMap((part) => part.flex?.numbers ?? []))].sort((a, b) => a - b);
+	const voices = voice ? numbers.map((n) => formatInstrument({ instrument: voice, numbers: [n] })) : [];
+	return [...voices.map((name) => ({ value: name, label: name })), ...playableInstruments(config).map((name) => ({ value: name, label: instrumentLabel(name) }))];
+}
+
 /** The piece's assignments and the form for who may change them. */
 export function assignmentEditor(library: Library, piece: LibraryPiece, assignments: PartAssignment[], access: AccessList | null, locals: App.Locals) {
 	const canWrite = canAssign(locals) && !!piece.sheet;
 	return {
 		list: assignmentList(library, piece, assignments, access),
 		form: canWrite
-			? { who: whoOptions(library, access), parts: playableInstruments(config).map((name) => ({ value: name, label: instrumentLabel(name) })), numbers: PART_NUMBERS, concerts: concertChoices(library, piece) }
+			? { who: whoOptions(library, access), parts: partOptions(piece), numbers: PART_NUMBERS, concerts: concertChoices(library, piece) }
 			: null
 	};
 }
@@ -104,9 +112,11 @@ export async function addAssignment(pieceId: string, request: Request, locals: A
 	const data = await request.formData();
 	const number = Number(formText(data, 'number'));
 	const instrument = formText(data, 'part', 100);
+	// "Stimme 2" has its number already.
+	const numbered = /\d$/.test(instrument);
 	const input = {
 		who: formText(data, 'who', 200),
-		part: instrument ? formatInstrument({ instrument, numbers: PART_NUMBERS.includes(number) ? [number] : [] }) : '',
+		part: instrument ? formatInstrument({ instrument, numbers: !numbered && PART_NUMBERS.includes(number) ? [number] : [] }) : '',
 		concert: formText(data, 'concert', 300)
 	};
 	const everyPiece = data.get('everyPiece') === 'on';

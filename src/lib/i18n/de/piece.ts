@@ -14,6 +14,13 @@ export const piece = {
 	assignParts: 'Stimmen zuteilen',
 	/** Over the one card with all parts. */
 	partsTitle: 'Stimmen',
+	/** A flexible arrangement: Stimme 1 to 5, in the key chosen above them. */
+	flex: {
+		key: 'Stimmung',
+		all: 'Alle',
+		voice: (n: number) => `Stimme ${n}`,
+		elsewhere: (key: string, keys: string[]) => `nicht in ${key}, nur in ${keys.join(' und ')}`
+	},
 	/** The side column: upcoming dates, where it was played, related pieces. */
 	about: 'Zum Stück',
 	upcoming: 'Demnächst',

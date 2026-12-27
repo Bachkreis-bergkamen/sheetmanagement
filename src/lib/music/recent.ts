@@ -1,3 +1,4 @@
+import { isVoiceName } from './instrument-label.ts';
 import type { Part } from './types.ts';
 
 /**
@@ -31,7 +32,11 @@ export interface PieceNews {
 	parts: RecentPart[];
 }
 
-type NewsPart = Pick<Part, 'label' | 'kind' | 'status' | 'addedAt' | 'instruments'> & { subfolder?: string };
+type NewsPart = Pick<Part, 'label' | 'kind' | 'status' | 'addedAt' | 'instruments' | 'flex'> & { subfolder?: string };
+
+/** A part for one of these instruments; a numbered voice that names none is for whoever plays those. */
+export const isPlayedBy = (part: Pick<Part, 'instruments' | 'flex'>, played: ReadonlySet<string>) =>
+	part.instruments.some((name) => played.has(name)) || (!!part.flex && !part.instruments.length && [...played].some(isVoiceName));
 
 /**
  * What of a piece arrived in the last `days`; undefined when nothing did, or Drive's times
@@ -53,7 +58,7 @@ export function pieceNews(parts: readonly NewsPart[], now: number, played: Reado
 		const label = part.subfolder && !section ? `${part.label} · ${part.subfolder}` : part.label;
 		if (seen.has(label)) continue;
 		seen.add(label);
-		listed.push({ label, at: part.addedAt!, mine: part.instruments.some((name) => played.has(name)) });
+		listed.push({ label, at: part.addedAt!, mine: isPlayedBy(part, played) });
 	}
 	// A new piece: everything of it arrived lately, placeholders too. One kept with FEHLT
 	// placeholders for months was in the archive already; its first scans aren't a new piece (#432).

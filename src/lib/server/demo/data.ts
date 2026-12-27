@@ -234,6 +234,24 @@ const PIECES: SamplePiece[] = [
 		parts: ['Flöte', 'Oboe', 'Klarinette in B', 'Horn in F', 'Pauke', ...STRINGS],
 		gaps: { Oboe: 'FEHLT', Pauke: 'FEHLT' },
 		instrumentation: 'Flöte; Oboe; Klarinette; Horn; Pauke; Geige 1 & 2; Bratsche; Cello; Kontrabass'
+	},
+	{
+		// A flexible arrangement: five voices, not every one in every key, and one with a file of its own.
+		id: 'demo-tedeum',
+		folder: 'Charpentier H 146 - Prélude aus dem Te Deum',
+		short: 'Te Deum',
+		title: 'Prélude aus dem Te Deum',
+		composer: 'Marc-Antoine Charpentier',
+		parts: [
+			'Partitur',
+			...[1, 4, 5].map((n) => `Stimme ${n} in B`),
+			...[1, 2, 3, 5].map((n) => `Stimme ${n} in C`),
+			'Stimme 4 in C: Viola',
+			...[3, 4].map((n) => `Stimme ${n} in Es`),
+			...[3, 4].map((n) => `Stimme ${n} in F`),
+			'Pauke'
+		],
+		instrumentation: 'Stimme 1 bis 5; Pauke'
 	}
 ];
 

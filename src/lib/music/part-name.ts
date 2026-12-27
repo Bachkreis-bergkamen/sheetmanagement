@@ -61,6 +61,8 @@ export interface ParsedPart {
 	instruments: string[];
 	/** Each instrument with its part numbers: "Geige I & II" → [{ instrument: "Geige", numbers: [1, 2] }]. */
 	voices: Voice[];
+	/** The numbered voice of a flexible arrangement: "Stimme 3 in Es" → { numbers: [3], key: "Es" }. */
+	flex?: FlexVoice;
 	notes: string[];
 	status: PartStatus;
 	featured: boolean;
@@ -72,6 +74,13 @@ export interface ParsedPart {
 	optional?: boolean;
 	/** Sort position: instrument order, then part number. */
 	order: number;
+}
+
+/** A numbered voice ("Stimme 4 & 5 in C"): anyone reading its key may play it, unless the name says who. */
+export interface FlexVoice {
+	numbers: number[];
+	/** As the name gives it; without one, it is written as it sounds, in C. */
+	key?: string;
 }
 
 /** A voice another part stands in for; with `bars` only in those, else for the whole piece. */
@@ -525,6 +534,7 @@ export function parsePartName(
 		label = fileLabel = name.replace(/[_]+/g, ' ').replace(/\s+-\s+/g, ' – ').trim() || fileName;
 	}
 
+	const flex = first?.instrument.voice && first.numbers.length ? first : undefined;
 	const instrumentIndex = first ? (matcher.order.get(first.instrument) ?? 999) : 999;
 	const order =
 		(kind === 'partitur' ? 0 : kind === 'solo' ? 1 : kind === 'audio' || kind === 'sonstiges' ? 9 : 2) * 1_000_000 +
@@ -545,6 +555,7 @@ export function parsePartName(
 					? { instrument: i.instrument.name, numbers: [...i.numbers], holds: items.slice(1).map((held) => held.instrument.name) }
 					: { instrument: i.instrument.name, numbers: [...i.numbers], ...(i.transposition ? { transposition: i.transposition } : {}) }
 			),
+		...(flex ? { flex: { numbers: [...flex.numbers], ...(flex.transposition ? { key: flex.transposition } : {}) } } : {}),
 		notes,
 		status,
 		featured,

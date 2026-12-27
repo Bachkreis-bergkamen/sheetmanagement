@@ -2,7 +2,8 @@ import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import type { OrchestraConfig } from '#lib/config/index.ts';
 import { LAYOUT, normalize, readTable, type ColumnKey, type Table } from '#lib/repertoire/sheet.ts';
-import { parseInstruments, type InstrumentChoice } from './my-parts.ts';
+import { parseInstruments, voiceName, type InstrumentChoice } from './my-parts.ts';
+import { createInstrumentMatcher, parsePartName } from './part-name.ts';
 
 /**
  * Who plays which part instead of their own ("Stimmenzuteilung", #262): the saxophones play
@@ -49,6 +50,15 @@ export function buildPartAssignments(values: string[][]): PartAssignments {
 			at: v.at
 		}));
 	return { assignments, table };
+}
+
+/** The part an assignment gives, as written: an instrument's ("Fagott II") or a numbered voice ("Stimme 2"). */
+export function parseAssigned(text: string, config: OrchestraConfig): InstrumentChoice[] {
+	const choices = parseInstruments(text, config);
+	const voice = voiceName(config);
+	if (choices.length || !voice) return choices;
+	const { flex } = parsePartName(text, 'text/plain', config.naming, createInstrumentMatcher(config.instruments));
+	return flex ? [{ instrument: voice, numbers: flex.numbers }] : [];
 }
 
 /** An assignment names a member by their address; anything else is an instrument. */
@@ -111,8 +121,10 @@ export function choicesAt(player: Player, assignments: PartAssignment[], occasio
 	const chosen = applying.filter(({ assignment }) => weight(assignment) === top);
 	const replaced = new Set(chosen.flatMap(({ covered }) => covered));
 	const assigned: PlayerChoice[] = [];
-	for (const { assignment } of chosen) {
-		for (const choice of parseInstruments(assignment.part, config)) {
+	for (const { assignment, covered } of chosen) {
+		for (const read of parseAssigned(assignment.part, config)) {
+			// A numbered voice is there in several keys: theirs is the one of what they play.
+			const choice: InstrumentChoice = read.instrument === voiceName(config) && covered[0] ? { ...read, on: covered[0] } : read;
 			const known = assigned.find((other) => other.instrument === choice.instrument);
 			if (!known) assigned.push({ ...choice, assigned: true });
 			else if (known.numbers.length) known.numbers = choice.numbers.length ? [...new Set([...known.numbers, ...choice.numbers])].sort((a, b) => a - b) : [];
@@ -173,7 +185,7 @@ export function checkAssignment(
 	const who = input.who.trim();
 	if (!who || !offered.who.includes(who)) return { problem: 'who' };
 	const part = input.part.trim();
-	if (!part || !parseInstruments(part, config).length) return { problem: 'part' };
+	if (!part || !parseAssigned(part, config).length) return { problem: 'part' };
 	const concert = input.concert.trim();
 	if (concert && !offered.concerts.includes(concert)) return { problem: 'concert' };
 	return { values: { who, part, concert } };

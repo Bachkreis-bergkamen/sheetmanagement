@@ -1,6 +1,7 @@
 import type { Instrument, OrchestraConfig } from '#lib/config/index.ts';
 import { createInstrumentMatcher, parsePartName, type InstrumentMatcher } from './part-name.ts';
-import { instrumentLabel } from './instrument-label.ts';
+import { flexKey } from './flex-rows.ts';
+import { instrumentLabel, isVoiceName } from './instrument-label.ts';
 import { formatNumbers } from './text.ts';
 import type { Part, PieceDetail, Section } from './types.ts';
 
@@ -20,6 +21,11 @@ export interface InstrumentChoice {
 	 * orchestra's instrument sets. Then only their parts reach them; without it, all of them do.
 	 */
 	plays?: string[];
+	/**
+	 * Of a numbered voice they were given ("Stimme 2", #262): what they play it on, which says the
+	 * key they need. Without it, the voice in every key.
+	 */
+	on?: InstrumentChoice;
 }
 
 const matchers = new WeakMap<readonly Instrument[], InstrumentMatcher>();
@@ -139,6 +145,8 @@ export function parseInstrument(text: string, config: OrchestraConfig): Instrume
 /** "Violine I & II", "Klarinette": how a choice is shown and stored back in "Instrument" (read again through the aliases). */
 export function formatInstrument(choice: InstrumentChoice): string {
 	const name = instrumentLabel(choice.instrument);
+	// Voices are counted, as in the part names: "Stimme 2", not "Stimme II".
+	if (choice.on || isVoiceName(choice.instrument)) return [name, choice.numbers.join(' & ')].filter(Boolean).join(' ');
 	return choice.numbers.length ? `${name} ${formatNumbers(choice.numbers)}` : name;
 }
 
@@ -236,6 +244,63 @@ export function standsInFor(part: Pick<Part, 'replaces' | 'status'>, instrument:
 
 /** Parts that aren't music for a player: recordings and unrecognised files. */
 const isPlayable = (part: Part) => part.kind !== 'audio' && part.kind !== 'sonstiges';
+
+/** The instrument name the config gives numbered voices: "Stimme". */
+export const voiceName = (config: OrchestraConfig) => config.instruments.find((instrument) => instrument.voice)?.name;
+
+/** Who plays which numbered voice, for this player: one rule per number, all of an instrument's without one. */
+function flexRules({ instrument, numbers }: InstrumentChoice, config: OrchestraConfig): { key: string; voices: number[] }[] {
+	const table = config.flexVoices ?? {};
+	if (table[instrument]) return [table[instrument]];
+	const numbered: { key: string; voices: number[] }[] = [];
+	for (let n = 1; table[`${instrument} ${n}`]; n++) numbered.push(table[`${instrument} ${n}`]);
+	if (!numbered.length || !numbers.length) return numbered;
+	return [...new Set(numbers.map((n) => numbered[Math.min(n, numbered.length) - 1]))];
+}
+
+/** The key this player reads numbered voices in, for the switch above them on a piece's page. */
+export const flexKeyOf = (choice: InstrumentChoice | undefined, config: OrchestraConfig): string | undefined => choice && flexRules(choice.on ?? choice, config)[0]?.key;
+
+/** Files marked as a copy only when there is no other: "Stimme 1 in B Duplikat". */
+function withoutCopies(parts: Part[], config: OrchestraConfig): Part[] {
+	const copy = config.naming.partNotes.duplikat;
+	const originals = parts.filter((part) => !copy || !part.notes.includes(copy));
+	return originals.length ? originals : parts;
+}
+
+/** The preferred voice among these parts, a file that is there before a placeholder; none when the piece has none of them. */
+function preferred(parts: Part[], voices: number[], config: OrchestraConfig): Part[] {
+	for (const ready of [true, false]) {
+		for (const number of voices) {
+			const found = parts.filter((part) => part.flex!.numbers.includes(number) && (part.status === 'ok') === ready);
+			if (found.length) return withoutCopies(found, config);
+		}
+	}
+	return [];
+}
+
+/** Numbered voices that name no instrument, in a key the player reads: theirs by the orchestra's table. */
+function flexParts(parts: Part[], choice: InstrumentChoice, config: OrchestraConfig): Part[] {
+	const open = parts.filter((part) => part.flex && !part.voices.length);
+	if (!open.length) return [];
+	return [...new Set(flexRules(choice, config).flatMap(({ key, voices }) => preferred(open.filter((part) => flexKey(part.flex!) === key), voices, config)))];
+}
+
+/** Of several voices written for one instrument ("Stimme 1: Geige", "Stimme 2: Geige"), the player's. */
+function narrowed(parts: Part[], choice: InstrumentChoice, config: OrchestraConfig): Part[] {
+	if (parts.length < 2 || !parts.every((part) => part.flex)) return parts;
+	const found = [...new Set(flexRules(choice, config).flatMap(({ voices }) => preferred(parts, voices, config)))];
+	return found.length ? found : parts;
+}
+
+/** The files of a voice someone was given ("Stimme 2"), in the key they read. */
+function givenVoice(parts: Part[], { numbers, on }: InstrumentChoice, config: OrchestraConfig): Part[] {
+	const files = parts.filter((part) => part.flex && (!numbers.length || part.flex.numbers.some((n) => numbers.includes(n))));
+	if (!on) return files;
+	const keys = flexRules(on, config).map((rule) => rule.key);
+	const named = files.filter((part) => part.voices.some((voice) => voice.instrument === on.instrument));
+	return withoutCopies(named.length ? named : files.filter((part) => !part.voices.length && (!keys.length || keys.includes(flexKey(part.flex!)))), config);
+}
 
 /** The part is written for this instrument, with this number or for every number. */
 function isOwn(part: Part, choice: InstrumentChoice): boolean {
@@ -340,6 +405,7 @@ export function matchParts(parts: Part[], choice: InstrumentChoice, config: Orch
 }
 
 function matchSection(parts: Part[], choice: InstrumentChoice, config: OrchestraConfig): PartMatch {
+	if (choice.instrument === voiceName(config)) return { own: givenVoice(parts, choice, config), shared: [] };
 	const plays = choice.plays;
 	// A setup leaves out the shared parts of the set instruments not played (Marimba for one without mallets).
 	const inSets = setInstruments(config);
@@ -356,15 +422,17 @@ function matchSection(parts: Part[], choice: InstrumentChoice, config: Orchestra
 	const exact = own.filter((part) =>
 		part.voices.some((voice) => voice.instrument === choice.instrument && voice.numbers.some((n) => choice.numbers.includes(n)))
 	);
-	if (exact.length) own = exact;
+	own = exact.length ? exact : narrowed(own, choice, config);
+	if (!own.length) own = flexParts(parts, choice, config);
 	// Whoever reads the score also reads its reductions ("Klavierauszug", "Streicherauszug").
 	const readsScore = config.instruments.some((instrument) => instrument.name === choice.instrument && instrument.family === 'partitur');
-	const shared = parts.filter(
+	const group = parts.filter(
 		(part) =>
 			!own.includes(part) &&
 			(!plays || fitsSetup(part, plays)) &&
 			(part.instruments.some((name) => groups.has(name)) || (readsScore && part.kind === 'partitur'))
 	);
+	const shared = narrowed(group, choice, config);
 	return { own, shared };
 }
 

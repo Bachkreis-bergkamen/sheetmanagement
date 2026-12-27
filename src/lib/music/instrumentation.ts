@@ -1,7 +1,7 @@
 import type { OrchestraConfig } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { instrumentLabel } from './instrument-label.ts';
-import { bySection, matchParts, playedParts, playsOwnVoice, setsFor, standsInFor, type InstrumentChoice } from './my-parts.ts';
+import { bySection, matchParts, voiceName, playedParts, playsOwnVoice, setsFor, standsInFor, type InstrumentChoice } from './my-parts.ts';
 import { AD_LIB, createInstrumentMatcher, formatBars, parsePartName, readBars, type BarRange, type InstrumentMatcher } from './part-name.ts';
 import { tokenize } from './text.ts';
 import type { Part, PieceDetail, VoiceCount } from './types.ts';
@@ -159,6 +159,8 @@ export function voicesOf(label: string, config: OrchestraConfig): ScoredVoice[] 
 	if (parsed.kind === 'partitur') return [];
 	if (parsed.optional) marks.optional = true;
 	if (parsed.replaces) return replacedVoices(parsed);
+	// "Stimme 1 & 2" of a flexible arrangement: whoever plays them.
+	if (parsed.flex && !parsed.voices.length) return [{ ...flexScored(parsed.flex.numbers, config), ...marks }];
 	// "Percussion 1: Triangel & Becken" is one voice of the Besetzung, not three.
 	const holder = parsed.voices.find((voice) => voice.holds?.length);
 	const voices = (holder ? [holder] : parsed.voices).map(({ transposition, ...voice }) => {
@@ -167,6 +169,8 @@ export function voicesOf(label: string, config: OrchestraConfig): ScoredVoice[] 
 	});
 	return parsed.kind === 'solo' ? voices.map((voice) => ({ ...voice, solo: true })) : voices;
 }
+
+const flexScored = (numbers: number[], config: OrchestraConfig): ScoredVoice => ({ instrument: voiceName(config)!, numbers: [...numbers] });
 
 /** "Violine 3 für Bratsche" as the Besetzung has it: the viola's voice, which a third violin can play too. */
 function replacedVoices({ replaces, voices, optional }: Pick<Part, 'replaces' | 'voices' | 'optional'>): ScoredVoice[] {
@@ -242,9 +246,16 @@ export function namedInstruments(text: string, config: OrchestraConfig): string[
 	return parsed.kind === 'partitur' || other > 1 || (other && text.length > 40) ? [] : parsed.instruments;
 }
 
+/** "Stimme 1 bis 5" → "Stimme 1 & 2 & 3 & 4 & 5". */
+const withRanges = (text: string) =>
+	text.replace(/\b(\d{1,2}) (?:bis|to) (\d{1,2})\b/gi, (range, from, to) => {
+		const count = Number(to) - Number(from) + 1;
+		return count > 1 && count <= 12 ? Array.from({ length: count }, (_, i) => Number(from) + i).join(' & ') : range;
+	});
+
 /** The Besetzung as written in the piece's row; names that aren't instruments are left out. */
 export function readInstrumentation(text: string | undefined, config: OrchestraConfig): ScoredVoice[] {
-	return merge((text ?? '').split(/[;\n]+/).flatMap((entry) => (entry.trim() ? voicesOf(entry, config) : [])));
+	return merge(withRanges(text ?? '').split(/[;\n]+/).flatMap((entry) => (entry.trim() ? voicesOf(entry, config) : [])));
 }
 
 /** Entries of the Besetzung that name no instrument the app knows: kept as written when it's edited. */
@@ -384,10 +395,11 @@ export function scoredVoices(picked: PickedVoice[]): ScoredVoice[] {
  * without an instrument drop out. A part that stands in for another goes with that one's voice:
  * "Viola", "Violine 3 für Bratsche" → Bratsche (auch Geige 3). Empty when no part names an instrument.
  */
-export function instrumentationFromParts(parts: Pick<Part, 'kind' | 'voices' | 'replaces' | 'optional'>[], config: OrchestraConfig): string {
+export function instrumentationFromParts(parts: Pick<Part, 'kind' | 'voices' | 'flex' | 'replaces' | 'optional'>[], config: OrchestraConfig): string {
 	const voices = parts.flatMap((part): ScoredVoice[] => {
 		if (part.kind === 'partitur' || part.kind === 'audio' || part.kind === 'sonstiges') return [];
 		if (part.replaces?.length) return replacedVoices(part);
+		if (part.flex && !part.voices.length) return [{ ...flexScored(part.flex.numbers, config), ...(part.optional ? { optional: true } : {}) }];
 		// "Percussion 1: Triangel & Becken" is one voice of the Besetzung, not three.
 		const holder = part.voices.find((voice) => voice.holds?.length);
 		const own = (holder ? [holder] : part.voices).map(({ instrument, numbers, holds, transposition }) => {
@@ -560,5 +572,7 @@ export function voiceCount(
 export function scoredFor(instrumentation: string | undefined, instrument: string, config: OrchestraConfig): boolean | undefined {
 	const voices = readInstrumentation(instrumentation, config);
 	if (!voices.length) return undefined;
+	// Numbered voices are for whoever the orchestra's table gives one.
+	if (voices.some((voice) => voice.instrument === voiceName(config)) && Object.keys(config.flexVoices ?? {}).some((player) => player.replace(/ \d+$/, '') === instrument)) return true;
 	return voices.some((voice) => voice.instrument === instrument || !!voice.holds?.includes(instrument) || !!voice.subs?.some((sub) => sub.instrument === instrument));
 }

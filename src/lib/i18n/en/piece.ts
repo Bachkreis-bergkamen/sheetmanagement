@@ -16,6 +16,12 @@ export const piece: Texts['piece'] = {
 	assignParts: 'Assign parts',
 	/** Over the one card with all parts. */
 	partsTitle: 'Parts',
+	flex: {
+		key: 'Key',
+		all: 'All',
+		voice: (n: number) => `Part ${n}`,
+		elsewhere: (key: string, keys: string[]) => `not in ${key}, only in ${keys.join(' and ')}`
+	},
 	/** The side column: upcoming dates, where it was played, related pieces. */
 	about: 'About the piece',
 	upcoming: 'Coming up',

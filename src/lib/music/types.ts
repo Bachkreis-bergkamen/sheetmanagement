@@ -1,6 +1,6 @@
 import type { SectionKind } from './sections.ts';
 import type { InstrumentFamily } from '#lib/config/index.ts';
-import type { ReplacedVoice, Voice } from './part-name.ts';
+import type { FlexVoice, ReplacedVoice, Voice } from './part-name.ts';
 
 export type PartStatus = 'ok' | 'missing' | 'empty' | 'incomplete';
 
@@ -29,6 +29,8 @@ export interface Part {
 	instruments: string[];
 	/** The instruments with their part numbers, for finding a member's part. */
 	voices: Voice[];
+	/** The numbered voice of a flexible arrangement: "Stimme 3 in Es". */
+	flex?: FlexVoice;
 	notes: string[];
 	/** The voices it stands in for, for some bars or the whole piece (#457). */
 	replaces?: ReplacedVoice[];
