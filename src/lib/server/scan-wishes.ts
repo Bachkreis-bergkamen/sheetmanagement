@@ -1,9 +1,11 @@
 import { fail } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
-import { isActiveReport, isScanWish, submitterEmail, type Report } from '#lib/feedback/feedback.ts';
+import { isActiveReport, isScanWish, scanWishHref, submitterEmail, type Report } from '#lib/feedback/feedback.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { commonInstruments, formatInstrument, parseInstruments, PART_NUMBERS, playableInstruments, type InstrumentChoice } from '#lib/music/my-parts.ts';
+import { flexKeysOf } from '#lib/music/flex-form.ts';
+import { flexKey, flexKeys } from '#lib/music/flex-rows.ts';
+import { commonInstruments, formatInstrument, parseInstruments, PART_NUMBERS, playableInstruments, voiceName, type InstrumentChoice } from '#lib/music/my-parts.ts';
 import type { Part } from '#lib/music/types.ts';
 import { shortDateLabel } from '#lib/repertoire/dates.ts';
 import { isGap } from '#lib/repertoire/missing-parts.ts';
@@ -26,6 +28,18 @@ import { SheetLayoutError } from './sheet-writes.ts';
 /** The files that are there and in order, but for recordings. A gap (FEHLT, LEER …) can still be wished for. */
 const partsThere = (piece: LibraryPiece) => (piece.detail?.parts ?? []).filter((part) => part.status === 'ok' && part.kind !== 'audio');
 
+/** The numbered voices of a flexible arrangement ("Stimme 1 bis 5") and the keys they can be wished for in; null for any other piece. */
+function flexOf(piece: LibraryPiece) {
+	const parts = (piece.detail?.parts ?? []).filter((part) => part.flex);
+	const instrument = voiceName(config);
+	if (!parts.length || !instrument) return null;
+	const last = Math.max(FLEX_VOICES, ...parts.flatMap((part) => part.flex!.numbers));
+	return { instrument, numbers: Array.from({ length: last }, (_, i) => i + 1), keys: [...new Set([...flexKeysOf(config), ...flexKeys(parts)])] };
+}
+
+/** How many voices a flexible arrangement usually has; one with more offers those too. */
+const FLEX_VOICES = 5;
+
 /** Whether a file is this instrument's own part: "Klarinette I & II in B" for Klarinette II, but not one that only stands in for another. */
 const isPartFor = (part: Part, instrument: string, number: number | undefined) =>
 	!part.replaces?.length &&
@@ -44,7 +58,9 @@ export async function scanWishView(locals: App.Locals, url: URL) {
 
 	const piece = library.piecesById.get(url.searchParams.get('stueck') ?? '');
 	const instrument = url.searchParams.get('instrument') ?? '';
-	const instruments = playableInstruments(config);
+	const flex = piece ? flexOf(piece) : null;
+	const instruments = [...(flex ? [flex.instrument] : []), ...playableInstruments(config)];
+	const wantedNumber = Number(url.searchParams.get('nummer'));
 	const me = normalizeEmail(user.email);
 	const uploads = offersOn();
 	// The page is for wishes first: without what uploads add, it still works.
@@ -67,9 +83,12 @@ export async function scanWishView(locals: App.Locals, url: URL) {
 		archive: piece ? [] : library.pieces.map(({ id, title, composer }) => ({ id, title, composer })),
 		title: formTitle(url),
 		instruments,
-		common: commonInstruments(config),
+		common: [...(flex ? [flex.instrument] : []), ...commonInstruments(config)],
+		/** A flexible arrangement: its voices are asked for by number and key. */
+		flex,
+		voiceKey: flex?.keys.find((key) => key === url.searchParams.get('stimmung')) ?? '',
 		instrument: instruments.includes(instrument) ? instrument : '',
-		number: PART_NUMBERS.find((number) => String(number) === url.searchParams.get('nummer')) ?? null,
+		number: (instrument === flex?.instrument ? flex.numbers : PART_NUMBERS).find((number) => number === wantedNumber) ?? null,
 		gaps,
 		offers,
 		mine: feedback.reports
@@ -124,12 +143,14 @@ async function readWish(data: FormData) {
 	const of = { pieceId: piece.id, pieceName: piece.title };
 	if (!hasMusic(piece)) return { ...of, kind: 'newPiece' as const, part: '', fileId: '' };
 
-	const missing = missingPart(piece, formText(data, 'instrument'), data.get('number'));
+	const missing = missingPart(piece, formText(data, 'instrument'), data.get('number'), data.get('voiceKey'));
 	return typeof missing === 'string' ? missing : { ...of, kind: 'missing' as const, ...missing };
 }
 
 /** The part a member names, when the piece really lacks it; a text says what's wrong. For wishes and uploads (offers.ts). */
-export function missingPart(piece: LibraryPiece, instrument: string, wantedNumber: unknown): { part: string; fileId: string } | string {
+export function missingPart(piece: LibraryPiece, instrument: string, wantedNumber: unknown, wantedKey?: unknown): { part: string; fileId: string } | string {
+	const flex = flexOf(piece);
+	if (flex && instrument === flex.instrument) return missingVoice(piece, flex, wantedNumber, wantedKey);
 	if (!playableInstruments(config).includes(instrument)) return t.scanWish.partNeeded;
 	const number = PART_NUMBERS.find((each) => String(each) === wantedNumber);
 	const part = formatInstrument({ instrument, numbers: number ? [number] : [] });
@@ -137,6 +158,17 @@ export function missingPart(piece: LibraryPiece, instrument: string, wantedNumbe
 	const gap = piece.detail?.parts.find((each) => each.status !== 'ok' && isPartFor(each, instrument, number));
 	if (!gap && partsThere(piece).some((there) => isPartFor(there, instrument, number))) return t.scanWish.hasPart(part);
 	return { part, fileId: gap?.id ?? '' };
+}
+
+/** A numbered voice in one key: "Stimme 2 in C". A file for one instrument ("Stimme 4 in C: Viola") isn't it. */
+function missingVoice(piece: LibraryPiece, flex: NonNullable<ReturnType<typeof flexOf>>, wantedNumber: unknown, wantedKey: unknown): { part: string; fileId: string } | string {
+	const number = flex.numbers.find((each) => String(each) === wantedNumber);
+	const key = flex.keys.find((each) => each === wantedKey);
+	if (!number || !key) return t.scanWish.voiceNeeded;
+	const part = `${formatInstrument({ instrument: flex.instrument, numbers: [number] })} in ${key}`;
+	const files = piece.detail!.parts.filter((each) => each.flex && !each.voices.length && each.flex.numbers.includes(number) && flexKey(each.flex) === key);
+	if (files.some((each) => each.status === 'ok')) return t.scanWish.hasPart(part);
+	return { part, fileId: files[0]?.id ?? '' };
 }
 
 /** How many gaps in their own part a member is shown at once: an invitation, not the archive's whole list. */
@@ -167,7 +199,7 @@ async function ownGaps(library: Library, reports: Report[], email: string) {
 			const number = voice.numbers.find((each) => !mine.numbers.length || mine.numbers.includes(each));
 			const missing = missingPart(piece, voice.instrument, String(number ?? ''));
 			if (typeof missing === 'string' || offered.has(gapKey(piece.id, missing.part))) continue;
-			const href = `/scan-wunsch?${new URLSearchParams({ stueck: piece.id, instrument: voice.instrument, ...(number ? { nummer: String(number) } : {}) })}`;
+			const href = scanWishHref(piece.id, { instrument: voice.instrument, number });
 			found.set(gapKey(piece.id, missing.part), { pieceId: piece.id, title: piece.title, composer: piece.composer, part: missing.part, href });
 		}
 	}

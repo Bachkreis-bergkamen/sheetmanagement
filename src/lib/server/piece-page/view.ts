@@ -17,7 +17,8 @@ import { parseContents } from '#lib/repertoire/contents.ts';
 import { parseFacts } from '#lib/repertoire/facts.ts';
 import { workKey } from '#lib/music/piece-name.ts';
 import { formatDuration } from '#lib/repertoire/duration.ts';
-import { concertSummary, getLibrary, namedItem, type Library, type LibraryPiece } from '#lib/server/library.ts';
+import { forOrchestra } from '#lib/music/flex-tables.ts';
+import { concertSummary, getLibrary, isPastConcert, namedItem, type Library, type LibraryPiece } from '#lib/server/library.ts';
 import { recordingsOfPiece } from '#lib/server/album.ts';
 import { audioParts, audioUrl } from '#lib/music/listen.ts';
 import * as t from '#lib/i18n/texts.ts';
@@ -68,8 +69,10 @@ export async function pieceView(locals: App.Locals, id: string, url: URL) {
 		: [];
 	const played = detail && choices.length ? playedParts(detail) : [];
 	const viewer = locals.auth === 'on' && !!member;
+	// Numbered voices as the orchestra shares them out that plays it next, else the member's own.
+	const table = forOrchestra(music, nextOrchestra(library, piece), member?.orchestras);
 	const mine = choices.flatMap((choice) => {
-		const { own, shared } = matchParts(played, choice, music);
+		const { own, shared } = matchParts(played, choice, table);
 		return [...own.map((part) => ({ part, shared: false })), ...shared.map((part) => ({ part, shared: true }))];
 	});
 	const [recordings, banner] = await Promise.all([recordingsOfPiece(locals, piece.id), bannerOf(piece)]);
@@ -78,7 +81,7 @@ export async function pieceView(locals: App.Locals, id: string, url: URL) {
 		recordings,
 		banner,
 		// The key a flexible arrangement's voices open in: the member's.
-		flexKey: flexKeyOf(choices[0], music),
+		flexKey: flexKeyOf(choices[0], table),
 		canEdit: locals.access.rights.has('stuecke.bearbeiten') && !!sheet,
 		saved: url.searchParams.has('gespeichert'),
 		// How many programmes followed a rename.
@@ -209,6 +212,12 @@ export async function pieceView(locals: App.Locals, id: string, url: URL) {
 		canManageMusic: canClose || locals.access.rights.has('archiv.bearbeiten'),
 		canAssign: canAssign(locals) && !!sheet
 	};
+}
+
+/** Whose piece it is at its next concert ("EO, A"); undefined when none is ahead. */
+function nextOrchestra(library: Library, piece: LibraryPiece): string | undefined {
+	const next = library.concerts.filter((concert) => piece.playedAt.includes(concert.id) && !isPastConcert(concert, library.today)).at(-1);
+	return next?.program.find((item) => item.pieceId === piece.id)?.orchestra ?? next?.orchestra;
 }
 
 /** Upcoming calendar events this piece is part of, soonest first. */

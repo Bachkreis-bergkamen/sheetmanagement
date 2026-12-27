@@ -26,6 +26,7 @@ export const scanWish = {
 	already: 'Das steht schon auf der Liste des Scan-Teams.',
 	titleMissing: 'Bitte gib den Titel des Stücks an.',
 	partNeeded: 'Bitte wähl aus, welche Stimme fehlt.',
+	voiceNeeded: 'Bitte wähl Nummer und Stimmung der Stimme aus.',
 	hasPart: (part: string) => `„${part}“ ist schon im Archiv. Stimmt damit etwas nicht? Dann melde es beim Stück.`,
 	failed: 'Der Wunsch konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
 	mine: 'Deine Wünsche',

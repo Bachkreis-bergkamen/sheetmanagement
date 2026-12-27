@@ -23,7 +23,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	// Each with what they play here: their own instruments, or the part assigned to them (#262).
 	const occasion = { piece: piece.sheet?.title ?? piece.title, concerts: comingConcerts(library, piece) };
 	const players = members.flatMap((member) =>
-		choicesAt({ email: member.email, choices: parseInstruments(member.instrument ?? '', music) }, assignments.assignments, occasion, music)
+		choicesAt({ email: member.email, choices: parseInstruments(member.instrument ?? '', music) }, assignments.assignments, occasion, music).map((choice) => ({ ...choice, orchestras: member.orchestras }))
 	);
 	return {
 		piece: { id: piece.id, title: piece.title },
@@ -32,6 +32,6 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		players: members.length,
 		orchestra,
 		orchestras: config.orchestras,
-		pieces: [{ title: piece.title, parts: partSet(piece.detail ? playedParts(piece.detail) : [], players, music) }]
+		pieces: [{ title: piece.title, parts: partSet(piece.detail ? playedParts(piece.detail) : [], players, music, orchestra || undefined) }]
 	};
 };

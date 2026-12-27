@@ -1,7 +1,7 @@
 import type { OrchestraConfig } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { instrumentLabel } from './instrument-label.ts';
-import { bySection, matchParts, voiceName, playedParts, playsOwnVoice, setsFor, standsInFor, type InstrumentChoice } from './my-parts.ts';
+import { bySection, matchParts, playsFlex, voiceName, playedParts, playsOwnVoice, setsFor, standsInFor, type InstrumentChoice } from './my-parts.ts';
 import { AD_LIB, createInstrumentMatcher, formatBars, parsePartName, readBars, type BarRange, type InstrumentMatcher } from './part-name.ts';
 import { tokenize } from './text.ts';
 import type { Part, PieceDetail, VoiceCount } from './types.ts';
@@ -573,6 +573,6 @@ export function scoredFor(instrumentation: string | undefined, instrument: strin
 	const voices = readInstrumentation(instrumentation, config);
 	if (!voices.length) return undefined;
 	// Numbered voices are for whoever the orchestra's table gives one.
-	if (voices.some((voice) => voice.instrument === voiceName(config)) && Object.keys(config.flexVoices ?? {}).some((player) => player.replace(/ \d+$/, '') === instrument)) return true;
+	if (voices.some((voice) => voice.instrument === voiceName(config)) && playsFlex(instrument, config)) return true;
 	return voices.some((voice) => voice.instrument === instrument || !!voice.holds?.includes(instrument) || !!voice.subs?.some((sub) => sub.instrument === instrument));
 }

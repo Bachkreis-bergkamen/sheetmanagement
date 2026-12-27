@@ -5,12 +5,15 @@ import { defaultSettings, features, offeredFeature } from '#lib/server/env.ts';
 import { refreshStoredSettings } from '#lib/server/repertoire.ts';
 import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, ensureTab, readTab, refreshAfterWrite, SheetLayoutError, updateRecords } from '#lib/server/sheet-writes.ts';
-import { PRESET_INSTRUMENTS, type InstrumentOverride } from '#lib/config/index.ts';
+import { config, PRESET_INSTRUMENTS, type InstrumentOverride } from '#lib/config/index.ts';
 import { linksText } from '#lib/links.ts';
 import { instrumentLabel } from '#lib/music/instrument-label.ts';
+import { addableInstruments, flexFromForm, flexScopes, type FlexRowForm } from '#lib/music/flex-form.ts';
+import { flexChanges } from '#lib/music/flex-tables.ts';
 import {
 	checkInstruments,
 	checkSettings,
+	planFlexSave,
 	planInstrumentSave,
 	planSettingsSave,
 	readInstrumentOverrides,
@@ -69,6 +72,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		features: FEATURES.filter(offeredFeature).map((feature) => ({ key: feature, on: on[feature], default: defaults.features[feature] })),
 		/** Whether the page decides the features, or FEATURES_OFF and the preset still do. */
 		featuresStored: !!stored.featuresOff,
+		// Who plays which numbered voice, for all orchestras and for each one.
+		flex: { scopes: flexScopes(config, stored.flex ?? {}), addable: addableInstruments(config) },
 		// Each instrument with the file names' word, the preset's label and spellings, and the orchestra's own.
 		instruments: PRESET_INSTRUMENTS.filter((instrument) => !instrument.voice).map((instrument) => ({
 			name: instrument.name,
@@ -153,6 +158,32 @@ export const actions: Actions = {
 			return fail(status, { instrumentsMessage: message });
 		}
 		return { instrumentsSaved: true };
+	},
+
+	flex: async ({ locals, request }) => {
+		requireAdmin(locals);
+		const data = await request.formData();
+		const orchestra = String(data.get('orchestra') ?? '');
+		if (orchestra && !config.orchestras.includes(orchestra)) return fail(400, { flexMessage: t.settings.failed });
+		const cells = (name: string) => data.getAll(name).map(String);
+		const [players, keys, voices] = [cells('player'), cells('key'), cells('voices')];
+		const rows: FlexRowForm[] = players.map((player, i) => ({ player, key: keys[i] ?? '', voices: voices[i] ?? '' }));
+		try {
+			await ensureTab('settings');
+			const table = await readTab('settings');
+			const checked = flexFromForm(rows, orchestra, config, readSettings(table.rows).flex ?? {});
+			if ('invalid' in checked) return fail(400, { flexScope: orchestra, flexMessage: t.settings.flex.invalid(checked.invalid) });
+			const plan = planFlexSave(table, orchestra, flexChanges(checked.table, checked.above));
+			await updateRecords('settings', table, plan.updates);
+			await appendRecords('settings', table, plan.append);
+			await refreshAfterWrite();
+			await refreshStoredSettings();
+		} catch (cause) {
+			if (cause instanceof SheetLayoutError) return fail(409, { flexScope: orchestra, flexMessage: cause.message });
+			const { status, message } = notSaved('Saving the voices', cause, t.settings.failed);
+			return fail(status, { flexScope: orchestra, flexMessage: message });
+		}
+		return { flexScope: orchestra, flexSaved: true };
 	}
 };
 

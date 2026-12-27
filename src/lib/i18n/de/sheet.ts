@@ -306,6 +306,8 @@ export const sheet = {
 			retention: 'Aufbewahrung (Saisons)',
 			links: 'Links'
 		},
+		/** Who plays which numbered voice: one row for all, and one per orchestra ("Flexband-Stimmen EO"). */
+		flexVoices: 'Flexband-Stimmen',
 		/** The words for the look in the "Wert" column (#163). */
 		lookValues: {
 			bold: 'kräftig',

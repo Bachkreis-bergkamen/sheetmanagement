@@ -1,7 +1,8 @@
 import { LOOKS, parseColour, type Look } from '#lib/branding.ts';
 import { FEATURES, type Feature } from '#lib/features.ts';
 import * as t from '#lib/i18n/texts.ts';
-import type { InstrumentOverride, OrchestraLink } from '#lib/config/index.ts';
+import type { FlexTable, InstrumentOverride, OrchestraLink } from '#lib/config/index.ts';
+import { readFlexTable, writeFlexTable, type FlexSettings } from '#lib/music/flex-tables.ts';
 import { linksText, parseLinks } from '#lib/links.ts';
 import type { Table } from '#lib/repertoire/sheet.ts';
 
@@ -34,6 +35,8 @@ export interface StoredSettings {
 	retention?: number;
 	/** Website and social media in the footer; unset falls back to ORCHESTRA_LINKS. */
 	links?: OrchestraLink[];
+	/** Who plays which numbered voice, where it differs from the preset. */
+	flex?: FlexSettings;
 }
 
 const MAX_NAME = 80;
@@ -43,6 +46,17 @@ const MAX_LINKS = 8;
 
 /** "3" → 3; anything but a whole number from 1 to 20 is no retention. */
 const seasonsOf = (text: string) => (/^\d{1,2}$/.test(text.trim()) && Number(text) >= 1 && Number(text) <= MAX_SEASONS ? Number(text) : undefined);
+
+/** The row's name for a table: "Flexband-Stimmen" for all, "Flexband-Stimmen EO" for one orchestra. */
+const flexKeyName = (orchestra: string) => [t.sheet.settings.flexVoices, orchestra].filter(Boolean).join(' ');
+
+/** The orchestra a row's table is for, "" for all of them; undefined for any other row. */
+function flexScope(word: string): string | undefined {
+	const name = t.sheet.settings.flexVoices.toLowerCase();
+	const text = word.trim();
+	if (text.toLowerCase() === name) return '';
+	return text.toLowerCase().startsWith(`${name} `) ? text.slice(name.length).trim() : undefined;
+}
 
 const keyOf = (word: string) =>
 	(Object.entries(SETTING_KEYS) as [SettingKey, string][]).find(([, name]) => name.toLowerCase() === word.trim().toLowerCase())?.[0];
@@ -59,6 +73,11 @@ export function readSettings(rows: { values: { key: string; value: string } }[])
 	for (const { values } of rows) {
 		const key = keyOf(values.key);
 		const value = values.value.trim();
+		const scope = flexScope(values.key);
+		if (scope !== undefined && value) {
+			const table = readFlexTable(value);
+			settings.flex = scope ? { ...settings.flex, of: { ...settings.flex?.of, [scope]: table } } : { ...settings.flex, all: table };
+		}
 		if (key === 'name' && value) settings.name = value.slice(0, MAX_NAME);
 		else if (key === 'shortName' && value) settings.shortName = value.slice(0, MAX_SHORT_NAME);
 		else if (key === 'logo') settings.logo = validLogo(value);
@@ -112,6 +131,16 @@ export function planSettingsSave(table: Table<'key' | 'value'>, form: SettingsFo
 		}
 	}
 	return { updates, append };
+}
+
+/** The row to change or add so the tab holds this table, for one orchestra or ("") for all. */
+export function planFlexSave(table: Table<'key' | 'value'>, orchestra: string, changes: FlexTable) {
+	const value = writeFlexTable(changes);
+	const row = table.rows.find((r) => flexScope(r.values.key)?.toLowerCase() === orchestra.toLowerCase());
+	return {
+		updates: row && row.values.value !== value ? [{ row: row.row, values: { value } }] : [],
+		append: !row && value ? [{ key: flexKeyName(orchestra), value }] : []
+	};
 }
 
 /** Longest label, and most extra spellings with their length, per instrument. */

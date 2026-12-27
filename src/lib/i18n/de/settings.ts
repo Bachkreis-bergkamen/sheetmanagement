@@ -78,6 +78,22 @@ export const settings = {
 	instrumentsSaved: 'Gespeichert. Gilt sofort für alle.',
 	invalidInstrument: (name: string) =>
 		`Bei „${name}“: höchstens 30 Zeichen für den Namen, höchstens 12 Schreibweisen mit je 40 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, Punkt und Bindestrich; pro Exemplar 1 bis 4.`,
+	/** Who plays which voice of a flexible arrangement ("Stimme 3 in Es"), for all and per orchestra. */
+	flex: {
+		title: 'Flexible Besetzung: Wer spielt welche Stimme',
+		lead: 'Für Stücke mit Stimme 1 bis 5. Die App nimmt die erste Stimme aus der Reihenfolge, die es in der Stimmung des Instruments gibt.',
+		empty: 'Leere Felder nehmen die Vorgabe, sie steht grau im Feld. Ein Strich (–) heißt: spielt keine.',
+		emptyOrchestra: (name: string) => `Nur eintragen, was bei ${name} anders ist als bei allen. Ein Strich (–) heißt: spielt keine.`,
+		scope: 'Gilt für',
+		all: 'Alle',
+		player: 'Instrument',
+		key: 'Liest in',
+		voices: 'Stimmen der Reihe nach',
+		add: 'Weiteres Instrument',
+		save: 'Stimmen speichern',
+		saved: 'Gespeichert. Gilt sofort.',
+		invalid: (player: string) => `Bei „${player}“: Bitte die Stimmen als Zahlen von 1 bis 9 mit Komma eintragen, z. B. „2, 3“.`
+	},
 	emptyIsDefault: 'Leere Felder nehmen die Vorgabe der Installation, sie steht grau im Feld.',
 	save: 'Speichern',
 	saved: 'Gespeichert. Die Änderungen gelten sofort für alle.',

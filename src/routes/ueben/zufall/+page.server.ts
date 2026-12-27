@@ -3,6 +3,7 @@ import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { getCatalog } from '#lib/server/catalog.ts';
 import { firstRandom } from '#lib/server/random-piece.ts';
+import { forOrchestra } from '#lib/music/flex-tables.ts';
 import { getAccessList, getMusicConfig } from '#lib/server/repertoire.ts';
 import type { PageServerLoad } from './$types';
 
@@ -17,7 +18,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const all = url.searchParams.has('alle');
 	const [catalog, access, music] = await Promise.all([getCatalog(), getAccessList(), getMusicConfig()]);
 	if (!catalog.ok) error(503, t.messages.archiveUnavailable);
-	const first = firstRandom(catalog.catalog, access?.membersByEmail.get(normalizeEmail(user.email))?.instrument ?? '', music, all);
+	const member = access?.membersByEmail.get(normalizeEmail(user.email));
+	const first = firstRandom(catalog.catalog, member?.instrument ?? '', forOrchestra(music, undefined, member?.orchestras), all);
 	if (first) redirect(303, first);
 	return { all };
 };
