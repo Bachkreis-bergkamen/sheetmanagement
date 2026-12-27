@@ -64,6 +64,17 @@
 		font-weight: 500;
 	}
 
+	@media (max-width: 480px) {
+		/* A line of its own, rather than a narrow column beside the buttons. */
+		p {
+			flex-basis: 100%;
+		}
+
+		.save-bar {
+			padding-block: var(--space-2);
+		}
+	}
+
 	@media (max-width: 720px) {
 		.save-bar {
 			bottom: calc(var(--tabbar-height) + var(--space-2) + env(safe-area-inset-bottom));
