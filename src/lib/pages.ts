@@ -303,6 +303,7 @@ export const PAGES = {
 	'/api/filmbild': { endpoint: true },
 	'/api/hoerbeispiel/[id]': { endpoint: true },
 	'/api/werke': { rights: ['stuecke.bearbeiten', 'archiv.bearbeiten'], endpoint: true },
+	'/api/aufnahmen': { rights: ['stuecke.bearbeiten', 'archiv.bearbeiten'], endpoint: true },
 	'/api/imslp': { rights: PIECES, endpoint: true },
 	'/api/youtube/[id]': { rights: PIECES, endpoint: true },
 	'/api/jobs': { endpoint: true },

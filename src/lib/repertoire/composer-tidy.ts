@@ -120,7 +120,10 @@ const WORKS: [RegExp, string, string][] = [
 	[/\bbeatlemania\b/, 'The Beatles', 'Pop'],
 	[/\blet it snow\b/, 'Jule Styne', 'Weihnachten'],
 	[/\brudolph the red-nosed reindeer\b/, 'Johnny Marks', 'Weihnachten'],
-	[/\brock around the clock\b/, 'Max C. Freedman, Jimmy de Knight', 'Rock']
+	[/\brock around the clock\b/, 'Max C. Freedman, Jimmy de Knight', 'Rock'],
+	[/\bstar trek:? first contact\b/, 'Jerry Goldsmith', 'Filmmusik'],
+	[/\bzooster.?s breakout\b/, 'Hans Zimmer', 'Filmmusik'],
+	[/\bhava nagila\b/, 'Traditional', 'Volksmusik']
 ];
 
 /** The composers a title names in full: "The Best of Green Day". Single words mean too many other things. */
@@ -141,9 +144,6 @@ export function fillIns(pieces: TidyPiece[], genres: string[]): Fill[] {
 		const all = (used.get(key(name)) ?? []).filter((genre) => bare(genre) !== 'weihnachten');
 		return listItems(all).sort((a, b) => all.filter((each) => each === b).length - all.filter((each) => each === a).length)[0];
 	};
-
-	// "Song" or "rock" in a title is too little to go by.
-	const byTitleOnly = genres.filter((genre) => !['pop', 'rock'].includes(bare(genre)));
 
 	return pieces.flatMap((piece) => {
 		const fills: Fill[] = [];
@@ -166,7 +166,7 @@ export function fillIns(pieces: TidyPiece[], genres: string[]): Fill[] {
 		}
 		if (!piece.genre) {
 			const christmas = CHRISTMAS.test(searchText(piece.title, piece.category)) && has('Weihnachten');
-			const titled = has(work?.[2]) ?? suggestGenre({ title: piece.title, category: piece.category }, byTitleOnly);
+			const titled = has(work?.[2]) ?? suggestGenre({ title: piece.title, category: piece.category }, genres);
 			const known = has(composers.map((name) => knownByName(key(name))?.genre).find(Boolean));
 			const elsewhere = composers.map(usual).find(Boolean);
 			const [value, source]: [string, FillSource?] = christmas

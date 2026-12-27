@@ -11,6 +11,8 @@ import { bare, searchText } from './text.ts';
 
 const API = 'https://www.wikidata.org/w/api.php';
 const LANGUAGES = 'de|en';
+/** In a dead spot the search says so instead of running on. */
+const TIMEOUT_MS = 10_000;
 
 export interface WorkCandidate {
 	id: string;
@@ -50,7 +52,7 @@ export class WikidataBusyError extends Error {
 
 async function call(params: Record<string, string>, fetchImpl: Fetch): Promise<Json> {
 	const url = `${API}?${new URLSearchParams({ ...params, format: 'json', origin: '*' })}`;
-	const response = await fetchImpl(url);
+	const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
 	if (response.status === 429) throw new WikidataBusyError();
 	if (!response.ok) throw new Error(`Wikidata: ${response.status}`);
 	return response.json();
@@ -197,6 +199,9 @@ export function composerAsUsual(fullName: string, known: string[]): string {
 	return fullComposer(fullName) ?? known.find((name) => isFullName(name) && meansSame(fullName, name)) ?? fullName;
 }
 
+/** Kinds of works for the concert hall: written after 1910, they are "Moderne" and not pop. */
+const CONCERT_WORK = /sinfoni|symphon|konzert|concerto|\bsuite|sonate|sonata|kammermusik|orchesterwerk|klassische musik|classical music/;
+
 /**
  * A genre in the archive's words: from Wikidata's kinds, the work's year or the archive's
  * category, matched to a genre in use or offered. Undefined when nothing fits.
@@ -206,23 +211,27 @@ export function suggestGenre(
 	genres: string[]
 ): string | undefined {
 	const has = (name: string) => genres.find((genre) => bare(genre) === bare(name));
-	const text = searchText([...(hints.kinds ?? []), hints.category ?? '', hints.title ?? ''].join(' '));
-	const rules: [RegExp, string][] = [
-		[/weihnacht|christmas|advent|carol/, 'Weihnachten'],
-		[/film|movie|fernsehserie|television|videospiel|video game|soundtrack/, 'Filmmusik'],
-		[/musical/, 'Musical'],
+	const about = searchText([...(hints.kinds ?? []), hints.category ?? ''].join(' '));
+	const title = searchText(hints.title ?? '');
+	// "Lied" and "song" are pop only in the age of records; before, the year says more.
+	const recent = !hints.year || hints.year >= 1950;
+	/** The last word: whether a title says it as well. "Phantom der Oper" is no opera, a "Sandpaper Ballet" no ballet. */
+	const rules: [RegExp, string, 'title'?][] = [
+		[/weihnacht|christmas|advent|carol/, 'Weihnachten', 'title'],
+		[/film|movie|fernsehserie|television|videospiel|video game|soundtrack/, 'Filmmusik', 'title'],
+		[/musical(?! (work|composition|form|piece))/, 'Musical'],
 		[/oper\b|opera|operette|operetta/, 'Oper'],
 		[/ballett|ballet/, 'Ballett'],
-		[/marsch|march/, 'Marsch'],
-		[/jazz|swing|\bblues\b|ragtime/, 'Jazz'],
-		[/rock/, 'Rock'],
-		[/\bpop|popsong|lied|song/, 'Pop'],
-		[/volkslied|volksmusik|folk/, 'Volksmusik']
+		[/marsch|march/, 'Marsch', 'title'],
+		[/jazz|swing|\bblues\b|ragtime/, 'Jazz', 'title'],
+		[/\brock/, 'Rock'],
+		[/volkslied|volksmusik|\bfolk/, 'Volksmusik', 'title'],
+		[recent ? /\bpop|\b(lied|song)\b/ : /\bpop/, 'Pop']
 	];
-	for (const [pattern, genre] of rules) if (pattern.test(text) && has(genre)) return has(genre);
+	for (const [pattern, genre, titled] of rules) if ((pattern.test(about) || (titled && pattern.test(title))) && has(genre)) return has(genre);
 	// Classical works by their year: the usual epochs.
 	if (hints.year) {
-		const epoch = hints.year < 1750 ? 'Barock' : hints.year < 1820 ? 'Klassik' : hints.year < 1910 ? 'Romantik' : undefined;
+		const epoch = hints.year < 1750 ? 'Barock' : hints.year < 1820 ? 'Klassik' : hints.year < 1910 ? 'Romantik' : CONCERT_WORK.test(about) ? 'Moderne' : undefined;
 		if (epoch && has(epoch)) return has(epoch);
 	}
 	return undefined;

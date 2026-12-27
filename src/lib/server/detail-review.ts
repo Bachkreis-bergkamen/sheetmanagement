@@ -1,7 +1,10 @@
 import { mayBeOnImslp } from '#lib/music/imslp.ts';
+import type { ReviewField } from '#lib/music/review-card.ts';
 import { fillIns } from '#lib/repertoire/composer-tidy.ts';
+import { gapsOf as detailGaps } from '#lib/repertoire/details.ts';
 import { archiveWords } from './archive-words.ts';
 import { getLibrary, type LibraryPiece } from './library.ts';
+import { youtubeEnabled } from './youtube.ts';
 
 /**
  * "Vorschläge prüfen" (/stuecke/angaben/pruefen): the pieces with gaps the app may be able to
@@ -9,9 +12,7 @@ import { getLibrary, type LibraryPiece } from './library.ts';
  * a time; what someone confirms is saved by composer-tidy.ts, which only fills empty cells.
  */
 
-export type ReviewField = 'composer' | 'genre' | 'catalogue' | 'duration';
-
-/** What's missing and worth looking up. A catalogue number only for works that have one. */
+/** What's missing and worth looking up. A catalogue number only for works that have one, a recording only where YouTube can be asked. */
 function gapsOf(piece: LibraryPiece): ReviewField[] {
 	const { sheet } = piece;
 	if (!sheet) return [];
@@ -19,6 +20,7 @@ function gapsOf(piece: LibraryPiece): ReviewField[] {
 		composer: !piece.composer,
 		genre: !sheet.genre,
 		catalogue: !piece.catalogue && mayBeOnImslp({ composer: piece.composer, genre: sheet.genre, arranger: sheet.arranger }),
+		recording: youtubeEnabled() && detailGaps(piece, 'hoerbeispiel').length > 0,
 		duration: !sheet.duration
 	};
 	return (Object.keys(missing) as ReviewField[]).filter((field) => missing[field]);
@@ -55,6 +57,7 @@ export async function reviewPage() {
 				catalogue: piece.catalogue,
 				genre: piece.sheet?.genre,
 				arranger: piece.sheet?.arranger,
+				recording: piece.sheet?.duration ? undefined : piece.sheet?.recording,
 				gaps,
 				known: known.flatMap(({ id, field, value, source }) => (id === piece.id && value && source ? [{ field, value, source }] : []))
 			};

@@ -6,10 +6,14 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
+	import RecordingChoices from '#lib/components/RecordingChoices.svelte';
 	import WorkChoices from '#lib/components/WorkChoices.svelte';
 	import WorkHero from '#lib/components/WorkHero.svelte';
 	import { FormState } from '#lib/forms.svelte.ts';
+	import { findRecordings, NoSearchesLeftError, recordingCell } from '#lib/find-recordings.ts';
 	import * as t from '#lib/i18n/texts.ts';
+	import type { FoundRecording } from '#lib/music/recording-match.ts';
+	import { formatDuration } from '#lib/repertoire/duration.ts';
 	import { searchWorks, WikidataBusyError, type WorkCandidate } from '#lib/music/wikidata.ts';
 	import { splitSubtitle } from '#lib/music/piece-name.ts';
 	import { bestOf, describeWork, titleOf, type Proposal } from '#lib/music/work-lookup.ts';
@@ -91,8 +95,43 @@
 		return () => clearTimeout(timer);
 	});
 
+	/** Recordings of the piece, looked for once its name is settled; the best one is chosen when it clearly fits. */
+	let recordings = $state<FoundRecording[]>([]);
+	let recording = $state('');
+	let listening = $state<'busy' | 'none' | 'spent' | 'failed' | null>(null);
+	const heard = $derived(recordings.find(({ id }) => id === recording));
+	let listenKey = '';
+	async function listen() {
+		if (!data.recordings || !values.title.trim()) return;
+		const asked = [values.title, values.composer, values.arranger].join('|');
+		if (asked === listenKey) return;
+		listenKey = asked;
+		listening = 'busy';
+		try {
+			const found = await findRecordings(values);
+			if (asked !== listenKey) return;
+			recordings = found;
+			listening = found.length ? null : 'none';
+		} catch (error) {
+			if (asked !== listenKey) return;
+			recordings = [];
+			listenKey = '';
+			listening = error instanceof NoSearchesLeftError ? 'spent' : 'failed';
+		}
+		choose(recordings.find(({ fits }) => fits));
+	}
+	/** Its length goes along into "Dauer", unless someone typed one or the arrangement is another. */
+	function choose(found: FoundRecording | undefined) {
+		recording = found?.id ?? '';
+		if (values.duration.trim() && marks.duration !== 'youtube') return;
+		values.duration = found?.lengthFits ? formatDuration(found.seconds) : '';
+		if (values.duration) marks.duration = 'youtube';
+		else delete marks.duration;
+	}
+
 	async function check() {
 		checking = true;
+		void listen();
 		await tick();
 		checkCard?.focus();
 	}
@@ -106,6 +145,7 @@
 			const { proposals } = await describeWork(work.id, { title, composer: values.composer, genres: data.genres, knownComposers: data.composers });
 			for (const field of Object.keys(marks) as Field[]) values[field] = '';
 			marks = {};
+			listenKey = '';
 			values.title = title;
 			length = null;
 			for (const found of bestOf(proposals)) {
@@ -130,6 +170,7 @@
 		// Nothing of a work picked before belongs to this piece.
 		for (const field of Object.keys(marks) as Field[]) values[field] = '';
 		marks = {};
+		listenKey = '';
 		length = null;
 		portraitOf = values.composer;
 		await check();
@@ -209,7 +250,10 @@
 						aria-label={columns[field]}
 						placeholder={field === 'duration' ? t.pieceEditor.durationHint : undefined}
 						autocomplete="off"
-						onchange={() => field === 'composer' && (portraitOf = values.composer)}
+						onchange={() => {
+							if (field === 'composer') portraitOf = values.composer;
+							if (field === 'composer' || field === 'arranger') void listen();
+						}}
 					/>
 					{#if field === 'subtitle' && split}
 						<small class="offer">
@@ -219,7 +263,7 @@
 					{/if}
 					{#if field === 'composer'}<ComposerUsual value={values.composer} use={(name) => (values.composer = portraitOf = name)} />{/if}
 					{#if marks[field]}<small class="mark"><Icon name="sparkle" size={14} />{tx.from(t.suggest.sources[marks[field]])}</small>{/if}
-					{#if field === 'duration' && length && values.duration !== length.value}
+					{#if field === 'duration' && length && !marks.duration && values.duration !== length.value}
 						<small class="offer">
 							{tx.originalLength(length.value, t.suggest.sources[length.source])}
 							<button class="btn ghost small" type="button" onclick={() => length && (values.duration = length.value)}>{t.suggest.apply}</button>
@@ -227,6 +271,16 @@
 					{/if}
 				</label>
 			{/each}
+			{#if data.recordings}
+				<div class="wide" aria-busy={listening === 'busy'}>
+					{#if recordings.length}
+						<RecordingChoices {recordings} chosen={recording} choose={(id) => choose(recordings.find((each) => each.id === id))} />
+					{:else if listening}
+						<p class="ui-hint" role="status">{{ busy: t.suggest.searchingRecordings, none: t.suggest.noRecordings, spent: t.suggest.youtubeSpent, failed: t.suggest.videoFailed }[listening]}</p>
+					{/if}
+					{#if heard}<input type="hidden" name="recording" value={recordingCell(heard)} />{/if}
+				</div>
+			{/if}
 			<div class="actions wide">
 				{#if data.canAddMusic}
 					<button class="btn" name="withFolder" value="1" disabled={saving.busy}><Icon name="folder" size={16} />{tx.saveWithMusic}</button>

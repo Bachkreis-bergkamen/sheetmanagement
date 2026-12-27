@@ -8,6 +8,8 @@
 	import { config } from '#lib/config/index.ts';
 	import { composerAsUsual, searchWorks, suggestGenre, WikidataBusyError, type WorkCandidate } from '#lib/music/wikidata.ts';
 	import { describeWork } from '#lib/music/work-lookup.ts';
+	import { findRecordings, NoSearchesLeftError, recordingCell } from '#lib/find-recordings.ts';
+	import { formatDuration } from '#lib/repertoire/duration.ts';
 	import type { NamingRules } from '#lib/config/index.ts';
 	import { videoLength as lengthOf } from '#lib/video-length.ts';
 	import { parseRecordings } from '#lib/repertoire/recordings.ts';
@@ -59,6 +61,8 @@
 		source: 'score' | 'both' | 'parts' | 'wikidata' | 'imslp' | 'archive' | 'youtube';
 		/** False: listed, but not ticked by itself (the original's length). */
 		sure?: boolean;
+		/** A recording by its name; `value` is the link that goes into the form. */
+		label?: string;
 	}
 
 	let suggestions = $state<Suggestion[]>([]);
@@ -149,9 +153,14 @@
 				await lookUp();
 				pickEmpty();
 			}
+			if (videoLength && values.title?.trim() && !valueOf('recording')) {
+				auto = t.suggest.steps.recordings;
+				await fromYoutube();
+				pickEmpty();
+			}
 			// Only a single Hörbeispiel tells the piece's length: with several (movements, versions)
 			// one video isn't the whole piece, and the editor offers their sum instead.
-			const recordings = videoLength ? parseRecordings(valueOf('recording')) : [];
+			const recordings = videoLength && !suggestions.some((s) => s.field === 'duration' && s.source === 'youtube') ? parseRecordings(valueOf('recording')) : [];
 			const found = recordings.length === 1 ? recordings[0].youtube : undefined;
 			if (found) {
 				auto = t.suggest.steps.video;
@@ -302,6 +311,21 @@
 		}
 	}
 
+	/** Recordings to listen to and choose from; the best one's length goes with it. */
+	async function fromYoutube() {
+		busy = 'video';
+		try {
+			const found = await findRecordings({ title: values.title, composer: valueOf('composer'), arranger: valueOf('arranger') });
+			add(found.map((each) => ({ field: 'recording', value: recordingCell(each), label: `${each.title} · ${each.channel} · ${formatDuration(each.seconds)}`, source: 'youtube', sure: each.fits })));
+			const [best] = found;
+			if (best?.fits) add([{ field: 'duration', value: formatDuration(best.seconds), source: 'youtube', sure: best.lengthFits }]);
+		} catch (error) {
+			say(error instanceof NoSearchesLeftError ? t.suggest.youtubeSpent : t.suggest.videoFailed);
+		} finally {
+			busy = null;
+		}
+	}
+
 	// The Hörbeispiel's length: a recording is rarely the orchestra's exact length, so a suggestion.
 	async function fromVideo(id: string) {
 		busy = 'video';
@@ -359,7 +383,7 @@
 				<label>
 					<input type="checkbox" bind:group={ticked} value={pick.field} />
 					<span class="field">{columns[pick.field]}</span>
-					<span class="value">{pick.value}</span>
+					<span class="value">{pick.label ?? pick.value}</span>
 					<span class="from">{t.suggest.sources[pick.source]}</span>
 				</label>
 			{/each}
@@ -391,7 +415,9 @@
 			{#each listed as suggestion (suggestion.field + suggestion.value)}
 				<li>
 					<span class="field">{columns[suggestion.field]}</span>
-					<span class="value">{suggestion.value}</span>
+					<span class="value">
+						{#if suggestion.label}<a href={parseRecordings(suggestion.value)[0]?.url} target="_blank" rel="noopener noreferrer">{suggestion.label}</a>{:else}{suggestion.value}{/if}
+					</span>
 					<span class="from">{t.suggest.sources[suggestion.source]}</span>
 					{#if filled(suggestion)}
 						<span class="done"><Icon name="check" size={14} />{t.suggest.applied}</span>
