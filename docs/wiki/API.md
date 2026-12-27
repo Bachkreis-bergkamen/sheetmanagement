@@ -307,6 +307,8 @@ These serve the app's own pages. They need the **session cookie** of a signed-in
 | `GET /api/offline` | What the service worker keeps offline (feature *offline*) |
 | `GET /api/portraet`, `GET /api/filmbild` | Composer portraits and film stills for the piece pages |
 | `POST /api/meldungen` | A problem report about a piece or part |
+| `POST /api/stimmen/hochgeladen` | A part the archive lacks, as a PDF (`stueck`, `instrument`, `nummer`, `hinweis` in the address); it waits on `/meldungen` until confirmed |
+| `GET`, `DELETE /api/stimmen/hochgeladen/{id}` | The waiting PDF, for its sender and the librarians; its sender takes it back |
 | `POST`, `DELETE /api/push`, `POST /api/push/test` | This device's notifications |
 | `POST /api/ueben` | Practice seconds from the viewer (only with practice time on) |
 | `GET`, `PUT /api/ueben/notizen` | The member's own marks in their parts |

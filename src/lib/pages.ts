@@ -313,6 +313,9 @@ export const PAGES = {
 	'/api/portraet': { endpoint: true },
 	// Photos of a lent instrument: its borrower or a keeper, decided there.
 	'/api/leihinstrumente/[id]/[size]': { feature: 'lending', endpoint: true },
+	// Parts members upload for the archive: their sender's and the librarians' alone, decided there.
+	'/api/stimmen/hochgeladen': { endpoint: true },
+	'/api/stimmen/hochgeladen/[id]': { endpoint: true },
 	'/api/suche': { endpoint: true },
 	'/api/ueben': { endpoint: true },
 	'/api/ueben/notizen': { endpoint: true },

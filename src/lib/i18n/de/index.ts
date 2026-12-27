@@ -46,6 +46,7 @@ export { stories } from './stories.ts';
 export { audience } from './audience.ts';
 export { newcomers } from './newcomers.ts';
 export { gaps } from './gaps.ts';
+export { offers } from './offers.ts';
 export { scanWish } from './scanWish.ts';
 export { instrumentation } from './instrumentation.ts';
 export { myParts } from './myParts.ts';

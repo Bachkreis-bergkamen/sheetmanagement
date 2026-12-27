@@ -9,6 +9,7 @@ import type { DutySlot, DutyTake, Ride } from '#lib/duties/duties.ts';
 import type { Participant, Trip } from '#lib/trips/trips.ts';
 import type { Instrument, KeptList, ListEntry } from '#lib/trips/lists.ts';
 import type { Arrangement } from '#lib/trips/organising.ts';
+import type { Offer } from '#lib/offers/offers.ts';
 import type { Take } from '#lib/practice/takes.ts';
 import type { KummerMessage, KummerThread } from '#lib/kummer/kummer.ts';
 import type { PageMarks, PracticeDay, PushDevice, SentReminder, TourOutcome } from '#lib/server/db/types.ts';
@@ -151,6 +152,12 @@ export const practiceListData = (titles: string[]): MyData => (titles.length ? {
 export const rehearsalAskData = (asks: { concert: string; piece: string; passage: string; askedAt: string }[]): MyData =>
 	asks.length
 		? { [t.rehearsalAsks.data]: asks.map((ask) => ({ [t.rehearsalAsks.dataConcert]: ask.concert, [t.rehearsalAsks.dataPiece]: ask.piece, [t.rehearsalAsks.dataPassage]: ask.passage, [t.rehearsalAsks.dataAt]: ask.askedAt })) }
+		: {};
+
+/** Parts they uploaded for the archive, and what became of them. */
+export const offerData = (offers: Pick<Offer, 'pieceName' | 'part' | 'comment' | 'status' | 'note' | 'createdAt'>[]): MyData =>
+	offers.length
+		? { [t.offers.data]: offers.map((offer) => ({ [t.offers.dataPiece]: offer.pieceName, [t.offers.dataPart]: offer.part, [t.offers.dataComment]: offer.comment, [t.offers.dataStatus]: t.offers.status[offer.status], [t.offers.dataNote]: offer.note, [t.offers.dataAt]: offer.createdAt })) }
 		: {};
 
 /** The member's practice recordings (#666); the sound itself plays in the app. */

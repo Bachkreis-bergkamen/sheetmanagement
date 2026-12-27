@@ -173,6 +173,10 @@ const demoFetch: typeof fetch = async (input, init) => {
 	const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
 	if (url.pathname.startsWith('/drive/v3/files')) return drive(url, method, body, new Headers(init?.headers).get('range'));
 	if (url.pathname.startsWith('/upload/drive/v3/files')) return upload(url, body, new Headers(init?.headers).get('origin') ?? '');
+	if (method === 'PUT' && url.pathname.startsWith('/demo/hochladen/')) {
+		const file = finishDemoUpload(url.pathname.split('/').at(-1)!, init?.body instanceof Blob ? new Uint8Array(await init.body.arrayBuffer()) : undefined);
+		return file ? json(file) : notFound('Upload not found');
+	}
 	if (url.pathname.startsWith('/calendar/v3/')) return calendar(url, method, body);
 	return notFound();
 };

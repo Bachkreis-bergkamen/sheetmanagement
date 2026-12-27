@@ -5,13 +5,14 @@ import { fileWords } from '#lib/music/instrument-label.ts';
 import { placeholderName } from '#lib/music/naming.ts';
 import { partBoard, type Board } from '#lib/music/part-board.ts';
 import { pieceFolderName } from '#lib/music/piece-name.ts';
+import { withoutStatusWord } from '#lib/music/status-word.ts';
 import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
 import { getArchiveIndex, putInArchiveIndex } from './archive-index.ts';
 import { requireRight } from './auth/index.ts';
 import { canConnectDrive, driveAccount, driveAccountClient } from './drive-account.ts';
 import type { IndexedFile, IndexedPiece } from './drive-index.ts';
 import { GoogleApiError } from './google/client.ts';
-import { createFolder, createGoogleDoc, downloadRevision, isFolderLike, keepRevision, listChildren, liveFile, ORIGINAL, originalRevision, renameFile, startUpload, trashFile } from './google/drive.ts';
+import { createFolder, createGoogleDoc, downloadRevision, isFolderLike, keepRevision, listChildren, liveFile, ORIGINAL, originalRevision, renameFile, sendUpload, startUpload, trashFile } from './google/drive.ts';
 import { getLibrary, type LibraryPiece } from './library.ts';
 import { checkUploadNames, partOfName, slotName } from './naming.ts';
 import { getMusicConfig } from './repertoire.ts';
@@ -164,6 +165,37 @@ export async function beginUpload(
 	return { url, name, replaces: !!same, replacedId: same?.id };
 }
 
+/**
+ * Whether a part can be added to the piece from outside the board: it has a folder with files
+ * directly in it. One kept as a folder per movement would show only the new file from then on.
+ */
+export const takesParts = (piece: LibraryPiece) => driveWriteEnabled() && !!piece.detail?.parts.some((part) => part.section === '');
+
+/** The convention's file name for a part ("Horn II"); undefined when the words name none. */
+export const partFileName = (piece: LibraryPiece, part: string) => (piece.detail ? slotName(piece.detail, part) : undefined);
+
+/**
+ * A part a member uploaded and someone who looks after the archive confirmed (offers.ts, which
+ * checks the right): its PDF goes into the piece folder under the convention's name. A file there
+ * marked as empty or incomplete for the very same part becomes this one (its old content stays
+ * in Drive's history); a "- FEHLT" placeholder goes into the bin.
+ */
+export async function addPartFile(piece: LibraryPiece, part: string, content: Blob, origin: string): Promise<string> {
+	if (!piece.detail || !takesParts(piece)) throw new FolderError(409, t.pieceFolder.noFolder);
+	const name = partName(piece, part);
+	const pdfs = piece.detail.parts.filter((each) => each.section === '' && each.mimeType === PDF);
+	const named = (file: string) => file.toLowerCase() === name.toLowerCase();
+	const there = pdfs.find((each) => named(each.fileName));
+	if (there) throw new FolderError(409, t.offers.taken(there.fileName));
+	const gap = pdfs.find((each) => each.status !== 'ok' && named(withoutStatusWord(each.fileName, each.status, config.naming)));
+	const client = (!gap && (await driveAccountClient())) || getGoogle().client;
+	const session = await startUpload(client, { name, mimeType: PDF, size: content.size, folderId: piece.detail.id, replaceId: gap?.id }, origin);
+	await sendUpload(client, session, content);
+	// It's in Drive: a refresh that fails now must not make it look as if it weren't.
+	await refreshPieceFolder(piece).catch((cause) => console.error('Reading the piece folder again failed:', cause));
+	return name;
+}
+
 /** The scan as it was before the app straightened it, to stream on; the browser uploads it again with `restore`. */
 export async function originalScan(locals: App.Locals, pieceId: string, fileId: string): Promise<Response> {
 	const file = ownFile(await pieceFor(locals, pieceId), fileId);
@@ -178,8 +210,7 @@ export async function originalScan(locals: App.Locals, pieceId: string, fileId: 
  * the cached archive. A "- FEHLT" placeholder whose part has just been uploaded goes into the bin.
  * Returns the folder as it is now.
  */
-async function refreshPieceFolder(locals: App.Locals, pieceId: string): Promise<IndexedPiece | undefined> {
-	const piece = await pieceFor(locals, pieceId);
+async function refreshPieceFolder(piece: LibraryPiece): Promise<IndexedPiece | undefined> {
 	if (!piece.detail) return;
 	const index = (await getArchiveIndex()).value;
 	const indexed = index.pieces.find((other) => other.folderId === piece.detail!.id);
@@ -207,7 +238,7 @@ async function refreshPieceFolder(locals: App.Locals, pieceId: string): Promise<
  * after the change may still show the old files: the board shows this one instead.
  */
 export async function liveBoard(locals: App.Locals, pieceId: string, instrumentation?: string): Promise<Board | null> {
-	const folder = await refreshPieceFolder(locals, pieceId);
+	const folder = await refreshPieceFolder(await pieceFor(locals, pieceId));
 	if (!folder) return null;
 	const music = await getMusicConfig();
 	const [detail] = buildCatalog({ version: 3, archiveFolderId: '', builtAt: '', requestCount: 0, pieces: [folder], programs: [], categoryFiles: [] }, config).pieces;
@@ -225,7 +256,7 @@ export async function addPlaceholder(locals: App.Locals, pieceId: string, part: 
 	const there = piece.detail.parts.some((p) => p.status === 'missing' && p.label === part);
 	if (there || files.some((file) => file.name.toLowerCase() === name.toLowerCase())) throw new FolderError(409, t.pieceFolder.placeholderExists(name));
 	await createGoogleDoc(getGoogle().client, name, piece.detail.id);
-	await refreshPieceFolder(locals, pieceId);
+	await refreshPieceFolder(piece);
 	return name;
 }
 
