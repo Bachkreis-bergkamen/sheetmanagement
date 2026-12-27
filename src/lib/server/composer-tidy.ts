@@ -5,6 +5,7 @@ import { daysBefore } from '#lib/days.ts';
 import { fillIns, renameInContents, renameInList, spellingGroups, spellingsIn } from '#lib/repertoire/composer-tidy.ts';
 import { formatDuration, parseDuration } from '#lib/repertoire/duration.ts';
 import { listItems, splitList, tidyList } from '#lib/repertoire/lists.ts';
+import { tidyRecordings } from '#lib/repertoire/recordings.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { readState, recordIn, stringsIn, writeState } from './app-state.ts';
 import { getLibrary, type LibraryPiece } from './library.ts';
@@ -23,7 +24,7 @@ interface ChangedCell {
 	tab: Tab;
 	/** Finds the row again: its folder or title; in a programme the concert, position and piece. */
 	row: string;
-	column: 'composer' | 'genre' | 'contents' | 'catalogue' | 'duration';
+	column: 'composer' | 'genre' | 'contents' | 'catalogue' | 'recording' | 'duration';
 	before: string;
 	after: string;
 }
@@ -118,6 +119,7 @@ const FILLABLE = {
 	composer: tidyList,
 	genre: tidyList,
 	catalogue: (text: string) => text,
+	recording: (text: string) => tidyRecordings(text) ?? '',
 	duration: (text: string) => formatDuration(parseDuration(text) ?? 0).replace(/^0:00$/, '')
 } satisfies Partial<Record<ChangedCell['column'], (text: string) => string>>;
 const isFillable = (field: string): field is keyof typeof FILLABLE => Object.hasOwn(FILLABLE, field);

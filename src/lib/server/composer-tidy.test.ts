@@ -86,6 +86,9 @@ describe('missing details', () => {
 		expect(await one('catalogue', 'BWV 1068')).toMatchObject({ filled: 1 });
 		expect(sheet.tabs.pieces![0]).toMatchObject({ duration: '7:00', catalogue: 'BWV 1068' });
 		expect(await one('duration', 'lang')).toMatchObject({ status: 400 });
+		expect(await one('recording', 'https://youtu.be/aqz-KE-bpKQ?si=x 3:45')).toMatchObject({ filled: 1 });
+		expect(sheet.tabs.pieces![0].recording).toBe('https://www.youtube.com/watch?v=aqz-KE-bpKQ 3:45');
+		expect(await one('recording', 'javascript:alert(1)')).toMatchObject({ status: 400 });
 	});
 
 	it('writes no other column', async () => {

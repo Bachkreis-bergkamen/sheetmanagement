@@ -17,7 +17,7 @@ export type ProposalField = 'subtitle' | 'composer' | 'composerFull' | 'catalogu
 export interface Proposal {
 	field: ProposalField;
 	value: string;
-	source: 'wikidata' | 'imslp';
+	source: 'wikidata' | 'imslp' | 'youtube';
 	/** False for what is often wrong for this orchestra: the original's length, when it plays an arrangement. */
 	sure: boolean;
 }

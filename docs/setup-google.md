@@ -218,9 +218,9 @@ None of these is needed to start; `/einstellungen/status` lists the ones that ar
 
 `CALENDAR_WRITE=true`, with the calendar shared with the service account as **Make changes to events** (step 4). People with the right "termine.planen" can then add a concert, rehearsal or Generalprobe on **Kalender** (button "Termin"); it goes straight into the Google Calendar. Without it the app only reads the calendar and the form says what's missing.
 
-### YouTube durations
+### YouTube recordings and durations
 
-`YOUTUBE_API_KEY`: lets the piece editor suggest a piece's duration from its Hörbeispiel video. Free.
+`YOUTUBE_API_KEY`: lets the app suggest recordings for a piece and take its duration from the video. Free; YouTube allows 100 searches a day, so what was found is kept for a month.
 
 1. In the Cloud project from step 1: **APIs & Services → Library**, search **YouTube Data API v3**, **Enable**.
 2. **APIs & Services → Credentials → Create credentials → API key**.

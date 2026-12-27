@@ -101,7 +101,7 @@ describe('composerAsUsual', () => {
 });
 
 describe('suggestGenre', () => {
-	const genres = ['Barock', 'Klassik', 'Romantik', 'Filmmusik', 'Musical', 'Weihnachten', 'Pop'];
+	const genres = ['Barock', 'Klassik', 'Romantik', 'Moderne', 'Filmmusik', 'Musical', 'Oper', 'Marsch', 'Rock', 'Volksmusik', 'Weihnachten', 'Pop'];
 	it.each([
 		[{ kinds: ['Film'] }, 'Filmmusik'],
 		[{ kinds: ['Musical'] }, 'Musical'],
@@ -110,7 +110,17 @@ describe('suggestGenre', () => {
 		[{ year: 1788 }, 'Klassik'],
 		[{ year: 1883 }, 'Romantik'],
 		[{ year: 1995 }, undefined],
-		[{ kinds: ['Ballett'] }, undefined]
+		[{ kinds: ['Ballett'] }, undefined],
+		// Whole words: baroque isn't rock, a folk song isn't a pop song.
+		[{ kinds: ['Barockmusik'], year: 1721 }, 'Barock'],
+		[{ kinds: ['Volkslied'] }, 'Volksmusik'],
+		[{ kinds: ['Lied'], year: 1815 }, 'Klassik'],
+		[{ kinds: ['Lied'], year: 1976 }, 'Pop'],
+		[{ kinds: ['Sinfonie'], year: 1937 }, 'Moderne'],
+		// A title names operas and ballets that the piece isn't.
+		[{ title: 'Phantom der Oper' }, undefined],
+		[{ title: 'Sandpaper Ballet' }, undefined],
+		[{ title: 'Radetzky-Marsch' }, 'Marsch']
 	])('%j → %s', (hints, expected) => {
 		expect(suggestGenre(hints, genres)).toBe(expected);
 	});

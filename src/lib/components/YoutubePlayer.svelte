@@ -9,8 +9,22 @@
 	 * youtube-nocookie, which sets no cookies before the video runs. Changing `start` while it
 	 * plays jumps there. `controls` shows under the running video, with its frame to send messages to.
 	 */
-	let { youtube, start, title, controls }: { youtube: string; start?: number; title: string; controls?: Snippet<[HTMLIFrameElement]> } = $props();
-	let playing = $state(false);
+	let {
+		youtube,
+		start,
+		title,
+		controls,
+		plays = false
+	}: {
+		youtube: string;
+		start?: number;
+		title: string;
+		controls?: Snippet<[HTMLIFrameElement]>;
+		/** Someone pressed play already, on the button that brought the player up. */
+		plays?: boolean;
+	} = $props();
+	// svelte-ignore state_referenced_locally
+	let playing = $state(plays);
 	let frame = $state<HTMLIFrameElement>();
 </script>
 

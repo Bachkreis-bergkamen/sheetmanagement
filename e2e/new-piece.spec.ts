@@ -40,15 +40,25 @@ test('a new piece: its name is enough, the rest is suggested and checked', async
 	await expect(page.getByLabel('Komponist', { exact: true })).toHaveValue('Jean Sibelius');
 	await expect(page.getByLabel('Werkverzeichnis')).toHaveValue('Op. 26');
 	await expect(page.getByLabel('Genre')).toHaveValue('Romantik');
-	// The original's length is offered, not filled in: an arrangement is often shorter.
+	// The recording that clearly fits is chosen, and its length goes with it.
+	const recordings = page.getByRole('group', { name: 'Welche Aufnahme passt?' });
+	await expect(recordings.getByRole('radio', { name: /Jean Sibelius: Finlandia/ })).toBeChecked();
+	await expect(page.getByLabel('Dauer')).toHaveValue('3:45');
+	// Without it, the original's length is offered, not filled in: an arrangement is often shorter.
+	await recordings.getByRole('radio', { name: 'Keine davon' }).check();
 	await expect(page.getByLabel('Dauer')).toHaveValue('');
 	await page.getByRole('button', { name: 'Übernehmen' }).click();
+	await expect(page.getByLabel('Dauer')).toHaveValue('8:00');
+	await recordings.getByRole('radio', { name: /Jean Sibelius: Finlandia/ }).check();
 	await expect(page.getByLabel('Dauer')).toHaveValue('8:00');
 	await page.getByLabel('Untertitel').fill('Tondichtung');
 	await expectAccessible(page);
 	await page.getByRole('button', { name: /^(Anlegen|Ohne Noten anlegen)$/ }).click();
 	await expect(page).toHaveURL(/\/stuecke\/s-finlandia$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Finlandia' })).toBeVisible();
+
+	await open(page, '/stuecke/s-finlandia/bearbeiten');
+	await expect(page.locator('textarea[name=recording]')).toHaveValue(/watch\?v=aqz-KE-bpKQ 3:45$/);
 
 	await open(page, '/stuecke?suche=tondichtung');
 	await expect(page.getByRole('link', { name: /Finlandia/ })).toContainText('Tondichtung');
@@ -78,6 +88,7 @@ test('missing details are confirmed one piece at a time, and a step is undone', 
 	await expect(take).toBeVisible();
 	await expectAccessible(page);
 	const first = await page.getByRole('heading', { level: 2 }).textContent();
+	await expect(page.getByRole('group', { name: 'Welche Aufnahme passt?' }).getByRole('radio').first()).toBeChecked();
 	await take.click();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2 })).not.toHaveText(first!);
