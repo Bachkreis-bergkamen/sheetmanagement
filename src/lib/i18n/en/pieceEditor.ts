@@ -32,6 +32,9 @@ export const pieceEditor: Texts['pieceEditor'] = {
 		'bad-duration': "The duration can't be read. Possible are e.g. 7:30, 7 min. or 1:02:00."
 	},
 	durationHint: 'e.g. 7:30',
+	subtitleHint: 'e.g. From the New World',
+	splitOffer: (title: string, subtitle: string) => `Split into “${title}” and “${subtitle}”?`,
+	split: 'Split',
 	composerHint: 'several with commas: Mozart, Haydn',
 	composerFullHint: 'e.g. Ludwig van Beethoven, for the music report',
 	/** Medleys and suites: one song per line, the composers come from there. */

@@ -156,7 +156,7 @@ function buildLibrary(
 			title,
 			composer,
 			catalogue,
-			search: searchText(title, composer, catalogue, row?.arranger, row?.genre, detail.search),
+			search: searchText(title, row?.subtitle, composer, catalogue, row?.arranger, row?.genre, detail.search),
 			detail,
 			sheet: row,
 			playedAt: []
@@ -175,7 +175,7 @@ function buildLibrary(
 			programs: [],
 			partCount: 0,
 			status: 'none',
-			search: searchText(row.title, row.composer ?? contentsComposers(row.contents), row.catalogue, row.arranger, row.genre),
+			search: searchText(row.title, row.subtitle, row.composer ?? contentsComposers(row.contents), row.catalogue, row.arranger, row.genre),
 			sheet: row,
 			playedAt: []
 		});

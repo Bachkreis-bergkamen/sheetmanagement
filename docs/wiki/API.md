@@ -319,6 +319,7 @@ These serve the app's own pages. They need the **session cookie** of a signed-in
 | Method and address | Right |
 |---|---|
 | `GET /api/orte?q=` | `termine.planen` or `archiv.bearbeiten`: place suggestions |
+| `GET /api/werke?titel=&komponist=` | `stuecke.bearbeiten` or `archiv.bearbeiten`: a work's catalogue number, duration and epoch from IMSLP |
 | `GET /api/imslp?stueck=`, `GET /api/youtube/{id}` | `stuecke.bearbeiten`: missing parts on IMSLP, a video's length |
 | `GET /kalender/{id}/musikfolge.csv` | `programme.bearbeiten`: the GEMA music list |
 | `GET /kalender/{id}/karten/gaeste.csv`, `GET`, `POST /api/einlass/{concert}` | `karten.verwalten`: guest list, the door app |

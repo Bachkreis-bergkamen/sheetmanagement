@@ -33,6 +33,10 @@ export const pieceEditor = {
 		'bad-duration': 'Die Dauer ist nicht lesbar. Möglich sind z. B. 7:30, 7 Min. oder 1:02:00.'
 	},
 	durationHint: 'z. B. 7:30',
+	subtitleHint: 'z. B. Aus der Neuen Welt',
+	/** The title holds the subtitle too: offered to take apart. Programmes follow the new title. */
+	splitOffer: (title: string, subtitle: string) => `Aufteilen in „${title}“ und „${subtitle}“?`,
+	split: 'Aufteilen',
 	composerHint: 'mehrere mit Komma: Mozart, Haydn',
 	composerFullHint: 'z. B. Ludwig van Beethoven – für die GEMA-Meldung',
 	/** Medleys and suites: one song per line, the composers come from there. */

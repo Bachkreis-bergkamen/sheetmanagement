@@ -2,7 +2,8 @@ import { fail } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { daysBefore } from '#lib/days.ts';
-import { fillIns, renameInContents, renameInList, spellingGroups, spellingsIn, type FillField } from '#lib/repertoire/composer-tidy.ts';
+import { fillIns, renameInContents, renameInList, spellingGroups, spellingsIn } from '#lib/repertoire/composer-tidy.ts';
+import { formatDuration, parseDuration } from '#lib/repertoire/duration.ts';
 import { listItems, splitList, tidyList } from '#lib/repertoire/lists.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { readState, recordIn, stringsIn, writeState } from './app-state.ts';
@@ -22,7 +23,7 @@ interface ChangedCell {
 	tab: Tab;
 	/** Finds the row again: its folder or title; in a programme the concert, position and piece. */
 	row: string;
-	column: 'composer' | 'genre' | 'contents';
+	column: 'composer' | 'genre' | 'contents' | 'catalogue' | 'duration';
 	before: string;
 	after: string;
 }
@@ -104,11 +105,22 @@ async function writeCells(tab: Tab, pick: (values: Values, key: string) => Parti
 	);
 }
 
+/** Remembers a step for undoing it, and gives back its id. */
 async function keep(step: Pick<Step, 'kind' | 'names' | 'cells'>, confirmed: string[] = []) {
 	const state = await kept();
 	const done = { id: crypto.randomUUID(), at: new Date().toISOString(), ...step };
 	await writeState(KEY, { steps: [done, ...state.steps].slice(0, KEPT_STEPS), confirmed: [...new Set([...state.confirmed, ...confirmed])] } satisfies Kept);
+	return done.id;
 }
+
+/** What can be filled in many pieces at once, and how each is written in the archive. */
+const FILLABLE = {
+	composer: tidyList,
+	genre: tidyList,
+	catalogue: (text: string) => text,
+	duration: (text: string) => formatDuration(parseDuration(text) ?? 0).replace(/^0:00$/, '')
+} satisfies Partial<Record<ChangedCell['column'], (text: string) => string>>;
+const isFillable = (field: string): field is keyof typeof FILLABLE => Object.hasOwn(FILLABLE, field);
 
 const texts = (data: FormData, name: string) => data.getAll(name).map((value) => String(value).trim().slice(0, 300));
 
@@ -145,11 +157,12 @@ export const fillCells = (data: FormData) =>
 	saving(async () => {
 		const ids = texts(data, 'id');
 		const fields = texts(data, 'feld');
-		const values = texts(data, 'wert').map(tidyList);
-		if (!ids.length || fields.length !== ids.length || values.length !== ids.length) return t.composerTidy.choose;
-		if (fields.some((field) => field !== 'composer' && field !== 'genre') || values.some((value) => !value)) return t.composerTidy.choose;
+		const typed = texts(data, 'wert');
+		if (!ids.length || fields.length !== ids.length || typed.length !== ids.length || !fields.every(isFillable)) return t.composerTidy.choose;
+		const values = typed.map((value, i) => FILLABLE[fields[i]](value));
+		if (values.some((value) => !value)) return t.composerTidy.choose;
 		const { piecesById } = await getLibrary();
-		const wanted = new Map<string, Partial<Record<FillField, string>>>();
+		const wanted = new Map<string, Partial<Record<keyof typeof FILLABLE, string>>>();
 		ids.forEach((id, i) => {
 			const sheet = piecesById.get(id)?.sheet;
 			if (!sheet) return;
@@ -160,8 +173,7 @@ export const fillCells = (data: FormData) =>
 			Object.fromEntries(Object.entries(wanted.get(key) ?? {}).filter(([column]) => !row[column]?.trim()))
 		);
 		if (!cells.length) return t.composerTidy.changed;
-		await keep({ kind: 'fill', names: [], cells });
-		return { filled: cells.length };
+		return { filled: cells.length, step: await keep({ kind: 'fill', names: [], cells }) };
 	});
 
 /** "Stimmt so": these spellings aren't asked about again. */
