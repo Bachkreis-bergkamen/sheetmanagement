@@ -199,7 +199,7 @@
 			</label>
 			{#if similar.length}<div class="wide">{@render alreadyThere()}</div>{/if}
 			{#each FIELDS as field (field)}
-				<label class="field" class:suggested={!!marks[field]} oninput={() => delete marks[field]}>
+				<label class="field" class:wide={field === 'subtitle'} class:suggested={!!marks[field]} oninput={() => delete marks[field]}>
 					{columns[field]}
 					<input
 						name={field}
@@ -319,7 +319,7 @@
 
 	.check form {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 		gap: var(--space-4);
 		padding: var(--space-5);
 	}
