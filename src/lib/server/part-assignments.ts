@@ -27,8 +27,8 @@ function requireAssign(locals: App.Locals) {
 	if (!canAssign(locals)) error(locals.access.user || locals.auth === 'off' ? 403 : 401, t.messages.noRight);
 }
 
-/** The concerts an assignment can be for: coming ones with a row in the sheet, those playing the piece first. */
-function assignConcerts(library: Library, piece: LibraryPiece) {
+/** The concerts an assignment or a note can be for: coming ones with a row in the sheet, those playing the piece first. */
+export function concertChoices(library: Library, piece: LibraryPiece) {
 	return library.concerts
 		.filter((concert) => concert.sheet && !isPastConcert(concert, library.today))
 		.reverse()
@@ -46,7 +46,7 @@ function whoOptions(library: Library, access: AccessList | null) {
 }
 
 /** "Saxophon", "Anna Beispiel": an assignment's "Wer" as people read it. */
-export function whoLabel(who: string, access: AccessList | null): string {
+function whoLabel(who: string, access: AccessList | null): string {
 	if (forMember({ who })) return access?.membersByEmail.get(normalizeEmail(who))?.name || who;
 	const choices = parseInstruments(who, config);
 	return choices.length ? choices.map(formatInstrument).join(', ') : who;
@@ -90,7 +90,7 @@ export function assignmentEditor(library: Library, piece: LibraryPiece, assignme
 	return {
 		list: assignmentList(library, piece, assignments, access),
 		form: canWrite
-			? { who: whoOptions(library, access), parts: playableInstruments(config).map((name) => ({ value: name, label: instrumentLabel(name) })), numbers: PART_NUMBERS, concerts: assignConcerts(library, piece) }
+			? { who: whoOptions(library, access), parts: playableInstruments(config).map((name) => ({ value: name, label: instrumentLabel(name) })), numbers: PART_NUMBERS, concerts: concertChoices(library, piece) }
 			: null
 	};
 }
@@ -114,7 +114,7 @@ export async function addAssignment(pieceId: string, request: Request, locals: A
 	const options = whoOptions(library, access);
 	const checked = checkAssignment(
 		input,
-		{ who: [...options.instruments, ...options.members].map((option) => option.value), concerts: assignConcerts(library, piece).map((concert) => concert.value) },
+		{ who: [...options.instruments, ...options.members].map((option) => option.value), concerts: concertChoices(library, piece).map((concert) => concert.value) },
 		config
 	);
 	if ('problem' in checked) return fail(400, { assignError: t.partAssignments.problems[checked.problem] });

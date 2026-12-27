@@ -1,3 +1,4 @@
+import { addDays } from '#lib/days.ts';
 import { isAdminOnly, normalizeEmail, type AccessList } from '#lib/access/access.ts';
 import { eventPlaces, openDuties } from '#lib/duties/duties.ts';
 import { DEMO_ADMIN, DEMO_DESK_PARTNER, DEMO_MEMBER } from './demo/data.ts';
@@ -132,8 +133,6 @@ export async function myDuties(email: string) {
 		return [];
 	}
 }
-
-const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /**
  * The Herbstkonzert's jobs, partly taken (the demo member sets up), drinks for a rehearsal

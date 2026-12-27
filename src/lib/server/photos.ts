@@ -29,12 +29,8 @@ export async function answerPhotos(who: string, member: string, allowed: boolean
 	return true;
 }
 
-/**
- * For a date's page: the players of its orchestra who may not be shown, or haven't said, without
- * those excused. Only for those who see the sign-ups, and only before the date.
- */
-export async function photosForDate(event: ShownEvent, orchestra: string | undefined, locals: App.Locals, today: string) {
-	if (event.past || locals.auth !== 'on' || !locals.access.rights.has('anmeldungen.sehen')) return null;
+/** A date's players without those excused, each with their answer; null when the members can't be read. */
+async function answersAt(event: ShownEvent, orchestra: string | undefined, today: string) {
 	const [list, signups, consents] = await Promise.all([
 		getAccessList().catch(() => null),
 		isOn('signups') ? getSignups().catch(() => null) : null,
@@ -43,8 +39,18 @@ export async function photosForDate(event: ShownEvent, orchestra: string | undef
 	if (!list) return null;
 	const excused = new Set((signups?.byEvent.get(event.id) ?? []).filter((signup) => signup.answer === 'no').map((signup) => signup.email));
 	const players = countingMembers(list.members, orchestra, today).filter((member) => !isAdminOnly(member) && !excused.has(member.email));
-	const answered = players.map((member) => ({ name: member.name, answer: answerOf(consents.get(member.email)) }));
-	const notAllowed = byAnswer(answered.filter((player) => player.answer !== 'yes'));
+	return players.map((member) => ({ name: member.name, answer: answerOf(consents.get(member.email)) }));
+}
+
+/**
+ * For a date's page: the players of its orchestra who may not be shown, or haven't said, without
+ * those excused. Only for those who see the sign-ups, and only before the date.
+ */
+export async function photosForDate(event: ShownEvent, orchestra: string | undefined, locals: App.Locals, today: string) {
+	if (event.past || locals.auth !== 'on' || !locals.access.rights.has('anmeldungen.sehen')) return null;
+	const players = await answersAt(event, orchestra, today);
+	if (!players) return null;
+	const notAllowed = byAnswer(players.filter((player) => player.answer !== 'yes'));
 	return { players: players.length, notAllowed, href: '/fotoerlaubnis' };
 }
 
@@ -53,13 +59,6 @@ export async function photosForDate(event: ShownEvent, orchestra: string | undef
  * name; those who said they wouldn't come left out. Null when the members can't be read.
  */
 export async function notShownAt(event: ShownEvent, orchestra: string | undefined, today: string): Promise<string[] | null> {
-	const [list, signups, consents] = await Promise.all([
-		getAccessList().catch(() => null),
-		isOn('signups') ? getSignups().catch(() => null) : null,
-		photoConsents()
-	]);
-	if (!list) return null;
-	const excused = new Set((signups?.byEvent.get(event.id) ?? []).filter((signup) => signup.answer === 'no').map((signup) => signup.email));
-	const players = countingMembers(list.members, orchestra, today).filter((member) => !isAdminOnly(member) && !excused.has(member.email));
-	return byAnswer(players.map((member) => ({ name: member.name, answer: answerOf(consents.get(member.email)) })).filter((player) => player.answer !== 'yes')).map((player) => player.name);
+	const players = await answersAt(event, orchestra, today);
+	return players && byAnswer(players.filter((player) => player.answer !== 'yes')).map((player) => player.name);
 }

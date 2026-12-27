@@ -3,8 +3,7 @@ import { isScanWish, reportSubject, submitterEmail, type ReportKind } from '#lib
 import * as t from '#lib/i18n/texts.ts';
 import { peopleWithRight } from '#lib/reminders/reminders.ts';
 import { authConfig } from './auth/index.ts';
-import { runInBackground } from './env.ts';
-import { notify, pushReady } from './push/index.ts';
+import { notify, notifyLater } from './push/index.ts';
 import { getAccessList } from './repertoire.ts';
 
 /**
@@ -14,19 +13,14 @@ import { getAccessList } from './repertoire.ts';
  */
 
 /** Who looks after reports, as on /meldungen. */
-export const REPORT_RIGHT = 'stuecke.bearbeiten';
-
-function send(what: string, work: () => Promise<unknown>) {
-	if (!pushReady()) return;
-	runInBackground(work().catch((error) => console.error(`${what} failed:`, error)));
-}
+const REPORT_RIGHT = 'stuecke.bearbeiten';
 
 /**
  * "Neue Meldung – Avengers: Trompete 1 – Seiten fehlen" to the organisers, not the one who reported it;
  * a scan wish, already on the scanning team's list, says so and leads there.
  */
 export function announceReport(report: { id: string; pieceName: string; part: string; kind: ReportKind }, by: string, { wish = false } = {}) {
-	send('Announcing a new report', async () => {
+	notifyLater('Announcing a new report', async () => {
 		const auth = authConfig();
 		const me = normalizeEmail(by);
 		const people = peopleWithRight(await getAccessList(), auth.mode === 'on' ? auth.bootstrapAdmins : [], REPORT_RIGHT).filter((email) => email !== me);
@@ -43,7 +37,7 @@ export function announceReport(report: { id: string; pieceName: string; part: st
 export function announceDone(report: { id: string; pieceId: string; pieceName: string; part: string; kind: ReportKind; reportedBy: string }, by: string) {
 	const reporter = submitterEmail(report.reportedBy);
 	if (!reporter || reporter === normalizeEmail(by)) return;
-	send('Announcing a done report', () =>
+	notifyLater('Announcing a done report', () =>
 		notify([reporter], {
 			title: isScanWish(report) ? t.reports.push.wishDoneTitle : t.reports.push.doneTitle,
 			body: t.reports.push.body(report.pieceName, reportSubject(report)).slice(0, 200),

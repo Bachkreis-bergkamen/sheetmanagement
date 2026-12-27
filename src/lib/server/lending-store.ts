@@ -2,7 +2,7 @@ import type { InstrumentLoan, LendInstrument, LoanWish, NewInstrumentLoan, NewLe
 import type { InstrumentPhoto, NewInstrumentPhoto } from '#lib/lending/photos.ts';
 import type { NewServiceEntry, ServiceEntry } from '#lib/lending/service.ts';
 import type { D1 } from './db/sql.ts';
-import { SqlTables } from './db/tables.ts';
+import { rowId, SqlTables } from './db/tables.ts';
 
 /**
  * Where the instruments the orchestra lends out are kept (#296): in D1 with plain SQL on a
@@ -156,7 +156,6 @@ const toLoan = (row: LoanRow): InstrumentLoan => ({
 });
 
 const instrumentData = ({ kind: _, status: __, ...rest }: NewLendInstrument): InstrumentData => rest;
-const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 const LATEST = 'ORDER BY from_day DESC, created_at DESC';
 
 export class SqlLendingStore extends SqlTables implements LendingStore {
@@ -175,7 +174,7 @@ export class SqlLendingStore extends SqlTables implements LendingStore {
 	}
 
 	async addInstrument(instrument: NewLendInstrument, now = new Date().toISOString()): Promise<LendInstrument> {
-		const id = newId();
+		const id = rowId();
 		await this.run(
 			'INSERT INTO lending_instruments (id, kind, status, data, created_at) VALUES (?, ?, ?, ?, ?)',
 			id, instrument.kind, instrument.status, JSON.stringify(instrumentData(instrument)), now
@@ -209,7 +208,7 @@ export class SqlLendingStore extends SqlTables implements LendingStore {
 	}
 
 	async lend(loan: NewInstrumentLoan, now = new Date().toISOString()): Promise<InstrumentLoan | null> {
-		const id = newId();
+		const id = rowId();
 		const data: LoanData = { by: loan.by, ...(loan.handover ? { handover: loan.handover } : {}) };
 		// One statement, so two people lending the same instrument at once can't both succeed.
 		await this.run(
@@ -253,7 +252,7 @@ export class SqlLendingStore extends SqlTables implements LendingStore {
 	}
 
 	async addService(entry: NewServiceEntry, next?: string, now = new Date().toISOString()): Promise<ServiceEntry> {
-		const id = newId();
+		const id = rowId();
 		const statements = [
 			this.db
 				.prepare('INSERT INTO lending_services (id, instrument_id, day, data, created_at) VALUES (?, ?, ?, ?, ?)')
@@ -280,7 +279,7 @@ export class SqlLendingStore extends SqlTables implements LendingStore {
 	}
 
 	async addPhoto({ instrumentId, day, bytes, ...rest }: NewInstrumentPhoto, now = new Date().toISOString()): Promise<InstrumentPhoto> {
-		const id = newId();
+		const id = rowId();
 		const data: PhotoData = rest;
 		await this.run(
 			'INSERT INTO lending_photos (id, instrument_id, day, bytes, data, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -336,7 +335,7 @@ export class MemoryLendingStore implements LendingStore {
 	}
 
 	async addInstrument(instrument: NewLendInstrument, now = new Date().toISOString()) {
-		const added = { ...structuredClone(instrument), id: newId(), createdAt: now };
+		const added = { ...structuredClone(instrument), id: rowId(), createdAt: now };
 		this.kept.set(added.id, added);
 		return structuredClone(added);
 	}
@@ -364,7 +363,7 @@ export class MemoryLendingStore implements LendingStore {
 		if (this.kept.get(loan.instrumentId)?.status !== 'available') return null;
 		if (this.lent.some((other) => other.instrumentId === loan.instrumentId && !other.returned)) return null;
 		const { handover, due, ...rest } = loan;
-		const added: InstrumentLoan = { ...rest, ...(due ? { due } : {}), ...(handover ? { handover } : {}), id: newId(), createdAt: now };
+		const added: InstrumentLoan = { ...rest, ...(due ? { due } : {}), ...(handover ? { handover } : {}), id: rowId(), createdAt: now };
 		this.lent.push(added);
 		return structuredClone(added);
 	}
@@ -409,7 +408,7 @@ export class MemoryLendingStore implements LendingStore {
 	}
 
 	async addService(entry: NewServiceEntry, next?: string, now = new Date().toISOString()) {
-		const added = { ...structuredClone(entry), id: newId(), createdAt: now };
+		const added = { ...structuredClone(entry), id: rowId(), createdAt: now };
 		this.serviced.push(added);
 		const instrument = this.kept.get(entry.instrumentId);
 		if (instrument && next) instrument.checkDue = next;
@@ -433,7 +432,7 @@ export class MemoryLendingStore implements LendingStore {
 	}
 
 	async addPhoto(photo: NewInstrumentPhoto, now = new Date().toISOString()) {
-		const added = { ...structuredClone(photo), id: newId(), createdAt: now };
+		const added = { ...structuredClone(photo), id: rowId(), createdAt: now };
 		this.pictures.push(added);
 		return structuredClone(added);
 	}

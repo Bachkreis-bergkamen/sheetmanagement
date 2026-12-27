@@ -1,6 +1,6 @@
 import type { DutyJob, DutySlot, DutyTake, DutyTemplate, NewDutySlot, NewRide, Ride } from '#lib/duties/duties.ts';
 import type { D1 } from './db/sql.ts';
-import { SqlTables } from './db/tables.ts';
+import { rowId, SqlTables } from './db/tables.ts';
 
 /**
  * Where the Dienste for dates are kept (#298): in D1 with plain SQL on a deployment, in memory
@@ -188,7 +188,6 @@ const toRide = (row: RideRow): Ride => ({
 
 const toTemplate = (row: TemplateRow): DutyTemplate => ({ id: row.id, name: row.name, jobs: JSON.parse(row.jobs) as DutyJob[], createdAt: row.created_at });
 
-const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 const SLOT_ORDER = 'ORDER BY event_day, from_time IS NULL, from_time, created_at';
 const TAKE_ORDER = 'ORDER BY created_at';
 
@@ -213,7 +212,7 @@ export class SqlDutyStore extends SqlTables implements DutyStore {
 	}
 
 	async addSlot(slot: NewDutySlot, now = new Date().toISOString()): Promise<DutySlot> {
-		const id = newId();
+		const id = rowId();
 		await this.run(
 			'INSERT INTO duty_slots (id, event_id, event_day, event_title, task, from_time, to_time, needed, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
 			id, slot.eventId, slot.eventDay, slot.eventTitle, slot.task, slot.from ?? null, slot.to ?? null, slot.needed, slot.note ?? null, now
@@ -320,7 +319,7 @@ export class SqlDutyStore extends SqlTables implements DutyStore {
 	}
 
 	async addRide(ride: NewRide, now = new Date().toISOString()): Promise<Ride> {
-		const id = newId();
+		const id = rowId();
 		await this.run(
 			'INSERT INTO duty_rides (id, event_id, event_day, event_title, email, name, kind, from_place, seats, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
 			id, ride.eventId, ride.eventDay, ride.eventTitle, ride.email, ride.name, ride.kind, ride.from, ride.seats, ride.note ?? null, now
@@ -342,7 +341,7 @@ export class SqlDutyStore extends SqlTables implements DutyStore {
 	}
 
 	async saveTemplate(name: string, jobs: DutyJob[], now = new Date().toISOString()): Promise<DutyTemplate> {
-		const id = newId();
+		const id = rowId();
 		await this.run(
 			'INSERT INTO duty_templates (id, name, jobs, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (name) DO UPDATE SET jobs = excluded.jobs',
 			id, name, JSON.stringify(jobs), now
@@ -400,7 +399,7 @@ export class MemoryDutyStore implements DutyStore {
 
 	async addSlot(slot: NewDutySlot, now = new Date().toISOString()) {
 		const { from, to, note, ...rest } = slot;
-		const added: DutySlot = { ...rest, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(note ? { note } : {}), id: newId(), createdAt: now };
+		const added: DutySlot = { ...rest, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(note ? { note } : {}), id: rowId(), createdAt: now };
 		this.jobs.set(added.id, added);
 		return structuredClone(added);
 	}
@@ -485,7 +484,7 @@ export class MemoryDutyStore implements DutyStore {
 
 	async addRide(ride: NewRide, now = new Date().toISOString()) {
 		const { note, ...rest } = ride;
-		const added: Ride = { ...rest, ...(note ? { note } : {}), id: newId(), createdAt: now };
+		const added: Ride = { ...rest, ...(note ? { note } : {}), id: rowId(), createdAt: now };
 		this.lifts.push(added);
 		return structuredClone(added);
 	}
@@ -502,7 +501,7 @@ export class MemoryDutyStore implements DutyStore {
 
 	async saveTemplate(name: string, jobs: DutyJob[], now = new Date().toISOString()) {
 		const old = [...this.kept.values()].find((template) => template.name === name);
-		const saved: DutyTemplate = old ? { ...old, jobs: structuredClone(jobs) } : { id: newId(), name, jobs: structuredClone(jobs), createdAt: now };
+		const saved: DutyTemplate = old ? { ...old, jobs: structuredClone(jobs) } : { id: rowId(), name, jobs: structuredClone(jobs), createdAt: now };
 		this.kept.set(saved.id, saved);
 		return structuredClone(saved);
 	}

@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import { greetingText, resultsOf, resultsOut, votingFor, votingOpen, wallClock, type Greeting, type Result, type Voting } from '#lib/favourites/favourites.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { daysBefore } from '#lib/page-counts.ts';
+import { daysBefore } from '#lib/days.ts';
 import { requireRight } from './auth/index.ts';
 import { getStore } from './db/index.ts';
 import { MemoryFavouriteStore, SqlFavouriteStore, type FavouriteStore } from './favourites-store.ts';
@@ -26,7 +26,7 @@ const KEEP_DAYS = 60;
 
 const current = featureStore((db) => new SqlFavouriteStore(db), demoFavourites);
 
-export async function favouriteStore(): Promise<FavouriteStore | null> {
+async function favouriteStore(): Promise<FavouriteStore | null> {
 	return current();
 }
 

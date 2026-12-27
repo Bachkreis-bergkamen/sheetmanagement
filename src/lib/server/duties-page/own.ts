@@ -7,10 +7,13 @@ import { dateOf, failed, jobIn } from './date.ts';
 
 /** What members and parents do for themselves. */
 
+async function signedIn(locals: App.Locals) {
+	return (await dutyPerson(locals)) ?? error(403, t.messages.noRight);
+}
+
 /** A place for oneself. */
 export async function takeDuty(locals: App.Locals, id: string, request: Request) {
-	const me = await dutyPerson(locals);
-	if (!me) error(403, t.messages.noRight);
+	const me = await signedIn(locals);
 	const { store, event, slot } = await jobIn(id, await request.formData());
 	if (event.past) return fail(409, { message: t.duties.past });
 	if (!slot) return fail(404, { message: t.duties.gone });
@@ -25,8 +28,7 @@ export async function takeDuty(locals: App.Locals, id: string, request: Request)
 
 /** Gives the place back. */
 export async function leaveDuty(locals: App.Locals, id: string, request: Request) {
-	const me = await dutyPerson(locals);
-	if (!me) error(403, t.messages.noRight);
+	const me = await signedIn(locals);
 	const { store, event, slot } = await jobIn(id, await request.formData());
 	if (event.past) return fail(409, { message: t.duties.past });
 	if (!slot) return fail(404, { message: t.duties.gone });
@@ -40,8 +42,7 @@ export async function leaveDuty(locals: App.Locals, id: string, request: Request
 
 /** Offers the place to others, or takes the offer back. */
 export async function offerDuty(locals: App.Locals, id: string, request: Request) {
-	const me = await dutyPerson(locals);
-	if (!me) error(403, t.messages.noRight);
+	const me = await signedIn(locals);
 	const data = await request.formData();
 	const { store, event, slot } = await jobIn(id, data);
 	if (event.past) return fail(409, { message: t.duties.past });
@@ -57,8 +58,7 @@ export async function offerDuty(locals: App.Locals, id: string, request: Request
 
 /** Takes over a place someone offered. */
 export async function takeOverDuty(locals: App.Locals, id: string, request: Request) {
-	const me = await dutyPerson(locals);
-	if (!me) error(403, t.messages.noRight);
+	const me = await signedIn(locals);
 	const data = await request.formData();
 	const { store, event, slot } = await jobIn(id, data);
 	if (event.past) return fail(409, { message: t.duties.past });
@@ -76,8 +76,7 @@ export async function takeOverDuty(locals: App.Locals, id: string, request: Requ
 
 /** A lift offered or asked for. */
 export async function addRide(locals: App.Locals, id: string, request: Request) {
-	const me = await dutyPerson(locals);
-	if (!me) error(403, t.messages.noRight);
+	const me = await signedIn(locals);
 	const { store, event } = await dateOf(id);
 	if (event.past) return fail(409, { message: t.duties.past });
 	const checked = rideFromForm(await request.formData());
@@ -92,8 +91,7 @@ export async function addRide(locals: App.Locals, id: string, request: Request) 
 
 /** Takes one's own lift off again. */
 export async function removeRide(locals: App.Locals, id: string, request: Request) {
-	const me = await dutyPerson(locals);
-	if (!me) error(403, t.messages.noRight);
+	const me = await signedIn(locals);
 	const { store } = await dateOf(id);
 	try {
 		if (!(await store.removeRide(String((await request.formData()).get('ride') ?? ''), me.email))) return fail(404, { message: t.duties.gone });

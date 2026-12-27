@@ -1,3 +1,4 @@
+import { addDays } from '#lib/days.ts';
 import { isAdminOnly, normalizeEmail, type AccessList } from '#lib/access/access.ts';
 import { DEMO_DESK_PARTNER, DEMO_MEMBER } from './demo/data.ts';
 import { features } from './env.ts';
@@ -43,8 +44,6 @@ export async function myInstrumentLoans(email: string) {
 		return [];
 	}
 }
-
-export const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** A violin out with the demo member, one due back soon, one in repair, one free whose yearly check is due. */
 async function demoLending(): Promise<MemoryLendingStore> {

@@ -15,8 +15,8 @@ import { publicPhotos } from './website-photos.ts';
 export const PROJECT_VERSION = 1;
 
 const KEY = 'donation-project';
-export const TITLE_MAX = 80;
-export const TEXT_MAX = 1000;
+const TITLE_MAX = 80;
+const TEXT_MAX = 1000;
 const AMOUNT_MAX = 1_000_000;
 
 export interface DonationProject {

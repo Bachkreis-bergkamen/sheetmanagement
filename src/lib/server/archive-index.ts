@@ -51,6 +51,15 @@ export function getArchiveIndex({ force = false, build = false, full = false } =
 
 const archiveIndexKey = (archiveFolderId: string, programs: string[]) => `drive-index:v${INDEX_VERSION}:${[archiveFolderId, ...programs].join(',')}`;
 
+/** Changes the cached index in place; the regular refresh still follows. */
+const patchIndex = (update: (index: DriveIndex) => DriveIndex) =>
+	patchCached<DriveIndex>({
+		key: archiveIndexKey(requireSetting('DRIVE_ARCHIVE_FOLDER_ID'), programFolderIds()),
+		kv: appEnv().CACHE,
+		waitUntil: runInBackground,
+		update
+	});
+
 /**
  * Writes new file names into the cached archive index, by file id. Much faster than
  * crawling the whole archive again after a rename; the regular refresh still follows.
@@ -61,16 +70,11 @@ export async function renameInArchiveIndex(names: Map<string, string>): Promise<
 		const name = names.get(file.id);
 		return name === undefined ? file : { ...file, name };
 	};
-	return patchCached<DriveIndex>({
-		key: archiveIndexKey(requireSetting('DRIVE_ARCHIVE_FOLDER_ID'), programFolderIds()),
-		kv: appEnv().CACHE,
-		waitUntil: runInBackground,
-		update: (index) => ({
-			...index,
-			pieces: index.pieces.map((piece) => ({ ...piece, files: piece.files.map(rename) })),
-			categoryFiles: index.categoryFiles.map((group) => ({ ...group, files: group.files.map(rename) }))
-		})
-	});
+	return patchIndex((index) => ({
+		...index,
+		pieces: index.pieces.map((piece) => ({ ...piece, files: piece.files.map(rename) })),
+		categoryFiles: index.categoryFiles.map((group) => ({ ...group, files: group.files.map(rename) }))
+	}));
 }
 
 /**
@@ -78,15 +82,10 @@ export async function renameInArchiveIndex(names: Map<string, string>): Promise<
  * one with new files (#193). Like renameInArchiveIndex, much faster than a new crawl.
  */
 export async function putInArchiveIndex(piece: IndexedPiece): Promise<boolean> {
-	return patchCached<DriveIndex>({
-		key: archiveIndexKey(requireSetting('DRIVE_ARCHIVE_FOLDER_ID'), programFolderIds()),
-		kv: appEnv().CACHE,
-		waitUntil: runInBackground,
-		update: (index) => ({
-			...index,
-			pieces: [...index.pieces.filter((other) => other.folderId !== piece.folderId), piece].sort((a, b) => germanCollator.compare(a.name, b.name))
-		})
-	});
+	return patchIndex((index) => ({
+		...index,
+		pieces: [...index.pieces.filter((other) => other.folderId !== piece.folderId), piece].sort((a, b) => germanCollator.compare(a.name, b.name))
+	}));
 }
 
 /**
@@ -99,29 +98,24 @@ export async function putInArchiveIndex(piece: IndexedPiece): Promise<boolean> {
 export async function programInArchiveIndex(program: string, links: Map<string, string[]>): Promise<boolean> {
 	if (!links.size) return true;
 	const linked = [...links.values()].some((folders) => folders.length);
-	return patchCached<DriveIndex>({
-		key: archiveIndexKey(requireSetting('DRIVE_ARCHIVE_FOLDER_ID'), programFolderIds()),
-		kv: appEnv().CACHE,
-		waitUntil: runInBackground,
-		update: (index) => ({
-			...index,
-			programs: index.programs.includes(program) || !linked ? index.programs : [...index.programs, program],
-			pieces: index.pieces.map((piece) => {
-				const folders = links.get(piece.folderId);
-				if (!folders) return piece;
-				const programLinks = { ...piece.programLinks };
-				delete programLinks[program];
-				const whole = folders.length === 1 && folders[0] === piece.folderId;
-				if (folders.length && !whole) programLinks[program] = folders;
-				const programs = piece.programs ?? [];
-				const patched: IndexedPiece = {
-					...piece,
-					programs: !folders.length ? programs.filter((name) => name !== program) : programs.includes(program) ? programs : [...programs, program],
-					programLinks
-				};
-				if (!Object.keys(programLinks).length) delete patched.programLinks;
-				return patched;
-			})
+	return patchIndex((index) => ({
+		...index,
+		programs: index.programs.includes(program) || !linked ? index.programs : [...index.programs, program],
+		pieces: index.pieces.map((piece) => {
+			const folders = links.get(piece.folderId);
+			if (!folders) return piece;
+			const programLinks = { ...piece.programLinks };
+			delete programLinks[program];
+			const whole = folders.length === 1 && folders[0] === piece.folderId;
+			if (folders.length && !whole) programLinks[program] = folders;
+			const programs = piece.programs ?? [];
+			const patched: IndexedPiece = {
+				...piece,
+				programs: !folders.length ? programs.filter((name) => name !== program) : programs.includes(program) ? programs : [...programs, program],
+				programLinks
+			};
+			if (!Object.keys(programLinks).length) delete patched.programLinks;
+			return patched;
 		})
-	});
+	}));
 }

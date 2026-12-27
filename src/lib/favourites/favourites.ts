@@ -1,3 +1,4 @@
+import { addDays } from '#lib/days.ts';
 import { cleanText } from '#lib/album/album.ts';
 
 /**
@@ -42,17 +43,11 @@ export function wallClock(time: string | Date, timeZone: string): string {
 	return parts.replace(' ', 'T');
 }
 
-function nextDay(day: string): string {
-	const date = new Date(`${day}T12:00:00Z`);
-	date.setUTCDate(date.getUTCDate() + 1);
-	return date.toISOString().slice(0, 10);
-}
-
 /** From the first note until the end of the next day; null for a date without a time, or with nothing to choose from. */
 export function votingFor(event: { start: string; allDay: boolean } | undefined, titles: readonly string[], timeZone: string): Voting | null {
 	if (!event || event.allDay || new Set(titles).size < 2) return null;
 	const from = wallClock(event.start, timeZone);
-	return { from, until: nextDay(from.slice(0, 10)) };
+	return { from, until: addDays(from.slice(0, 10), 1) };
 }
 
 export const votingOpen = ({ from, until }: Voting, now: string) => now >= from && now.slice(0, 10) <= until;

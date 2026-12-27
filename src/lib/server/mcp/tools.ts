@@ -1,3 +1,4 @@
+import { addDays } from '#lib/days.ts';
 import { normalizeEmail } from '#lib/access/access.ts';
 import { composerLine } from '#lib/repertoire/contents.ts';
 import { searchText } from '#lib/music/text.ts';
@@ -243,7 +244,7 @@ const listDates: Tool = {
 		const from = text(args, 'from', { max: 10 }) ?? library.today;
 		if (!DAY.test(from)) throw new ToolError('"from" must be a day like 2026-12-24.');
 		const days = integer(args, 'days', 1, 365, 60);
-		const to = new Date(Date.parse(`${from}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+		const to = addDays(from, days);
 		const type = oneOf(args, 'type', TYPES);
 		const [shown, asked, answers] = await Promise.all([shownDates(library, context.locals), askedDates(library, context.locals), myAnswers(context.locals)]);
 		const dates = library.schedule.events

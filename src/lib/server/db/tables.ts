@@ -1,5 +1,8 @@
 import type { D1, D1Statement } from './sql.ts';
 
+/** A new row's id, short enough for an address. */
+export const rowId = (length = 12) => crypto.randomUUID().replace(/-/g, '').slice(0, length);
+
 /**
  * Makes a store's tables on first use, so a new D1 database needs no setup step. All of them go
  * in one batch: one round trip on a new instance's first request instead of one per statement.

@@ -2,7 +2,7 @@ import { splitGroups } from '#lib/access/access.ts';
 import type { NewParentNotice, ParentNotice } from '#lib/parents/notices.ts';
 import { featureStore } from './feature-store.ts';
 import type { D1 } from './db/sql.ts';
-import { SqlTables } from './db/tables.ts';
+import { rowId, SqlTables } from './db/tables.ts';
 
 /**
  * Where the notices to parents are kept: in the app's database (D1), in memory for the demo;
@@ -15,8 +15,6 @@ export interface ParentNoticeStore {
 	create(notice: NewParentNotice, now?: string): Promise<ParentNotice>;
 	remove(id: string): Promise<void>;
 }
-
-const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 
 export const SCHEMA = [
 	`CREATE TABLE IF NOT EXISTS parent_notices (
@@ -71,7 +69,7 @@ export class SqlParentNoticeStore extends SqlTables implements ParentNoticeStore
 	}
 
 	async create(notice: NewParentNotice, now = new Date().toISOString()): Promise<ParentNotice> {
-		const id = newId();
+		const id = rowId(16);
 		await this.run(
 			'INSERT INTO parent_notices (id, title, body, orchestras, event_id, event_label, by_email, by_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
 			id, notice.title, notice.body, notice.orchestras.join(', '), notice.event?.id ?? null, notice.event?.label ?? null, notice.byEmail, notice.byName, now
@@ -92,7 +90,7 @@ export class MemoryParentNoticeStore implements ParentNoticeStore {
 	}
 
 	async create(notice: NewParentNotice, now = new Date().toISOString()): Promise<ParentNotice> {
-		const created = { id: newId(), title: notice.title, body: notice.body, orchestras: notice.orchestras, event: notice.event, byName: notice.byName, createdAt: now };
+		const created = { id: rowId(16), title: notice.title, body: notice.body, orchestras: notice.orchestras, event: notice.event, byName: notice.byName, createdAt: now };
 		this.#notices.push(created);
 		return created;
 	}

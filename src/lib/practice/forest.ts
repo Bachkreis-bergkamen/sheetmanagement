@@ -1,4 +1,4 @@
-import { addDays } from './practice.ts';
+import { addDays } from '#lib/days.ts';
 import { levelStart, treeStage, type TreeStage } from './tree.ts';
 
 /**

@@ -17,8 +17,8 @@ import { MemoryStoryStore, SqlStoryStore, type Story, type StoryStore, type Stor
  * photos has read it; then the website shows it at its year.
  */
 
-export const TEXT_MIN = 20;
-export const TEXT_MAX = 2000;
+const TEXT_MIN = 20;
+const TEXT_MAX = 2000;
 const NAME_MAX = 100;
 
 const demo = demoState(demoStories);

@@ -43,7 +43,7 @@ export interface AudienceStore {
 }
 
 /** Far more than would come to a concert; a flood of made-up addresses ends here. */
-export const MAX_ADDRESSES = 2000;
+const MAX_ADDRESSES = 2000;
 
 export const SCHEMA = [
 	`CREATE TABLE IF NOT EXISTS audience (

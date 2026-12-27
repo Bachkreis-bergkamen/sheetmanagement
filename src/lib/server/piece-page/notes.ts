@@ -10,6 +10,7 @@ import { formatDay } from '#lib/events/format.ts';
 import { notSaved } from '#lib/server/not-saved.ts';
 import { appendRecords, deleteRows, ensureTab, readTab, refreshAfterWrite, SheetLayoutError } from '#lib/server/sheet-writes.ts';
 import { getLibrary, isPastConcert, type Library, type LibraryPiece } from '#lib/server/library.ts';
+import { concertChoices } from '#lib/server/part-assignments.ts';
 import * as t from '#lib/i18n/texts.ts';
 
 /**
@@ -34,17 +35,8 @@ export function notesFor(library: Library, piece: LibraryPiece, notes: Awaited<R
 	return {
 		current: shown.filter((note) => !note.earlier),
 		earlier: shown.filter((note) => note.earlier),
-		form: canWrite ? { ...sectionOptions(config), concerts: noteConcerts(library, piece) } : null
+		form: canWrite ? { ...sectionOptions(config), concerts: concertChoices(library, piece) } : null
 	};
-}
-
-/** The concerts a note can be for: coming ones with a row in the sheet, those playing the piece first. */
-function noteConcerts(library: Library, piece: LibraryPiece) {
-	return library.concerts
-		.filter((concert) => concert.sheet && !isPastConcert(concert, library.today))
-		.reverse()
-		.sort((a, b) => Number(piece.playedAt.includes(b.id)) - Number(piece.playedAt.includes(a.id)))
-		.map((concert) => ({ value: concert.sheet!.ref, label: concert.label ? `${concert.title} · ${concert.label.long}` : concert.title }));
 }
 
 /** A note from a rehearsal, for a section and a concert or for all. */
@@ -58,7 +50,7 @@ export async function addNote(locals: App.Locals, id: string, request: Request) 
 	const options = sectionOptions(config);
 	const checked = checkNote(input, {
 		sections: [...options.sections, ...options.instruments],
-		concerts: noteConcerts(library, piece).map((concert) => concert.value)
+		concerts: concertChoices(library, piece).map((concert) => concert.value)
 	});
 	if ('problem' in checked) return fail(400, { noteError: t.pieceNotes.problems[checked.problem], noteValues: input });
 	try {

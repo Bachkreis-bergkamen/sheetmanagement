@@ -5,7 +5,7 @@ import type { ShownEvent } from '#lib/events/schedule.ts';
 import { audience as de } from '#lib/i18n/de/audience.ts';
 import { audience as en } from '#lib/i18n/en/audience.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { daysBefore } from '#lib/page-counts.ts';
+import { daysBefore } from '#lib/days.ts';
 import { buyer } from '#lib/tickets/tickets.ts';
 import { readState, recordIn, sortedByKey, writeState } from './app-state.ts';
 import { MemoryAudienceStore, SqlAudienceStore, type AudienceLang, type AudienceStore } from './audience-store.ts';
@@ -33,8 +33,8 @@ const LOCALES = { de: 'de-DE', en: 'en-GB' } as const;
 const PAGE = { de: '/konzert-mails', en: '/en/concert-emails' } as const;
 
 /** From four weeks before; the to-do list asks two weeks before. */
-export const RELEASE_DAYS = 28;
-export const DUE_DAYS = 14;
+const RELEASE_DAYS = 28;
+const DUE_DAYS = 14;
 /** An address nobody confirmed is deleted after this many days. */
 const CONFIRM_DAYS = 7;
 
@@ -109,7 +109,7 @@ export async function pruneAudience(): Promise<void> {
 // ---------------------------------------------------------------- the mail about a concert
 
 /** The mail as plain text. `url`: the concert's page; `leave`: the link to unsubscribe. */
-export function concertMail(concert: PublicConcert, lang: AudienceLang, name: string, url: string, leave: string): { subject: string; text: string } {
+function concertMail(concert: PublicConcert, lang: AudienceLang, name: string, url: string, leave: string): { subject: string; text: string } {
 	const { mail } = WORDS[lang];
 	const other = lang === 'de' ? 'en' : 'de';
 	const format = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(LOCALES[lang], options).format(new Date(date));

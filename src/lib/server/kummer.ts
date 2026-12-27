@@ -42,7 +42,7 @@ export interface LeitungPerson {
 }
 
 /** Who reads the Kummerkasten: members (not inactive) who hold the right, by name. */
-export function leitungOf(list: AccessList | null): LeitungPerson[] {
+function leitungOf(list: AccessList | null): LeitungPerson[] {
 	if (!list) return [];
 	const holders = new Set(list.grants.filter((grant) => grant.right === KUMMER_RIGHT).map((grant) => grant.who.trim().toLowerCase()));
 	return list.members

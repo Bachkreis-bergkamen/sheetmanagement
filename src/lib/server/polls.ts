@@ -8,7 +8,7 @@ import { today } from './members.ts';
 import { featureStore } from './feature-store.ts';
 import { MemoryPollStore, SqlPollStore, type PollStore } from './polls-store.ts';
 import { getAccessList } from './repertoire.ts';
-import { daysBefore } from '#lib/page-counts.ts';
+import { daysBefore } from '#lib/days.ts';
 
 /**
  * Date polls (#95) live in D1, the binding "DB" in cloudflare.config.ts (#161); without it the feature
@@ -179,4 +179,10 @@ function demoPolls(): MemoryPollStore {
 			});
 		});
 	return store;
+}
+
+/** A poll with how many answered it, and whether this person did or is asked to. */
+export async function pollLine(store: PollStore, poll: Poll, viewer: PollViewer) {
+	const responses = (await store.get(poll.id))?.responses ?? [];
+	return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email), asked: viewer.asked(poll) };
 }

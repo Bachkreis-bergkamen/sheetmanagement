@@ -1,5 +1,6 @@
+import { addDays } from '#lib/days.ts';
 import { mayFor, normalizeEmail, type Access, type AccessList, type Member } from '#lib/access/access.ts';
-import { boardOf, effectiveSharing, overviewOf, shiftDay, SYNC_DAYS, weekOf, type BoardEntry, type Overview, type Sharing } from '#lib/practice/drills/sharing.ts';
+import { boardOf, effectiveSharing, overviewOf, SYNC_DAYS, weekOf, type BoardEntry, type Overview, type Sharing } from '#lib/practice/drills/sharing.ts';
 import { getStore } from './db/index.ts';
 import { today } from './members.ts';
 import { getAccessList } from './repertoire.ts';
@@ -11,10 +12,10 @@ import { getAccessList } from './repertoire.ts';
  */
 
 /** Whether a member is someone's child: named in a parent's "Kinder" cell. */
-export const isChild = (list: AccessList, email: string) => list.members.some((member) => member.children.includes(email));
+const isChild = (list: AccessList, email: string) => list.members.some((member) => member.children.includes(email));
 
 /** The parents who name a member as their child. */
-export const parentsOf = (list: AccessList, email: string) => list.members.filter((member) => member.children.includes(email)).map((member) => member.email);
+const parentsOf = (list: AccessList, email: string) => list.members.filter((member) => member.children.includes(email)).map((member) => member.email);
 
 export interface SharingState {
 	/** What the member chose. */
@@ -80,7 +81,7 @@ export interface MemberOverview {
 
 const overviewsOf = async (members: Member[]): Promise<MemberOverview[]> => {
 	const now = today();
-	const rows = await getStore().drillDaysOf(members.map((member) => member.email), shiftDay(now, -(SYNC_DAYS - 1)));
+	const rows = await getStore().drillDaysOf(members.map((member) => member.email), addDays(now, -(SYNC_DAYS - 1)));
 	return members
 		.map((member) => ({ email: member.email, name: member.name, instrument: member.instrument ?? '', overview: overviewOf(rows.filter((row) => row.email === member.email), now) }))
 		.sort((a, b) => a.name.localeCompare(b.name));

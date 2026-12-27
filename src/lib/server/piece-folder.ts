@@ -25,9 +25,9 @@ import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord } from './sh
  */
 
 const RIGHT = 'archiv.bearbeiten';
-export const PDF = 'application/pdf';
+const PDF = 'application/pdf';
 /** Drive takes far more; a scanned part is a few MB, a whole score rarely 100. */
-export const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const GOOGLE_DOC = 'application/vnd.google-apps.document';
 
 export class FolderError extends Error {
@@ -124,7 +124,7 @@ export async function suggestNames(locals: App.Locals, pieceId: string, names: s
 }
 
 /** A file name the convention allows: a PDF, no folders, not empty. */
-export function uploadName(name: string): string | undefined {
+function uploadName(name: string): string | undefined {
 	const clean = name.replace(/[\\/]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
 	if (!clean || clean === '.pdf') return undefined;
 	return /\.pdf$/i.test(clean) ? clean.replace(/\.pdf$/i, '.pdf') : `${clean}.pdf`;
@@ -178,7 +178,7 @@ export async function originalScan(locals: App.Locals, pieceId: string, fileId: 
  * the cached archive. A "- FEHLT" placeholder whose part has just been uploaded goes into the bin.
  * Returns the folder as it is now.
  */
-export async function refreshPieceFolder(locals: App.Locals, pieceId: string): Promise<IndexedPiece | undefined> {
+async function refreshPieceFolder(locals: App.Locals, pieceId: string): Promise<IndexedPiece | undefined> {
 	const piece = await pieceFor(locals, pieceId);
 	if (!piece.detail) return;
 	const index = (await getArchiveIndex()).value;

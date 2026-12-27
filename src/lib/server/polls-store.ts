@@ -1,5 +1,5 @@
 import type { D1 } from './db/sql.ts';
-import { SqlTables } from './db/tables.ts';
+import { rowId, SqlTables } from './db/tables.ts';
 import type { NewPoll, Poll, PollResponse } from '#lib/polls/polls.ts';
 
 /**
@@ -109,8 +109,6 @@ const toResponse = (row: ResponseRow): PollResponse => ({
 	updatedAt: row.updated_at
 });
 
-const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
-
 export class SqlPollStore extends SqlTables implements PollStore {
 	constructor(db: D1) {
 		super(db, SCHEMA);
@@ -138,7 +136,7 @@ export class SqlPollStore extends SqlTables implements PollStore {
 	}
 
 	async create(poll: NewPoll, by: { email: string; name: string }): Promise<Poll> {
-		const created: Poll = { ...poll, id: newId(), createdBy: by.email, createdByName: by.name, createdAt: new Date().toISOString(), chosen: [] };
+		const created: Poll = { ...poll, id: rowId(), createdBy: by.email, createdByName: by.name, createdAt: new Date().toISOString(), chosen: [] };
 		const insert = this.db
 			.prepare(
 				'INSERT INTO polls (id, title, note, options, groups_json, deadline, created_by, created_by_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
@@ -236,7 +234,7 @@ export class MemoryPollStore implements PollStore {
 	}
 
 	async create(poll: NewPoll, by: { email: string; name: string }, createdAt = new Date().toISOString()): Promise<Poll> {
-		const created: Poll = { ...structuredClone(poll), id: newId(), createdBy: by.email, createdByName: by.name, createdAt, chosen: [] };
+		const created: Poll = { ...structuredClone(poll), id: rowId(), createdBy: by.email, createdByName: by.name, createdAt, chosen: [] };
 		this.polls.set(created.id, created);
 		return structuredClone(created);
 	}

@@ -35,7 +35,7 @@ const demo = demoState(demoTakes);
 const records = featureStore((db) => new SqlTakeStore(db), async () => (await demo()).store);
 
 /** The records and the sound, or null where either binding is missing: then nothing about it shows. */
-export async function takeStorage(): Promise<Storage | null> {
+async function takeStorage(): Promise<Storage | null> {
 	if (isDemo()) return demo();
 	const [store, files] = [await records(), photoFiles()];
 	return store && files ? { store, files } : null;

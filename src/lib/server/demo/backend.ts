@@ -167,7 +167,7 @@ function calendar(url: URL, method: string, body: Record<string, unknown> | unde
 }
 
 /** Answers like Google would; anything else is a 404, as an unknown Google URL would be. */
-export const demoFetch: typeof fetch = async (input, init) => {
+const demoFetch: typeof fetch = async (input, init) => {
 	const url = new URL(input instanceof Request ? input.url : String(input));
 	const method = (init?.method ?? 'GET').toUpperCase();
 	const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;

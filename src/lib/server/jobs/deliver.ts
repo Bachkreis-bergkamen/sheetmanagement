@@ -32,7 +32,7 @@ export function reachable(email: string, ch: Channels): boolean {
 }
 
 /** The notice as a plain-text mail: greeting, text, extra lines (e.g. answer links), the link into the app. */
-export function mailText(notice: Notice, origin: string, { name = '', lines = [] as string[] } = {}): string {
+function mailText(notice: Notice, origin: string, { name = '', lines = [] as string[] } = {}): string {
 	return [
 		t.email.hello(name.split(/\s+/)[0] ?? ''),
 		'',

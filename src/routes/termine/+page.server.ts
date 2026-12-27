@@ -3,7 +3,7 @@ import * as t from '#lib/i18n/texts.ts';
 import { isOpen, pollFromForm } from '#lib/polls/polls.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import { today } from '#lib/server/members.ts';
-import { pollStore, pollViewer, proposalChoices, visiblePolls } from '#lib/server/polls.ts';
+import { pollLine, pollStore, pollViewer, proposalChoices, visiblePolls } from '#lib/server/polls.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -15,12 +15,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (!store) return { state: 'not-set-up' as const, open: [], closed: [], groups: [], plans: viewer.plans, proposes: false };
 
 	const day = today();
-	const polls = await Promise.all(
-		(await visiblePolls(locals)).map(async (poll) => {
-			const responses = (await store.get(poll.id))?.responses ?? [];
-			return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email), asked: viewer.asked(poll) };
-		})
-	);
+	const polls = await Promise.all((await visiblePolls(locals)).map((poll) => pollLine(store, poll, viewer)));
 	// Groups to address a poll to: the "Gruppen" tab and whatever members have in "Gruppen".
 	const access = await getAccessList().catch(() => null);
 	const groups = [...new Set([...(access?.groups.map((group) => group.name) ?? []), ...(access?.members.flatMap((member) => member.groups) ?? [])])].sort(

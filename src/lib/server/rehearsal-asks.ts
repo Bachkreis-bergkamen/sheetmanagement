@@ -45,7 +45,7 @@ function rehearsalsOf(library: Library, concertId: string): ShownEvent[] {
 }
 
 /** Whether asking still helps: a coming concert with a rehearsal of the member's orchestra ahead. */
-export function canAskFor(library: Library, concert: LibraryConcert, member: Member | undefined): boolean {
+function canAskFor(library: Library, concert: LibraryConcert, member: Member | undefined): boolean {
 	return !isPastConcert(concert, library.today) && rehearsalsOf(library, concert.id).some((event) => !event.past && (!member || playsIn(member, orchestraOf(library, event))));
 }
 

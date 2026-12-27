@@ -23,7 +23,7 @@ export const MAX_ATTEMPTS = 3;
 const MAX_WAIT_MS = 4_000;
 
 /** Statuses worth another try (#191): rate limits and Google's own trouble. */
-export const retryable = (status: number) => status === 429 || status >= 500;
+const retryable = (status: number) => status === 429 || status >= 500;
 
 /** How long to wait before try `attempt` + 1: Google's Retry-After if it says, else 400 ms, then 1.2 s … */
 export function backoff(attempt: number, retryAfter: string | null = null): number {

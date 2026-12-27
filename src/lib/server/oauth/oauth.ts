@@ -24,8 +24,8 @@ import { isOn } from '../env.ts';
 export const SCOPES = ['read', 'write'] as const;
 export type Scope = (typeof SCOPES)[number];
 
-export const ACCESS_SECONDS = 60 * 60;
-export const CODE_SECONDS = 2 * 60;
+const ACCESS_SECONDS = 60 * 60;
+const CODE_SECONDS = 2 * 60;
 /** A connection not used for this long ends; the daily retention job forgets it. */
 export const GRANT_IDLE_DAYS = 90;
 
@@ -38,7 +38,7 @@ const MAX_URI = 500;
 const MAX_NAME = 80;
 
 /** The MCP endpoint: the resource every access token is for (RFC 8707). */
-export const mcpResource = (origin: string) => `${origin}/mcp`;
+const mcpResource = (origin: string) => `${origin}/mcp`;
 
 /** Sign-in on, a secret to sign with and the feature turned on; otherwise every OAuth address is a 404. */
 export function oauthSetup(): { auth: Extract<AuthConfig, { mode: 'on' }>; secret: string } | null {
@@ -47,12 +47,12 @@ export function oauthSetup(): { auth: Extract<AuthConfig, { mode: 'on' }>; secre
 	return { auth, secret: auth.sessionSecret };
 }
 
-export function parseScope(text: string | null | undefined): Scope[] {
+function parseScope(text: string | null | undefined): Scope[] {
 	const words = new Set((text ?? '').split(/\s+/));
 	return SCOPES.filter((scope) => words.has(scope));
 }
 
-export const scopeText = (scopes: readonly Scope[]) => SCOPES.filter((scope) => scopes.includes(scope)).join(' ');
+const scopeText = (scopes: readonly Scope[]) => SCOPES.filter((scope) => scopes.includes(scope)).join(' ');
 
 export async function sha256(text: string): Promise<string> {
 	return base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
@@ -143,7 +143,7 @@ export async function registerClient(metadata: unknown, secret: string, now = Da
 	};
 }
 
-export async function readClient(clientId: string | null | undefined, secret: string): Promise<Client | null> {
+async function readClient(clientId: string | null | undefined, secret: string): Promise<Client | null> {
 	const data = await verifyToken<{ n: unknown; r: unknown }>(CLIENT, clientId ?? undefined, secret);
 	if (!data || typeof data.n !== 'string' || !Array.isArray(data.r) || !data.r.every((uri) => typeof uri === 'string')) return null;
 	return { name: data.n, redirectUris: data.r };

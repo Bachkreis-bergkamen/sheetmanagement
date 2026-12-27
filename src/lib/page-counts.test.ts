@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { daysBefore, isPageRoute } from './page-counts.ts';
+import { daysBefore } from './days.ts';
+import { isPageRoute } from './page-counts.ts';
 
 describe('isPageRoute', () => {
 	it('takes the app’s route patterns', () => {

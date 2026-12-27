@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { goesOn, inOrder, KEEP_DAYS, type Newcomer } from '#lib/newcomers/newcomers.ts';
-import { daysBefore } from '#lib/page-counts.ts';
+import { daysBefore } from '#lib/days.ts';
 import { authConfig } from './auth/index.ts';
 import { createInvite, dropExpired, inviteUrl } from './auth/invites.ts';
 import { today } from './members.ts';

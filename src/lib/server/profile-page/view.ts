@@ -6,7 +6,8 @@ import { commonInstruments, parseInstruments, playableInstruments } from '#lib/m
 import { formatDay } from '#lib/events/format.ts';
 import { instrumentDetails, instrumentName } from '#lib/lending/lending.ts';
 import type { InstrumentPhoto } from '#lib/lending/photos.ts';
-import { addDays, lendingStore, myInstrumentLoans } from '#lib/server/lending.ts';
+import { addDays } from '#lib/days.ts';
+import { lendingStore, myInstrumentLoans } from '#lib/server/lending.ts';
 import { instrumentPhotoFiles } from '#lib/server/lending-photos.ts';
 import { jobTime } from '#lib/duties/duties.ts';
 import { myDuties } from '#lib/server/duties.ts';

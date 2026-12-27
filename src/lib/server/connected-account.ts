@@ -29,7 +29,7 @@ export async function seal<T>(value: T, secret: string): Promise<string> {
 	return `${base64url(iv)}.${base64url(data)}`;
 }
 
-export async function open<T>(sealed: string, secret: string): Promise<T | null> {
+async function open<T>(sealed: string, secret: string): Promise<T | null> {
 	const [iv, data] = sealed.split('.');
 	if (!iv || !data) return null;
 	try {

@@ -97,7 +97,7 @@ function keyed(tab: TabKey): string[] {
 }
 
 /** A value as the app compares it; null when empty. */
-export function matchKey(tab: TabKey, column: string, value: string | undefined): string | null {
+function matchKey(tab: TabKey, column: string, value: string | undefined): string | null {
 	const text = (value ?? '').trim();
 	if (!text) return null;
 	const spec = SCHEMA[tab];
@@ -209,7 +209,7 @@ export function encode(tab: TabKey, cells: Record<string, string>, resolve: Reso
  * Rows with a name only unique with a day (nameAndDay), by id: the text that names each, and
  * the row a text names. "Weihnachtskonzert (21.12.1957)" when another has the name too.
  */
-export class NamedRows {
+class NamedRows {
 	private readonly entries = new Map<number, { id: number; title: string; date: ReturnType<typeof parseFuzzyDate> }>();
 	private names?: ConcertNames<{ id: number; title: string; date: ReturnType<typeof parseFuzzyDate> }>;
 
