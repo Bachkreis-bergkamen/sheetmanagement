@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('./env.ts', () => ({ appEnv: () => ({ YOUTUBE_API_KEY: 'key' }), isDemo: () => false, runInBackground: () => {} }));
 
-const { parseIsoDuration, searchVideos, YoutubeSpentError } = await import('./youtube.ts');
+const { findRecordings, parseIsoDuration, searchVideos, YoutubeSpentError } = await import('./youtube.ts');
 
 describe('parseIsoDuration', () => {
 	it('reads YouTube durations', () => {
@@ -55,5 +55,32 @@ describe('searching recordings', () => {
 		await expect(refused('quotaExceeded')).rejects.toBeInstanceOf(YoutubeSpentError);
 		await expect(refused('rateLimitExceeded', 429)).rejects.toBeInstanceOf(YoutubeSpentError);
 		await expect(refused('accessNotConfigured')).rejects.toThrow('403');
+	});
+});
+
+describe('recordings of an arrangement', () => {
+	const piece = { title: 'Viva la Vida', composer: 'Coldplay', arranger: 'Linda Wolter' };
+	const original = { id: 'o', title: 'Coldplay - Viva La Vida', channel: 'Coldplay', seconds: 242 };
+
+	it('are searched for without the arranger when theirs is not there', async () => {
+		const asked: string[] = [];
+		const found = await findRecordings(piece, async (query) => (asked.push(query), asked.length === 1 ? [] : [original]));
+		expect(asked).toEqual(['Viva la Vida Coldplay Linda Wolter', 'Viva la Vida Coldplay']);
+		expect(found).toMatchObject([{ id: 'o', fits: true, lengthFits: false }]);
+	});
+
+	it('cost one search when theirs is there', async () => {
+		let searches = 0;
+		await findRecordings(piece, async () => (searches++, [{ ...original, title: 'Viva la Vida, arr. Linda Wolter' }]));
+		expect(searches).toBe(1);
+	});
+
+	it('keep what was found when the second search fails', async () => {
+		let searches = 0;
+		const search = async () => {
+			if (searches++) throw new YoutubeSpentError();
+			return [{ ...original, title: 'Viva la Vida (live)', channel: 'Kanal' }];
+		};
+		expect(await findRecordings(piece, search)).toMatchObject([{ fits: false }]);
 	});
 });

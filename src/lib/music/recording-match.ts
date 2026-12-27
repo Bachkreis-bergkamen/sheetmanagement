@@ -52,7 +52,9 @@ const FILLER = new Set('nr no op opus aus from der die das the a an of und and i
 const VAGUE = new Set(['march', 'dance', 'dances', 'waltz', 'concerto', 'chorale', 'minuet', 'theme', 'gavotte', 'suite', 'medley', 'lied', 'song', 'symphony', 'overture']);
 /** Lessons, sing-alongs and versions no orchestra plays. */
 const NOT_A_RECORDING =
-	/karaoke|tutorial|lesson|unterricht|reaction|synthesia|how to play|play.?along|backing track|\d+ ?(hours?|stunden)|\bloop\b|ringtone|klingelton|slowed|reverb|nightcore|sped up|explained|analy[sz]|\bpiano (cover|solo)|\bguitar|\bgitarre|ukulele|8.?bit|\bfor kids\b/;
+	/karaoke|tutorial|lesson|unterricht|reaction|synthesia|how to play|play.?along|backing track|\d+ ?(hours?|stunden)|\bloop\b|ringtone|klingelton|slowed|reverb|nightcore|sped up|explained|analy[sz]|\bpiano (cover|solo)|\bguitar|\bgitarre|ukulele|8.?bit|\bfor kids\b|compilation|\bmix\b|\bfull (album|soundtrack|score)\b/;
+/** Any number from a film, unless the piece itself is called that. */
+const FROM_A_FILM = /\bost\b|soundtrack/;
 const ENSEMBLE = /orchest|philharmon|symphon|sinfoni|ensemble|kammer|concert band|blasorchester|strings/;
 
 const plain = (text: string) => searchText(text).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -65,7 +67,8 @@ const words = (text: string) =>
 /** Whether a text names one of these people, by surname or whole band name, in any spelling the archive knows. */
 function names(text: string, people: string | undefined): boolean {
 	const said = ` ${plain(text)} `;
-	return splitList(people).some((name) => {
+	// "S.Jablonsky" as "S. Jablonsky", or the initial would count as part of the surname.
+	return splitList(people?.replace(/\.(?=\p{L})/gu, '. ')).some((name) => {
 		const known = knownByName(fullComposer(name) ?? name);
 		return [name, ...(known ? [known.name, ...known.aliases] : [])].some((spelling) => {
 			const whole = plain(spelling);
@@ -81,23 +84,27 @@ export function recordingQuery({ title, composer, arranger }: PieceToHear): stri
 	return [title.trim(), ...(people.length ? people : ['orchestra'])].join(' ');
 }
 
-/** The best few hits, best first. */
+/** The best few hits, best first, without those that name neither the piece nor its people. */
 export function rankRecordings(piece: PieceToHear, videos: Video[]): FoundRecording[] {
 	const wanted = [...new Set(words(piece.title))];
+	const wholeTitle = words(piece.title).join(' ');
 	const vague = wanted.every((word) => VAGUE.has(word));
 	return videos
 		.filter(({ seconds }) => seconds >= SHORTEST && seconds <= LONGEST)
-		.map((video, i) => {
+		.flatMap((video, i) => {
 			const title = searchText(video.title);
-			const said = new Set(words(video.title));
+			const saidWords = words(video.title);
+			const said = new Set(saidWords);
 			const share = wanted.length ? wanted.filter((word) => said.has(word)).length / wanted.length : 0;
 			const about = `${video.title} ${video.channel}`;
 			const composer = names(about, piece.composer);
 			const arranger = names(about, piece.arranger);
+			if (!composer && !arranger && !` ${saidWords.join(' ')} `.includes(` ${wholeTitle} `)) return [];
 			const wrong = NOT_A_RECORDING.test(title) && !NOT_A_RECORDING.test(searchText(piece.title));
 			const score = share * 4 + (composer ? 2 : 0) + (arranger ? 3 : 0) + (ENSEMBLE.test(searchText(about)) ? 1 : 0) - (wrong ? 6 : 0) - i * 0.1;
-			const fits = share === 1 && !vague && !wrong && (composer || arranger);
-			return { score, found: { ...video, fits, lengthFits: arranger || !piece.arranger?.trim() } };
+			const anyNumber = FROM_A_FILM.test(title) && !FROM_A_FILM.test(searchText(piece.title));
+			const fits = share === 1 && !vague && !wrong && !anyNumber && (composer || arranger);
+			return [{ score, found: { ...video, fits, lengthFits: arranger || !piece.arranger?.trim() } }];
 		})
 		.sort((a, b) => b.score - a.score)
 		.slice(0, MAX_SHOWN)
