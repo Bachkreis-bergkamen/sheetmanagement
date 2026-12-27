@@ -41,7 +41,10 @@
 			{piece.catalogue ?? ''}
 		</p>
 	{/if}
-	<div class="title"><h1>{piece.title}</h1></div>
+	<div class="title">
+		<h1>{piece.title}</h1>
+		{#if piece.subtitle}<p class="subtitle">{piece.subtitle}</p>{/if}
+	</div>
 	<div class="facts">
 		<span>{piece.status === 'none' ? t.pieces.status.none : [t.pieces.parts(piece.partCount), piece.info.duration && t.piece.lasts(piece.info.duration)].filter(Boolean).join(' · ')}</span>
 		{#each piece.programs as program (program)}<span class="pill"><Icon name="music" size={14} />{program}</span>{/each}
@@ -98,6 +101,13 @@
 		color: inherit;
 		text-wrap: balance;
 		overflow-wrap: break-word;
+	}
+
+	.subtitle {
+		margin: var(--space-1) 0 0;
+		font-size: var(--text-lg);
+		text-wrap: balance;
+		opacity: 0.92;
 	}
 
 	.eyebrow {
