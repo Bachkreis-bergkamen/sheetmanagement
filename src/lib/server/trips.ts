@@ -1,4 +1,3 @@
-import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { isAdminOnly, normalizeEmail, type AccessList } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
@@ -8,9 +7,8 @@ import { eventDay } from '#lib/repertoire/dates.ts';
 import { canSeeInside, canSeeTrip, isOrganiser, isYoung, tripOfEvent, type Participant, type PlanEvent, type Trip, type TripViewer } from '#lib/trips/trips.ts';
 import { DEFAULT_LISTS, looksBulky, type Instrument, type ListEntry } from '#lib/trips/lists.ts';
 import { DEMO_ADMIN, DEMO_MEMBER } from './demo/data.ts';
-import { features, isDemo } from './env.ts';
-import { perDatabase } from './polls-store.ts';
-import type { D1 } from './db/sql.ts';
+import { features } from './env.ts';
+import { featureStore } from './feature-store.ts';
 import { getAccessList } from './repertoire.ts';
 import { MemoryTripStore, SqlTripStore, type TripStore } from './trips-store.ts';
 
@@ -19,18 +17,10 @@ import { MemoryTripStore, SqlTripStore, type TripStore } from './trips-store.ts'
  * pages say they aren't set up. The demo keeps them in memory, with a sample trip.
  */
 
-let demo: MemoryTripStore | null = null;
-const sql = perDatabase((db) => new SqlTripStore(db));
+const current = featureStore((db) => new SqlTripStore(db), demoTrips);
 
 export function tripStore(): TripStore | null {
-	if (isDemo()) return (demo ??= demoTrips());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-/** Back to the sample trip, with the rest of the demo. */
-export function resetDemoTrips() {
-	demo = null;
+	return current();
 }
 
 /** Who's looking, as the trip's rules need it; null unless a member (parents included) is signed in. */

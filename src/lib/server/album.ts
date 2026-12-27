@@ -6,13 +6,12 @@ import { eventDay } from '#lib/repertoire/dates.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import { MemoryAlbumStore, MemoryPhotoFiles, R2PhotoFiles, SqlAlbumStore, type AlbumStore, type PhotoFiles, type R2Like } from './album-store.ts';
 import { DEMO_ADMIN, DEMO_DESK_PARTNER, DEMO_MEMBER } from './demo/data.ts';
-import type { D1 } from './db/sql.ts';
 import { appEnv, features, isDemo } from './env.ts';
 import { lendingStore } from './lending.ts';
 import { getLibrary, isPastConcert, orchestraOf } from './library.ts';
 import { today } from './members.ts';
 import { notShownAt } from './photos.ts';
-import { perDatabase } from './polls-store.ts';
+import { demoState, featureStore } from './feature-store.ts';
 import { getAccessList } from './repertoire.ts';
 import { storyStore } from './stories.ts';
 import { takeBytes } from './takes.ts';
@@ -26,17 +25,16 @@ import { tripStore } from './trips.ts';
 
 export const ALBUM_RIGHT = 'fotos.freigeben';
 
-let demo: Promise<{ store: MemoryAlbumStore; files: MemoryPhotoFiles }> | null = null;
-const sql = perDatabase((db) => new SqlAlbumStore(db));
+const demo = demoState(demoAlbum);
+const records = featureStore((db) => new SqlAlbumStore(db), async () => (await demo()).store);
 const r2 = new WeakMap<R2Like, R2PhotoFiles>();
 
 /** The records and the images, or null while the feature is off or a binding is missing. */
 export async function albumStorage(): Promise<{ store: AlbumStore; files: PhotoFiles } | null> {
 	if (!features().album) return null;
-	if (isDemo()) return (demo ??= demoAlbum());
-	const db = (env as { DB?: D1 }).DB;
-	const files = photoFiles();
-	return db && files ? { store: sql(db), files } : null;
+	if (isDemo()) return demo();
+	const [store, files] = [await records(), photoFiles()];
+	return store && files ? { store, files } : null;
 }
 
 /** The images in R2, also for the lent instruments (lending-photos.ts); null without the binding. */
@@ -60,14 +58,7 @@ export async function deletePhoto(storage: { store: AlbumStore; files: PhotoFile
 /** Just the records, for counts and the data export; works without R2. */
 export async function albumStore(): Promise<AlbumStore | null> {
 	if (!features().album) return null;
-	if (isDemo()) return (await (demo ??= demoAlbum())).store;
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-/** Back to the sample pictures, with the rest of the demo. */
-export function resetDemoAlbum() {
-	demo = null;
+	return records();
 }
 
 export interface AlbumViewer {

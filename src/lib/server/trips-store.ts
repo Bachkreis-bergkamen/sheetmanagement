@@ -1,5 +1,5 @@
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 import type { Instrument, KeptList, ListEntry, ListKind } from '#lib/trips/lists.ts';
 import { DEFAULT_LISTS } from '#lib/trips/lists.ts';
 import type { Arrangement, Organising } from '#lib/trips/organising.ts';
@@ -335,43 +335,37 @@ export const newTripId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12
 const byDays = (a: Trip, b: Trip) => a.firstDay.localeCompare(b.firstDay) || a.title.localeCompare(b.title);
 const byTime = (a: PlanItem, b: PlanItem) => a.day.localeCompare(b.day) || (a.start ?? '').localeCompare(b.start ?? '') || a.id.localeCompare(b.id);
 
-export class SqlTripStore implements TripStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlTripStore extends SqlTables implements TripStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async list(): Promise<Trip[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM trips').all<TripRow>();
+		const results = await this.rows<TripRow>('SELECT * FROM trips');
 		return results.map(toTrip).sort(byDays);
 	}
 
 	async get(id: string): Promise<Trip | null> {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM trips WHERE id = ?').bind(id).first<TripRow>();
+		const row = await this.row<TripRow>('SELECT * FROM trips WHERE id = ?', id);
 		return row ? toTrip(row) : null;
 	}
 
 	async create(trip: NewTrip, by: string, now = new Date().toISOString()): Promise<Trip> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT slug FROM trips').all<{ slug: string }>();
+		const results = await this.rows<{ slug: string }>('SELECT slug FROM trips');
 		const created: Trip = { ...trip, id: newTripId(), slug: slugFor(trip.title, trip.firstDay, results.map((row) => row.slug)), eventIds: [], createdBy: by, createdAt: now };
-		await this.db
-			.prepare('INSERT INTO trips (id, slug, title, kind, first_day, last_day, data, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-			.bind(created.id, created.slug, created.title, created.kind, created.firstDay, created.lastDay, JSON.stringify(tripData(trip, { eventIds: [] })), by, now)
-			.run();
+		await this.run(
+			'INSERT INTO trips (id, slug, title, kind, first_day, last_day, data, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+			created.id, created.slug, created.title, created.kind, created.firstDay, created.lastDay, JSON.stringify(tripData(trip, { eventIds: [] })), by, now
+		);
 		return created;
 	}
 
 	async update(id: string, trip: NewTrip): Promise<void> {
-		await this.ready();
 		const { sql, values } = dataChange(formData(trip));
-		await this.db
-			.prepare(`UPDATE trips SET title = ?, kind = ?, first_day = ?, last_day = ?, data = ${sql} WHERE id = ?`)
-			.bind(trip.title, trip.kind, trip.firstDay, trip.lastDay, ...values, id)
-			.run();
+		await this.run(
+			`UPDATE trips SET title = ?, kind = ?, first_day = ?, last_day = ?, data = ${sql} WHERE id = ?`,
+			trip.title, trip.kind, trip.firstDay, trip.lastDay, ...values, id
+		);
 	}
 
 	async setEvents(id: string, eventIds: string[]): Promise<void> {
@@ -391,15 +385,13 @@ export class SqlTripStore implements TripStore {
 
 	private async changeData(id: string, change: Partial<TripData>): Promise<void> {
 		if (!Object.keys(change).length) return;
-		await this.ready();
 		const { sql, values } = dataChange(change);
-		await this.db.prepare(`UPDATE trips SET data = ${sql} WHERE id = ?`).bind(...values, id).run();
+		await this.run(`UPDATE trips SET data = ${sql} WHERE id = ?`, ...values, id);
 	}
 
 	async remove(id: string): Promise<void> {
-		await this.ready();
 		// Together (#351): no list or sign-up outlives its trip.
-		await this.db.batch([
+		await this.batch([
 			this.db.prepare('DELETE FROM trip_arrangements WHERE trip_id = ?').bind(id),
 			this.db.prepare('DELETE FROM trip_plan WHERE trip_id = ?').bind(id),
 			this.db.prepare('DELETE FROM trip_lists WHERE trip_id = ?').bind(id),
@@ -409,144 +401,120 @@ export class SqlTripStore implements TripStore {
 	}
 
 	async participants(tripId: string): Promise<Participant[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM trip_participants WHERE trip_id = ? ORDER BY signed_up_at, email').bind(tripId).all<ParticipantRow>();
+		const results = await this.rows<ParticipantRow>('SELECT * FROM trip_participants WHERE trip_id = ? ORDER BY signed_up_at, email', tripId);
 		return results.map(toParticipant);
 	}
 
 	async saveParticipant(participant: Participant): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare(
-				`INSERT INTO trip_participants (trip_id, email, name, role, status, data, signed_up_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-				ON CONFLICT (trip_id, email) DO UPDATE SET name = excluded.name, role = excluded.role, status = excluded.status, data = excluded.data, signed_up_at = excluded.signed_up_at`
-			)
-			.bind(participant.tripId, participant.email, participant.name, participant.roles.join(','), participant.status, participantData(participant), participant.signedUpAt)
-			.run();
+		await this.run(
+			`INSERT INTO trip_participants (trip_id, email, name, role, status, data, signed_up_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+				ON CONFLICT (trip_id, email) DO UPDATE SET name = excluded.name, role = excluded.role, status = excluded.status, data = excluded.data, signed_up_at = excluded.signed_up_at`,
+			participant.tripId, participant.email, participant.name, participant.roles.join(','), participant.status, participantData(participant), participant.signedUpAt
+		);
 	}
 
 	async removeParticipant(tripId: string, email: string): Promise<void> {
-		await this.ready();
-		await this.db.batch(
+		await this.batch(
 			['trip_participants', 'trip_lists', 'trip_arrangements'].map((table) => this.db.prepare(`DELETE FROM ${table} WHERE trip_id = ? AND email = ?`).bind(tripId, email))
 		);
 	}
 
 	async plan(tripId: string): Promise<PlanItem[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM trip_plan WHERE trip_id = ?').bind(tripId).all<PlanRow>();
+		const results = await this.rows<PlanRow>('SELECT * FROM trip_plan WHERE trip_id = ?', tripId);
 		return results.map(toPlanItem).sort(byTime);
 	}
 
 	async savePlanItem(item: PlanItem): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare(
-				`INSERT INTO trip_plan (id, trip_id, day, start, data) VALUES (?, ?, ?, ?, ?)
-				ON CONFLICT (id) DO UPDATE SET day = excluded.day, start = excluded.start, data = excluded.data`
-			)
-			.bind(item.id, item.tripId, item.day, item.start ?? null, planData(item))
-			.run();
+		await this.run(
+			`INSERT INTO trip_plan (id, trip_id, day, start, data) VALUES (?, ?, ?, ?, ?)
+				ON CONFLICT (id) DO UPDATE SET day = excluded.day, start = excluded.start, data = excluded.data`,
+			item.id, item.tripId, item.day, item.start ?? null, planData(item)
+		);
 	}
 
 	async removePlanItem(tripId: string, id: string): Promise<void> {
-		await this.ready();
-		await this.db.prepare('DELETE FROM trip_plan WHERE trip_id = ? AND id = ?').bind(tripId, id).run();
+		await this.run('DELETE FROM trip_plan WHERE trip_id = ? AND id = ?', tripId, id);
 	}
 
 	async lists(tripId: string): Promise<ListEntry[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM trip_lists WHERE trip_id = ?').bind(tripId).all<ListRow>();
+		const results = await this.rows<ListRow>('SELECT * FROM trip_lists WHERE trip_id = ?', tripId);
 		return results.map(toList).sort(byEmail);
 	}
 
 	async saveList(entry: ListEntry): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare(
-				`INSERT INTO trip_lists (trip_id, email, kind, data, saved_at, saved_by) VALUES (?, ?, ?, ?, ?, ?)
-				ON CONFLICT (trip_id, email, kind) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at, saved_by = excluded.saved_by`
-			)
-			.bind(entry.tripId, entry.email, entry.kind, JSON.stringify(entry.data), entry.savedAt, entry.savedBy)
-			.run();
+		await this.run(
+			`INSERT INTO trip_lists (trip_id, email, kind, data, saved_at, saved_by) VALUES (?, ?, ?, ?, ?, ?)
+				ON CONFLICT (trip_id, email, kind) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at, saved_by = excluded.saved_by`,
+			entry.tripId, entry.email, entry.kind, JSON.stringify(entry.data), entry.savedAt, entry.savedBy
+		);
 	}
 
 	async purgeLists(tripIds: string[]): Promise<number> {
-		await this.ready();
 		if (!tripIds.length) return 0;
 		// One count and one delete for all the trips (#351), not two statements per trip.
 		const ids = JSON.stringify(tripIds);
 		const these = 'trip_id IN (SELECT value FROM json_each(?))';
-		const row = await this.db.prepare(`SELECT COUNT(*) AS n FROM trip_lists WHERE ${these}`).bind(ids).first<{ n: number }>();
+		const row = await this.row<{ n: number }>(`SELECT COUNT(*) AS n FROM trip_lists WHERE ${these}`, ids);
 		if (!row?.n) return 0;
-		await this.db.prepare(`DELETE FROM trip_lists WHERE ${these}`).bind(ids).run();
+		await this.run(`DELETE FROM trip_lists WHERE ${these}`, ids);
 		return Number(row.n);
 	}
 
 	async kept(email: string): Promise<KeptList[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM trip_kept WHERE email = ? ORDER BY kind').bind(email).all<KeptRow>();
+		const results = await this.rows<KeptRow>('SELECT * FROM trip_kept WHERE email = ? ORDER BY kind', email);
 		return results.map(toKept);
 	}
 
 	async keep(list: KeptList): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare('INSERT INTO trip_kept (email, kind, data, saved_at) VALUES (?, ?, ?, ?) ON CONFLICT (email, kind) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at')
-			.bind(list.email, list.kind, JSON.stringify(list.data), list.savedAt)
-			.run();
+		await this.run(
+			'INSERT INTO trip_kept (email, kind, data, saved_at) VALUES (?, ?, ?, ?) ON CONFLICT (email, kind) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at',
+			list.email, list.kind, JSON.stringify(list.data), list.savedAt
+		);
 	}
 
 	async unkeep(email: string, kind: ListKind): Promise<void> {
-		await this.ready();
-		await this.db.prepare('DELETE FROM trip_kept WHERE email = ? AND kind = ?').bind(email, kind).run();
+		await this.run('DELETE FROM trip_kept WHERE email = ? AND kind = ?', email, kind);
 	}
 
 	async instruments(emails: string[]): Promise<Instrument[]> {
-		await this.ready();
 		const found: Instrument[] = [];
 		// A few at a time: D1 limits the values bound to one statement.
 		for (let i = 0; i < emails.length; i += 50) {
 			const part = emails.slice(i, i + 50);
-			const { results } = await this.db
-				.prepare(`SELECT * FROM trip_instruments WHERE email IN (${part.map(() => '?').join(', ')})`)
-				.bind(...part)
-				.all<{ id: string; email: string; data: string }>();
+			const results = await this.rows<{ id: string; email: string; data: string }>(
+				`SELECT * FROM trip_instruments WHERE email IN (${part.map(() => '?').join(', ')})`,
+				...part
+			);
 			found.push(...results.map((row) => ({ ...JSON.parse(row.data), id: row.id, email: row.email }) as Instrument));
 		}
 		return found.sort(byOwner);
 	}
 
 	async saveInstrument(instrument: Instrument): Promise<void> {
-		await this.ready();
 		const { id, email, ...data } = instrument;
-		await this.db
-			.prepare('INSERT INTO trip_instruments (id, email, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data WHERE trip_instruments.email = excluded.email')
-			.bind(id, email, JSON.stringify(data))
-			.run();
+		await this.run(
+			'INSERT INTO trip_instruments (id, email, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data WHERE trip_instruments.email = excluded.email',
+			id, email, JSON.stringify(data)
+		);
 	}
 
 	async removeInstrument(email: string, id: string): Promise<void> {
-		await this.ready();
-		await this.db.prepare('DELETE FROM trip_instruments WHERE id = ? AND email = ?').bind(id, email).run();
+		await this.run('DELETE FROM trip_instruments WHERE id = ? AND email = ?', id, email);
 	}
 
 	async arrangements(tripId: string): Promise<Arrangement[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM trip_arrangements WHERE trip_id = ? ORDER BY email').bind(tripId).all<{ trip_id: string; email: string; data: string }>();
+		const results = await this.rows<{ trip_id: string; email: string; data: string }>('SELECT * FROM trip_arrangements WHERE trip_id = ? ORDER BY email', tripId);
 		return results.map(toArrangement);
 	}
 
 	async saveArrangement(arrangement: Arrangement): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare('INSERT INTO trip_arrangements (trip_id, email, data) VALUES (?, ?, ?) ON CONFLICT (trip_id, email) DO UPDATE SET data = excluded.data')
-			.bind(arrangement.tripId, arrangement.email, arrangementData(arrangement))
-			.run();
+		await this.run(
+			'INSERT INTO trip_arrangements (trip_id, email, data) VALUES (?, ?, ?) ON CONFLICT (trip_id, email) DO UPDATE SET data = excluded.data',
+			arrangement.tripId, arrangement.email, arrangementData(arrangement)
+		);
 	}
 
 	async changeArrangements(tripId: string, changes: ArrangementChange[]): Promise<void> {
-		await this.ready();
 		const statements = changes
 			.filter(({ change }) => Object.keys(change).length)
 			.map(({ email, change }) => {
@@ -555,38 +523,32 @@ export class SqlTripStore implements TripStore {
 					.prepare(`INSERT INTO trip_arrangements (trip_id, email, data) VALUES (?, ?, ?) ON CONFLICT (trip_id, email) DO UPDATE SET data = ${sql}`)
 					.bind(tripId, email, JSON.stringify(change), ...values);
 			});
-		for (let i = 0; i < statements.length; i += 50) await this.db.batch(statements.slice(i, i + 50));
+		for (let i = 0; i < statements.length; i += 50) await this.batch(statements.slice(i, i + 50));
 	}
 
 	async tick(tripId: string, email: string, item: string, packed: boolean): Promise<void> {
-		await this.ready();
 		// One statement, so two quick ticks both count.
-		await this.db
-			.prepare(
-				`INSERT INTO trip_arrangements (trip_id, email, data) VALUES (?, ?, ?)
+		await this.run(
+			`INSERT INTO trip_arrangements (trip_id, email, data) VALUES (?, ?, ?)
 				ON CONFLICT (trip_id, email) DO UPDATE SET data = json_set(data, '$.packed', json((
 					SELECT json_group_array(value) FROM (SELECT value FROM json_each(trip_arrangements.data, '$.packed') WHERE value <> ? UNION ALL SELECT ? WHERE ?)
-				)))`
-			)
-			.bind(tripId, email, JSON.stringify({ packed: packed ? [item] : [] }), item, item, packed ? 1 : 0)
-			.run();
+				)))`,
+			tripId, email, JSON.stringify({ packed: packed ? [item] : [] }), item, item, packed ? 1 : 0
+		);
 	}
 
 	async arrangementsOf(email: string): Promise<Arrangement[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM trip_arrangements WHERE email = ? ORDER BY trip_id').bind(email).all<{ trip_id: string; email: string; data: string }>();
+		const results = await this.rows<{ trip_id: string; email: string; data: string }>('SELECT * FROM trip_arrangements WHERE email = ? ORDER BY trip_id', email);
 		return results.map(toArrangement);
 	}
 
 	async listsOf(email: string): Promise<ListEntry[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM trip_lists WHERE email = ? ORDER BY trip_id, kind').bind(email).all<ListRow>();
+		const results = await this.rows<ListRow>('SELECT * FROM trip_lists WHERE email = ? ORDER BY trip_id, kind', email);
 		return results.map(toList);
 	}
 
 	async participationsOf(email: string) {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT * FROM trip_participants WHERE email = ? ORDER BY signed_up_at').bind(email).all<ParticipantRow>();
+		const results = await this.rows<ParticipantRow>('SELECT * FROM trip_participants WHERE email = ? ORDER BY signed_up_at', email);
 		const found = await Promise.all(results.map(async (row) => ({ trip: await this.get(row.trip_id), participant: toParticipant(row) })));
 		return found.filter((entry): entry is { trip: Trip; participant: Participant } => !!entry.trip);
 	}
@@ -604,9 +566,8 @@ export class SqlTripStore implements TripStore {
 	}
 
 	async forget(email: string, stand: { email: string }): Promise<void> {
-		await this.ready();
 		// Together (#351), and each change in SQL: nobody is left half forgotten, and what someone else saves meanwhile stays.
-		await this.db.batch([
+		await this.batch([
 			...['trip_participants', 'trip_lists', 'trip_kept', 'trip_instruments', 'trip_arrangements'].map((table) => this.db.prepare(`DELETE FROM ${table} WHERE email = ?`).bind(email)),
 			// A parent filled in a child's list: it stays, without the parent's address.
 			this.db.prepare('UPDATE trip_lists SET saved_by = ? WHERE saved_by = ?').bind(stand.email, email),

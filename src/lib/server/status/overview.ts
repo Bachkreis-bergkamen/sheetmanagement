@@ -1,4 +1,5 @@
-import { daysBefore, SHOWN_DAYS } from '#lib/page-counts.ts';
+import { daysBefore } from '#lib/days.ts';
+import { SHOWN_DAYS } from '#lib/page-counts.ts';
 import { getStore } from '#lib/server/db/index.ts';
 import { canConnectDrive, driveAccount } from '#lib/server/drive-account.ts';
 import { extras } from '#lib/server/extras.ts';

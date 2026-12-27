@@ -2,7 +2,7 @@ import { currentStatus, formatRoles, locksOutManagers, normalizeEmail, splitGrou
 import { canSwitch, rolesLeft, switchCells, UNDO_DAYS, undoable, type OrchestraSwitch, type SwitchCells, type SwitchedMember } from '#lib/access/orchestra-switch.ts';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { daysBefore } from '#lib/page-counts.ts';
+import { daysBefore } from '#lib/days.ts';
 import { readState, writeState } from '#lib/server/app-state.ts';
 import { today, writable } from '#lib/server/members.ts';
 import { getAccessList } from '#lib/server/repertoire.ts';

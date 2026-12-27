@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	addDays,
 	beatSeconds,
 	GRACE_MINUTES,
 	IDLE_MINUTES,
@@ -18,7 +17,6 @@ describe('days and periods', () => {
 		expect(weekStart('2026-10-19')).toBe('2026-10-19');
 		expect(weekStart('2026-10-25')).toBe('2026-10-19'); // Sunday ends the week
 		expect(weekStart('2027-01-01')).toBe('2026-12-28');
-		expect(addDays('2026-03-28', 2)).toBe('2026-03-30'); // over the change to summer time
 	});
 
 	const days = [

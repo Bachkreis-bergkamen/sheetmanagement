@@ -1,16 +1,14 @@
-import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import { config, type OrchestraConfig } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { matchParts, parseInstruments, playedParts } from '#lib/music/my-parts.ts';
-import type { D1 } from './db/sql.ts';
 import { DEMO_MEMBER } from './demo/data.ts';
-import { isDemo, isOn } from './env.ts';
+import { isOn } from './env.ts';
 import { feedbackUser } from './feedback.ts';
 import { getLibrary, type Library } from './library.ts';
 import { notSaved } from './not-saved.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 import { MemoryPracticeListStore, SqlPracticeListStore, type PracticeListStore } from './practice-list-store.ts';
 
 /**
@@ -19,18 +17,10 @@ import { MemoryPracticeListStore, SqlPracticeListStore, type PracticeListStore }
  * Übebereich and is off with it.
  */
 
-let demo: Promise<MemoryPracticeListStore> | null = null;
-const sql = perDatabase((db) => new SqlPracticeListStore(db));
+const current = featureStore((db) => new SqlPracticeListStore(db), demoList);
 
 export async function practiceListStore(): Promise<PracticeListStore | null> {
-	if (isDemo()) return (demo ??= demoList());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-/** Back to the sample list, with the rest of the demo. */
-export function resetDemoPracticeList() {
-	demo = null;
+	return current();
 }
 
 async function demoList() {

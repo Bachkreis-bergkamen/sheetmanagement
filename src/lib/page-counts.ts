@@ -11,10 +11,3 @@ export const SHOWN_DAYS = 30;
 export function isPageRoute(route: unknown): route is string {
 	return typeof route === 'string' && route.length <= 80 && /^\/[a-z0-9\-/[\].=]*$/.test(route) && !route.startsWith('/api');
 }
-
-/** The day `days` before `today` ("2026-11-08"), as "2026-10-09". */
-export function daysBefore(today: string, days: number): string {
-	const date = new Date(`${today}T00:00:00Z`);
-	date.setUTCDate(date.getUTCDate() - days);
-	return date.toISOString().slice(0, 10);
-}

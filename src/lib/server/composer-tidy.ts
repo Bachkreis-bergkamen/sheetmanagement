@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { daysBefore } from '#lib/page-counts.ts';
+import { daysBefore } from '#lib/days.ts';
 import { fillIns, renameInContents, renameInList, spellingGroups, spellingsIn, type FillField } from '#lib/repertoire/composer-tidy.ts';
 import { listItems, splitList, tidyList } from '#lib/repertoire/lists.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';

@@ -5,6 +5,7 @@ import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { INSTRUMENT_PHOTOS_MAX, INSTRUMENT_PHOTOS_PER_UPLOAD, photoFromForm, type InstrumentPhoto } from '#lib/lending/photos.ts';
 import { albumStore, photoFiles, storageUse } from './album.ts';
+import { demoState } from './feature-store.ts';
 import { MemoryPhotoFiles, type PhotoFiles } from './album-store.ts';
 import { appEnv, isDemo } from './env.ts';
 import { imageProblem, readImages } from './image-upload.ts';
@@ -17,14 +18,10 @@ import { today } from './members.ts';
  * after the instruments add and remove them, and whoever has the instrument sees them too.
  */
 
-let demo = new MemoryPhotoFiles();
+/** The demo starts without photos. */
+const demo = demoState(() => new MemoryPhotoFiles());
 
-export const instrumentPhotoFiles = (): PhotoFiles | null => (isDemo() ? demo : photoFiles());
-
-/** The demo starts without photos; its records go with resetDemoLending. */
-export function resetDemoInstrumentPhotos() {
-	demo = new MemoryPhotoFiles();
-}
+export const instrumentPhotoFiles = (): PhotoFiles | null => (isDemo() ? demo() : photoFiles());
 
 /** Adds the photos the browser made smaller, all with the same day and note. */
 export async function addInstrumentPhotos(locals: App.Locals, instrumentId: string, request: Request) {

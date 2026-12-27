@@ -3,8 +3,7 @@ import { wishFollowers, type WishKind } from '#lib/feedback/feedback.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { peopleWithRight } from '#lib/reminders/reminders.ts';
 import { authConfig } from './auth/index.ts';
-import { runInBackground } from './env.ts';
-import { notify, pushReady } from './push/index.ts';
+import { notify, notifyLater } from './push/index.ts';
 import { getAccessList } from './repertoire.ts';
 
 /**
@@ -18,14 +17,9 @@ const MANAGE = 'mitglieder.verwalten';
 
 const tab = (kind: WishKind) => (kind === 'feature' ? '/wuensche?art=funktion' : '/wuensche');
 
-function send(what: string, work: () => Promise<unknown>) {
-	if (!pushReady()) return;
-	runInBackground(work().catch((error) => console.error(`${what} failed:`, error)));
-}
-
 /** "Neuer Stückwunsch: Sleigh Ride (Anderson)" to the admins, without the one who wished it. */
 export function announceWish(wish: { kind: WishKind; title: string; composer: string; description: string }, by: User) {
-	send('Announcing a new wish', async () => {
+	notifyLater('Announcing a new wish', async () => {
 		const auth = authConfig();
 		const admins = peopleWithRight(await getAccessList(), auth.mode === 'on' ? auth.bootstrapAdmins : [], MANAGE);
 		const me = by.email.trim().toLowerCase();
@@ -47,7 +41,7 @@ export function announceAnswer(
 ) {
 	const people = wishFollowers(wish, by);
 	if (!people.length) return;
-	send('Announcing an answer to a wish', () =>
+	notifyLater('Announcing an answer to a wish', () =>
 		notify(people, { title: t.wishes.pushAnswer(wish.title), body: t.wishes.pushStatus(status, answer).slice(0, 200), url: tab(wish.kind), tag: `wish-${wish.id}` })
 	);
 }

@@ -1,3 +1,5 @@
+import { addDays } from '#lib/days.ts';
+
 /**
  * Dienste for concerts and other dates (#298, #196): the jobs a date needs, such as setting up
  * chairs, the cake stand or the box office, each with how many people it needs, and who took
@@ -140,7 +142,6 @@ export function eventPlaces(slots: DutySlot[], takes: DutyTake[]) {
 	);
 }
 
-const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** How far ahead open places count as urgent for the organisers. */
 export const SOON_DAYS = 14;

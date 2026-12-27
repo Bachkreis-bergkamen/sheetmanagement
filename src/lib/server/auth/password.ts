@@ -13,8 +13,8 @@ import { base64url, fromBase64url, signToken, verifyToken } from './session.ts';
  */
 
 /** Workers allow at most 100,000 PBKDF2 iterations. Stored with each hash, so it can change later. */
-export const ITERATIONS = 100_000;
-export { MAX_LENGTH, MIN_LENGTH, passwordProblem, type PasswordProblem } from '#lib/access/password-rules.ts';
+const ITERATIONS = 100_000;
+export { MAX_LENGTH, passwordProblem, type PasswordProblem } from '#lib/access/password-rules.ts';
 const SALT_BYTES = 16;
 const HASH_BITS = 256;
 const encoder = new TextEncoder();

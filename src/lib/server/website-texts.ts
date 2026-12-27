@@ -10,7 +10,7 @@ import { placedPhotos } from './website-photos.ts';
  */
 
 /** Bumped when a field changes meaning or goes away; new fields don't bump it. */
-export const TEXTS_VERSION = 1;
+const TEXTS_VERSION = 1;
 
 const LANGS = ['de', 'en'] as const;
 export type TextLang = (typeof LANGS)[number];

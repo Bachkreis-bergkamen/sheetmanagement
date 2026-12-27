@@ -16,7 +16,8 @@ vi.mock('./env.ts', () => ({ isDemo: () => true, isOn: () => on.drills }));
 vi.mock('./feedback.ts', () => ({ feedbackUser: (locals: App.Locals) => (locals.access.member ? locals.access.user : null) }));
 vi.mock('./library.ts', () => ({ getLibrary: async () => ({ piecesById: pieces }) }));
 
-const { listedPieces, myPracticeList, practiceListOf, resetDemoPracticeList, savePracticeList } = await import('./practice-list.ts');
+const { listedPieces, myPracticeList, practiceListOf, savePracticeList } = await import('./practice-list.ts');
+const { resetDemoStores } = await import('./feature-store.ts');
 
 const mia = { access: { user: { email: 'Mia@x.org', name: 'Mia' }, member: true } } as unknown as App.Locals;
 const paul = { access: { user: { email: 'paul@x.org', name: 'Paul' }, member: true } } as unknown as App.Locals;
@@ -25,7 +26,7 @@ const post = (fields: FormFields) => new Request('http://app/', { method: 'POST'
 
 beforeEach(() => {
 	on.drills = true;
-	resetDemoPracticeList();
+	resetDemoStores();
 });
 
 describe('the practice list', () => {

@@ -25,7 +25,7 @@ function reason(error: unknown): string | null {
 }
 
 /** What failed, by part, with a short reason. */
-export async function connectionProblems(): Promise<Partial<Record<Part, string>>> {
+async function connectionProblems(): Promise<Partial<Record<Part, string>>> {
 	const [google, mail] = await Promise.all([googleProblems(), mailProblem()]);
 	return mail ? { ...google, mail: mail === 'revoked' ? t.reminders.checkMailRevoked : mail } : google;
 }

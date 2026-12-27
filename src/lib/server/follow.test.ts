@@ -11,10 +11,10 @@ vi.mock('./env.ts', () => ({ isDemo: () => true }));
 vi.mock('./catalog.ts', () => ({ getCatalog: async () => ({ ok: true, catalog: { pieces: [piece] } }) }));
 vi.mock('./library.ts', () => ({ getLibrary: async () => ({ piecesById: new Map([['aida', { sheet: { recordings: [{ url: 'https://youtu.be/abc', youtube: 'abc', start: 90 }, { url: 'https://example.org' }] } }]]) }) }));
 vi.mock('./practice.ts', () => ({ archivePart: (_: unknown, id: string) => (id === 'viola' ? { piece, part: piece.parts[0] } : null) }));
-vi.mock('./polls-store.ts', () => ({ perDatabase: () => () => null }));
 vi.mock('./db/index.ts', () => ({ getStore: () => ({ hit: async () => ++hits.count }) }));
 
-const { followsOf, resetDemoFollows, saveFollow } = await import('./follow.ts');
+const { followsOf, saveFollow } = await import('./follow.ts');
+const { resetDemoStores } = await import('./feature-store.ts');
 
 const mia = { auth: 'on', access: { user: { email: 'mia@example.org' }, member: true } } as unknown as App.Locals;
 const guest = { auth: 'on', access: { user: { email: 'gast@example.org' }, member: false } } as unknown as App.Locals;
@@ -23,7 +23,7 @@ const body = { file: 'viola', recording: 'abc@90', follow };
 
 beforeEach(() => {
 	hits.count = 0;
-	resetDemoFollows();
+	resetDemoStores();
 });
 
 describe('saveFollow', () => {

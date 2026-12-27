@@ -1,3 +1,4 @@
+import { addDays, daysBefore } from '#lib/days.ts';
 import type { Participant, Trip, TripRole } from './trips.ts';
 
 /**
@@ -367,11 +368,11 @@ export function instrumentsOnTrip(participants: Participant[], entries: ListEntr
 
 /** The day before which ended trips lose their lists. */
 export function listsCutoff(today: string, keepDays = LISTS_KEEP_DAYS): string {
-	return new Date(Date.parse(`${today}T12:00:00Z`) - keepDays * 86_400_000).toISOString().slice(0, 10);
+	return daysBefore(today, keepDays);
 }
 
 /** The trips whose lists are due to go: ended more than the keeping time ago. */
 export const listsDue = <T extends Pick<Trip, 'lastDay'>>(trips: T[], today: string, keepDays = LISTS_KEEP_DAYS) => trips.filter((trip) => trip.lastDay < listsCutoff(today, keepDays));
 
 /** The day a trip's lists go, to say so on the forms. */
-export const listsGoneOn = (trip: Pick<Trip, 'lastDay'>, keepDays = LISTS_KEEP_DAYS) => new Date(Date.parse(`${trip.lastDay}T12:00:00Z`) + (keepDays + 1) * 86_400_000).toISOString().slice(0, 10);
+export const listsGoneOn = (trip: Pick<Trip, 'lastDay'>, keepDays = LISTS_KEEP_DAYS) => addDays(trip.lastDay, keepDays + 1);

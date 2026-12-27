@@ -1,4 +1,3 @@
-import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { cleanText, FIRST_YEAR, imageType, PHOTO_MAX_BYTES, THUMB_MAX_BYTES } from '#lib/album/album.ts';
 import * as t from '#lib/i18n/texts.ts';
@@ -6,11 +5,10 @@ import { albumStore, photoFiles, storageUse } from './album.ts';
 import { MemoryPhotoFiles, type PhotoFiles } from './album-store.ts';
 import { recordIn } from './app-state.ts';
 import { getStore } from './db/index.ts';
-import type { D1 } from './db/sql.ts';
 import { features, isDemo } from './env.ts';
 import { today } from './members.ts';
 import { notSaved } from './not-saved.ts';
-import { perDatabase } from './polls-store.ts';
+import { demoState, featureStore } from './feature-store.ts';
 import { MemoryStoryStore, SqlStoryStore, type Story, type StoryStore, type StoryWords } from './stories-store.ts';
 
 /**
@@ -19,26 +17,20 @@ import { MemoryStoryStore, SqlStoryStore, type Story, type StoryStore, type Stor
  * photos has read it; then the website shows it at its year.
  */
 
-export const TEXT_MIN = 20;
-export const TEXT_MAX = 2000;
+const TEXT_MIN = 20;
+const TEXT_MAX = 2000;
 const NAME_MAX = 100;
 
-let demo: { store: MemoryStoryStore; files: MemoryPhotoFiles } | null = null;
-const sql = perDatabase((db) => new SqlStoryStore(db));
+const demo = demoState(demoStories);
+const records = featureStore((db) => new SqlStoryStore(db), async () => (await demo()).store);
 
 export async function storyStore(): Promise<StoryStore | null> {
 	if (!features().album) return null;
-	if (isDemo()) return (demo ??= await demoStories()).store;
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
+	return records();
 }
 
 /** Where the pictures lie; null without R2, then stories come without. */
-export const storyFiles = async (): Promise<PhotoFiles | null> => (isDemo() ? (demo ??= await demoStories()).files : photoFiles());
-
-export function resetDemoStories() {
-	demo = null;
-}
+export const storyFiles = async (): Promise<PhotoFiles | null> => (isDemo() ? (await demo()).files : photoFiles());
 
 async function demoStories() {
 	const store = new MemoryStoryStore();

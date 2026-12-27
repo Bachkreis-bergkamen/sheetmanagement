@@ -1,6 +1,6 @@
 import { MAX_KEPT, type Newcomer } from '#lib/newcomers/newcomers.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * Who asked to play along (#621), one row per address: in D1 with plain SQL on a deployment, in
@@ -27,21 +27,13 @@ export const SCHEMA = [
 	)`
 ];
 
-export class SqlNewcomerStore implements NewcomerStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
-	}
-
-	private async run(sql: string, ...values: unknown[]) {
-		await this.ready();
-		await this.db.prepare(sql).bind(...values).run();
+export class SqlNewcomerStore extends SqlTables implements NewcomerStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async list() {
-		await this.ready();
-		return (await this.db.prepare('SELECT email, name, instrument, orchestra, asked_at AS askedAt, answered_at AS answeredAt FROM newcomers ORDER BY asked_at').all<Newcomer>()).results;
+		return (await this.rows<Newcomer>('SELECT email, name, instrument, orchestra, asked_at AS askedAt, answered_at AS answeredAt FROM newcomers ORDER BY asked_at'));
 	}
 
 	add({ email, name, instrument, orchestra, askedAt }: Omit<Newcomer, 'answeredAt'>) {

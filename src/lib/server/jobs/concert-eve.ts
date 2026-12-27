@@ -15,7 +15,7 @@ import type { Notice } from '../push/index.ts';
  */
 
 /** Not before this hour, so the organisers have the morning to fill in the details. */
-export const EVE_FROM = 15;
+const EVE_FROM = 15;
 /** A push message holds about 4,000 bytes; the free text is the only part that can get long. */
 const NOTE_MAX = 300;
 

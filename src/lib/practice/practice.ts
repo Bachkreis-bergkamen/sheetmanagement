@@ -1,3 +1,5 @@
+import { addDays } from '#lib/days.ts';
+
 /**
  * Practice time ("Übezeit"): how long a member had a part of their own instrument open in
  * the app's practice viewer. Opt-in on /profil, kept per day in D1 and shown only to the member.
@@ -32,19 +34,9 @@ export function beatSeconds(value: unknown, max = MAX_BEAT_SECONDS): number {
 	return Number.isFinite(seconds) ? Math.max(0, Math.min(max, Math.round(seconds))) : 0;
 }
 
-/** Days as "YYYY-MM-DD", counted in UTC so no time zone or summer time shifts them. */
-const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
-const toDay = (date: Date) => date.toISOString().slice(0, 10);
-
-export function addDays(day: string, days: number): string {
-	const date = toDate(day);
-	date.setUTCDate(date.getUTCDate() + days);
-	return toDay(date);
-}
-
 /** The Monday of the day's week. */
 export function weekStart(day: string): string {
-	return addDays(day, -((toDate(day).getUTCDay() + 6) % 7));
+	return addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
 }
 
 export interface Period {
@@ -75,9 +67,9 @@ export function practiceWeek(days: PracticeDay[], today: string, offset = 0): Pe
 
 /** Every day of the month `offset` months before or after today's. */
 export function practiceMonth(days: PracticeDay[], today: string, offset = 0): Period {
-	const first = toDate(`${today.slice(0, 7)}-01`);
+	const first = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
 	first.setUTCMonth(first.getUTCMonth() + offset);
-	const start = toDay(first);
+	const start = first.toISOString().slice(0, 10);
 	const after = new Date(first);
 	after.setUTCMonth(after.getUTCMonth() + 1);
 	return period(indexed(days), start, Math.round((after.getTime() - first.getTime()) / 86_400_000));

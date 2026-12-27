@@ -9,7 +9,7 @@ export interface ServiceAccountKey {
 	token_uri?: string;
 }
 
-export const SCOPES = [
+const SCOPES = [
 	'https://www.googleapis.com/auth/drive.readonly',
 	'https://www.googleapis.com/auth/calendar.readonly'
 ];

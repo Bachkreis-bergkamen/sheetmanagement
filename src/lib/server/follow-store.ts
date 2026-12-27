@@ -1,6 +1,6 @@
 import { parseFollow, type Follow } from '#lib/practice/follow.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * When each line of a part begins in a Hörbeispiel, for the bar that follows it (practice/follow.ts):
@@ -24,16 +24,13 @@ export const SCHEMA = [
 	)`
 ];
 
-export class SqlFollowStore implements FollowStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlFollowStore extends SqlTables implements FollowStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async of(file: string) {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT recording, follow FROM score_follows WHERE file = ?').bind(file).all<{ recording: string; follow: string }>();
+		const results = await this.rows<{ recording: string; follow: string }>('SELECT recording, follow FROM score_follows WHERE file = ?', file);
 		return Object.fromEntries(
 			results.flatMap(({ recording, follow }) => {
 				const read = parseFollow(JSON.parse(follow));
@@ -43,14 +40,11 @@ export class SqlFollowStore implements FollowStore {
 	}
 
 	async save(file: string, recording: string, follow: Follow) {
-		await this.ready();
-		await this.db
-			.prepare(
-				`INSERT INTO score_follows (file, recording, follow) VALUES (?, ?, ?)
-				ON CONFLICT (file, recording) DO UPDATE SET follow = excluded.follow, updated_at = datetime('now')`
-			)
-			.bind(file, recording, JSON.stringify(follow))
-			.run();
+		await this.run(
+			`INSERT INTO score_follows (file, recording, follow) VALUES (?, ?, ?)
+				ON CONFLICT (file, recording) DO UPDATE SET follow = excluded.follow, updated_at = datetime('now')`,
+			file, recording, JSON.stringify(follow)
+		);
 	}
 }
 

@@ -1,6 +1,6 @@
 import type { KummerMessage, KummerThread, NewKummer } from '#lib/kummer/kummer.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { rowId, SqlTables } from './db/tables.ts';
 
 /**
  * Where the Kummerkasten is kept: in D1 with plain SQL on a deployment, in memory for the demo,
@@ -98,21 +98,17 @@ const toMessage = (row: MessageRow): KummerMessage => ({
 	createdAt: row.created_at
 });
 
-const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 const MARK_READ = 'INSERT INTO kummer_reads (thread_id, reader, read_at) VALUES (?, ?, ?) ON CONFLICT (thread_id, reader) DO UPDATE SET read_at = excluded.read_at';
 const LATEST = 'ORDER BY COALESCE(MAX(last_author_at, COALESCE(last_leitung_at, \'\')), created_at) DESC';
 
-export class SqlKummerStore implements KummerStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
+export class SqlKummerStore extends SqlTables implements KummerStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async create(kummer: NewKummer, authorKey: string, now = new Date().toISOString()): Promise<KummerThread> {
-		await this.ready();
 		const thread: KummerThread = {
-			id: newId(),
+			id: rowId(16),
 			subject: kummer.subject,
 			recipients: kummer.recipients,
 			...(kummer.authorName ? { authorName: kummer.authorName } : {}),
@@ -120,91 +116,78 @@ export class SqlKummerStore implements KummerStore {
 			lastAuthorAt: now
 		};
 		// Together (#351): a thread never stands there without its message.
-		await this.db.batch([
+		await this.batch([
 			this.db
 				.prepare('INSERT INTO kummer_threads (id, subject, recipients, author_key, author_name, created_at, last_author_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
 				.bind(thread.id, thread.subject, JSON.stringify(thread.recipients), authorKey, kummer.authorName ?? null, now, now),
-			this.db.prepare('INSERT INTO kummer_messages (id, thread_id, from_author, body, created_at) VALUES (?, ?, 1, ?, ?)').bind(newId(), thread.id, kummer.body, now),
+			this.db.prepare('INSERT INTO kummer_messages (id, thread_id, from_author, body, created_at) VALUES (?, ?, 1, ?, ?)').bind(rowId(16), thread.id, kummer.body, now),
 			this.db.prepare(MARK_READ).bind(thread.id, `author:${authorKey}`, now)
 		]);
 		return thread;
 	}
 
 	async list(): Promise<KummerThread[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`SELECT * FROM kummer_threads ${LATEST}`).all<ThreadRow>();
+		const results = await this.rows<ThreadRow>(`SELECT * FROM kummer_threads ${LATEST}`);
 		return results.map(toThread);
 	}
 
 	async listByAuthor(authorKey: string): Promise<KummerThread[]> {
-		await this.ready();
-		const { results } = await this.db.prepare(`SELECT * FROM kummer_threads WHERE author_key = ? ${LATEST}`).bind(authorKey).all<ThreadRow>();
+		const results = await this.rows<ThreadRow>(`SELECT * FROM kummer_threads WHERE author_key = ? ${LATEST}`, authorKey);
 		return results.map(toThread);
 	}
 
 	async get(id: string) {
-		await this.ready();
-		const row = await this.db.prepare('SELECT * FROM kummer_threads WHERE id = ?').bind(id).first<ThreadRow>();
+		const row = await this.row<ThreadRow>('SELECT * FROM kummer_threads WHERE id = ?', id);
 		if (!row) return null;
-		const { results } = await this.db
-			.prepare('SELECT id, from_author, sender_email, sender_name, body, created_at FROM kummer_messages WHERE thread_id = ? ORDER BY created_at, id')
-			.bind(id)
-			.all<MessageRow>();
+		const results = await this.rows<MessageRow>(
+			'SELECT id, from_author, sender_email, sender_name, body, created_at FROM kummer_messages WHERE thread_id = ? ORDER BY created_at, id',
+			id
+		);
 		return { thread: toThread(row), authorKey: row.author_key, messages: results.map(toMessage) };
 	}
 
 	async reply(id: string, message: Omit<KummerMessage, 'id' | 'createdAt'>, now = new Date().toISOString()): Promise<void> {
-		await this.ready();
-		await this.db.batch([
+		await this.batch([
 			this.db
 				.prepare('INSERT INTO kummer_messages (id, thread_id, from_author, sender_email, sender_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-				.bind(newId(), id, message.fromAuthor ? 1 : 0, message.fromAuthor ? null : (message.senderEmail ?? null), message.fromAuthor ? null : (message.senderName ?? null), message.body, now),
+				.bind(rowId(16), id, message.fromAuthor ? 1 : 0, message.fromAuthor ? null : (message.senderEmail ?? null), message.fromAuthor ? null : (message.senderName ?? null), message.body, now),
 			this.db.prepare(`UPDATE kummer_threads SET ${message.fromAuthor ? 'last_author_at' : 'last_leitung_at'} = ? WHERE id = ?`).bind(now, id)
 		]);
 	}
 
 	async answersBy(email: string): Promise<KummerMessage[]> {
-		await this.ready();
-		const { results } = await this.db
-			.prepare('SELECT id, from_author, sender_email, sender_name, body, created_at FROM kummer_messages WHERE sender_email = ? ORDER BY created_at, id')
-			.bind(email)
-			.all<MessageRow>();
+		const results = await this.rows<MessageRow>(
+			'SELECT id, from_author, sender_email, sender_name, body, created_at FROM kummer_messages WHERE sender_email = ? ORDER BY created_at, id',
+			email
+		);
 		return results.map(toMessage);
 	}
 
 	async setClosed(id: string, closed: boolean): Promise<void> {
-		await this.ready();
-		await this.db.prepare('UPDATE kummer_threads SET closed_at = ? WHERE id = ?').bind(closed ? new Date().toISOString() : null, id).run();
+		await this.run('UPDATE kummer_threads SET closed_at = ? WHERE id = ?', closed ? new Date().toISOString() : null, id);
 	}
 
 	async markRead(id: string, reader: string, now = new Date().toISOString()): Promise<void> {
-		await this.ready();
-		await this.db
-			.prepare(MARK_READ)
-			.bind(id, reader, now)
-			.run();
+		await this.run(MARK_READ, id, reader, now);
 	}
 
 	async readsOf(reader: string): Promise<Map<string, string>> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT thread_id, read_at FROM kummer_reads WHERE reader = ?').bind(reader).all<{ thread_id: string; read_at: string }>();
+		const results = await this.rows<{ thread_id: string; read_at: string }>('SELECT thread_id, read_at FROM kummer_reads WHERE reader = ?', reader);
 		return new Map(results.map((row) => [row.thread_id, row.read_at]));
 	}
 
 	async countBy(email: string, authorKey: string): Promise<number> {
-		await this.ready();
-		const row = await this.db
-			.prepare('SELECT (SELECT COUNT(*) FROM kummer_threads WHERE author_key = ?) + (SELECT COUNT(*) FROM kummer_messages WHERE sender_email = ?) AS n')
-			.bind(authorKey, email)
-			.first<{ n: number }>();
+		const row = await this.row<{ n: number }>(
+			'SELECT (SELECT COUNT(*) FROM kummer_threads WHERE author_key = ?) + (SELECT COUNT(*) FROM kummer_messages WHERE sender_email = ?) AS n',
+			authorKey, email
+		);
 		return row?.n ?? 0;
 	}
 
 	async forget(email: string, authorKey: string, stand: { email: string; name: string }): Promise<void> {
-		await this.ready();
 		// One transaction (#351): the threads, their messages and reads go together, and nothing is left half forgotten.
 		const theirs = 'SELECT id FROM kummer_threads WHERE author_key = ?';
-		await this.db.batch([
+		await this.batch([
 			this.db.prepare(`DELETE FROM kummer_messages WHERE thread_id IN (${theirs})`).bind(authorKey),
 			this.db.prepare(`DELETE FROM kummer_reads WHERE thread_id IN (${theirs})`).bind(authorKey),
 			this.db.prepare('DELETE FROM kummer_threads WHERE author_key = ?').bind(authorKey),
@@ -225,14 +208,14 @@ export class MemoryKummerStore implements KummerStore {
 
 	async create(kummer: NewKummer, authorKey: string, now = new Date().toISOString()): Promise<KummerThread> {
 		const thread: KummerThread = {
-			id: newId(),
+			id: rowId(16),
 			subject: kummer.subject,
 			recipients: [...kummer.recipients],
 			...(kummer.authorName ? { authorName: kummer.authorName } : {}),
 			createdAt: now,
 			lastAuthorAt: now
 		};
-		this.threads.set(thread.id, { thread, authorKey, messages: [{ id: newId(), fromAuthor: true, body: kummer.body, createdAt: now }] });
+		this.threads.set(thread.id, { thread, authorKey, messages: [{ id: rowId(16), fromAuthor: true, body: kummer.body, createdAt: now }] });
 		await this.markRead(thread.id, `author:${authorKey}`, now);
 		return structuredClone(thread);
 	}
@@ -254,7 +237,7 @@ export class MemoryKummerStore implements KummerStore {
 		const entry = this.threads.get(id);
 		if (!entry) return;
 		const { senderEmail, senderName } = message;
-		entry.messages.push({ id: newId(), fromAuthor: message.fromAuthor, body: message.body, createdAt: now, ...(message.fromAuthor ? {} : { senderEmail, senderName }) });
+		entry.messages.push({ id: rowId(16), fromAuthor: message.fromAuthor, body: message.body, createdAt: now, ...(message.fromAuthor ? {} : { senderEmail, senderName }) });
 		if (message.fromAuthor) entry.thread.lastAuthorAt = now;
 		else entry.thread.lastLeitungAt = now;
 	}

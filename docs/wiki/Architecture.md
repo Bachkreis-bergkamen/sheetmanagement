@@ -61,9 +61,11 @@ A route checks only what depends on the record itself, such as "is this trip ope
 | I want to … | Start at |
 |---|---|
 | add a page | An entry in `src/lib/pages.ts`, a thin route, logic and a test in `src/lib` |
-| store something new | A new file in `migrations/`, then a store in `src/lib/server/` with a D1 and a memory version, tested by the same contract test |
+| store something new | A `<feature>-store.ts` in `src/lib/server/`: its tables in `SCHEMA`, a D1 version that extends `SqlTables` (`db/tables.ts`) and a memory version, tested by the same contract test. `featureStore()` (`feature-store.ts`) picks the right one and puts the demo's back on a reset. The table's name goes into one of the two lists in `backup-tables.ts` |
 | store something about a member | Also add it to the data export (`src/lib/access/my-data.ts`), the deletion (`src/lib/server/erase.ts`) and the privacy policy (`src/lib/i18n/legal.*.ts`) |
 | run something regularly | A job in `src/lib/server/jobs/` |
+| delete something once it's old | A line in `cleanUps` in `src/lib/server/jobs/retention.ts` |
+| count days ("2026-12-27" plus 7) | `src/lib/days.ts` |
 | turn a feature on or off per orchestra | `src/lib/features.ts` |
 | offer something to AI assistants | `src/lib/server/mcp/`; see [[MCP server\|MCP]] |
 

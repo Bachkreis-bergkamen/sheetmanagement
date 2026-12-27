@@ -26,7 +26,7 @@ import { getStore } from './db/index.ts';
 import { lazyFields } from './lazy.ts';
 
 /** D1 doesn't have the repertoire tabs yet: /einstellungen/daten adds them. */
-export class SheetNotSetUpError extends Error {
+class SheetNotSetUpError extends Error {
 	constructor(readonly missingTabs: string[]) {
 		super(`Missing tabs: ${missingTabs.join(', ')}`);
 		this.name = 'SheetNotSetUpError';

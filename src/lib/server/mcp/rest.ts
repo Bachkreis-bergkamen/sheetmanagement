@@ -11,12 +11,12 @@ import { describe, TOOLS, toolsFor, type Tool, type ToolContext } from './tools.
  * can send these requests in a member's name.
  */
 
-export const API_VERSION = 1;
+const API_VERSION = 1;
 
 type Event = { locals: App.Locals; url: URL; fetch: typeof fetch };
 
 /** The tool context of a request with a token, or the answer to give instead. */
-export function apiContext({ locals, url, fetch }: Event): { context: ToolContext } | { response: Response } {
+function apiContext({ locals, url, fetch }: Event): { context: ToolContext } | { response: Response } {
 	if (!oauthSetup()) return { response: new Response('Not found', { status: 404 }) };
 	const app = locals.app;
 	if (!app) return { response: unauthorized(url.origin, false) };

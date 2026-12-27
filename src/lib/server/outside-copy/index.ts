@@ -21,7 +21,7 @@ import { outsideStorage, sha256, type OutsideStorage, type StorageSettings } fro
  */
 
 const DAY = 24 * 60 * 60 * 1000;
-export const ROUND_EVERY_DAYS = 30;
+const ROUND_EVERY_DAYS = 30;
 export const REMIND_AFTER_DAYS = 40;
 /** Deleted here, still in the copy for this long: two rounds, so a mistake can be noticed. */
 const KEEP_GONE_DAYS = 60;

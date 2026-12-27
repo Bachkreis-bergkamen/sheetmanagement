@@ -20,7 +20,7 @@ import { driveWriteEnabled, getGoogle } from './services.ts';
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 /** The PDFs in the archive, with the version Drive has. */
-export function archivePdfs(index: DriveIndex): { id: string; modified: string; size?: number }[] {
+function archivePdfs(index: DriveIndex): { id: string; modified: string; size?: number }[] {
 	return index.pieces.flatMap((piece) =>
 		piece.files.filter((file) => file.mimeType === 'application/pdf').map((file) => ({ id: file.id, modified: file.modifiedTime ?? '', size: file.size }))
 	);

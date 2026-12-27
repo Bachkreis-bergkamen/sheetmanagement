@@ -130,7 +130,7 @@ const OPEN: Access = { user: null, member: true, bootstrapAdmin: false, rights: 
 
 /** Which demo user is "signed in": the admin by default, or the member (cookie set from the demo banner). */
 export const DEMO_ROLE_COOKIE = 'demo_rolle';
-export const demoUser = (cookies: Cookies) => {
+const demoUser = (cookies: Cookies) => {
 	const role = cookies.get(DEMO_ROLE_COOKIE);
 	return role === 'mitglied' ? DEMO_MEMBER : role === 'eltern' ? DEMO_PARENT : DEMO_ADMIN;
 };

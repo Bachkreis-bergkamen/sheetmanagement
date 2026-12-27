@@ -1,10 +1,8 @@
-import { env } from 'cloudflare:workers';
 import { splitGroups } from '#lib/access/access.ts';
 import type { NewParentNotice, ParentNotice } from '#lib/parents/notices.ts';
-import { isDemo } from './env.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { rowId, SqlTables } from './db/tables.ts';
 
 /**
  * Where the notices to parents are kept: in the app's database (D1), in memory for the demo;
@@ -17,8 +15,6 @@ export interface ParentNoticeStore {
 	create(notice: NewParentNotice, now?: string): Promise<ParentNotice>;
 	remove(id: string): Promise<void>;
 }
-
-const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 
 export const SCHEMA = [
 	`CREATE TABLE IF NOT EXISTS parent_notices (
@@ -48,11 +44,9 @@ interface NoticeRow {
 	created_at: string;
 }
 
-export class SqlParentNoticeStore implements ParentNoticeStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA, () => this.addEventColumns());
+export class SqlParentNoticeStore extends SqlTables implements ParentNoticeStore {
+	constructor(db: D1) {
+		super(db, SCHEMA, () => this.addEventColumns());
 	}
 
 	private async addEventColumns(): Promise<void> {
@@ -62,8 +56,7 @@ export class SqlParentNoticeStore implements ParentNoticeStore {
 	}
 
 	async list(): Promise<ParentNotice[]> {
-		await this.ready();
-		const { results } = await this.db.prepare('SELECT id, title, body, orchestras, event_id, event_label, by_name, created_at FROM parent_notices ORDER BY created_at DESC').all<NoticeRow>();
+		const results = await this.rows<NoticeRow>('SELECT id, title, body, orchestras, event_id, event_label, by_name, created_at FROM parent_notices ORDER BY created_at DESC');
 		return results.map((row) => ({
 			id: row.id,
 			title: row.title,
@@ -76,18 +69,16 @@ export class SqlParentNoticeStore implements ParentNoticeStore {
 	}
 
 	async create(notice: NewParentNotice, now = new Date().toISOString()): Promise<ParentNotice> {
-		await this.ready();
-		const id = newId();
-		await this.db
-			.prepare('INSERT INTO parent_notices (id, title, body, orchestras, event_id, event_label, by_email, by_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-			.bind(id, notice.title, notice.body, notice.orchestras.join(', '), notice.event?.id ?? null, notice.event?.label ?? null, notice.byEmail, notice.byName, now)
-			.run();
+		const id = rowId(16);
+		await this.run(
+			'INSERT INTO parent_notices (id, title, body, orchestras, event_id, event_label, by_email, by_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+			id, notice.title, notice.body, notice.orchestras.join(', '), notice.event?.id ?? null, notice.event?.label ?? null, notice.byEmail, notice.byName, now
+		);
 		return { id, title: notice.title, body: notice.body, orchestras: notice.orchestras, event: notice.event, byName: notice.byName, createdAt: now };
 	}
 
 	async remove(id: string): Promise<void> {
-		await this.ready();
-		await this.db.prepare('DELETE FROM parent_notices WHERE id = ?').bind(id).run();
+		await this.run('DELETE FROM parent_notices WHERE id = ?', id);
 	}
 }
 
@@ -99,7 +90,7 @@ export class MemoryParentNoticeStore implements ParentNoticeStore {
 	}
 
 	async create(notice: NewParentNotice, now = new Date().toISOString()): Promise<ParentNotice> {
-		const created = { id: newId(), title: notice.title, body: notice.body, orchestras: notice.orchestras, event: notice.event, byName: notice.byName, createdAt: now };
+		const created = { id: rowId(16), title: notice.title, body: notice.body, orchestras: notice.orchestras, event: notice.event, byName: notice.byName, createdAt: now };
 		this.#notices.push(created);
 		return created;
 	}
@@ -109,17 +100,10 @@ export class MemoryParentNoticeStore implements ParentNoticeStore {
 	}
 }
 
-let demo: MemoryParentNoticeStore | null = null;
-const sql = perDatabase((db) => new SqlParentNoticeStore(db));
+const current = featureStore((db) => new SqlParentNoticeStore(db), () => new MemoryParentNoticeStore());
 
 /** In D1 (binding "DB"), in memory for the demo; null without a database. */
 export function parentNoticeStore(): ParentNoticeStore | null {
-	if (isDemo()) return (demo ??= new MemoryParentNoticeStore());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
+	return current();
 }
 
-/** Back to empty, with the rest of the demo. */
-export function resetDemoParentNotices() {
-	demo = null;
-}
