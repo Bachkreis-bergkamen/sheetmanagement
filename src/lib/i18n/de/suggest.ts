@@ -2,7 +2,7 @@ export const suggest = {
 	title: 'Vorschläge',
 	auto: 'Automatisch ausfüllen',
 	autoBusy: (step: string) => `${step} …`,
-	autoLead: 'Sucht in den Noten, bei Wikidata und auf YouTube nach dem, was noch fehlt. Du prüfst alles, bevor es ins Formular kommt.',
+	autoLead: 'Sucht in den Noten, bei Wikidata, IMSLP und auf YouTube nach dem, was noch fehlt. Du prüfst alles, bevor es ins Formular kommt.',
 	autoDone: (n: number) => (n === 0 ? 'Nichts übernommen.' : n === 1 ? '1 Feld übernommen und im Formular markiert. Prüfen, dann speichern.' : `${n} Felder übernommen und im Formular markiert. Prüfen, dann speichern.`),
 	nothingNew: 'Nichts Neues für die leeren Felder gefunden.',
 	/** "Automatisch ausfüllen" lists what it found before anything goes into the form. */
@@ -27,7 +27,7 @@ export const suggest = {
 	add: 'Ergänzen',
 	applied: 'eingetragen',
 	openWikidata: 'Bei Wikidata ansehen',
-	sources: { score: 'aus den Noten', both: 'aus Partitur und Stimmen', parts: 'aus den Stimmen', wikidata: 'Wikidata', archive: 'aus dem Archiv', youtube: 'Video', recordings: 'aus den Hörbeispielen' } as Record<string, string>,
+	sources: { score: 'aus den Noten', both: 'aus Partitur und Stimmen', parts: 'aus den Stimmen', wikidata: 'Wikidata', imslp: 'IMSLP', archive: 'aus dem Archiv', youtube: 'Video', recordings: 'aus den Hörbeispielen' } as Record<string, string>,
 	scanOnly: 'Aus diesem Scan ließ sich nichts sicher lesen. Unten kannst du die Noten ansehen und von dort abtippen.',
 	ocr: 'Besetzung per Texterkennung',
 	ocrReading: 'Erkenne Text …',

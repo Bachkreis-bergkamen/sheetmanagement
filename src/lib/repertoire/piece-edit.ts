@@ -17,6 +17,7 @@ type ProgramColumn = ColumnKey<'program'> & string;
 /** What the app lets people change; the Drive folder id stays the app's. */
 export const EDITABLE = [
 	'title',
+	'subtitle',
 	'composer',
 	'composerFull',
 	'catalogue',

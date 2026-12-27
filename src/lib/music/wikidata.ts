@@ -22,6 +22,8 @@ export interface WorkDetails {
 	id: string;
 	url: string;
 	label: string;
+	/** "Aus der Neuen Welt", where Wikidata keeps one apart from the title. */
+	subtitle?: string;
 	/** Full names, as Wikidata has them ("Johann Sebastian Bach"). */
 	composers: string[];
 	/** "BWV 565", "Op. 24" */
@@ -135,6 +137,12 @@ export function durationOf(claims: Json): number | undefined {
 	return undefined;
 }
 
+/** A text in the app's language or the other one: { text: "Aus der Neuen Welt", language: "de" }. */
+function textIn(claims: Json[] | undefined): string | undefined {
+	const texts = (claims ?? []).map((claim) => claim.mainsnak?.datavalue?.value);
+	return [FIRST, SECOND].map((language) => texts.find((each) => each?.language === language)?.text).find((text) => typeof text === 'string');
+}
+
 /** Generic kinds that say nothing about a piece: "musical work", "composition". */
 const GENERIC = new Set(['Q105543609', 'Q207628', 'Q2188189', 'Q17537576']);
 
@@ -171,6 +179,7 @@ export async function workDetails(id: string, fetchImpl: Fetch = fetch): Promise
 		id,
 		url: `https://www.wikidata.org/wiki/${id}`,
 		label,
+		subtitle: textIn(claims.P1680),
 		composers: composers.map((composer) => labelOf(names.entities?.[composer])).filter(Boolean),
 		catalogue,
 		year: yearOf(claims),

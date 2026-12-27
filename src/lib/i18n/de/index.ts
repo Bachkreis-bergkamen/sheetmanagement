@@ -109,6 +109,8 @@ export { retention } from './retention.ts';
 export { erase } from './erase.ts';
 export { dateField } from './dateField.ts';
 export { archive } from './archive.ts';
+export { newPiece } from './newPiece.ts';
+export { detailReview } from './detailReview.ts';
 export { pieceEditor } from './pieceEditor.ts';
 export { editor } from './editor.ts';
 export { status } from './status.ts';

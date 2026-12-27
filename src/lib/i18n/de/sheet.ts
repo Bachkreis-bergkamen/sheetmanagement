@@ -8,6 +8,8 @@ export const sheet = {
 		tab: 'Stücke',
 		columns: {
 			title: 'Titel',
+			/** "Aus der Neuen Welt"; programmes name the piece by its title alone. */
+			subtitle: 'Untertitel',
 			composer: 'Komponist',
 			/** "Ludwig van Beethoven" where "Komponist" says "Beethoven": for the GEMA list (#146). */
 			composerFull: 'Komponist (voll)',

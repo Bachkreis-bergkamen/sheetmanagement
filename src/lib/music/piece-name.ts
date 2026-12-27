@@ -101,3 +101,20 @@ export function pieceFolderName(piece: PieceName, naming: NamingRules): string {
 	const head = catalogue ? [composer, catalogue].filter(Boolean).join(' ') : (knownName ?? '');
 	return head ? `${head}${naming.separator}${title}` : title;
 }
+
+/** What stands in brackets or after a dash without being a subtitle: who arranged it, which movement, for whom. */
+const NOT_A_SUBTITLE = /^(?:arr\b|bearb|satz\b|nr\b|no\b|op\b|\d|f[uü]r\b|for\b|aus\b.*\b(?:oper|musical|film)|from the (?:film|musical|motion|opera)\b|medley$|suite$)|\b(?:satz|fassung|version|\w*besetzung|arrangement|streicher|bl[aä]ser)\b/i;
+
+/**
+ * A title that holds a subtitle, taken apart: 'Sinfonie Nr. 9 „Aus der Neuen Welt“',
+ * "Peer Gynt – Morgenstimmung", "Schwanensee (Walzer)". Undefined when there's none, or only an
+ * arranger or a movement.
+ */
+export function splitSubtitle(title: string): { title: string; subtitle: string } | undefined {
+	const text = title.trim();
+	const match = /^(.{3,}?)\s*(?:[„“"»](.+?)[“”"«]|\((.+?)\))$/.exec(text) ?? /^(.{3,}?)(?:\s+[-–—]\s+|:\s+)(.+)$/.exec(text);
+	const [, main, ...rest] = match ?? [];
+	const subtitle = rest.find(Boolean)?.trim();
+	if (!main || !subtitle || subtitle.length < 3 || NOT_A_SUBTITLE.test(subtitle)) return undefined;
+	return { title: main.replace(/[,;:–-]\s*$/, '').trim(), subtitle };
+}

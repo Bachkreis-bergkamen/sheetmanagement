@@ -6,9 +6,9 @@
 	import type { ScoredVoice } from '#lib/music/instrumentation.ts';
 	import type { TextRecognition } from '#lib/music/score-reader.ts';
 	import { config } from '#lib/config/index.ts';
-	import { composerAsUsual, searchWorks, suggestGenre, WikidataBusyError, workDetails, type WorkCandidate } from '#lib/music/wikidata.ts';
+	import { composerAsUsual, searchWorks, suggestGenre, WikidataBusyError, type WorkCandidate } from '#lib/music/wikidata.ts';
+	import { describeWork } from '#lib/music/work-lookup.ts';
 	import type { NamingRules } from '#lib/config/index.ts';
-	import { formatDuration } from '#lib/repertoire/duration.ts';
 	import { videoLength as lengthOf } from '#lib/video-length.ts';
 	import { parseRecordings } from '#lib/repertoire/recordings.ts';
 	import { joinList, LIST_COLUMNS, listHas, splitList } from '#lib/repertoire/lists.ts';
@@ -22,7 +22,7 @@
 	 * rest stays offered below, and the score is open underneath to type from. What's taken over
 	 * stays marked in the form until checked; nothing is saved until the form is.
 	 */
-	type Field = 'composer' | 'composerFull' | 'arranger' | 'catalogue' | 'genre' | 'recording' | 'duration' | 'instrumentation';
+	type Field = 'subtitle' | 'composer' | 'composerFull' | 'arranger' | 'catalogue' | 'genre' | 'recording' | 'duration' | 'instrumentation';
 	let {
 		values,
 		apply,
@@ -56,7 +56,9 @@
 	interface Suggestion {
 		field: Field;
 		value: string;
-		source: 'score' | 'both' | 'parts' | 'wikidata' | 'archive' | 'youtube';
+		source: 'score' | 'both' | 'parts' | 'wikidata' | 'imslp' | 'archive' | 'youtube';
+		/** False: listed, but not ticked by itself (the original's length). */
+		sure?: boolean;
 	}
 
 	let suggestions = $state<Suggestion[]>([]);
@@ -114,7 +116,7 @@
 	/** Which source wins a field when several suggest one. */
 	const PREFER: Partial<Record<Field, Suggestion['source'][]>> = {
 		// The recording's length is the orchestra's piece; Wikidata's is the original work's.
-		duration: ['youtube', 'wikidata'],
+		duration: ['youtube', 'wikidata', 'imslp'],
 		// The score names every instrument, the parts how many voices each has; alone, each may miss some.
 		instrumentation: ['both', 'score', 'parts']
 	};
@@ -158,7 +160,7 @@
 			}
 		} finally {
 			auto = null;
-			ticked = (picks ?? []).map((s) => s.field);
+			ticked = (picks ?? []).filter((s) => s.sure !== false).map((s) => s.field);
 			if (!picks?.length) {
 				picks = null;
 				say(t.suggest.nothingNew);
@@ -279,29 +281,20 @@
 		chosen = id;
 		busy = 'wikidata';
 		// Suggestions from another candidate go; the score's and the archive's stay.
-		suggestions = suggestions.filter((s) => s.source !== 'wikidata');
+		suggestions = suggestions.filter((s) => s.source !== 'wikidata' && s.source !== 'imslp');
 		try {
-			const work = await workDetails(id);
+			const { work, proposals } = await describeWork(id, {
+				title: values.title,
+				composer: valueOf('composer'),
+				catalogue: valueOf('catalogue'),
+				genre: values.genre,
+				arranger: valueOf('arranger'),
+				genres,
+				knownComposers
+			});
 			wikidataUrl = work.url;
-			const list: Suggestion[] = [];
-			// A work by several composers: all of them as one list first, then each one.
-			if (work.composers.length > 1)
-				list.push({ field: 'composer', value: joinList(work.composers.map((composer) => composerAsUsual(composer, knownComposers))), source: 'wikidata' });
-			for (const composer of work.composers) {
-				list.push({ field: 'composer', value: composerAsUsual(composer, knownComposers), source: 'wikidata' });
-				list.push({ field: 'composer', value: composer, source: 'wikidata' });
-			}
-			// Wikidata names composers in full: what the GEMA list wants (#146).
-			if (work.composers.length) list.push({ field: 'composerFull', value: joinList(work.composers), source: 'wikidata' });
-			if (work.catalogue) list.push({ field: 'catalogue', value: work.catalogue, source: 'wikidata' });
-			// Only what Wikidata knows about the work itself; the archive's folder is its own suggestion.
-			const genre = suggestGenre({ kinds: work.kinds, year: work.year }, genres);
-			if (genre) list.push({ field: 'genre', value: genre, source: 'wikidata' });
-			if (work.youtube) list.push({ field: 'recording', value: `https://www.youtube.com/watch?v=${work.youtube}`, source: 'wikidata' });
-			// The original work's length; an arrangement may be shorter, so it's only a suggestion.
-			if (work.duration) list.push({ field: 'duration', value: formatDuration(work.duration), source: 'wikidata' });
-			add(list);
-			if (!list.length) say(t.suggest.nothingInWork);
+			add(proposals);
+			if (!proposals.length) say(t.suggest.nothingInWork);
 		} catch (error) {
 			say(error instanceof WikidataBusyError ? t.suggest.busy : t.suggest.onlineFailed);
 		} finally {

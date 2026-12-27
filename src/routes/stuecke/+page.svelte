@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { listHas, listItems } from '#lib/repertoire/lists.ts';
+	import { listHas } from '#lib/repertoire/lists.ts';
 	import { composerLine } from '#lib/repertoire/contents.ts';
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
@@ -7,7 +7,6 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import { searchText } from '#lib/music/text.ts';
 	import { findPiece, type FoundBy } from '#lib/music/piece-search.ts';
-	import AddToArchive from '#lib/components/AddToArchive.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import FilterPanel from '#lib/components/FilterPanel.svelte';
 	import { applyFilters, known, type FilterGroup, type FilterOption } from '#lib/filters.ts';
@@ -23,7 +22,7 @@
 	import { newSince, newsPeriod } from '#lib/music/recent.ts';
 	import { newsLine } from '#lib/music/news-line.ts';
 
-	let { data, form } = $props();
+	let { data } = $props();
 
 	type Piece = (typeof data.pieces)[number];
 	const NEEDS_WORK = 'zustand:luecken';
@@ -130,6 +129,8 @@
 	});
 	/** Asking for a scan of a piece the archive lacks, with what was searched for as its title. */
 	const wishHref = $derived(query.trim() ? `/scan-wunsch?titel=${encodeURIComponent(query.trim())}` : '/scan-wunsch');
+	/** A new piece, with what was searched for as its title. */
+	const newHref = $derived(query.trim() && !searched.result.length ? `/stuecke/neu?titel=${encodeURIComponent(query.trim())}` : '/stuecke/neu');
 	const visible = $derived(applyFilters(searched.result, filterGroups, chosen));
 	// Why a piece was found, when only by a part or a note ("Bariton", "Goldfinger").
 	const foundBy = $derived(searched.found);
@@ -284,13 +285,15 @@
 			{#if chosen.includes(NEEDS_WORK)}· <a class="gaps-link" href="/fehlende-stimmen">{t.gaps.link} →</a>{/if}
 			{#if data.canWish && visible.length}· {t.scanWish.pieceMissing} <a class="gaps-link" href={wishHref}>{t.scanWish.button}</a>{/if}
 		</p>
+		{#if data.canAdd}<a class="btn ghost" href={newHref}><Icon name="plus" size={16} />{t.newPiece.title}</a>{/if}
 		<RandomButton />
 	</div>
 
 	{#if visible.length === 0}
 		<Nothing text={t.pieces.noResults} glyphs={['violin', 'clarinet', 'trumpet']}>
 			{#if query || chosen.length}<button class="btn secondary" onclick={() => ((query = ''), (chosen = []))}>{t.pieces.clearSearch}</button>{/if}
-			{#if data.canWish}<a class="btn" href={wishHref}>{t.scanWish.button}</a>{/if}
+			{#if data.canAdd}<a class="btn" href={newHref}><Icon name="plus" size={16} />{t.newPiece.title}</a>{/if}
+			{#if data.canWish}<a class="btn" class:secondary={data.canAdd} href={wishHref}>{t.scanWish.button}</a>{/if}
 		</Nothing>
 	{:else}
 		{#each groups as group (group.key)}
@@ -306,6 +309,7 @@
 										{#if piece.recording}<span class="listen" title={t.piece.recording}><Icon name="headphones" size={14} /></span>{/if}
 										{#if isNew(piece)}<span class="new-mark" title={t.pieces.newMarkLabel}>{t.pieces.newMark}</span>{/if}
 									</span>
+									{#if piece.subtitle}<span class="subtitle">{piece.subtitle}</span>{/if}
 									{#if newestFirst && piece.news}
 										<span class="news">{newsLine(piece.news)} · {addedDay(piece.news.at)}</span>
 									{/if}
@@ -347,10 +351,6 @@
 			</section>
 		{/each}
 	{/if}
-{/if}
-
-{#if data.canAdd}
-	<AddToArchive result={form} withMusic={data.canAddMusic} composers={listItems(data.pieces.map((piece) => piece.composer)).sort((a, b) => a.localeCompare(b))} />
 {/if}
 
 <style>
@@ -586,6 +586,11 @@
 
 	.title {
 		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.subtitle {
+		font-size: var(--text-md);
 		overflow-wrap: anywhere;
 	}
 

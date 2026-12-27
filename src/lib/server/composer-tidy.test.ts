@@ -73,11 +73,19 @@ describe('one spelling', () => {
 describe('missing details', () => {
 	it('fills only empty cells, and empties them again', async () => {
 		const data = formData({ id: ['f1', 'Sparkasse', 'Sparkasse'], feld: ['genre', 'genre', 'composer'], wert: ['Pop', 'Pop', 'Jemand'] });
-		expect(await fillCells(data)).toEqual({ filled: 2 });
+		expect(await fillCells(data)).toEqual({ filled: 2, step: expect.any(String) });
 		expect(sheet.tabs.pieces![0].genre).toBe('Barock');
 		expect(sheet.tabs.pieces![3]).toMatchObject({ genre: 'Pop', composer: 'Jemand' });
 		await undoStep(await lastStep());
 		expect(sheet.tabs.pieces![3]).toMatchObject({ genre: '', composer: '' });
+	});
+
+	it('writes a catalogue number and a duration the archive’s way, and refuses what is no duration', async () => {
+		const one = (feld: string, wert: string) => fillCells(formData({ id: 'f1', feld, wert }));
+		expect(await one('duration', '7 Min.')).toMatchObject({ filled: 1 });
+		expect(await one('catalogue', 'BWV 1068')).toMatchObject({ filled: 1 });
+		expect(sheet.tabs.pieces![0]).toMatchObject({ duration: '7:00', catalogue: 'BWV 1068' });
+		expect(await one('duration', 'lang')).toMatchObject({ status: 400 });
 	});
 
 	it('writes no other column', async () => {

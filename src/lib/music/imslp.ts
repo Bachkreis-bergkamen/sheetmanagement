@@ -2,6 +2,7 @@ import type { OrchestraConfig } from '#lib/config/index.ts';
 import { splitList } from '#lib/repertoire/lists.ts';
 import { readInstrumentation, type ScoredVoice } from './instrumentation.ts';
 import { genreKeys, type GenreKey } from './piece-art.ts';
+import { tidyCatalogue } from './score-text.ts';
 import { searchText } from './text.ts';
 
 /**
@@ -18,7 +19,16 @@ export interface ImslpWork {
 	url: string;
 	/** The descriptions of the files under "Parts": "Violin 1", "Clarinet 1 (B♭)", "Complete Parts". */
 	parts: string[];
+	/** "Op. 26", in the archive's spelling. */
+	catalogue?: string;
+	/** The original's average duration. */
+	seconds?: number;
+	/** IMSLP's epoch: "Baroque", "Romantic", "Early 20th century". */
+	style?: string;
 }
+
+/** What a work's page says about the work itself, for a piece's details. */
+export type ImslpFacts = Pick<ImslpWork, 'catalogue' | 'seconds' | 'style'>;
 
 export interface PieceForImslp {
 	title: string;
@@ -164,4 +174,30 @@ export function imslpHas(missing: Pick<ScoredVoice, 'instrument' | 'numbers'>[],
 			)
 		)
 	);
+}
+
+/** One line of the page's "General Information", up to its first tag and without wiki markup; empty when it isn't filled in. */
+function pageField(wikitext: string, name: string): string {
+	const line = new RegExp(String.raw`^\|\s*${name}\s*=(.*)$`, 'm').exec(wikitext)?.[1] ?? '';
+	return line
+		.split('<')[0]
+		.replace(/\{\{[^}]*\}\}|\[\[|\]\]/g, '')
+		.trim();
+}
+
+/** "8 minutes", "25–30 minutes" (the middle), "1 hour 10 minutes", "50 seconds" → seconds. */
+export function imslpSeconds(text: string): number | undefined {
+	const amount = (unit: string) => {
+		const match = new RegExp(String.raw`(\d+)(?:\s*[-–]\s*(\d+))?\s*${unit}`, 'i').exec(text);
+		return match ? (Number(match[1]) + Number(match[2] ?? match[1])) / 2 : 0;
+	};
+	return Math.round(amount('hours?') * 3600 + amount('min') * 60 + amount('sec')) || undefined;
+}
+
+/** The catalogue number, the average duration and the epoch a work's page gives. */
+export function workFacts(wikitext: string): ImslpFacts {
+	// "Op.90 ; D.899": the first is the most common one. Only a real number, not "None".
+	const number = pageField(wikitext, 'Opus/Catalogue Number').split(';')[0].trim();
+	const catalogue = /^[a-z]{1,5}\.?\s*[\divx]/i.test(number) ? tidyCatalogue(number).replace(/\s*\bNo\.\s*/i, ' Nr. ') : undefined;
+	return { catalogue, seconds: imslpSeconds(pageField(wikitext, 'Average Duration')), style: pageField(wikitext, 'Piece Style') || undefined };
 }
