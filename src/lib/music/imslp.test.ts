@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '#lib/config/index.ts';
-import { hasCompleteParts, imslpCatalogue, mayBeOnImslp, searchQueries, imslpHas, imslpVoices, partDescriptions, pickWork, searchUrl, searchWords, surname, workUrl } from './imslp.ts';
+import { hasCompleteParts, imslpCatalogue, mayBeOnImslp, searchQueries, imslpHas, imslpVoices, partDescriptions, pickWork, searchUrl, searchWords, surname, workFacts, workUrl } from './imslp.ts';
 
 /** Shaped like IMSLP's page of Brandenburg Concerto No.3, shortened. */
 const WIKITEXT = `{{#fte:imslppage
@@ -108,5 +108,37 @@ describe('IMSLP (#198)', () => {
 		// One part for two instruments: "Cellos/Basses".
 		const low = imslpVoices(['Cellos/Basses'], config);
 		expect(imslpHas([{ instrument: instrument('Double Bass'), numbers: [] }], low)).toBe(true);
+	});
+});
+
+describe('a work’s own details on IMSLP', () => {
+	const page = (lines: string) => workFacts(`{{#fte:imslppage\n===Parts===\n${lines}\n}}`);
+
+	it('reads the catalogue number, the duration and the epoch', () => {
+		expect(page('|Opus/Catalogue Number=Op.26 ; other\n|Average Duration=8 minutes\n|Piece Style=Romantic')).toEqual({ catalogue: 'Op. 26', seconds: 480, style: 'Romantic' });
+	});
+
+	it.each([
+		['Op.64 No.2', 'Op. 64 Nr. 2'],
+		['K.525', 'KV 525'],
+		['D.759<br>Op.posth', 'D. 759'],
+		['None', undefined],
+		['', undefined]
+	])('number %s → %s', (number, expected) => {
+		expect(page(`|Opus/Catalogue Number=${number}`).catalogue).toBe(expected);
+	});
+
+	it.each([
+		['25-30 minutes', 1650],
+		['40 minutes (15 + 10 + 15)', 2400],
+		['1 hour 10 minutes', 4200],
+		['50 seconds', 50],
+		['', undefined]
+	])('duration %s → %s', (text, expected) => {
+		expect(page(`|Average Duration=${text}`).seconds).toBe(expected);
+	});
+
+	it('gives nothing for a page without them', () => {
+		expect(page('')).toEqual({ catalogue: undefined, seconds: undefined, style: undefined });
 	});
 });

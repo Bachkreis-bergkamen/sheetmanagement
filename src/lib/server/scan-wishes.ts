@@ -1,21 +1,26 @@
 import { fail } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
-import { isScanWish, submitterEmail, type Report } from '#lib/feedback/feedback.ts';
+import { isActiveReport, isScanWish, submitterEmail, type Report } from '#lib/feedback/feedback.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { commonInstruments, formatInstrument, PART_NUMBERS, playableInstruments } from '#lib/music/my-parts.ts';
+import { commonInstruments, formatInstrument, parseInstruments, PART_NUMBERS, playableInstruments, type InstrumentChoice } from '#lib/music/my-parts.ts';
 import type { Part } from '#lib/music/types.ts';
 import { shortDateLabel } from '#lib/repertoire/dates.ts';
+import { isGap } from '#lib/repertoire/missing-parts.ts';
+import { normalize } from '#lib/repertoire/sheet.ts';
 import { addScanWish, feedbackUser, formText } from './feedback.ts';
-import { getLibrary, type LibraryPiece } from './library.ts';
+import { getLibrary, isPastConcert, type Library, type LibraryPiece } from './library.ts';
 import { notSaved } from './not-saved.ts';
-import { getFeedback } from './repertoire.ts';
+import { offersOn, ownOffers, waitingOffers } from './offers.ts';
+import { takesParts } from './piece-folder.ts';
+import { getAccessList, getFeedback, getMusicConfig } from './repertoire.ts';
 import { SheetLayoutError } from './sheet-writes.ts';
 
 /**
  * Scan wishes (/scan-wunsch): a member asks for a part or a whole piece the archive lacks. A wish
  * is a report that starts in "Zum Scannen", so it's on the scanning team's board (/meldungen) at
- * once, and the member hears when it's scanned.
+ * once, and the member hears when it's scanned. Who has the part themselves uploads it here
+ * instead (offers.ts).
  */
 
 /** The files that are there and in order, but for recordings. A gap (FEHLT, LEER …) can still be wished for. */
@@ -41,6 +46,11 @@ export async function scanWishView(locals: App.Locals, url: URL) {
 	const instrument = url.searchParams.get('instrument') ?? '';
 	const instruments = playableInstruments(config);
 	const me = normalizeEmail(user.email);
+	const uploads = offersOn();
+	// The page is for wishes first: without what uploads add, it still works.
+	const [gaps, offers] = uploads
+		? await Promise.all([piece ? [] : ownGaps(library, feedback.reports, me), ownOffers(me)]).catch((cause) => (console.error('Reading the uploaded parts failed:', cause), [[], []] as const))
+		: [[], []];
 	return {
 		state: 'ready' as const,
 		/** The piece one of whose parts is missing, once chosen. */
@@ -49,6 +59,8 @@ export async function scanWishView(locals: App.Locals, url: URL) {
 			title: piece.title,
 			composer: piece.composer,
 			hasMusic: hasMusic(piece),
+			/** Whether a member can upload the missing part. */
+			takesUpload: uploads && hasMusic(piece) && takesParts(piece),
 			present: [...new Set(partsThere(piece).map((part) => part.label))]
 		},
 		/** To find out while typing whether the archive has it. */
@@ -58,6 +70,8 @@ export async function scanWishView(locals: App.Locals, url: URL) {
 		common: commonInstruments(config),
 		instrument: instruments.includes(instrument) ? instrument : '',
 		number: PART_NUMBERS.find((number) => String(number) === url.searchParams.get('nummer')) ?? null,
+		gaps,
+		offers,
 		mine: feedback.reports
 			.filter((report) => isScanWish(report) && submitterEmail(report.reportedBy) === me)
 			.sort((a, b) => b.reportedAt.localeCompare(a.reportedAt) || b.row - a.row)
@@ -110,12 +124,54 @@ async function readWish(data: FormData) {
 	const of = { pieceId: piece.id, pieceName: piece.title };
 	if (!hasMusic(piece)) return { ...of, kind: 'newPiece' as const, part: '', fileId: '' };
 
-	const instrument = formText(data, 'instrument');
-	if (!playableInstruments(config).includes(instrument)) return t.scanWish.partNeeded;
-	const number = PART_NUMBERS.find((each) => String(each) === data.get('number'));
-	const part = formatInstrument({ instrument, numbers: number ? [number] : [] });
-	// The archive may already say it's missing (a placeholder, an empty file): then the wish is about that file.
-	const gap = piece.detail!.parts.find((each) => each.status !== 'ok' && isPartFor(each, instrument, number));
-	if (!gap && partsThere(piece).some((there) => isPartFor(there, instrument, number))) return t.scanWish.hasPart(part);
-	return { ...of, kind: 'missing' as const, part, fileId: gap?.id ?? '' };
+	const missing = missingPart(piece, formText(data, 'instrument'), data.get('number'));
+	return typeof missing === 'string' ? missing : { ...of, kind: 'missing' as const, ...missing };
 }
+
+/** The part a member names, when the piece really lacks it; a text says what's wrong. For wishes and uploads (offers.ts). */
+export function missingPart(piece: LibraryPiece, instrument: string, wantedNumber: unknown): { part: string; fileId: string } | string {
+	if (!playableInstruments(config).includes(instrument)) return t.scanWish.partNeeded;
+	const number = PART_NUMBERS.find((each) => String(each) === wantedNumber);
+	const part = formatInstrument({ instrument, numbers: number ? [number] : [] });
+	// The archive may already say it's missing (a placeholder, an empty file): then it is about that file.
+	const gap = piece.detail?.parts.find((each) => each.status !== 'ok' && isPartFor(each, instrument, number));
+	if (!gap && partsThere(piece).some((there) => isPartFor(there, instrument, number))) return t.scanWish.hasPart(part);
+	return { part, fileId: gap?.id ?? '' };
+}
+
+/** How many gaps in their own part a member is shown at once: an invitation, not the archive's whole list. */
+const MAX_OWN_GAPS = 6;
+
+/**
+ * Gaps in what this member plays, to upload if they have it: only those the archive's file names
+ * mark or someone has wished for, as gaps worked out from the Besetzung are too often wrong.
+ * What is played next comes first.
+ */
+async function ownGaps(library: Library, reports: Report[], email: string) {
+	const [access, music, waiting] = await Promise.all([getAccessList(), getMusicConfig(), waitingOffers()]);
+	const plays = parseInstruments(access?.membersByEmail.get(email)?.instrument ?? '', music);
+	if (!plays.length) return [];
+	const offered = new Set(waiting.map((offer) => gapKey(offer.pieceId, offer.part)));
+	const wished = new Map<string, InstrumentChoice[]>();
+	for (const report of reports) {
+		if (report.kind === 'missing' && isActiveReport(report)) wished.set(report.pieceId, [...(wished.get(report.pieceId) ?? []), ...parseInstruments(report.part, music)]);
+	}
+	const ahead = new Set(library.concerts.filter((concert) => !isPastConcert(concert, library.today)).flatMap((concert) => concert.program.map((item) => item.pieceId)));
+	const found = new Map<string, { pieceId: string; title: string; composer?: string; part: string; href: string }>();
+	for (const piece of library.pieces) {
+		if (!takesParts(piece)) continue;
+		const marked = piece.detail!.parts.filter((part) => part.section === '' && isGap(part)).flatMap((part) => part.voices);
+		for (const voice of [...marked, ...(wished.get(piece.id) ?? [])]) {
+			const mine = plays.find((choice) => choice.instrument === voice.instrument && (!choice.numbers.length || !voice.numbers.length || choice.numbers.some((number) => voice.numbers.includes(number))));
+			if (!mine) continue;
+			const number = voice.numbers.find((each) => !mine.numbers.length || mine.numbers.includes(each));
+			const missing = missingPart(piece, voice.instrument, String(number ?? ''));
+			if (typeof missing === 'string' || offered.has(gapKey(piece.id, missing.part))) continue;
+			const href = `/scan-wunsch?${new URLSearchParams({ stueck: piece.id, instrument: voice.instrument, ...(number ? { nummer: String(number) } : {}) })}`;
+			found.set(gapKey(piece.id, missing.part), { pieceId: piece.id, title: piece.title, composer: piece.composer, part: missing.part, href });
+		}
+	}
+	return [...found.values()].sort((a, b) => Number(ahead.has(b.pieceId)) - Number(ahead.has(a.pieceId))).slice(0, MAX_OWN_GAPS);
+}
+
+const gapKey = (pieceId: string, part: string) => `${pieceId}|${normalize(part)}`;

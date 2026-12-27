@@ -2,15 +2,14 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import { gapsOf, nextWithGaps, parseGapFilter } from '#lib/repertoire/details.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { fullComposer } from '#lib/music/composer-names.ts';
 import { searchText } from '#lib/music/text.ts';
 import { checkPieceValues, EDITABLE, maxLength, findPieceRow, pieceValues, pieceVersion, renameInProgram, writableValues, type PieceValues } from '#lib/repertoire/piece-edit.ts';
+import { archiveWords } from '#lib/server/archive-words.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { instrumentationFromParts } from '#lib/music/instrumentation.ts';
 import { playableInstruments, playedParts } from '#lib/music/my-parts.ts';
 import { getRepertoire } from '#lib/server/repertoire.ts';
 import { youtubeEnabled } from '#lib/server/youtube.ts';
-import { listItems } from '#lib/repertoire/lists.ts';
 import { notSaved } from '#lib/server/not-saved.ts';
 import { readTab, refreshAfterWrite, SheetLayoutError, updateRecord, updateRecords } from '#lib/server/sheet-writes.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -26,10 +25,6 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const values = pieceValues(row);
 	// A Drive piece without its own title in the sheet shows what the folder name says; start from that.
 	if (!values.title) values.title = piece.title;
-	// Names already in use, one by one ("Mozart, Haydn" offers both), so typing follows the archive's words.
-	const used = (pick: (p: (typeof library.pieces)[number]) => string | undefined) =>
-		listItems(library.pieces.map(pick)).sort((a, b) => a.localeCompare(b, config.locale));
-	const genres = listItems([...(config.genres ?? []), ...used((p) => p.sheet?.genre)]);
 	const pdfs = (piece.detail?.parts ?? []).filter((part) => part.mimeType === 'application/pdf' && part.status === 'ok');
 	// The score first: its title page names composer and arranger most often.
 	const files = [...pdfs.filter((part) => part.kind === 'partitur'), ...pdfs.filter((part) => part.kind !== 'partitur')]
@@ -44,11 +39,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		version: pieceVersion(row),
 		// Columns the data lacks; their fields wait until they are set up.
 		missing: EDITABLE.filter((column) => repertoire.ok && repertoire.repertoire.tables.pieces.missing.includes(column)),
-		genres,
-		// The full names first (#638); a surname alone is offered as the full name it stands for.
-		composers: listItems(used((p) => p.sheet?.composer).map((name) => fullComposer(name) ?? name)),
-		arrangers: used((p) => p.sheet?.arranger),
-		publishers: used((p) => p.sheet?.publisher),
+		...archiveWords(library),
 		files,
 		// Beside the Besetzung picker, for members who may read them: the score first, then every
 		// part, so a percussion part can be opened to see what it holds.

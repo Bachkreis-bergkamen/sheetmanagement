@@ -1,10 +1,10 @@
-import { IMSLP_ORIGIN, partDescriptions, pickWork, searchQueries, searchWords, workUrl, type ImslpWork, type PieceForImslp } from '#lib/music/imslp.ts';
+import { IMSLP_ORIGIN, partDescriptions, pickWork, searchQueries, searchWords, workFacts, workUrl, type ImslpWork, type PieceForImslp } from '#lib/music/imslp.ts';
 import { searchText } from '#lib/music/text.ts';
 import { cached } from './cache.ts';
 import { appEnv, runInBackground } from './env.ts';
 
 /**
- * The IMSLP lookup for missing parts (#198), through IMSLP's MediaWiki API. Only the server asks,
+ * The IMSLP lookup for missing parts (#198) and a piece's details, through IMSLP's MediaWiki API. Only the server asks,
  * once per work and month; members' devices only follow the link to the page.
  */
 
@@ -38,14 +38,14 @@ export async function findOnImslp(piece: PieceForImslp, fetchImpl: typeof fetch 
 	const wikitext = page.parse?.wikitext?.['*'];
 	if (typeof wikitext !== 'string') return null;
 	const shown = typeof page.parse?.title === 'string' ? page.parse.title : title;
-	return { title: shown, url: workUrl(shown), parts: partDescriptions(wikitext) };
+	return { title: shown, url: workUrl(shown), parts: partDescriptions(wikitext), ...workFacts(wikitext) };
 }
 
 /** The lookup, cached a month per piece; throws when IMSLP can't be reached. */
 export async function imslpWork(piece: PieceForImslp): Promise<ImslpWork | null> {
 	const key = searchText(searchWords(piece)).replace(/\s+/g, ' ').trim();
 	const { value } = await cached<ImslpWork | null>({
-		key: `imslp:v1:${key}`,
+		key: `imslp:v2:${key}`,
 		maxAgeMs: MAX_AGE_MS,
 		build: () => findOnImslp(piece),
 		kv: appEnv().CACHE,

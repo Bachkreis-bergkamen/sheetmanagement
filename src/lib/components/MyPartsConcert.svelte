@@ -50,6 +50,8 @@
 		return ok(match.own).length ? ok(match.own) : ok(match.shared);
 	};
 	const hasPart = (match: Match) => match.own.length > 0 || match.shared.length > 0;
+	/** Like hasPart, without the placeholders that only say a part is missing. */
+	const hasFile = (match: Match) => [...match.own, ...match.shared].some((part) => part.status !== 'missing');
 	/**
 	 * Per piece, the parts of every instrument; a part two instruments share only once. With the
 	 * stand-ins, also those offered where the member's own part is missing (#548).
@@ -77,10 +79,10 @@
 	const keepable = $derived(filesOf(true));
 	/** The pieces that count: not those the member's instruments sit out, by their Besetzung (#506). */
 	const counted = $derived(concert.pieces.filter((piece) => !piece.matches.length || !piece.matches.every((match) => !hasPart(match) && match.scored === false)));
-	const found = $derived(counted.filter((piece) => piece.matches.some(hasPart)).length);
+	const found = $derived(counted.filter((piece) => piece.matches.some(hasFile)).length);
 	const complete = $derived(found === counted.length);
 	/** The first piece whose part is missing, for the link from the count. */
-	const firstGap = $derived(complete ? -1 : concert.pieces.findIndex((piece) => counted.includes(piece) && !piece.matches.some(hasPart)));
+	const firstGap = $derived(complete ? -1 : concert.pieces.findIndex((piece) => counted.includes(piece) && !piece.matches.some(hasFile)));
 	const several = $derived(concert.pieces.some((piece) => piece.matches.length > 1));
 
 	// The concert mode (#194), opened by a tap so it may go full screen; the member's marks come along.
@@ -279,7 +281,7 @@
 
 {#if performing && concertMode.view}<concertMode.view {files} lastNote={concert.lastNote} marks={performing} onclose={() => (performing = null)} />{/if}
 
-{#snippet partItem(part: Shown, headingId: string, tag?: string, standIn = false)}
+{#snippet partItem(part: Shown, headingId: string, tag?: string, standIn = false, offerHref?: string)}
 	<li>
 		<!-- A missing part is only a placeholder: nothing to open. -->
 		<svelte:element
@@ -300,6 +302,7 @@
 			{#each part.notes as note (note)}<span class="tag">{note}</span>{/each}
 			{#if offlineParts.has(part.id)}<span class="tag ok">{t.pwa.offlineBadge}</span>{/if}
 		</svelte:element>
+		{#if offerHref}<span class="hint offer"><a class="link" href={offerHref} aria-label="{t.offers.link}: {part.label}" aria-describedby={headingId}>{t.offers.link}</a></span>{/if}
 	</li>
 {/snippet}
 
@@ -427,7 +430,7 @@
 										{#if hasPart(match)}
 											<ul class="parts">
 												{#each [...match.own.map((p) => ({ ...p, shared: false })), ...match.shared.map((p) => ({ ...p, shared: true }))] as part (part.id)}
-													{@render partItem(part, headingId, part.shared ? t.myParts.shared : undefined)}
+													{@render partItem(part, headingId, part.shared ? t.myParts.shared : undefined, false, canReport && piece.pieceId && part.gap ? wishHref(piece.pieceId, part.gap) : undefined)}
 												{/each}
 											</ul>
 										{:else if match.scored === false}
@@ -437,7 +440,7 @@
 											<span class="hint" class:warn={match.scored}
 												>{#if match.scored}<Icon name="alert" size={14} />{t.myParts.partMissing(match.label)}{:else}{t.myParts.noPart(match.label)}{/if}
 												{#if canReport && piece.pieceId}
-													<a class="link" href={wishHref(piece.pieceId, match)} aria-label={t.scanWish.partIn(match.label, piece.title)}>{t.scanWish.button}</a>
+													<a class="link" href={wishHref(piece.pieceId, match)} aria-label={t.scanWish.partIn(match.label, piece.title)}>{t.offers.link}</a>
 												{/if}
 											</span>
 										{/if}
@@ -894,7 +897,8 @@
 			max-width: 360px;
 		}
 
-		.files .parts {
+		.files .parts,
+		.files .parts li {
 			justify-content: flex-end;
 		}
 	}
@@ -1049,6 +1053,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 2px;
+		flex-wrap: wrap;
 	}
 
 	@media (pointer: coarse) {
@@ -1074,6 +1079,10 @@
 			display: inline-flex;
 			align-items: center;
 		}
+	}
+
+	.offer {
+		margin-inline-start: var(--space-2);
 	}
 
 	.hint .link {
@@ -1130,7 +1139,6 @@
 	}
 
 	.part.missing {
-		opacity: 0.7;
 		cursor: default;
 	}
 

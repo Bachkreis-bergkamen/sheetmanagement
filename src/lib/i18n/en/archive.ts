@@ -1,16 +1,10 @@
 import type { Texts } from '../types.ts';
 
 export const archive: Texts['archive'] = {
-	addPiece: 'Enter a piece without music',
-	addPieceLead: 'For pieces played without music in the library.',
-	addWithMusic: 'Add a piece with music',
-	addWithMusicLead: 'Enters the piece and creates its folder in the music archive, named by the convention. Then upload the PDFs straight away.',
-	addWithMusicSave: 'Create and upload music',
 	orchestra: 'Orchestra',
 	pieceTitle: 'Title',
 	composer: 'Composer',
 	catalogue: 'Catalogue no.',
-	add: 'Enter',
 	failed: "That couldn't be saved just now. Please try again.",
 	problems: {
 		'title-missing': 'Please give a name.',

@@ -1,7 +1,8 @@
 import { surnameOf } from '#lib/music/known-composers.ts';
 import { bare, distance, searchText } from '#lib/music/text.ts';
 import { checkConcert } from './concert-edit.ts';
-import { normalize, type ColumnKey, type Table } from './sheet.ts';
+import { checkPieceValues, EDITABLE, type EditProblem, type PieceValues } from './piece-edit.ts';
+import { type ColumnKey, type Table } from './sheet.ts';
 
 /**
  * Adding the orchestra's history from the app ("archiv.bearbeiten"): past concerts with
@@ -16,22 +17,10 @@ export interface NewConcert {
 	orchestra: string;
 }
 
-export interface NewPiece {
-	title: string;
-	composer: string;
-	catalogue: string;
-}
+/** A new piece: its title, and whatever else is known already. */
+export type NewPiece = Pick<PieceValues, 'title'> & Partial<PieceValues>;
 
 export type ArchiveProblem = 'title-missing' | 'title-taken' | 'day-taken' | 'bad-date';
-
-const trimmed = <T extends object>(values: T): T =>
-	Object.fromEntries(Object.entries(values).map(([key, value]) => [key, String(value).trim()])) as T;
-
-/** Programme rows refer to pieces by title: it must be unique. */
-const taken = (table: Table<string>, title: string) => {
-	const wanted = normalize(title);
-	return table.rows.some((row) => normalize(row.values.title ?? '') === wanted);
-};
 
 /** A past concert for the archive: refused only for the same name on the same day (concert-edit.ts). */
 export function checkNewConcert(
@@ -41,14 +30,13 @@ export function checkNewConcert(
 	return checkConcert(input, concerts);
 }
 
+/** Checked and tidied like an edit of a piece that has no row yet. */
 export function checkNewPiece(
 	input: NewPiece,
 	pieces: Table<ColumnKey<'pieces'> & string>
-): { values: NewPiece } | { problem: ArchiveProblem } {
-	const values = trimmed(input);
-	if (!values.title) return { problem: 'title-missing' };
-	if (taken(pieces, values.title)) return { problem: 'title-taken' };
-	return { values };
+): { values: PieceValues } | { problem: EditProblem } {
+	const values = Object.fromEntries(EDITABLE.map((column) => [column, input[column] ?? ''])) as PieceValues;
+	return checkPieceValues(values, pieces, -1);
 }
 
 /** Words that only say how a title is written: "Ungarischer Tanz Nr. 5" and "Ungarischer Tanz 5" are one piece. */

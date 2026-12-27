@@ -16,6 +16,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import InstrumentationField from '#lib/components/InstrumentationField.svelte';
 	import FactsField from '#lib/components/FactsField.svelte';
+	import { splitSubtitle } from '#lib/music/piece-name.ts';
 	import { maxLength } from '#lib/repertoire/piece-edit.ts';
 	import PieceEditTabs from '#lib/components/piece-page/PieceEditTabs.svelte';
 	import PieceSuggestions from '#lib/components/PieceSuggestions.svelte';
@@ -47,6 +48,8 @@
 		current[field] = marks[field].before;
 		delete marks[field];
 	};
+	/** A subtitle still standing in the title: offered to move to its own field. */
+	const split = $derived((current.subtitle ?? '').trim() ? undefined : splitSubtitle(current.title ?? ''));
 	const markCount = $derived(Object.keys(marks).length);
 	// The Hörbeispiel's length, asked as soon as a YouTube link is in (#133): offered next to the
 	// link, not filled in, since a recording is rarely the orchestra's own length.
@@ -96,6 +99,7 @@
 	const columns = t.sheet.pieces.columns;
 	const FIELDS = [
 		{ name: 'title', wide: true, required: true },
+		{ name: 'subtitle', wide: true, placeholder: t.pieceEditor.subtitleHint },
 		{ name: 'composer', list: 'composers', placeholder: t.pieceEditor.composerHint },
 		{ name: 'composerFull', placeholder: t.pieceEditor.composerFullHint },
 		{ name: 'catalogue' },
@@ -121,7 +125,7 @@
 	// A short form (#185): what most edits need up top, the rest under "Weitere Angaben". Working
 	// through "Angaben ergänzen", the field that list is about comes up top too.
 	const GAP_FIELDS: Record<DetailGap, string> = { composer: 'composer', genre: 'genre', recording: 'recording', catalogue: 'catalogue' };
-	const mainNames = $derived(new Set(['title', 'composer', 'instrumentation', ...(data.list ? gapsFor(data.list.filter).map((gap) => GAP_FIELDS[gap]) : [])]));
+	const mainNames = $derived(new Set(['title', 'subtitle', 'composer', 'instrumentation', ...(data.list ? gapsFor(data.list.filter).map((gap) => GAP_FIELDS[gap]) : [])]));
 	const mainFields = $derived(fields.filter((field) => mainNames.has(field.name)));
 	const moreFields = $derived(fields.filter((field) => !mainNames.has(field.name)));
 	/** How many of the fields below are filled, so a closed section still says there's something in it. */
@@ -210,6 +214,12 @@
 					</button>
 				{/if}
 			</span>
+			{#if field.name === 'subtitle' && split}
+				<span class="note">
+					{t.pieceEditor.splitOffer(split.title, split.subtitle)}
+					<button class="btn ghost small" type="button" onclick={() => split && Object.assign(current, split)}>{t.pieceEditor.split}</button>
+				</span>
+			{/if}
 			{#if field.name === 'composer'}<ComposerUsual value={current.composer} use={(name) => (current.composer = name)} />{/if}
 			{#if marks[field.name]}{@render mark(field.name)}{/if}
 			{#if field.name === 'recording' && canFillLengths}

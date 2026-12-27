@@ -9,6 +9,7 @@ export const sheet: Texts['sheet'] = {
 		tab: 'Pieces',
 		columns: {
 			title: 'Title',
+			subtitle: 'Subtitle',
 			composer: 'Composer',
 			/** "Ludwig van Beethoven" where "Composer" says "Beethoven": for the music report (#146). */
 			composerFull: 'Composer (full name)',

@@ -15,6 +15,7 @@ import { LENDING_RIGHT, lendingStore } from './lending.ts';
 import { ALBUM_RIGHT, albumStore } from './album.ts';
 import { unansweredPolls } from './polls.ts';
 import { waitingGreetings } from './favourites.ts';
+import { waitingOffers } from './offers.ts';
 import { waitingNewcomers } from './newcomers.ts';
 import { unreadKummer } from './kummer.ts';
 import { getSchedule } from './schedule.ts';
@@ -67,7 +68,7 @@ export async function openWork(locals: App.Locals): Promise<OpenWork | null> {
 	const open = await gather(locals);
 	if (!open) return null;
 	return {
-		reports: open.reports.length + open.wishedScans.length,
+		reports: open.reports.length + open.wishedScans.length + open.offers.length,
 		wishes: open.wishes.length,
 		requests: open.requests.length,
 		newcomers: open.newcomers.length,
@@ -113,6 +114,7 @@ export async function openItems(locals: App.Locals): Promise<OpenItem[]> {
 	if (!open) return [];
 	const day = (iso: string) => iso.slice(0, 10) || undefined;
 	return [
+		...open.offers.map((offer) => ({ kind: 'report' as const, title: offer.pieceName, detail: t.offers.todo(offer.part), date: day(offer.createdAt), href: '/meldungen' })),
 		...open.reports.map((report) => ({
 			kind: 'report' as const,
 			title: report.pieceName || t.reports.toPiece,
@@ -166,7 +168,7 @@ async function read(locals: App.Locals) {
 	const attendance = on.attendance && rights.has('anwesenheit.erfassen') && locals.auth === 'on';
 	const today = eventDay({ start: new Date().toISOString(), allDay: false }, config.timeZone);
 	// Six reads from D1, side by side: one after the other they were six round trips on every page with counts.
-	const [polls, kummer, instruments, duties, photos, website, newcomers, stories, greetings] = await Promise.all([
+	const [polls, kummer, instruments, duties, photos, website, newcomers, stories, greetings, offers] = await Promise.all([
 		on.polls && locals.auth === 'on' ? unansweredPolls(locals, today).catch(() => []) : [],
 		on.kummer ? unreadKummer(locals).catch(() => ({ answers: 0, inbox: 0 })) : { answers: 0, inbox: 0 },
 		rights.has(LENDING_RIGHT) && locals.auth === 'on' ? dueInstruments(today) : [],
@@ -175,7 +177,8 @@ async function read(locals: App.Locals) {
 		locals.auth === 'on' ? websiteGaps(locals, { urgent: true }).catch(() => null) : null,
 		admin ? waitingNewcomers() : [],
 		on.album && rights.has(ALBUM_RIGHT) && locals.auth === 'on' ? waitingStories() : 0,
-		locals.auth === 'on' ? waitingGreetings(locals) : []
+		locals.auth === 'on' ? waitingGreetings(locals) : [],
+		reports && locals.auth === 'on' ? waitingOffers().catch(() => []) : []
 	]);
 	if (!reports && !admin && !attendance && !polls.length && !kummer.answers && !kummer.inbox && !instruments.length && !duties.length && !photos && !stories && !greetings.length && !website?.length) return null;
 	const [feedback, access, loans, taken, schedule, scans] = await Promise.all([
@@ -205,6 +208,8 @@ async function read(locals: App.Locals) {
 	}
 	return {
 		reports: reports ? (feedback?.reports.filter((report) => report.status === 'open') ?? []) : [],
+		// Parts members uploaded, to be confirmed.
+		offers,
 		// Members' scan wishes nobody has planned yet: on the board, but waiting for a priority and someone to scan.
 		wishedScans: reports ? (feedback?.reports.filter(isUnplannedWish) ?? []) : [],
 		wishes: admin && on.wishes ? (feedback?.wishes.filter((wish) => wish.kind === 'feature' && wish.status === 'open') ?? []) : [],
