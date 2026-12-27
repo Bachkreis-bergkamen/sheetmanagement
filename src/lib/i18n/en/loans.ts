@@ -34,7 +34,7 @@ export const loans: Texts['loans'] = {
 	failed: "That couldn't be saved just now. Please try again.",
 	gone: 'This entry has changed in the meantime. Please reload the page.',
 	onPiece: 'Rented music',
-	onPieceHint: 'Please mark only in pencil and return on time.',
+	onPieceHint: 'pencil only',
 	manage: 'All rentals',
 	pastReturned: (n: number) => `${n} returned`
 };

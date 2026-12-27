@@ -128,6 +128,7 @@ export async function pieceView(locals: App.Locals, id: string, url: URL) {
 		piece: {
 			id: piece.id,
 			title: piece.title,
+			subtitle: sheet?.subtitle,
 			composer: piece.composer,
 			catalogue: piece.catalogue,
 			// A medley's songs with their composers, from "Inhalt".

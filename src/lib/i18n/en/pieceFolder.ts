@@ -41,8 +41,8 @@ export const pieceFolder: Texts['pieceFolder'] = {
 	unknownPart: (part: string) => `“${part}” isn't a part the app knows.`,
 	board: {
 		title: 'Parts and instrumentation',
-		lead: 'Drop PDFs here or choose them, and the app matches them to the parts. Drag a file onto another row to rename it in Drive.',
-		fromFiles: 'No instrumentation is set for this piece; the rows come from the files.',
+		lead: 'Drop PDFs here or choose them, and the app matches them.',
+		fromFiles: 'No instrumentation entered yet.',
 		setBesetzung: 'Set the instrumentation',
 		uploading: 'Uploading …',
 		uploadingTo: (part: string) => `Uploading “${part}” …`,

@@ -75,5 +75,4 @@ export const gaps: Texts['gaps'] = {
 		body: (piece: string, parts: string[]) => `${piece}: ${parts.join(', ')}`
 	},
 	pieceTitle: 'To scan',
-	pieceLead: 'What this piece is missing, who scans it and how urgent it is.'
 };

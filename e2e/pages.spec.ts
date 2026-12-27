@@ -113,6 +113,12 @@ test('a member reports a problem with a part; the organisers’ pages stay close
 	await expect(page.getByRole('link', { name: 'Oboe' }).first()).toBeHidden();
 	await page.getByText('Alle 12 Stimmen zeigen').click();
 	await expect(page.getByRole('link', { name: 'Oboe' }).first()).toBeVisible();
+	// The background and the concerts each have a tab of their own.
+	await page.getByRole('tab', { name: 'Konzerte' }).click();
+	await expect(page.getByRole('link', { name: 'Oboe' }).first()).toBeHidden();
+	await expect(page.getByRole('link', { name: /Herbstkonzert/ })).toBeVisible();
+	await page.getByRole('tab', { name: 'Noten' }).click();
+	await page.getByText('Fehlt eine Stimme oder stimmt etwas nicht?').click();
 	await page.getByRole('button', { name: 'Problem melden' }).click();
 	await page.getByLabel('Art des Problems').selectOption({ label: 'Schlechter Scan' });
 	await page.getByLabel('Was ist betroffen?').selectOption('Oboe');

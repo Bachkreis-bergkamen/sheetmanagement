@@ -39,8 +39,8 @@ export const pieceFolder = {
 	unknownPart: (part: string) => `„${part}“ ist keine Stimme, die die App kennt.`,
 	board: {
 		title: 'Stimmen und Besetzung',
-		lead: 'PDFs hierher ziehen oder auswählen, die App ordnet sie den Stimmen zu. Ziehst du eine Datei auf eine andere Zeile, wird sie in Drive umbenannt.',
-		fromFiles: 'Für dieses Stück ist keine Besetzung eingetragen; die Zeilen kommen aus den Dateien.',
+		lead: 'PDFs hierher ziehen oder auswählen, die App ordnet sie zu.',
+		fromFiles: 'Noch keine Besetzung eingetragen.',
 		setBesetzung: 'Besetzung eintragen',
 		uploading: 'Lade hoch …',
 		uploadingTo: (part: string) => `Lade „${part}“ hoch …`,

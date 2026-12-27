@@ -23,10 +23,12 @@ async function pictureOf(piece: LibraryPiece) {
 	const film = screen ? await filmArt(piece.title, art === 'musical') : null;
 	// A medley's many composers: no one face stands for it, the drawing does. A piece from a
 	// musical without the genre is found by its composers, before their portrait or band.
-	const [portrait, band, stage] =
+	const [portrait, band, musical] =
 		film || manyComposers(piece.composer)
 			? [null, null, null]
 			: await Promise.all([portraitFor(piece.composer), bandFor(piece.composer), screen ? null : musicalArt(piece.title, piece.composer)]);
+	// A musical's logo stands for the piece; a photo of some theatre where it ran doesn't, once there is a face.
+	const stage = portrait && /\.jpe?g$/i.test(musical?.logo ?? '') ? null : musical;
 	// A band's own logo before a photo of someone who happens to have its name.
 	const logo = film ?? stage ?? (portrait && !(portrait.modern && band) ? null : band);
 	return {

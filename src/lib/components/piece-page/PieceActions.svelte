@@ -7,31 +7,26 @@
 	/** The card's foot: the member's own parts first, as the one strong action, then the piece's few tools. */
 	let {
 		data,
-		onopen
+		onopen,
+		onlisten
 	}: {
 		data: PieceData;
 		/** A part was tapped; offline this opens the copy kept on the device. */
 		onopen: (event: MouseEvent, part: { id: string; label: string }) => void;
+		/** To the Hörbeispiele, which are under another tab. */
+		onlisten: () => void;
 	} = $props();
 
 	const piece = $derived(data.piece);
 	/** The member's own parts (#216), one tap from the top. */
 	const mine = $derived(data.mine.filter((part) => part.status !== 'missing'));
 
-	const tiles = $derived(
-		[
-			// The Hörbeispiele (links and audio files) play in their card beside the parts; the tile leads there.
-			(piece.recordings.length > 0 || piece.audio.length > 0) && {
-				href: '#hoerbeispiel',
-				icon: 'headphones' as const,
-				label: piece.recordings.length + piece.audio.length > 1 ? t.piece.recordings : t.piece.recording
-			},
-			data.canEdit && { href: `/stuecke/${encodeURIComponent(piece.id)}/bearbeiten`, icon: 'edit' as const, label: t.piece.editShort }
-		].filter((tile) => !!tile)
-	);
+	const listens = $derived(piece.recordings.length > 0 || piece.audio.length > 0);
+	/** "Bearbeiten" opens the entries, or the sheet music for whoever looks after that alone. */
+	const edit = $derived(data.canEdit ? 'bearbeiten' : data.canManageMusic || data.canAssign ? 'noten' : null);
 </script>
 
-{#if mine.length || tiles.length || data.again}
+{#if mine.length || listens || edit || data.again}
 	<!-- The card's foot: the member's own parts first, as the one strong action; the piece's
 	     few tools after them, quiet and small, so they never compete with the part. -->
 	<div class="card-actions">
@@ -49,17 +44,16 @@
 			</a>
 		{/each}
 		<div class="tools-row">
-			{#each tiles as tile (tile.icon)}
-				<a class="btn ghost small" href={tile.href}><Icon name={tile.icon} size={16} />{tile.label}</a>
-			{/each}
+			{#if listens}<button class="btn ghost small" type="button" onclick={onlisten}><Icon name="headphones" size={18} />{t.piece.listen}</button>{/if}
 			{#if data.again}
 				<form method="POST" action="?/again" use:enhance={() => async ({ update }) => update({ reset: false })}>
 					<button class="btn ghost small again" class:mine={data.again.mine} aria-pressed={data.again.mine} title={t.piece.againHint}>
-						<Icon name="heart" size={16} />{data.again.mine ? t.piece.againMine : t.piece.again}
-						{#if data.again.votes}<span class="votes">{t.wishes.votes(data.again.votes)}</span>{/if}
+						<Icon name="heart" size={18} />{t.piece.again}
+						{#if data.again.votes}<span class="votes" title={t.wishes.votes(data.again.votes)}>{data.again.votes}</span>{/if}
 					</button>
 				</form>
 			{/if}
+			{#if edit}<a class="btn ghost small" href="/stuecke/{encodeURIComponent(piece.id)}/{edit}"><Icon name="edit" size={18} />{t.piece.editShort}</a>{/if}
 		</div>
 	</div>
 {/if}
@@ -100,20 +94,32 @@
 		margin-left: 0;
 	}
 
-	/* On a phone the tools sit in two even columns instead of a ragged wrap. */
+	/* On a phone the tools share one row evenly, each icon over its word. */
 	@media (max-width: 559px) {
 		.tools-row {
 			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-auto-columns: minmax(0, 1fr);
+			grid-auto-flow: column;
 			width: 100%;
 			margin-left: 0;
 		}
 
-		.tools-row .btn,
-		.tools-row form,
-		.tools-row form .btn {
-			justify-content: flex-start;
+		.tools-row .btn {
+			position: relative;
+			flex-direction: column;
+			justify-content: center;
+			gap: 2px;
 			width: 100%;
+			height: auto;
+			min-height: 54px;
+			padding: var(--space-1);
+			border-radius: var(--radius-m);
+		}
+
+		.again .votes {
+			position: absolute;
+			top: 4px;
+			left: calc(50% + 14px);
 		}
 	}
 

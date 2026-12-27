@@ -10,25 +10,30 @@
 <div class="loan {loan.state}" role="note">
 	<Icon name={loan.state === 'overdue' ? 'alert' : 'loan'} size={18} />
 	<p>
-		<strong>{t.loans.onPiece}</strong>
-		{[loan.from && t.loans.from(loan.from), loan.dueAt && t.loans.dueAt(loan.dueAt)].filter(Boolean).join(', ')}
+		{#if canManage}<a href="/leihmaterial"><strong>{t.loans.onPiece}</strong></a>{:else}<strong>{t.loans.onPiece}</strong>{/if}
+		{[canManage && loan.from && t.loans.from(loan.from), loan.dueAt && t.loans.dueAt(loan.dueAt)].filter(Boolean).join(', ')}
 		{#if loan.days !== undefined && loan.state !== 'open'}· {t.loans.due(loan.days)}{/if}
-		<span class="loan-hint">{t.loans.onPieceHint}</span>
+		· {t.loans.onPieceHint}
 	</p>
-	{#if canManage}<a href="/leihmaterial">{t.loans.manage}</a>{/if}
 </div>
 
 <style>
-	/* The icon beside the first line; the text and the link share one left edge. */
+	/* One line; coloured only once the music has to go back soon. */
 	.loan {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
-		align-items: start;
-		gap: var(--space-1) var(--space-3);
-		margin-bottom: var(--space-5);
-		padding: var(--space-3) var(--space-4);
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-2);
+		margin: 0 var(--space-1) var(--space-5);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+
+	.loan.overdue,
+	.loan.due-soon {
+		margin-inline: 0;
+		padding: var(--space-2) var(--space-3);
 		border-radius: var(--radius-m);
-		background: var(--accent-soft);
+		color: var(--text);
 	}
 
 	.loan.overdue {
@@ -40,6 +45,8 @@
 	}
 
 	.loan :global(svg) {
+		flex: none;
+		align-self: start;
 		margin-top: 0.15em;
 	}
 
@@ -47,20 +54,12 @@
 		margin: 0;
 	}
 
-	.loan a {
-		grid-column: 2;
-		justify-self: start;
-	}
-
-	.loan-hint {
-		display: block;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
+	.loan strong {
+		color: var(--text);
 	}
 
 	.loan a {
-		color: var(--accent);
-		font-size: var(--text-sm);
-		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 </style>

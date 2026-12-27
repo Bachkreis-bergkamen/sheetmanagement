@@ -52,9 +52,13 @@
 					</form>
 				{/if}
 				<div class="meta">
-					{#if note.section}<span class="tag">{t.pieceNotes.forSection(note.section)}</span>{/if}
-					{#if note.concert}<span class="tag concert">{t.pieceNotes.forConcert(note.concert)}</span>{/if}
-					<span class="ui-muted">{t.pieceNotes.meta(note.by, note.at)}</span>
+					{[
+						note.section && t.pieceNotes.forSection(note.section),
+						note.concert && t.pieceNotes.forConcert(note.concert),
+						notes.form && t.pieceNotes.meta(note.by, note.at)
+					]
+						.filter(Boolean)
+						.join(' · ')}
 				</div>
 			</li>
 		{/each}
@@ -63,7 +67,7 @@
 
 {#if notes.current.length || notes.earlier.length || notes.form}
 	<section class="block piece-notes" aria-labelledby="piece-notes-title">
-		<h2 class="ui-label" id="piece-notes-title"><Icon name="note" size={14} />{t.pieceNotes.title}</h2>
+		<h2 class={notes.current.length || notes.earlier.length ? 'ui-label' : 'sr-only'} id="piece-notes-title">{t.pieceNotes.title}</h2>
 		{#if result?.noteError}<p class="msg error" role="alert">{result.noteError}</p>{/if}
 		{#if result?.noteSaved}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.pieceNotes.saved}</p>{/if}
 		{#if result?.noteDeleted}<p class="msg ok" role="status"><Icon name="check" size={16} />{t.pieceNotes.deleted}</p>{/if}
@@ -124,17 +128,14 @@
 		margin-bottom: var(--space-2);
 	}
 
-	.ui-label {
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-	}
-
+	/* All notes in one card, a hairline between them. */
 	.notes {
-		display: grid;
-		gap: var(--space-2);
 		margin: 0;
 		padding: 0;
+		border: 1px solid var(--hairline);
+		border-radius: var(--radius-l);
+		background: var(--surface);
+		box-shadow: var(--shadow);
 		list-style: none;
 	}
 
@@ -143,12 +144,12 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: start;
-		gap: var(--space-2);
+		gap: 2px var(--space-2);
 		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--hairline);
-		border-radius: var(--radius-m);
-		background: var(--surface);
-		box-shadow: var(--shadow);
+	}
+
+	.note + .note {
+		border-top: 1px solid var(--hairline);
 	}
 
 	.text {
@@ -159,24 +160,8 @@
 	}
 
 	.meta {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1) var(--space-2);
-		font-size: var(--text-xs);
-	}
-
-	.tag {
-		padding: 1px var(--space-2);
-		border-radius: var(--radius-pill);
-		background: var(--accent-soft);
-		color: var(--accent);
-		font-weight: 600;
-	}
-
-	.tag.concert {
-		background: var(--surface-2);
-		color: var(--text);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
 	}
 
 	.meta {

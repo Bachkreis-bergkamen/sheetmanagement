@@ -37,7 +37,6 @@
 				/>
 			{/if}
 		</div>
-		<p class="lead">{t.gaps.pieceLead}</p>
 		<ul class="gaps">
 			{#each scans.gaps as gap (gap.id)}
 				<li>
@@ -67,6 +66,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);
+		margin-bottom: var(--space-2);
 	}
 
 	.head :global(.plan[open]) {
@@ -78,12 +78,6 @@
 		align-items: center;
 		gap: var(--space-1);
 		margin: 0;
-	}
-
-	.lead {
-		margin: var(--space-1) 0 var(--space-3);
-		color: var(--text-muted);
-		font-size: var(--text-sm);
 	}
 
 	.gaps {

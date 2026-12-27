@@ -12,8 +12,6 @@ export const piece: Texts['piece'] = {
 	editShort: 'Edit',
 	/** The organisers' pages of a piece, as tabs. */
 	tabs: { label: 'Edit piece', details: 'Details', music: 'Sheet music', print: 'Print' },
-	manageMusic: 'Manage sheet music',
-	assignParts: 'Assign parts',
 	/** Over the one card with all parts. */
 	partsTitle: 'Parts',
 	flex: {
@@ -24,10 +22,11 @@ export const piece: Texts['piece'] = {
 	},
 	/** Opens the other parts, for whoever has one of their own. */
 	allParts: (n: number) => (n === 1 ? 'All parts (1)' : `Show all ${n} parts`),
-	/** The side column: upcoming dates, where it was played, related pieces. */
-	about: 'About the piece',
-	/** The folded card with the Besetzung, past concerts and related pieces. */
-	more: 'More about the piece',
+	/** The page's tabs, one subject at a time. */
+	views: { label: 'Parts of the page', music: 'Music', about: 'About', concerts: 'Concerts' },
+	listen: 'Listen',
+	/** After the part count in the banner. */
+	lasts: (length: string) => `${length} min`,
 	upcoming: 'Coming up',
 	recording: 'Recording',
 	recordings: 'Recordings',
@@ -76,7 +75,6 @@ export const piece: Texts['piece'] = {
 	/** "More works by …" for a medley: by any of its composers. */
 	moreByAny: 'More works by these composers',
 	again: 'Play again',
-	againMine: "I'd like to play it again",
 	againHint: "Tells programme planning you'd like to play this piece again. Click again to take it back.",
 	againPlanned: 'Earmarked for a programme.',
 	allBy: (composer: string) => `All works by ${composer}`,
@@ -94,11 +92,12 @@ export const piece: Texts['piece'] = {
 	},
 	driveHint: 'Opens in Google Drive (needs access to the music folder).',
 	portrait: (name: string) => `Portrait of ${name}`,
-	portraitCredit: 'Image: Wikimedia Commons',
+	portraitCredit: 'Wikimedia Commons',
+	picture: 'Image',
 	/** Names author and licence, as the free licences ask for it. */
-	pictureCredit: (author: string | undefined, licence: string | undefined) => `Image: ${[author, licence, 'Wikimedia Commons'].filter(Boolean).join(', ')}`,
+	pictureCredit: (author: string | undefined, licence: string | undefined) => [author, licence, 'Wikimedia Commons'].filter(Boolean).join(', '),
 	filmPicture: (film: string) => `Picture for the film ${film}`,
 	musicalPicture: (musical: string) => `Picture for the musical ${musical}`,
 	bandPicture: (band: string) => `Logo of ${band}`,
-	iconCredit: 'Icon: Iconify'
+	iconCredit: 'Iconify'
 };
