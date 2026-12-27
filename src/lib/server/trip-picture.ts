@@ -25,7 +25,7 @@ const RADIUS_KM = 5;
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** At most this many pictures a trip; a long tour shows its first places. */
-export const PICTURES_MAX = 8;
+const PICTURES_MAX = 8;
 
 /**
  * What the trip's pictures are looked up for, in their order: the first place (or the organisers'

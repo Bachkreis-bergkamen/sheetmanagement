@@ -13,7 +13,8 @@ vi.mock('./members.ts', () => ({ today: () => '2027-03-02' }));
 vi.mock('./public-concerts.ts', () => ({ publishedIds: async () => new Set(['offen']) }));
 vi.mock('./library.ts', () => ({ getLibrary: async () => ({ concertsById: concerts }) }));
 
-const { castVote, changeGreeting, eventFavourites, resetDemoFavourites, votingInFeed, waitingGreetings } = await import('./favourites.ts');
+const { castVote, changeGreeting, eventFavourites, votingInFeed, waitingGreetings } = await import('./favourites.ts');
+const { resetDemoStores } = await import('./feature-store.ts');
 const as = (...rights: string[]) => ({ access: { rights: new Set(rights) } }) as unknown as App.Locals;
 const page = (locals: App.Locals) => eventFavourites(concerts.get('offen') as never, locals);
 
@@ -21,7 +22,7 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	vi.setSystemTime(new Date('2027-03-01T19:00:00+01:00'));
 	store = memoryStore();
-	resetDemoFavourites();
+	resetDemoStores();
 });
 afterEach(() => vi.useRealTimers());
 

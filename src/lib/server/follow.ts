@@ -1,31 +1,21 @@
-import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { audioParts, audioUrl } from '#lib/music/listen.ts';
 import { parseFollow, youtubeKey, type Follow } from '#lib/practice/follow.ts';
 import { getCatalog } from './catalog.ts';
-import type { D1 } from './db/sql.ts';
 import { getStore } from './db/index.ts';
-import { isDemo } from './env.ts';
 import { MemoryFollowStore, SqlFollowStore, type FollowStore } from './follow-store.ts';
 import { getLibrary } from './library.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 import { archivePart } from './practice.ts';
 
 /** The bar that follows a Hörbeispiel through a part (practice/follow.ts), as members tapped it. */
 
-let demo: MemoryFollowStore | null = null;
-const sql = perDatabase((db) => new SqlFollowStore(db));
+const current = featureStore((db) => new SqlFollowStore(db), () => new MemoryFollowStore());
 
 async function followStore(): Promise<FollowStore | null> {
-	if (isDemo()) return (demo ??= new MemoryFollowStore());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-export function resetDemoFollows() {
-	demo = null;
+	return current();
 }
 
 /** The part's follows by recording; none when they can't be read, the viewer works without. */

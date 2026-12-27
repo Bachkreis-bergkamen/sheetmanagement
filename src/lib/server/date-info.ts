@@ -1,30 +1,19 @@
-import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { dateInfoFromForm, type DateInfo } from '#lib/events/date-info.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { MemoryDateInfoStore, SqlDateInfoStore, type DateInfoStore } from './date-info-store.ts';
-import type { D1 } from './db/sql.ts';
 import { requireRight } from './auth/index.ts';
-import { isDemo } from './env.ts';
 import { getLibrary } from './library.ts';
 import { notSaved } from './not-saved.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 
 /** "Gut zu wissen" of a date (#570): read for everyone who sees the date, written by those who plan. */
 
-let demo: Promise<MemoryDateInfoStore> | null = null;
-const sql = perDatabase((db) => new SqlDateInfoStore(db));
+const current = featureStore((db) => new SqlDateInfoStore(db), demoInfo);
 
 async function dateInfoStore(): Promise<DateInfoStore | null> {
-	if (isDemo()) return (demo ??= demoInfo());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-/** Back to the sample info, with the rest of the demo. */
-export function resetDemoDateInfo() {
-	demo = null;
+	return current();
 }
 
 async function demoInfo() {

@@ -11,7 +11,7 @@ const state = vi.hoisted(() => {
 	return { stories: null as unknown, store: null as unknown, files: null as unknown, stored: 0 };
 });
 vi.mock('./env.ts', () => ({ isDemo: () => false, features: () => ({ album: true }), orchestra: () => ({ name: 'Musterorchester' }) }));
-vi.mock('./polls-store.ts', () => ({ perDatabase: () => () => state.stories }));
+vi.mock('./feature-store.ts', () => ({ demoState: () => () => null, featureStore: () => () => state.stories }));
 vi.mock('./db/index.ts', () => ({ getStore: () => state.store }));
 vi.mock('./members.ts', () => ({ today: () => '2027-03-10' }));
 vi.mock('./album.ts', () => ({ ALBUM_RIGHT: 'fotos.freigeben', albumStore: async () => ({}), photoFiles: () => state.files, storageUse: async () => ({ stored: state.stored, budget: 1000 }) }));

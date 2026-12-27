@@ -1,6 +1,7 @@
+import { addDays } from '#lib/days.ts';
 import { describe, expect, it } from 'vitest';
 import { addAnswer, type DayStats } from './progress.ts';
-import { boardOf, CHALLENGE_DAYS, effectiveSharing, overviewOf, readRows, readSharing, sharesAny, shiftDay, summaryRows, weekOf, type SummaryRow } from './sharing.ts';
+import { boardOf, CHALLENGE_DAYS, effectiveSharing, overviewOf, readRows, readSharing, sharesAny, summaryRows, weekOf, type SummaryRow } from './sharing.ts';
 
 describe('sharing choices', () => {
 	it('reads only explicit trues', () => {
@@ -50,7 +51,7 @@ describe('the weekly board', () => {
 	it('runs Monday to Sunday', () => {
 		expect(weekOf('2026-11-12')).toEqual(['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']);
 		expect(weekOf('2026-11-09')[0]).toBe('2026-11-09');
-		expect(shiftDay('2026-03-01', -1)).toBe('2026-02-28');
+		expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
 	});
 
 	it('ranks by days practised, first names only, ties sharing a place', () => {

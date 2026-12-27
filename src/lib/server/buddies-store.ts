@@ -1,6 +1,6 @@
 import type { Pair } from '#lib/buddies/buddies.ts';
 import type { D1 } from './db/sql.ts';
-import { tablesOnce } from './db/tables.ts';
+import { SqlTables } from './db/tables.ts';
 
 /**
  * Who offers to look after new members, and who looks after whom (#667): in D1 with plain SQL on a
@@ -32,21 +32,13 @@ export const SCHEMA = [
 	)`
 ];
 
-export class SqlBuddyStore implements BuddyStore {
-	private readonly ready: () => Promise<void>;
-
-	constructor(private readonly db: D1) {
-		this.ready = tablesOnce(db, SCHEMA);
-	}
-
-	private async run(sql: string, ...values: unknown[]) {
-		await this.ready();
-		await this.db.prepare(sql).bind(...values).run();
+export class SqlBuddyStore extends SqlTables implements BuddyStore {
+	constructor(db: D1) {
+		super(db, SCHEMA);
 	}
 
 	async offers() {
-		await this.ready();
-		return (await this.db.prepare('SELECT email FROM buddy_offers ORDER BY email').all<{ email: string }>()).results.map(({ email }) => email);
+		return (await this.rows<{ email: string }>('SELECT email FROM buddy_offers ORDER BY email')).map(({ email }) => email);
 	}
 
 	async setOffer(email: string, on: boolean, at = new Date().toISOString()) {
@@ -56,12 +48,14 @@ export class SqlBuddyStore implements BuddyStore {
 	}
 
 	async pairs() {
-		await this.ready();
-		return (await this.db.prepare('SELECT newcomer, buddy, since FROM buddies ORDER BY since, newcomer').all<Pair>()).results;
+		return (await this.rows<Pair>('SELECT newcomer, buddy, since FROM buddies ORDER BY since, newcomer'));
 	}
 
 	pair({ newcomer, buddy, since }: Pair) {
-		return this.run('INSERT INTO buddies (newcomer, buddy, since) VALUES (?, ?, ?) ON CONFLICT (newcomer) DO UPDATE SET buddy = excluded.buddy, since = excluded.since', newcomer, buddy, since);
+		return this.run(
+			'INSERT INTO buddies (newcomer, buddy, since) VALUES (?, ?, ?) ON CONFLICT (newcomer) DO UPDATE SET buddy = excluded.buddy, since = excluded.since',
+			newcomer, buddy, since
+		);
 	}
 
 	unpair(newcomer: string) {

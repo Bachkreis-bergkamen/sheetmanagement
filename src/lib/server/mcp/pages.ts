@@ -153,7 +153,7 @@ const revivers = (streamed: Streamed): Record<string, (value: unknown) => unknow
  */
 const KEYS = /(?:https?:\/\/[^\s"'<>]*)?\/(?:auth\/(?:link|einladung|passwort)\/[^\s"'<>?#]+|(?:antwort|aushilfe)\/[^\s"'<>?#]+|kalender\/[^\s"'<>/?#]+\.ics)/g;
 
-export const withheld = (text: string) => text.replace(KEYS, '(link withheld: the member copies it in the app)');
+const withheld = (text: string) => text.replace(KEYS, '(link withheld: the member copies it in the app)');
 
 /** Maps, Sets, Dates and the like as JSON. A value met twice is written twice; only a cycle is cut. */
 function plain(value: unknown, path = new Set<object>()): unknown {

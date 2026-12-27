@@ -1,18 +1,15 @@
-import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import { greetingText, resultsOf, resultsOut, votingFor, votingOpen, wallClock, type Greeting, type Result, type Voting } from '#lib/favourites/favourites.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { daysBefore } from '#lib/page-counts.ts';
+import { daysBefore } from '#lib/days.ts';
 import { requireRight } from './auth/index.ts';
-import type { D1 } from './db/sql.ts';
 import { getStore } from './db/index.ts';
-import { isDemo } from './env.ts';
 import { MemoryFavouriteStore, SqlFavouriteStore, type FavouriteStore } from './favourites-store.ts';
 import { getLibrary, type LibraryConcert } from './library.ts';
 import { today } from './members.ts';
 import { notSaved } from './not-saved.ts';
-import { perDatabase } from './polls-store.ts';
+import { featureStore } from './feature-store.ts';
 import { publishedIds } from './public-concerts.ts';
 
 /**
@@ -27,17 +24,10 @@ const PER_HOUR = 1500;
 /** Greetings nobody let through go after this many days. */
 const KEEP_DAYS = 60;
 
-let demo: Promise<MemoryFavouriteStore> | null = null;
-const sql = perDatabase((db) => new SqlFavouriteStore(db));
+const current = featureStore((db) => new SqlFavouriteStore(db), demoFavourites);
 
-export async function favouriteStore(): Promise<FavouriteStore | null> {
-	if (isDemo()) return (demo ??= demoFavourites());
-	const db = (env as { DB?: D1 }).DB;
-	return db ? sql(db) : null;
-}
-
-export function resetDemoFavourites() {
-	demo = null;
+async function favouriteStore(): Promise<FavouriteStore | null> {
+	return current();
 }
 
 const DEMO_CONCERT = 'demo-sommerkonzert';

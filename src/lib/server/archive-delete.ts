@@ -115,7 +115,7 @@ async function deleteConcertRows(sheet: NonNullable<LibraryConcert['sheet']>) {
  * Concerts whose id changes when one is gone, in the order to move them: of several with one name,
  * the first has the id without a date (sheet.ts), so the next one takes it over.
  */
-export function movedIds(before: LibraryConcert[], after: LibraryConcert[]): [from: string, to: string][] {
+function movedIds(before: LibraryConcert[], after: LibraryConcert[]): [from: string, to: string][] {
 	const key = (concert: LibraryConcert) => concertKey(concert.sheet!.title, concert.sheet!.date ?? concert.sheet!.dateText);
 	const rows = (concerts: LibraryConcert[]) => concerts.filter((concert) => concert.sheet && !concert.sheet.eventId).sort((a, b) => a.sheet!.row - b.sheet!.row);
 	const now = new Map(rows(after).map((concert) => [key(concert), concert.id]));

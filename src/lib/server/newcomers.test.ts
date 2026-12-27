@@ -11,7 +11,7 @@ const state = vi.hoisted(() => {
 	return { newcomers: null as unknown, store: null as unknown, mode: 'on' };
 });
 vi.mock('./env.ts', () => ({ isDemo: () => false }));
-vi.mock('./polls-store.ts', () => ({ perDatabase: () => () => state.newcomers }));
+vi.mock('./feature-store.ts', () => ({ demoState: () => () => null, featureStore: () => () => state.newcomers }));
 vi.mock('./db/index.ts', () => ({ getStore: () => state.store }));
 vi.mock('./auth/index.ts', () => ({ authConfig: () => ({ mode: state.mode }) }));
 vi.mock('./members.ts', () => ({ today: () => '2027-03-10' }));

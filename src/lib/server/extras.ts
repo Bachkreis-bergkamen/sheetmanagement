@@ -11,13 +11,13 @@ import { driveWriteEnabled } from './services.ts';
  * checks above it on the page.
  */
 
-export const EXTRAS = ['currentProgram', 'driveWrite', 'youtube', 'push', 'database', 'legal', 'email'] as const;
+const EXTRAS = ['currentProgram', 'driveWrite', 'youtube', 'push', 'database', 'legal', 'email'] as const;
 export type Extra = (typeof EXTRAS)[number];
 
 const GUIDE = 'https://github.com/Bachkreis-bergkamen/sheetmanagement/blob/main/docs/setup-google.md';
 
 /** Each extra's section in docs/setup-google.md, step 10. */
-export const EXTRA_GUIDES: Record<Extra, string> = {
+const EXTRA_GUIDES: Record<Extra, string> = {
 	currentProgram: `${GUIDE}#current-programme-folders`,
 	driveWrite: `${GUIDE}#drive-writing`,
 	youtube: `${GUIDE}#youtube-durations`,

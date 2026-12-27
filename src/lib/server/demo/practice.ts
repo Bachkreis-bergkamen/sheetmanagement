@@ -1,4 +1,5 @@
-import { addDays, DAY_CAP_SECONDS } from '#lib/practice/practice.ts';
+import { addDays } from '#lib/days.ts';
+import { DAY_CAP_SECONDS } from '#lib/practice/practice.ts';
 import type { Store } from '../db/types.ts';
 import { DEMO_DESK_PARTNER, DEMO_MEMBER } from './data.ts';
 

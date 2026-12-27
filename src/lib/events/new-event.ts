@@ -1,3 +1,4 @@
+import { addDays } from '#lib/days.ts';
 import type { EventKeywords } from '#lib/config/index.ts';
 import type { CalendarEvent } from '#lib/server/google/calendar.ts';
 import { joinList, splitList } from '#lib/repertoire/lists.ts';
@@ -74,7 +75,6 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DEFAULT_HOURS: Record<EventType, number> = { konzert: 2, probe: 3, generalprobe: 3, sonstiges: 2 };
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim().replace(/\s+/g, ' ');
-const nextDay = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const clock = (total: number) => `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 
@@ -151,7 +151,7 @@ export function newEventFromForm(form: FormData, context: NewEventContext): { ev
 			...(location ? { location } : {}),
 			...(description ? { description } : {}),
 			start: start ? { dateTime: `${date}T${start}:00`, timeZone: context.timeZone } : { date },
-			end: start ? { dateTime: `${date}T${until}:00`, timeZone: context.timeZone } : { date: nextDay(date) },
+			end: start ? { dateTime: `${date}T${until}:00`, timeZone: context.timeZone } : { date: addDays(date, 1) },
 			...(Object.keys(shared).length ? { extendedProperties: { shared } } : {})
 		}
 	};

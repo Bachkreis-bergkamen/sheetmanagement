@@ -19,7 +19,7 @@ export interface AppAccess {
 }
 
 /** Where a client learns how to get a token (RFC 9728, 5.1). */
-export const resourceMetadataUrl = (origin: string) => `${origin}/.well-known/oauth-protected-resource/mcp`;
+const resourceMetadataUrl = (origin: string) => `${origin}/.well-known/oauth-protected-resource/mcp`;
 
 /** 401 with where to find the authorization server: how a client starts the sign-in. */
 export function unauthorized(origin: string, tokenGiven: boolean): Response {

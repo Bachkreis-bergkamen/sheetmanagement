@@ -10,7 +10,7 @@ import { isOpen } from '#lib/polls/polls.ts';
 import { eventDay } from '#lib/repertoire/dates.ts';
 import { addPastConcert } from '#lib/server/archive.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
-import { agreedSectionals, concerns, pollStore, pollViewer, visiblePolls } from '#lib/server/polls.ts';
+import { agreedSectionals, concerns, pollLine, pollStore, pollViewer, visiblePolls } from '#lib/server/polls.ts';
 import { isOn } from '#lib/server/env.ts';
 import { addCalendarEvent, calendarRange, getSchedule } from '#lib/server/schedule.ts';
 import { calendarWriteEnabled } from '#lib/server/services.ts';
@@ -35,14 +35,7 @@ async function openPolls(locals: App.Locals, today: string) {
 	const viewer = await pollViewer(locals);
 	if (!store || !viewer) return { polls: [], sectionals: [], plans: false, proposes: false };
 	const visible = await visiblePolls(locals);
-	const polls = await Promise.all(
-		visible
-			.filter((poll) => isOpen(poll, today) && concerns(poll, viewer))
-			.map(async (poll) => {
-				const responses = (await store.get(poll.id))?.responses ?? [];
-				return { ...poll, answers: responses.length, answered: responses.some((response) => response.email === viewer.email), asked: viewer.asked(poll) };
-			})
-	);
+	const polls = await Promise.all(visible.filter((poll) => isOpen(poll, today) && concerns(poll, viewer)).map((poll) => pollLine(store, poll, viewer)));
 	return { polls, sectionals: agreedSectionals(visible, viewer), plans: viewer.plans, proposes: mayPropose(viewer.member, today) };
 }
 

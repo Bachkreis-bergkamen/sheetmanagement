@@ -22,13 +22,14 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 
 	// Cancelled on Google's page, or the link was opened in another browser.
 	const code = url.searchParams.get('code');
+	const back = { code, origin: url.origin, locals };
 	if (expected.purpose === 'mail') {
 		if (!expected.state || expected.state !== url.searchParams.get('state')) redirect(303, '/einstellungen/status?mail=abgelaufen');
-		redirect(303, `/status?mail=${await connectMailAccount(auth, code, url.origin, locals)}`);
+		redirect(303, `/status?mail=${await connectAccount(auth, back, { what: 'mail', scope: GMAIL_SEND_SCOPE, connect: (account) => connectMail({ ...account, origin: url.origin }) })}`);
 	}
 	if (expected.purpose === 'drive') {
 		if (!expected.state || expected.state !== url.searchParams.get('state')) redirect(303, '/einstellungen/status?drive=abgelaufen');
-		redirect(303, `/status?drive=${await connectDriveAccount(auth, code, url.origin, locals)}`);
+		redirect(303, `/status?drive=${await connectAccount(auth, back, { what: 'Drive', scope: DRIVE_SCOPE, connect: connectDrive })}`);
 	}
 	if (url.searchParams.get('error') || !code) redirect(303, '/anmelden?fehler=abgebrochen');
 	if (!expected.state || expected.state !== url.searchParams.get('state')) redirect(303, '/anmelden?fehler=abgelaufen');
@@ -46,36 +47,25 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 };
 
 /**
- * The account that sends email (#123), back from Google's consent page. Only an admin may
- * connect it, and the session stays theirs: this sign-in only hands the app the permission.
+ * An account the app works with, back from Google's consent page: the one that sends email (#123)
+ * or the one new uploads belong to (#193). Only an admin may connect it, and the session stays
+ * theirs: this sign-in only hands the app the permission. Answers with the word the status page shows.
  */
-async function connectMailAccount(auth: Extract<AuthConfig, { mode: 'on' }>, code: string | null, origin: string, locals: App.Locals): Promise<string> {
+async function connectAccount(
+	auth: Extract<AuthConfig, { mode: 'on' }>,
+	{ code, origin, locals }: { code: string | null; origin: string; locals: App.Locals },
+	{ what, scope, connect }: { what: string; scope: string; connect: (account: { email: string; refreshToken: string; connectedAt: string }) => Promise<unknown> }
+): Promise<string> {
 	if (!locals.access.rights.has('mitglieder.verwalten')) return 'recht';
 	if (!code) return 'abgebrochen';
 	try {
 		const tokens = await exchangeMailCode({ clientId: auth.clientId, clientSecret: auth.clientSecret, redirectUri: `${origin}/auth/callback` }, code);
-		if (!tokens.scope.split(' ').includes(GMAIL_SEND_SCOPE)) return 'erlaubnis';
+		if (!tokens.scope.split(' ').includes(scope)) return 'erlaubnis';
 		const { email } = readIdToken(tokens.idToken, auth.clientId);
-		await connectMail({ email, refreshToken: tokens.refreshToken, origin, connectedAt: new Date().toISOString() });
+		await connect({ email, refreshToken: tokens.refreshToken, connectedAt: new Date().toISOString() });
 		return 'verbunden';
 	} catch (cause) {
-		console.error('Connecting the mail account failed:', cause);
-		return 'fehler';
-	}
-}
-
-/** The account new uploads belong to (#193), back from Google's consent page. Like the mail account, only an admin connects it. */
-async function connectDriveAccount(auth: Extract<AuthConfig, { mode: 'on' }>, code: string | null, origin: string, locals: App.Locals): Promise<string> {
-	if (!locals.access.rights.has('mitglieder.verwalten')) return 'recht';
-	if (!code) return 'abgebrochen';
-	try {
-		const tokens = await exchangeMailCode({ clientId: auth.clientId, clientSecret: auth.clientSecret, redirectUri: `${origin}/auth/callback` }, code);
-		if (!tokens.scope.split(' ').includes(DRIVE_SCOPE)) return 'erlaubnis';
-		const { email } = readIdToken(tokens.idToken, auth.clientId);
-		await connectDrive({ email, refreshToken: tokens.refreshToken, connectedAt: new Date().toISOString() });
-		return 'verbunden';
-	} catch (cause) {
-		console.error('Connecting the Drive account failed:', cause);
+		console.error(`Connecting the ${what} account failed:`, cause);
 		return 'fehler';
 	}
 }

@@ -8,7 +8,7 @@ import { driveWriteEnabled, getGoogle } from '../services.ts';
 import type { JobResult } from './index.ts';
 
 /** Weekly copies kept in the folder: two months back, then they go to the bin. */
-export const BACKUPS_KEPT = 8;
+const BACKUPS_KEPT = 8;
 
 /** The same name as "Alles herunterladen", so a backup and a download read alike. */
 export const backupName = (day: string) => `daten-${day}.json`;

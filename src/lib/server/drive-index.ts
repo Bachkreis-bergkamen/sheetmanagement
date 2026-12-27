@@ -273,7 +273,7 @@ export async function buildDriveIndex(client: GoogleClient, options: IndexOption
  * folder (#361). Such a link reaches the subfolder, not a piece of its own: the piece is in the
  * programme, and its programLinks say which folders. Changes `pieces` and `subfolderIds`.
  */
-export function linkedSubfolders(pieces: Map<string, IndexedPiece>, archived: Set<string>, subfolderIds: Record<string, string>): void {
+function linkedSubfolders(pieces: Map<string, IndexedPiece>, archived: Set<string>, subfolderIds: Record<string, string>): void {
 	// Programmes linking the whole piece, before any subfolder adds its own.
 	const direct = new Map([...pieces].map(([id, piece]) => [id, new Set(piece.programs ?? [])]));
 	for (const [id, linked] of [...pieces]) {

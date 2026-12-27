@@ -12,7 +12,7 @@ vi.mock('#lib/server/env.ts', () => ({ features: () => ({}), isDemo: () => false
 vi.mock('#lib/server/errors.ts', () => ({ recordError: async () => {} }));
 vi.mock('#lib/server/repertoire.ts', () => ({ getAccessList: async () => null }));
 vi.mock('#lib/server/library.ts', () => ({ getLibrary: async () => ({ schedule: { ok: false } }) }));
-vi.mock('#lib/server/polls-store.ts', () => ({ perDatabase: () => () => state.store }));
+vi.mock('#lib/server/feature-store.ts', () => ({ demoState: () => () => null, featureStore: () => () => state.store }));
 vi.hoisted(() => Object.assign(globalThis, { __sveltekit_cloudflare_platform: { env: { DB: {} } } }));
 
 const rooms = (await import('../../routes/fahrten/[id]/unterkunft/+page.server.ts')).actions;

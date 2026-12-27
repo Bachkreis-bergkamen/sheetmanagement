@@ -1,3 +1,4 @@
+import { addDays } from '#lib/days.ts';
 import { isSkill, type DayStats } from './progress.ts';
 
 /**
@@ -54,17 +55,9 @@ export const OTHER_SKILL = 'other';
 const MAX_SECONDS = 6 * 3600;
 const MAX_ANSWERS = 5000;
 
-const dayKeyUtc = (date: Date) => date.toISOString().slice(0, 10);
-/** `day` plus `by` days, on dates as "2026-11-12". */
-export const shiftDay = (day: string, by: number) => {
-	const date = new Date(`${day}T12:00:00Z`);
-	date.setUTCDate(date.getUTCDate() + by);
-	return dayKeyUtc(date);
-};
-
 /** The device's days as rows per skill, the last SYNC_DAYS up to `today`. */
 export function summaryRows(days: Record<string, DayStats>, today: string, count = SYNC_DAYS): SummaryRow[] {
-	const since = shiftDay(today, -(count - 1));
+	const since = addDays(today, -(count - 1));
 	const rows: SummaryRow[] = [];
 	for (const [day, stats] of Object.entries(days)) {
 		if (day < since || day > today || !stats.answers) continue;
@@ -85,9 +78,9 @@ export function summaryRows(days: Record<string, DayStats>, today: string, count
 /** Rows from a request, checked: dates in the window up to `today`, known shapes, sane numbers. Null if malformed. */
 export function readRows(value: unknown, today: string): SummaryRow[] | null {
 	if (!Array.isArray(value) || value.length > SYNC_DAYS * 20) return null;
-	const since = shiftDay(today, -SYNC_DAYS);
+	const since = addDays(today, -SYNC_DAYS);
 	// A day ahead allows for a device in another time zone.
-	const until = shiftDay(today, 1);
+	const until = addDays(today, 1);
 	const rows: SummaryRow[] = [];
 	for (const raw of value) {
 		const row = raw as Partial<SummaryRow> | null;
@@ -106,8 +99,8 @@ export function readRows(value: unknown, today: string): SummaryRow[] | null {
 /** Monday to Sunday of the week `day` is in. */
 export function weekOf(day: string): string[] {
 	const weekday = (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
-	const monday = shiftDay(day, -weekday);
-	return Array.from({ length: 7 }, (_, i) => shiftDay(monday, i));
+	const monday = addDays(day, -weekday);
+	return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 
 /** The weekly challenge: practise on this many days. Reachable by anyone, at any level. */
@@ -158,7 +151,7 @@ export interface Overview {
 
 /** One member's summary over the last four weeks up to `today`, as leaders and parents see it. */
 export function overviewOf(rows: SummaryRow[], today: string): Overview {
-	const since = shiftDay(today, -(SYNC_DAYS - 1));
+	const since = addDays(today, -(SYNC_DAYS - 1));
 	const recent = rows.filter((row) => row.day >= since && row.day <= today);
 	const days = [...new Set(recent.map((row) => row.day))].sort();
 	const answers = recent.reduce((sum, row) => sum + row.answers, 0);
@@ -169,8 +162,8 @@ export function overviewOf(rows: SummaryRow[], today: string): Overview {
 		bySkill.set(row.skill, { answers: each.answers + row.answers, right: each.right + row.right, seconds: each.seconds + row.seconds });
 	}
 	const weeks = [3, 2, 1, 0].map((back) => {
-		const from = shiftDay(today, -(back * 7 + 6));
-		const to = shiftDay(today, -back * 7);
+		const from = addDays(today, -(back * 7 + 6));
+		const to = addDays(today, -back * 7);
 		return days.filter((day) => day >= from && day <= to).length;
 	});
 	return {

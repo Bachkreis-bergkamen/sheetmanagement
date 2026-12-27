@@ -1,6 +1,6 @@
 import { parseEmailList } from '#lib/access/access.ts';
 import { getStore, type PushDevice } from '../db/index.ts';
-import { appEnv, orchestra } from '../env.ts';
+import { appEnv, orchestra, runInBackground } from '../env.ts';
 import { sendPush, type VapidKeys } from './webpush.ts';
 
 /**
@@ -51,4 +51,10 @@ export async function notify(emails: Iterable<string>, notice: Notice, devices?:
 		})
 	);
 	return reached;
+}
+
+/** After the response, so saving never waits for a push service; failing only logs. Nothing happens without the keys. */
+export function notifyLater(what: string, work: () => Promise<unknown>) {
+	if (!pushReady()) return;
+	runInBackground(work().catch((error) => console.error(`${what} failed:`, error)));
 }

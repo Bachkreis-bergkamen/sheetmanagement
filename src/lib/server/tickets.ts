@@ -41,13 +41,13 @@ const CONCERT_ORDERS_PER_HOUR = 300;
 const locale = () => (config.locale.startsWith('de') ? 'de-DE' : config.locale);
 
 /** An upcoming concert of the calendar, or undefined. */
-export function upcomingConcert(library: Library, id: string): ShownEvent | undefined {
+function upcomingConcert(library: Library, id: string): ShownEvent | undefined {
 	const event = library.schedule.ok ? library.schedule.byId.get(id) : undefined;
 	return event?.type === 'konzert' && !event.past ? event : undefined;
 }
 
 /** Another ensemble organises the concert and sells its tickets ("Veranstalter"): nothing is sold here. */
-export const soldElsewhere = (library: Library, id: string) => !!library.concertsById.get(id)?.organizer;
+const soldElsewhere = (library: Library, id: string) => !!library.concertsById.get(id)?.organizer;
 
 /** A price as the website shows it: the Kasse price, the online surcharge and the sum, apart. */
 export interface PublicPrice {
@@ -213,7 +213,7 @@ export function orderLines(sale: TicketSale, tickets: Ticket[]) {
 /** The mail's button to the tickets, where they have an address. */
 const ticketButton = (url: string | null) => (url ? { button: { label: t.tickets.mail.open, url } } : {});
 
-export function confirmationText(event: ShownEvent, sale: TicketSale, order: TicketOrder, tickets: Ticket[], url: string | null): string {
+function confirmationText(event: ShownEvent, sale: TicketSale, order: TicketOrder, tickets: Ticket[], url: string | null): string {
 	const m = t.tickets.mail;
 	const money = (cents: number) => euro(cents, locale());
 	const total = tickets.reduce((sum, ticket) => sum + ticket.cents, 0);

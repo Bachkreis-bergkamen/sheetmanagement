@@ -1,4 +1,3 @@
-import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { normalizeEmail } from '#lib/access/access.ts';
 import { storageBudget } from '#lib/album/album.ts';
@@ -9,11 +8,10 @@ import { eventDay } from '#lib/repertoire/dates.ts';
 import { albumStore, photoFiles, storageUse } from './album.ts';
 import { MemoryPhotoFiles, type PhotoFiles } from './album-store.ts';
 import { getCatalog } from './catalog.ts';
-import type { D1 } from './db/sql.ts';
 import { getStore } from './db/index.ts';
 import { DEMO_DESK_PARTNER } from './demo/data.ts';
 import { appEnv, isDemo } from './env.ts';
-import { perDatabase } from './polls-store.ts';
+import { demoState, featureStore } from './feature-store.ts';
 import { archivePart, ownPart } from './practice.ts';
 import { getAccessList, getMusicConfig } from './repertoire.ts';
 import { MemoryTakeStore, SqlTakeStore, type TakeStore } from './takes-store.ts';
@@ -33,19 +31,14 @@ interface Storage {
 	files: PhotoFiles;
 }
 
-let demo: Promise<{ store: MemoryTakeStore; files: MemoryPhotoFiles }> | null = null;
-const sql = perDatabase((db) => new SqlTakeStore(db));
+const demo = demoState(demoTakes);
+const records = featureStore((db) => new SqlTakeStore(db), async () => (await demo()).store);
 
 /** The records and the sound, or null where either binding is missing: then nothing about it shows. */
-export async function takeStorage(): Promise<Storage | null> {
-	if (isDemo()) return (demo ??= demoTakes());
-	const db = (env as { DB?: D1 }).DB;
-	const files = photoFiles();
-	return db && files ? { store: sql(db), files } : null;
-}
-
-export function resetDemoTakes() {
-	demo = null;
+async function takeStorage(): Promise<Storage | null> {
+	if (isDemo()) return demo();
+	const [store, files] = [await records(), photoFiles()];
+	return store && files ? { store, files } : null;
 }
 
 interface Listener {

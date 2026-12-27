@@ -1,3 +1,4 @@
+import { addDays } from '#lib/days.ts';
 import { parseDay } from '#lib/access/access.ts';
 import { isDone } from '#lib/repertoire/missing-parts.ts';
 import { LAYOUT, normalize, readTable, type ColumnKey, type Table } from '#lib/repertoire/sheet.ts';
@@ -53,7 +54,6 @@ export const DUE_SOON_DAYS = 14;
 
 export type LoanState = 'returned' | 'overdue' | 'due-soon' | 'open';
 
-const addDays = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 export function loanState(loan: Pick<Loan, 'returned' | 'dueAt'>, today: string): LoanState {
 	if (loan.returned) return 'returned';

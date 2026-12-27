@@ -20,11 +20,11 @@ import { mailAccount, sendMail } from './mail/index.ts';
 const PER_HOUR = 6;
 /** All messages per hour: far above a real rush, far below what would fill the mailbox. */
 const TOTAL_PER_HOUR = 60;
-export const MAX_SUBJECT = 150;
-export const MAX_TEXT = 5000;
+const MAX_SUBJECT = 150;
+const MAX_TEXT = 5000;
 
 /** Membership applications can go to the club behind the orchestra instead (MEMBERSHIP_EMAIL). */
-export const TOPICS = ['kontakt', 'mitgliedschaft'] as const;
+const TOPICS = ['kontakt', 'mitgliedschaft'] as const;
 type Topic = (typeof TOPICS)[number];
 
 /** A locked PDF of a page or two is far smaller (base64 characters). */
