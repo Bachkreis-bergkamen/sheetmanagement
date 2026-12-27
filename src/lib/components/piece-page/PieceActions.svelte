@@ -38,14 +38,14 @@
 		{#each mine as part (part.id)}
 			{@const external = !part.url.startsWith('/')}
 			<a
-				class="btn"
+				class="btn part"
 				class:secondary={part.shared}
 				href={part.url}
 				target={external ? '_blank' : undefined}
 				rel={external ? 'noopener noreferrer' : undefined}
 				onclick={(event) => onopen(event, part)}
 			>
-				<Icon name="parts" size={18} />{part.shared ? t.piece.alsoPart(part.label) : t.piece.yourPart(part.label)}
+				<Icon name="parts" size={part.shared ? 18 : 22} />{part.shared ? t.piece.alsoPart(part.label) : t.piece.yourPart(part.label)}
 			</a>
 		{/each}
 		<div class="tools-row">
@@ -73,6 +73,19 @@
 		gap: var(--space-2) var(--space-3);
 		padding: var(--space-3) var(--space-4);
 		border-top: 1px solid var(--hairline);
+	}
+
+	/* What most came for: larger than any other button on the page, on a phone as wide as the card. */
+	.part:not(.secondary) {
+		min-height: 52px;
+		padding-inline: var(--space-5);
+		font-size: var(--text-md);
+	}
+
+	@media (max-width: 559px) {
+		.part {
+			width: 100%;
+		}
 	}
 
 	.tools-row {

@@ -76,41 +76,45 @@
 		</section>
 	{/if}
 
-	{#if piece.besetzung.voices.length}
-		<!-- The Besetzung as a seating plan (#249): to look at, so beside the parts. -->
-		<section class="block" aria-labelledby="besetzung-title">
-			<h2 class="ui-label" id="besetzung-title">{t.seating.title}</h2>
-			<div class="ui-card besetzung">
-				<OrchestraSeating voices={piece.besetzung.voices} missing={piece.besetzung.missing} score={piece.besetzung.score} soloists={piece.besetzung.soloists} />
-			</div>
-		</section>
-	{/if}
-
-	<section class="block">
-		<h2 class="ui-label">{t.piece.playedAt}</h2>
-		{#if data.playedAt.length}
-			<ul class="ui-list">
-				{#each data.playedAt as concert (concert.id)}
-					<li><ConcertRow {concert} /></li>
-				{/each}
-			</ul>
-		{:else}
-			<p class="quiet">{data.sheet === 'ok' ? t.piece.playedAtNone : t.piece.playedAtNoSheet}</p>
-		{/if}
+	<!-- To look up now and then: closed until asked for, one card instead of four blocks. -->
+	<section class="block" aria-labelledby="more-title">
+		<h2 class="ui-label" id="more-title">{t.piece.more}</h2>
+		<div class="ui-card more">
+			{#if piece.besetzung.voices.length}
+				<!-- The Besetzung as a seating plan (#249). -->
+				<details class="ui-disclosure">
+					<summary>{t.seating.title}</summary>
+					<div class="besetzung">
+						<OrchestraSeating voices={piece.besetzung.voices} missing={piece.besetzung.missing} score={piece.besetzung.score} soloists={piece.besetzung.soloists} />
+					</div>
+				</details>
+			{/if}
+			{#if data.playedAt.length}
+				<details class="ui-disclosure">
+					<summary>{t.piece.playedAt} <span class="muted">{data.playedAt.length}</span></summary>
+					<ul class="ui-list concerts">
+						{#each data.playedAt as concert (concert.id)}
+							<li><ConcertRow {concert} /></li>
+						{/each}
+					</ul>
+				</details>
+			{:else}
+				<p class="quiet">{data.sheet === 'ok' ? t.piece.playedAtNone : t.piece.playedAtNoSheet}</p>
+			{/if}
+			{#if data.otherVersions.length}
+				<details class="ui-disclosure">
+					<summary>{t.piece.otherVersions} <span class="muted">{data.otherVersions.length}</span></summary>
+					{@render pieceLinks(data.otherVersions)}
+				</details>
+			{/if}
+			{#if piece.composer && data.moreByComposer.length}
+				<details class="ui-disclosure">
+					<summary>{manyComposers(piece.composer) ? t.piece.moreByAny : t.piece.moreBy(piece.composer)} <span class="muted">{data.moreByComposer.length}</span></summary>
+					{@render pieceLinks(data.moreByComposer)}
+				</details>
+			{/if}
+		</div>
 	</section>
-
-	{#if data.otherVersions.length}
-		<section class="block">
-			<h2 class="ui-label">{t.piece.otherVersions}</h2>
-			{@render pieceLinks(data.otherVersions)}
-		</section>
-	{/if}
-	{#if piece.composer && data.moreByComposer.length}
-		<details class="block ui-disclosure more-by">
-			<summary>{manyComposers(piece.composer) ? t.piece.moreByAny : t.piece.moreBy(piece.composer)} <span class="muted">{data.moreByComposer.length}</span></summary>
-			{@render pieceLinks(data.moreByComposer)}
-		</details>
-	{/if}
 </aside>
 
 <style>
@@ -154,12 +158,29 @@
 		font-size: var(--text-sm);
 	}
 
-	.besetzung {
-		padding: var(--space-4) var(--space-3) var(--space-4);
+	.more {
+		padding: 0 var(--space-4);
+	}
+
+	.more > * + * {
+		border-top: 1px solid var(--hairline);
+	}
+
+	.more summary {
+		min-height: 52px;
+	}
+
+	.more details[open] {
+		padding-bottom: var(--space-4);
+	}
+
+	.concerts {
+		box-shadow: none;
 	}
 
 	.quiet {
-		margin: 0 var(--space-1);
+		margin: 0;
+		padding: var(--space-4) 0;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 	}
@@ -203,9 +224,5 @@
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 		font-weight: 400;
-	}
-
-	.more-by[open] summary {
-		margin-bottom: var(--space-3);
 	}
 </style>

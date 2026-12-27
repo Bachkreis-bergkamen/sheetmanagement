@@ -48,7 +48,7 @@
 <!-- One card: the banner, the facts underneath, and at its foot what one can do. -->
 <div class="piece-card">
 	<PieceBanner {piece} banner={data.banner} />
-	<PieceDetails {piece} />
+	<PieceDetails {piece} editing={data.canEdit} />
 	<PieceActions {data} onopen={openKept} />
 </div>
 
