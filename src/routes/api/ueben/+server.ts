@@ -36,7 +36,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	// A failed read is not "not your part": 503, so the viewer keeps the time and keeps counting (#304).
 	if (!catalog.ok || access.failed) error(503, t.messages.archiveUnavailable);
 	const member = access.list?.membersByEmail.get(email);
-	if (!member || !ownPart(catalog.catalog, member.instrument ?? '', music, body.file)) error(404, t.messages.noFile);
+	if (!member || !ownPart(catalog.catalog, member.instrument ?? '', music, body.file, member.orchestras)) error(404, t.messages.noFile);
 	if ((await getStore().hit(`practice:${email}`, 1)) > PER_MINUTE) error(429);
 	// A report from the device sent again because its answer got lost (#303): counted once. Marked
 	// before counting, so a second copy arriving while the first is still being counted is skipped

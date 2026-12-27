@@ -258,6 +258,10 @@ function flexRules({ instrument, numbers }: InstrumentChoice, config: OrchestraC
 	return [...new Set(numbers.map((n) => numbered[Math.min(n, numbered.length) - 1]))];
 }
 
+/** Whether the table gives this instrument a numbered voice at all. */
+export const playsFlex = (instrument: string, config: OrchestraConfig) =>
+	Object.entries(config.flexVoices ?? {}).some(([player, { voices }]) => voices.length > 0 && player.replace(/ \d+$/, '') === instrument);
+
 /** The key this player reads numbered voices in, for the switch above them on a piece's page. */
 export const flexKeyOf = (choice: InstrumentChoice | undefined, config: OrchestraConfig): string | undefined => choice && flexRules(choice.on ?? choice, config)[0]?.key;
 

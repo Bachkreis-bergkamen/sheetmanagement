@@ -1,5 +1,6 @@
 import { normalizeEmail } from '#lib/access/access.ts';
 import { config } from '#lib/config/index.ts';
+import { forOrchestra } from '#lib/music/flex-tables.ts';
 import { parseInstruments } from '#lib/music/my-parts.ts';
 import { totalSeconds } from '#lib/practice/practice.ts';
 import { getStore } from '#lib/server/db/index.ts';
@@ -42,7 +43,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const program = next ? { title: next.title, pieces: programFor(next, member).length, url: `/meine-noten?konzert=${encodeURIComponent(next.id)}` } : null;
 	// The pieces they marked on "Meine Noten" to work on (#603).
 	const [listedIds, music] = library && member ? await Promise.all([practiceListOf(locals).then((ids) => ids ?? []), getMusicConfig()]) : [[], null];
-	const listed = library && member && music ? listedPieces(library, listedIds, member.instrument ?? '', music) : [];
+	const listed = library && member && music ? listedPieces(library, listedIds, member.instrument ?? '', forOrchestra(music, undefined, member.orchestras)) : [];
 	// What the next rehearsal is about; the page works without it.
 	const rehearsal =
 		library && member && music

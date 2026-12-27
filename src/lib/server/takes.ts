@@ -58,7 +58,7 @@ async function hears({ email, caretaker }: Listener, file: string): Promise<{ he
 	const [catalog, access, music] = await Promise.all([getCatalog(), getAccessList(), getMusicConfig()]);
 	if (!catalog.ok) error(503, t.messages.archiveUnavailable);
 	const member = access?.membersByEmail.get(email);
-	const plays = !!member && !!ownPart(catalog.catalog, member.instrument ?? '', music, file);
+	const plays = !!member && !!ownPart(catalog.catalog, member.instrument ?? '', music, file, member.orchestras);
 	return { plays, hears: plays || (caretaker && !!archivePart(catalog.catalog, file)) };
 }
 

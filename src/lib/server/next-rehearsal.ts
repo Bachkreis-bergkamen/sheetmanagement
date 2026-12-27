@@ -1,7 +1,8 @@
 import type { Member } from '#lib/access/access.ts';
 import type { OrchestraConfig } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
-import { askedDates, type Library } from './library.ts';
+import { forOrchestra } from '#lib/music/flex-tables.ts';
+import { askedDates, orchestraOf, type Library } from './library.ts';
 import { lastNoteFor } from './my-concerts.ts';
 import { rehearsalOf } from './my-parts-page/rehearsal.ts';
 import { listedPieces } from './practice-list.ts';
@@ -22,7 +23,7 @@ export async function nextRehearsalPieces(library: Library, locals: App.Locals, 
 	const [rehearsal, notes] = await Promise.all([rehearsalOf(library, next?.id ?? null, member), getRehearsalNotes()]);
 	if (!next || !rehearsal) return null;
 	const ids = [...new Set(rehearsal.items.flatMap((item) => item.pieceId ?? []))];
-	const pieces = listedPieces(library, ids, member.instrument ?? '', music).map((piece) => ({ ...piece, listed: listed.includes(piece.id) }));
+	const pieces = listedPieces(library, ids, member.instrument ?? '', forOrchestra(music, orchestraOf(library, next), member.orchestras)).map((piece) => ({ ...piece, listed: listed.includes(piece.id) }));
 	if (!pieces.length) return null;
 	return {
 		// "Donnerstag" from "Donnerstag, 31. Dezember 2026".

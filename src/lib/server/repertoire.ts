@@ -4,6 +4,7 @@ import { joinList } from '#lib/repertoire/lists.ts';
 import { linkSources, planSync, type CalendarConcert, type DrivePiece, type Links } from '#lib/repertoire/link.ts';
 import { buildAccessList, type AccessList, type AccessValues } from '#lib/access/access.ts';
 import { buildFeedback, type Feedback, type FeedbackValues } from '#lib/feedback/feedback.ts';
+import { withFlexSettings } from '#lib/music/flex-tables.ts';
 import { readInstrumentGroups, type InstrumentGroups } from '#lib/music/instrument-groups.ts';
 import type { PieceDetail } from '#lib/music/types.ts';
 import { archiveGaps, doneFileIds, planMissingParts, scanTasks, type ScanTask } from '#lib/repertoire/missing-parts.ts';
@@ -342,10 +343,10 @@ async function fromSheet<T>(pick: (sheet: Snapshot) => T, fallback: () => T, { f
 export const getInstrumentGroups = ({ force = false } = {}): Promise<InstrumentGroups | null> =>
 	fromSheet((sheet) => sheet.instrumentGroups, () => null, { force });
 
-/** The config with the orchestra's own instrument groups from the sheet, if it has any. */
+/** The config with the orchestra's own instrument groups and its table of numbered voices, if it has any. */
 export async function getMusicConfig(): Promise<OrchestraConfig> {
-	const groups = await getInstrumentGroups();
-	return groups ? { ...config, sharedParts: groups.sharedParts } : config;
+	const [groups, flex] = await Promise.all([getInstrumentGroups(), fromSheet((sheet) => sheet.settings.flex ?? {}, () => ({}))]);
+	return withFlexSettings(groups ? { ...config, sharedParts: groups.sharedParts } : config, flex);
 }
 
 /** File ids ticked "erledigt" in "Fehlende Stimmen"; empty when the sheet can't be read. */

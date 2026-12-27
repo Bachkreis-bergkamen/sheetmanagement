@@ -131,6 +131,9 @@ export interface OrchestraLink {
 	icon?: LinkIcon;
 }
 
+/** Who plays which numbered voice, by player ("Geige 2"); no voices at all: they play none. */
+export type FlexTable = Record<string, { key: string; voices: number[] }>;
+
 export interface OrchestraConfig {
 	/** Default display name; the ORCHESTRA_NAME variable overrides it per deployment. */
 	name: string;
@@ -169,7 +172,9 @@ export interface OrchestraConfig {
 	 * has in that key is theirs. A numbered player ("Klarinette 2") has an entry of their own;
 	 * numbers without one go with the last there is. Keys as in `naming.transpositions`.
 	 */
-	flexVoices?: Record<string, { key: string; voices: number[] }>;
+	flexVoices?: FlexTable;
+	/** Orchestras that share the voices out differently, each with its whole table; read through `forOrchestra`. */
+	flexVoicesOf?: Record<string, FlexTable>;
 	/**
 	 * Groups a player of a generic part (Schlagwerk, Percussion) ticks in their profile instead of
 	 * every instrument: { Trommeln: ["Snare Drum", "Bass Drum"], Stabspiele: [...] }. Kept as

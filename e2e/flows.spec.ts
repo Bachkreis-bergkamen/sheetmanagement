@@ -986,3 +986,27 @@ test('from an empty chair to a ready message for someone who could step in (#616
 	await open(page, '/kalender/demo-herbstkonzert/bestuhlung?stimme=Cello');
 	await expect(page.getByRole('dialog', { name: 'Wer könnte einspringen: Cello' }).getByRole('button', { name: /Paul Probe/ })).toBeVisible();
 });
+
+test('who plays which voice of a flexible arrangement, changed for one orchestra', async ({ page }) => {
+	await open(page, '/einstellungen');
+	const table = page.locator('details').filter({ hasText: 'Wer spielt welche Stimme' });
+	await table.locator('summary').click();
+	await table.getByRole('radio', { name: 'EO', exact: true }).click();
+	const violin = table.getByLabel('Stimmen der Reihe nach: Geige 2');
+	await expect(violin).toHaveValue('');
+	await violin.fill('drei');
+	await table.getByRole('button', { name: 'Stimmen speichern' }).click();
+	await expect(table.getByRole('alert')).toContainText('Geige 2');
+	await violin.fill('3');
+	await table.getByRole('button', { name: 'Stimmen speichern' }).click();
+	await expect(table.getByRole('status')).toHaveText('Gespeichert. Gilt sofort.');
+	await expect(violin).toHaveValue('3');
+	await expectAccessible(page);
+	// The other orchestras keep theirs.
+	await table.getByRole('radio', { name: 'A', exact: true }).click();
+	await expect(table.getByLabel('Stimmen der Reihe nach: Geige 2')).toHaveValue('');
+	// The demo member plays Geige II in the EO.
+	await switchRole(page, 'mitglied');
+	await open(page, '/stuecke/demo-tedeum');
+	await expect(page.getByRole('link', { name: 'Deine Stimme: Stimme 3 in C' })).toBeVisible();
+});

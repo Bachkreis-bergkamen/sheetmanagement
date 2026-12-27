@@ -280,6 +280,7 @@ export const sheet: Texts['sheet'] = {
 			retention: 'Retention (seasons)',
 			links: 'Links'
 		},
+		flexVoices: 'Flex-band parts',
 		lookValues: {
 			bold: 'bold',
 			plain: 'plain'

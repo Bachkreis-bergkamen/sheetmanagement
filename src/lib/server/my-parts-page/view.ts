@@ -20,6 +20,7 @@ import { partUrl } from '#lib/server/catalog.ts';
 import { programPositions } from '#lib/rehearsals/plan.ts';
 import { getLibrary, isPastConcert, type LibraryConcert, type ProgramItem } from '#lib/server/library.ts';
 import { lastConcert, lastNoteFor, pickConcerts, programFor, saidAt } from '#lib/server/my-concerts.ts';
+import { forOrchestra } from '#lib/music/flex-tables.ts';
 import { getAccessList, getMusicConfig, getPartAssignments, getPieceNotes, getRehearsalNotes } from '#lib/server/repertoire.ts';
 import { pickedAt } from '#lib/music/part-assignments.ts';
 import { appliesTo, forConcert, notesOf } from '#lib/notes/piece-notes.ts';
@@ -117,6 +118,8 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 	const picksAt = (concert: LibraryConcert | undefined) => !!concert?.sheet && !!answering && sections.length > 1 && !isPastConcert(concert, library.today);
 	const piecesOf = (items: ProgramItem[], concert: LibraryConcert | undefined, played: InstrumentChoice[], position = programPositions(items)) =>
 		items.map((item) => {
+			// With the table of the orchestra they play this piece in.
+			const table = forOrchestra(music, item.orchestra ?? concert?.orchestra, member?.orchestras);
 			const piece = item.pieceId ? library.piecesById.get(item.pieceId) : undefined;
 			const parts = piece?.detail ? playedParts(piece.detail, item.movements, item.sections) : [];
 			// The conductor's assignments first (#262), else the member's own pick for this piece.
@@ -145,9 +148,9 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 				recordingCount: piece?.sheet?.recordings.length ?? 0,
 				// One block per instrument the member plays, or per part assigned to them instead (#262).
 				matches: chosen.map((choice) => {
-					const match = parts.length ? matchParts(parts, choice, music) : { own: [], shared: [] };
+					const match = parts.length ? matchParts(parts, choice, table) : { own: [], shared: [] };
 					const show = (part: Part) => ({ ...shown(part, locals.access.viaLink, viewer), gap: gapFor(part, choice) });
-					const standIns = standInParts(parts, choice, music, piece?.sheet?.instrumentation);
+					const standIns = standInParts(parts, choice, table, piece?.sheet?.instrumentation);
 					return {
 						label: formatInstrument(choice),
 						// For reporting the part as missing (#306).
@@ -156,7 +159,7 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 						assigned: !!choice.assigned,
 						// Without a part: whether the Besetzung has the instrument (#506). False: it doesn't play
 						// here, nothing is missing; true: the part is missing; undefined: nobody can tell.
-						scored: match.own.length || match.shared.length ? undefined : standIns.length > 0 || scoredFor(piece?.sheet?.instrumentation, choice.instrument, config),
+						scored: match.own.length || match.shared.length ? undefined : standIns.length > 0 || scoredFor(piece?.sheet?.instrumentation, choice.instrument, table),
 						own: match.own.map(show),
 						shared: match.shared.map(show),
 						// Without a part of their own, those that can stand in (#548); the tag says for whom.
