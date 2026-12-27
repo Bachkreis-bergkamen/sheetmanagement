@@ -26,6 +26,7 @@ vi.mock('./newcomers.ts', () => ({ newcomerStore: async () => null }));
 vi.mock('./album.ts', () => ({ albumStore: async () => null }));
 vi.mock('./buddies.ts', () => ({ buddiesOf: async () => ({ offers: false, pairs: [] }), buddyStore: async () => null }));
 vi.mock('./takes.ts', () => ({ takesBy: async () => [], forgetTakes: async () => {} }));
+vi.mock('./offers.ts', () => ({ offersBy: async () => [], forgetOffers: async () => {} }));
 vi.mock('./duties.ts', () => ({ dutyStore: async () => null }));
 vi.mock('./kummer.ts', () => ({ kummerStore: () => null, authorKey: async () => null }));
 const forgetInSwitch = vi.fn(async (_email: string) => {});

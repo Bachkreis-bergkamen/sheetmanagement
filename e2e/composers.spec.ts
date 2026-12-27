@@ -23,14 +23,3 @@ test('every composer gets one full name, missing genres are filled, and steps ar
 	await expect(page.getByRole('status').filter({ hasText: /Angaben ergänzt/ })).toBeVisible();
 	await expectAccessible(page);
 });
-
-test('a new piece is offered the archive’s spelling of its composer (#638)', async ({ page }) => {
-	await resetDemo(page);
-	await open(page, '/stuecke');
-	await page.getByRole('button', { name: /ohne Noten/ }).click();
-	const composer = page.getByRole('combobox', { name: 'Komponist', exact: true });
-	await composer.fill('Beethoven');
-	await page.getByRole('button', { name: 'So schreiben' }).click();
-	await expect(composer).toHaveValue('Ludwig van Beethoven');
-	await expect(page.getByRole('button', { name: 'So schreiben' })).toHaveCount(0);
-});

@@ -89,6 +89,8 @@ export const PAGES = {
 	// A member's calendar feed (#122): calendar apps have no session; the signed token in the address is the key.
 	'/kalender/[token].ics': { feature: 'calendarFeed', public: true, endpoint: true },
 	'/stuecke': { nav: [{ group: 'musik', label: t.nav.pieces, icon: 'music' }] },
+	// A new piece, with suggestions from Wikidata and IMSLP.
+	'/stuecke/neu': { rights: ['archiv.bearbeiten'] },
 	'/stuecke/[id]': {},
 	'/stuecke/[id]/bearbeiten': { rights: PIECES },
 	// Its files, scans and who plays what; each section only for whose rights cover it.
@@ -177,6 +179,8 @@ export const PAGES = {
 	'/stuecke/angaben': { rights: PIECES, nav: [{ group: 'pflege', label: t.nav.details, icon: 'sparkle' }] },
 	// One spelling per composer, and many missing genres at once (#638); from "Angaben ergänzen".
 	'/stuecke/komponisten': { rights: PIECES },
+	// The same pieces one card at a time, with what Wikidata and IMSLP propose.
+	'/stuecke/angaben/pruefen': { rights: PIECES },
 	'/namen': { rights: PIECES, nav: [{ group: 'pflege', label: t.nav.naming, icon: 'text' }] },
 	'/namen/umbenennen': { rights: PIECES, endpoint: true },
 	'/leihmaterial': { feature: 'loans', rights: PIECES, nav: [{ group: 'pflege', label: t.nav.loans, icon: 'loan' }] },
@@ -298,6 +302,7 @@ export const PAGES = {
 	'/api/tempo': { parents: 'open', endpoint: true },
 	'/api/filmbild': { endpoint: true },
 	'/api/hoerbeispiel/[id]': { endpoint: true },
+	'/api/werke': { rights: ['stuecke.bearbeiten', 'archiv.bearbeiten'], endpoint: true },
 	'/api/imslp': { rights: PIECES, endpoint: true },
 	'/api/youtube/[id]': { rights: PIECES, endpoint: true },
 	'/api/jobs': { endpoint: true },
@@ -308,6 +313,9 @@ export const PAGES = {
 	'/api/portraet': { endpoint: true },
 	// Photos of a lent instrument: its borrower or a keeper, decided there.
 	'/api/leihinstrumente/[id]/[size]': { feature: 'lending', endpoint: true },
+	// Parts members upload for the archive: their sender's and the librarians' alone, decided there.
+	'/api/stimmen/hochgeladen': { endpoint: true },
+	'/api/stimmen/hochgeladen/[id]': { endpoint: true },
 	'/api/suche': { endpoint: true },
 	'/api/ueben': { endpoint: true },
 	'/api/ueben/notizen': { endpoint: true },

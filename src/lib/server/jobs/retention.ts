@@ -14,6 +14,7 @@ import { rehearsalAskStore } from '../rehearsal-asks.ts';
 import { pruneAudience } from '../audience.ts';
 import { pruneBuddies } from '../buddies.ts';
 import { pruneGreetings } from '../favourites.ts';
+import { pruneOffers } from '../offers.ts';
 import { pruneNewcomers } from '../newcomers.ts';
 import { pruneSectionals } from '../polls.ts';
 import { pruneStandIns } from '../stand-ins.ts';
@@ -34,6 +35,8 @@ const cleanUps = (): [what: string, prune: () => Promise<unknown>][] => [
 	['Pruning the requests to play along', pruneNewcomers],
 	// Addresses for concert emails that nobody confirmed.
 	['Pruning the unconfirmed addresses', pruneAudience],
+	// What became of parts members uploaded, once it's old news.
+	['Pruning the uploaded parts', pruneOffers],
 	// Buddies (#667), once the new member has settled in.
 	['Pruning the buddies', pruneBuddies],
 	// Greetings from the audience (#668) nobody let through.

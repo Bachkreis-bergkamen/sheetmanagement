@@ -6,9 +6,10 @@ import * as t from '#lib/i18n/texts.ts';
 import { sectionChoices, type SectionChoice } from '#lib/music/section-picks.ts';
 import { searchText } from '#lib/music/text.ts';
 import { orchestraChoices, sameOrchestra } from '#lib/repertoire/orchestras.ts';
-import { checkNewConcert, checkNewPiece, similarPieces, type ArchiveProblem, type NewConcert } from '#lib/repertoire/archive-edit.ts';
+import { checkNewConcert, checkNewPiece, similarPieces, type ArchiveProblem, type NewConcert, type NewPiece } from '#lib/repertoire/archive-edit.ts';
 import { findConcertRow, normalize, type ColumnKey, type TableRow } from '#lib/repertoire/sheet.ts';
 import { checkConcert, CONCERT_REFS, refChanges, rewriteRefs, type ConcertValues, type RefChange } from '#lib/repertoire/concert-edit.ts';
+import { EDITABLE, maxLength, writableValues, type EditProblem } from '#lib/repertoire/piece-edit.ts';
 import { concertKey } from '#lib/repertoire/concert-ref.ts';
 import { requireRight } from './auth/index.ts';
 import { getLibrary } from './library.ts';
@@ -24,10 +25,10 @@ const RIGHT = 'archiv.bearbeiten';
 const field = (data: FormData, name: string) => String(data.get(name) ?? '').slice(0, 200);
 
 /** Runs the write; a refused entry or a failed write becomes a message (and status) for the form. */
-async function save(work: () => Promise<ArchiveProblem | undefined>): Promise<{ status: number; message: string } | undefined> {
+async function save(work: () => Promise<ArchiveProblem | EditProblem | undefined>): Promise<{ status: number; message: string } | undefined> {
 	try {
 		const problem = await work();
-		return problem ? { status: 400, message: t.archive.problems[problem] } : undefined;
+		return problem ? { status: 400, message: { ...t.pieceEditor.problems, ...t.archive.problems }[problem] } : undefined;
 	} catch (cause) {
 		if (cause instanceof SheetLayoutError) return { status: 409, message: cause.message };
 		return notSaved('Adding to the archive', cause, t.archive.failed);
@@ -134,25 +135,30 @@ export async function editArchiveConcert(locals: App.Locals, id: string, data: F
 	redirect(303, `${await concertUrl(input.title, input.date)}?bearbeitet`);
 }
 
-export async function addPiece(locals: App.Locals, request: Request) {
-	requireRight(locals, RIGHT);
-	const data = await request.formData();
-	const input = { title: field(data, 'title'), composer: field(data, 'composer'), catalogue: field(data, 'catalogue') };
-
-	const refused = await save(async () => {
+/** Writes a new piece's row; what's wrong when it is refused. */
+const appendPiece = (input: NewPiece) =>
+	save(async () => {
 		const table = await readTab('pieces');
 		const checked = checkNewPiece(input, table);
 		if ('problem' in checked) return checked.problem;
-		await appendRecords('pieces', table, [checked.values]);
+		await appendRecords('pieces', table, [writableValues(checked.values, table)]);
 		await refreshAfterWrite();
 	});
+
+/** /stuecke/neu: the piece with all its details at once, with `withFolder` its folder in Drive too. */
+export async function addPiece(locals: App.Locals, data: FormData) {
+	requireRight(locals, RIGHT);
+	const input: NewPiece = { title: '' };
+	for (const column of EDITABLE) if (data.has(column)) input[column] = String(data.get(column)).slice(0, maxLength(column));
+
+	const refused = await appendPiece(input);
 	const withFolder = data.get('withFolder') === '1';
 	if (refused) return fail(refused.status, { archiveError: refused.message, values: input, withFolder });
 
 	const added = (await getLibrary()).pieces.find((p) => !p.detail && searchText(p.title) === searchText(input.title.trim()));
 	if (!added) redirect(303, '/stuecke');
 	if (withFolder) {
-		// "Stück mit Noten": the folder right away, then on to the uploads. Where Drive refuses,
+		// "Anlegen und Noten hochladen": the folder right away, then on to the uploads. Where Drive refuses,
 		// the piece is there all the same and its page offers the folder again.
 		try {
 			const folderId = await createPieceFolder(locals, added.id, pieceFolderName(added, config.naming));
@@ -208,13 +214,7 @@ export async function addPieceFromProgram(locals: App.Locals, data: FormData) {
 		if (similar.length) return { newPiece: { similar: similar.map(({ search: _, ...piece }) => piece), values: input } };
 	}
 
-	const refused = await save(async () => {
-		const table = await readTab('pieces');
-		const checked = checkNewPiece(input, table);
-		if ('problem' in checked) return checked.problem;
-		await appendRecords('pieces', table, [checked.values]);
-		await refreshAfterWrite();
-	});
+	const refused = await appendPiece(input);
 	if (refused) return fail(refused.status, { newPiece: { error: refused.message, values: input } });
 
 	const added = pickablePieces(await getLibrary()).find((piece) => normalize(piece.name) === normalize(input.title));

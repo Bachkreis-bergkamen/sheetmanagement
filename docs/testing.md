@@ -42,6 +42,8 @@ page leaks data, a button can't be reached by keyboard).
 | `website-stories.spec.ts` | a memory from the website is corrected, approved and then public; the donation project |
 | `newcomers.spec.ts` | a request from the website becomes an invitation with everything filled in |
 | `together.spec.ts` | the cat, the forest, recordings from the section, buddies, and the audience's favourite after a concert |
+| `new-piece.spec.ts` | a new piece from its name alone, one entered by hand, and missing details confirmed one by one |
+| `part-uploads.spec.ts` | a member uploads photos of a missing part; it is confirmed into the archive, or declined with a reason |
 | `my-year.spec.ts` | a member's own look back, and the year as a story up to its picture |
 | `concert-day.spec.ts` | the start page on a concert's day: the stations, and packing that is remembered |
 | `sectionals.spec.ts` | a member proposes a sectional to their own section, picks a date, and only that section has it in the calendar |

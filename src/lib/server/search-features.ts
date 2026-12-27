@@ -73,6 +73,8 @@ export const ENTRIES: Entry[] = [
 	{ key: 'invite', href: '/admin?einladen#einladen', route: '/admin', title: t.organise.shortcut.invite, icon: 'link' },
 	{ key: 'approveStories', href: '/fotos/geschichten', route: '/fotos/geschichten', title: t.stories.title, icon: 'camera' },
 	{ key: 'newcomers', href: '/admin/mitspielen', route: '/admin/mitspielen', title: t.newcomers.title, icon: 'music' },
+	{ key: 'newPiece', href: '/stuecke/neu', route: '/stuecke/neu', title: t.newPiece.title, icon: 'plus' },
+	{ key: 'detailReview', href: '/stuecke/angaben/pruefen', route: '/stuecke/angaben/pruefen', title: t.detailReview.title, icon: 'sparkle' },
 	{ key: 'composerTidy', href: '/stuecke/komponisten', route: '/stuecke/komponisten', title: t.composerTidy.title, icon: 'music' },
 	{ key: 'orchestraSwitch', href: '/admin/orchesterwechsel', route: '/admin/orchesterwechsel', title: t.orchestraSwitch.title, icon: 'users' },
 	{ key: 'seasonReport', href: '/chronik/saison', route: '/chronik/saison', title: t.season.title, icon: 'chart' },

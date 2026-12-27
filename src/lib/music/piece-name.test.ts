@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bachkreis } from '#lib/config/presets/bachkreis.ts';
-import { parsePieceName, pieceFolderName } from './piece-name.ts';
+import { parsePieceName, pieceFolderName, splitSubtitle } from './piece-name.ts';
 
 const parse = (name: string) => parsePieceName(name, bachkreis.naming);
 
@@ -43,4 +43,23 @@ describe('pieceFolderName', () => {
 		const piece = { title: 'Jesu bleibet meine Freude', composer: 'Bach', catalogue: 'BWV 147' };
 		expect(parse(name(piece))).toEqual(piece);
 	});
+});
+
+describe('splitSubtitle', () => {
+	it.each([
+		['Sinfonie Nr. 9 „Aus der Neuen Welt“', 'Sinfonie Nr. 9', 'Aus der Neuen Welt'],
+		['Symphony No. 9 "From the New World"', 'Symphony No. 9', 'From the New World'],
+		['Schwanensee (Walzer)', 'Schwanensee', 'Walzer'],
+		['Peer Gynt – Morgenstimmung', 'Peer Gynt', 'Morgenstimmung'],
+		['Star Wars: Main Theme', 'Star Wars', 'Main Theme']
+	])('%s', (whole, title, subtitle) => {
+		expect(splitSubtitle(whole)).toEqual({ title, subtitle });
+	});
+
+	it.each(['Can-Can', 'Finlandia', 'Sinfonie Nr. 4 (Satz 2)', 'Halleluja (arr. Schmidt)', 'Air - Streicherbesetzung', 'Carmen (Suite)', 'Concerto (für Violine)', 'Beatles - Medley'])(
+		'leaves %s whole',
+		(title) => {
+			expect(splitSubtitle(title)).toBeUndefined();
+		}
+	);
 });

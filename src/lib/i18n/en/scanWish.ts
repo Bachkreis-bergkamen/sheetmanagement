@@ -1,10 +1,10 @@
 import type { Texts } from '../types.ts';
 
 export const scanWish: Texts['scanWish'] = {
-	title: 'Scan wish',
-	lead: 'Is a piece or a part missing from the library? Your wish goes straight onto the scanning team’s list.',
+	title: 'Music missing?',
+	lead: 'Is a piece or a part missing from the library? Ask for a scan, or upload the part yourself.',
 	button: 'Ask for a scan',
-	partIn: (part: string, piece: string) => `Ask for a scan of “${part}” for ${piece}`,
+	partIn: (part: string, piece: string) => `Upload or ask for “${part}” for ${piece}`,
 	pieceMissing: 'Piece not here?',
 	partMissing: 'Is a part missing or something wrong?',
 	noMusic: 'Do you need the music?',

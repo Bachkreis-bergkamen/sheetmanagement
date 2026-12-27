@@ -6,15 +6,13 @@ import { playedBy } from '#lib/server/archive-news.ts';
 import { forMember } from '#lib/music/part-assignments.ts';
 import type { PieceSummary } from '#lib/music/types.ts';
 import { audioParts } from '#lib/music/listen.ts';
-import { addPiece } from '#lib/server/archive.ts';
 import { feedbackUser } from '#lib/server/feedback.ts';
-import { driveWriteEnabled } from '#lib/server/services.ts';
 import { getAccessList, getPartAssignments, getPieceNotes } from '#lib/server/repertoire.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
 import { pieceFindables } from '#lib/server/piece-search.ts';
 import { difficultyOptions, genreOptions, lengthOf, pieceGenres, type Length } from '#lib/music/piece-filters.ts';
 import { isPlayedBy, pieceNews, type PieceNews } from '#lib/music/recent.ts';
-import type { Actions, PageServerLoad } from './$types';
+import type { PageServerLoad } from './$types';
 
 /**
  * A piece in the list; `recording` marks a Hörbeispiel in the sheet. The search also looks at
@@ -24,6 +22,7 @@ import type { Actions, PageServerLoad } from './$types';
  * `news`: the parts put in Drive in the last weeks, for "Neu".
  */
 type ListedPiece = PieceSummary & {
+	subtitle?: string;
 	recording: boolean;
 	instruments: string[];
 	songs: string[];
@@ -42,12 +41,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const [library, pieceNotes, access, assignments] = await Promise.all([getLibrary(), getPieceNotes(), getAccessList().catch(() => null), getPartAssignments()]);
 	const canWish = !!feedbackUser(locals);
 	const canAdd = locals.access.rights.has('archiv.bearbeiten') && library.sheet === 'ok';
-	// "Stück mit Noten": the piece's folder in Drive right away (#193).
-	const canAddMusic = canAdd && driveWriteEnabled();
 	if (!library.catalog.ok) {
 		return {
 			canAdd,
-			canAddMusic,
 			canWish,
 			error: library.catalog.reason,
 			pieces: [] as ListedPiece[],
@@ -88,6 +84,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		...(noScore ? { noScore } : {}),
 		...(voices ? { voices } : {}),
 		search,
+		...(sheet?.subtitle ? { subtitle: sheet.subtitle } : {}),
 		recording: !!sheet?.recording || !!audioParts(detail?.parts ?? []).length,
 		instruments: findables.get(id)?.instruments ?? [],
 		songs: findables.get(id)?.songs ?? [],
@@ -130,7 +127,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 		programs: library.catalog.catalog.programs,
 		categoryFiles,
 		canAdd,
-		canAddMusic,
 		canWish
 	};
 };
@@ -140,7 +136,3 @@ function newsOf(parts: Parameters<typeof pieceNews>[0] | undefined, now: number,
 	const news = parts && pieceNews(parts, now, played);
 	return news ? { news } : {};
 }
-
-export const actions: Actions = {
-	addPiece: ({ locals, request }) => addPiece(locals, request)
-};

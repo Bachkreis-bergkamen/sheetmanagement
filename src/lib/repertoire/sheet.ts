@@ -16,7 +16,7 @@ export type RepertoireTab = (typeof REPERTOIRE_TABS)[number];
 export type ColumnKey<T extends TabKey> = keyof (typeof LAYOUT)[T]['columns'];
 /** Columns added later that an older sheet works without, so they aren't reported missing. */
 const OPTIONAL_COLUMNS: Partial<Record<RepertoireTab, string[]>> = {
-	pieces: ['duration', 'publisher', 'composerFull', 'instrumentation', 'contents', 'facts'],
+	pieces: ['subtitle', 'duration', 'publisher', 'composerFull', 'instrumentation', 'contents', 'facts'],
 	concerts: ['sameProgramAs', 'partners', 'organizer'],
 	program: ['orchestra', 'composer', 'arranger', 'publisher', 'duration']
 };
@@ -78,6 +78,8 @@ export interface SheetPiece {
 	/** Stable key: the Drive folder id, or "s-<title>" for pieces without sheet music. */
 	key: string;
 	title: string;
+	/** "Aus der Neuen Welt" for "Sinfonie Nr. 9": shown under the title, never used to find the piece. */
+	subtitle?: string;
 	composer?: string;
 	/** "Ludwig van Beethoven", for the GEMA list (#146); "Komponist" may say only "Beethoven". */
 	composerFull?: string;
@@ -235,6 +237,7 @@ export function buildRepertoire(values: SheetValues): Repertoire {
 			row,
 			key: folder || uniqueKey(`s-${slug(v.title)}`, piecesByKey),
 			title: v.title,
+			subtitle: optional(v.subtitle),
 			composer: optional(v.composer),
 			composerFull: optional(v.composerFull),
 			catalogue: optional(v.catalogue),
