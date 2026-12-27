@@ -29,24 +29,22 @@
 	<span class="ui-hint">{t.details.progress(complete)}</span>
 </div>
 
-{#if first}
-	<!-- The quickest way through the list, before the ones for special cases. -->
-	<p><a class="btn" href="/stuecke/angaben/pruefen"><Icon name="sparkle" size={16} />{t.detailReview.start}</a></p>
-{/if}
-
-<div class="toolbar">
-	<nav class="chips" aria-label={t.details.filterLabel}>
-		{#each data.filters as option (option.value)}
-			<a class="chip" class:active={data.filter === option.value} href="?filter={option.value}" aria-current={data.filter === option.value ? 'page' : undefined}>
-				{t.details.filters[option.value]} <span class="count">{option.count}</span>
-			</a>
-		{/each}
-	</nav>
-	<a class="btn ghost" href="/stuecke/komponisten"><Icon name="music" size={16} />{t.composerTidy.link}</a>
+<!-- The quickest way through the list comes first. -->
+<div class="ways">
 	{#if first}
+		<a class="btn" href="/stuecke/angaben/pruefen"><Icon name="sparkle" size={16} />{t.detailReview.start}</a>
 		<a class="btn ghost" href="/stuecke/{encodeURIComponent(first.id)}/bearbeiten?liste={data.filter}"><Icon name="edit" size={16} />{t.details.start(data.pieces.length)}</a>
 	{/if}
+	<a class="btn ghost" href="/stuecke/komponisten"><Icon name="music" size={16} />{t.composerTidy.link}</a>
 </div>
+
+<nav class="chips" aria-label={t.details.filterLabel}>
+	{#each data.filters as option (option.value)}
+		<a class="chip" class:active={data.filter === option.value} href="?filter={option.value}" aria-current={data.filter === option.value ? 'page' : undefined}>
+			{t.details.filters[option.value]} <span class="count">{option.count}</span>
+		</a>
+	{/each}
+</nav>
 
 {#if data.pieces.length}
 	<ul class="list">
@@ -105,12 +103,10 @@
 		background: var(--accent);
 	}
 
-	.toolbar {
+	.ways {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
+		gap: var(--space-2);
 		margin-bottom: var(--space-4);
 	}
 
@@ -118,6 +114,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
+		margin-bottom: var(--space-4);
 	}
 
 	.chip {
