@@ -22,3 +22,12 @@ test('a member puts a piece on the practice list and ticks it off in the Übeber
 	await expect(page.getByRole('link', { name: 'Egmont' })).toBeVisible();
 	await expect(page.getByRole('link', { name: title })).toHaveCount(0);
 });
+
+test('the Übebereich starts with what the next rehearsal is about', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/ueben');
+	const rehearsal = page.getByRole('region', { name: /^Für die Probe am/ });
+	await expect(rehearsal).toContainText('Aus der letzten Probe');
+	await rehearsal.getByRole('link', { name: /Themes from 007.*Geige II/ }).click();
+	await expect(page).toHaveURL(/\/ueben\/[^/]+$/);
+});
