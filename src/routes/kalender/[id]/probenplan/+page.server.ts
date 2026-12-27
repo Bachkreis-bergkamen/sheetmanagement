@@ -89,6 +89,6 @@ export const actions: Actions = {
 			const { status, message } = notSaved('Saving a rehearsal plan', cause, t.messages.sheetFailed);
 			return fail(status, { message });
 		}
-		redirect(303, `/kalender/${encodeURIComponent(params.id)}?probenplan`);
+		redirect(303, `/kalender/${encodeURIComponent(params.id)}?planung=proben&probenplan`);
 	}
 };

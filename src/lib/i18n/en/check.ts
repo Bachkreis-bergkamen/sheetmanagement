@@ -2,8 +2,6 @@ import type { Texts } from '../types.ts';
 
 /** The planners' checklist on a concert page, worked out from the data. */
 export const check: Texts['check'] = {
-	title: 'Concert check',
-	lead: "What's ready for this concert and what's still missing.",
 	allDone: 'All done',
 	pieces: (n: number) => (n === 1 ? '1 piece' : `${n} pieces`),
 	open: (n: number) => (n === 1 ? '1 item open' : `${n} items open`),

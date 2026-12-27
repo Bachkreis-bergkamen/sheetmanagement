@@ -5,28 +5,24 @@
 	import ArchiveConcertForm from '#lib/components/ArchiveConcertForm.svelte';
 	import Crumbs from '#lib/components/Crumbs.svelte';
 	import DateInfoCard from '#lib/components/DateInfoCard.svelte';
-	import AttendanceTable from '#lib/components/date-page/AttendanceTable.svelte';
-	import DriveCard from '#lib/components/date-page/DriveCard.svelte';
-	import EventCheck from '#lib/components/date-page/EventCheck.svelte';
 	import EventFacts from '#lib/components/date-page/EventFacts.svelte';
 	import EventHead from '#lib/components/date-page/EventHead.svelte';
-	import EventPartners from '#lib/components/date-page/EventPartners.svelte';
 	import EventProgram from '#lib/components/date-page/EventProgram.svelte';
-	import EventPublish from '#lib/components/date-page/EventPublish.svelte';
 	import EventRehearsals from '#lib/components/date-page/EventRehearsals.svelte';
 	import OpenRehearsal from '#lib/components/date-page/OpenRehearsal.svelte';
+	import PlanningAreas from '#lib/components/date-page/PlanningAreas.svelte';
+	import ProgramSaved from '#lib/components/date-page/ProgramSaved.svelte';
 	import Favourites from '#lib/components/date-page/Favourites.svelte';
 	import FactRow from '#lib/components/date-page/FactRow.svelte';
 	import Section from '#lib/components/date-page/Section.svelte';
 	import ToolLinks from '#lib/components/date-page/ToolLinks.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import InstrumentationMatrix from '#lib/components/InstrumentationMatrix.svelte';
 	import ProgramList from '#lib/components/ProgramList.svelte';
 	import RehearsalNote from '#lib/components/RehearsalNote.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
 	import Signups from '#lib/components/Signups.svelte';
 	import Title from '#lib/components/Title.svelte';
-	import { planningTools, shareText, ticketTools } from '#lib/events/date-page.ts';
+	import { shareText, ticketTools } from '#lib/events/date-page.ts';
 	import * as t from '#lib/i18n/texts.ts';
 
 	let { data, form } = $props();
@@ -34,8 +30,6 @@
 	// svelte-ignore state_referenced_locally
 	let editing = $state(page.url.searchParams.has('bearbeiten'));
 	let editSaved = $state(false);
-	/** The orchestra whose Drive folder is being synced. */
-	let syncing = $state<string | null>(null);
 	const id = $derived(encodeURIComponent(page.params.id ?? ''));
 	const title = $derived(data.kind === 'event' ? data.event.displayTitle : data.archive.title);
 	const isConcert = $derived(data.kind === 'archive' || data.event.type === 'konzert');
@@ -74,8 +68,8 @@
 	const checkOpen = $derived(check?.filter((item) => !item.ok).length ?? 0);
 
 	/**
-	 * Planners get two views of a concert: what every member sees, and "Planung" with the
-	 * check, the tools, the instrumentation and attendance. Members see one calm page.
+	 * Planners get two views of a concert: what every member sees, and "Planung" with
+	 * everything to prepare, one row per area (PlanningAreas). Members see one calm page.
 	 */
 	const planning = $derived(data.kind === 'event' ? data.planning : null);
 	// svelte-ignore state_referenced_locally
@@ -88,17 +82,11 @@
 		replaceState(url, {});
 	}
 	const overview = $derived(!planning || view === 'overview');
-	const planner = $derived(!planning || view === 'planung');
 	/** Editing links, Drive and suggestions sit inline only where there's no "Planung" to keep them in. */
 	const inlineTools = $derived(!planning);
-	const tools = $derived(
-		data.kind === 'event' && planning
-			? planningTools({ id, program: data.program, rehearsalPlanUrl: data.rehearsalPlan.editUrl, addRehearsalUrl: data.addRehearsalUrl, planning })
-			: []
-	);
 	const tickets = $derived(ticketTools(data.kind === 'event' ? data.tickets : null));
-	/** "01 | Aktuelles Programm" for each orchestra, kept in "Planung" so the overview stays the programme itself. */
-	const driveGroups = $derived(data.program.groups.flatMap((group) => (group.drive && group.items.length ? [{ group, drive: group.drive }] : [])));
+	/** A concert from the archive has no "Planung" of its own: what its planners can still change follows below it. */
+	const archivePlanning = $derived(!planning && isConcert && (data.program.partnerForm || data.program.published !== null || data.program.instrumentation));
 	const showPlan = $derived(
 		data.kind === 'event' &&
 			!isConcert &&
@@ -172,41 +160,15 @@
 <EventFacts {data} {isConcert} result={form} />
 {/if}
 
-{#if check && planner}
-	<EventCheck {check} open={checkOpen} />
-{/if}
-
 {#if planning && view === 'planung'}
-	<Section title={t.concert.tools}><ToolLinks links={tools} /></Section>
-	{#if driveGroups.length}
-		<Section title={t.currentProgram.title}>
-			<div class="drives">
-				{#each driveGroups as { group, drive } (group.orchestra)}
-					<DriveCard {group} {drive} heading={data.program.groups.length > 1 ? group.label : t.currentProgram.title} result={form} bind:syncing />
-				{/each}
-			</div>
-		</Section>
-	{/if}
+	<ProgramSaved program={data.program} />
+	{#if page.url.searchParams.has('probenplan')}<p class="ui-saved" role="status"><Icon name="check" size={16} />{t.rehearsalPlan.saved}</p>{/if}
+	<PlanningAreas {data} {id} result={form} />
 {/if}
 
-{#if tickets.length}
-	<!-- For those who run the sale and the door, in either view: on the evening it's the first thing they need. -->
+{#if overview && tickets.length}
+	<!-- For those who run the sale and the door: on the evening it's the first thing they need. In "Planung" they're with the website. -->
 	<Section title={t.tickets.title}><ToolLinks links={tickets} /></Section>
-{/if}
-
-{#if planner && data.program.partnerForm}
-	<EventPartners partnerForm={data.program.partnerForm} result={form} />
-{/if}
-
-{#if planner && data.program.published !== null}
-	<EventPublish program={data.program} ahead={data.kind === 'event' && !data.event.past && !data.event.tentative} result={form}>
-		{#if data.kind === 'event' && data.audience}
-			<!-- Its own chunk: only organisers of a concert see it, the page stays within its JS budget. -->
-			{#await import('#lib/components/date-page/ConcertMail.svelte') then { default: ConcertMail }}
-				<ConcertMail mail={data.audience} />
-			{/await}
-		{/if}
-	</EventPublish>
 {/if}
 
 {#if overview}
@@ -256,12 +218,8 @@
 {/if}
 {/if}
 
-{#if planner && data.kind === 'event' && data.attendance?.kind === 'concert'}
-	<AttendanceTable summary={data.attendance} />
-{/if}
-
-{#if planner && isConcert && data.program.instrumentation}
-	<InstrumentationMatrix {...data.program.instrumentation} />
+{#if archivePlanning}
+	<Section title={t.concert.views.planning}><PlanningAreas {data} {id} result={form} /></Section>
 {/if}
 
 <style>
@@ -272,11 +230,6 @@
 
 	.views {
 		margin-bottom: var(--space-5);
-	}
-
-	.drives {
-		display: grid;
-		gap: var(--space-3);
 	}
 
 	.signup-hint {

@@ -6,7 +6,6 @@
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '../Icon.svelte';
-	import Section from './Section.svelte';
 	import type { FormResult, Program } from './types.ts';
 
 	/** The concert in the public feed the orchestra's website reads (#197): a switch, saved at once, and what the website shows with it. */
@@ -24,7 +23,7 @@
 	});
 </script>
 
-<Section title={t.concert.publish.title} id="website">
+<div>
 	<form class="publish" method="POST" action="?/publish" use:enhance={publishSave.submit()}>
 		<input type="hidden" name="published" value={program.published ? '' : 'on'} />
 		<span class="publish-state" class:on={program.published}>
@@ -86,7 +85,7 @@
 		</details>
 	{/if}
 	{@render children?.()}
-</Section>
+</div>
 
 <style>
 	.publish {
@@ -96,9 +95,6 @@
 		justify-content: space-between;
 		gap: var(--space-2) var(--space-3);
 		margin: 0 0 var(--space-3);
-		padding: var(--space-2) var(--space-3);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-m);
 	}
 
 	.invite-hint {

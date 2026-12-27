@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import { guardUnsaved } from '#lib/unsaved.svelte.ts';
 	import { flip } from 'svelte/animate';
@@ -12,6 +14,7 @@
 	import Crumbs from '#lib/components/Crumbs.svelte';
 	import ComposerUsual from '#lib/components/ComposerUsual.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import SaveBar from '#lib/components/SaveBar.svelte';
 	import Title from '#lib/components/Title.svelte';
 
 	let { data, form } = $props();
@@ -165,6 +168,19 @@
 	const saved = payload;
 	guardUnsaved(() => payload !== saved && !saving.busy && !sharing.busy);
 
+	/** Back to where planners came from. */
+	const planningUrl = $derived(`/kalender/${encodeURIComponent(data.concert.id)}?planung=programm`);
+
+	/** The piece whose note, players and movements are unfolded: one at a time, so the list stays a list. */
+	let adjusting = $state<number | null>(null);
+
+	// Unfolded for an empty programme, and for a link to the piece wishes.
+	// svelte-ignore state_referenced_locally
+	let suggesting = $state(!entries.length);
+	onMount(() => {
+		if (page.url.hash === '#vorschlaege') suggesting = true;
+	});
+
 	// Suggestions taken into the programme; on saving, their wishes become "geplant".
 	let takenWishes = $state<string[]>([]);
 	type Suggestion = Extract<typeof data, { state: 'ready' }>['suggestions']['wished'][number];
@@ -205,7 +221,7 @@
 <Crumbs
 	items={[
 		{ href: '/kalender', label: t.concerts.title },
-		{ href: `/kalender/${encodeURIComponent(data.concert.id)}`, label: data.concert.title }
+		{ href: planningUrl, label: data.concert.title }
 	]}
 />
 
@@ -385,7 +401,7 @@
 	{/if}
 
 	{#if data.suggestions.wished.length || data.suggestions.longAgo.length}
-		<details class="suggestions" id="vorschlaege" open={data.suggestions.wished.length > 0}>
+		<details class="ui-card ui-disclosure suggestions" id="vorschlaege" bind:open={suggesting}>
 			<summary>
 				<Icon name="bulb" size={16} />{t.editor.suggestions}
 				{#if data.suggestions.wished.length}<span class="count">{data.suggestions.wished.length}</span>{/if}
@@ -466,6 +482,15 @@
 						{#if entry.subtitle || entry.duration}
 							<span class="muted">{[entry.subtitle, entry.duration && formatDuration(entry.duration)].filter(Boolean).join(' · ')}</span>
 						{/if}
+						{#if adjusting !== entry.key && (entry.notes || alongOf(entry).length)}
+							<!-- What's set stays in view while the fields are folded. -->
+							<span class="hints">
+								{#if entry.notes}<span class="tag accent">{entry.notes}</span>{/if}
+								{#if performers.length && alongOf(entry).length}<span class="tag accent">{t.partners.with(alongOf(entry).map(nameOf))}</span>{/if}
+							</span>
+						{/if}
+						{#if adjusting === entry.key}
+						<span class="adjust" id="anpassen-{entry.key}">
 						<input
 							class="note"
 							bind:value={entry.notes}
@@ -505,6 +530,9 @@
 								{#if !named.length}<span class="muted">{numbered ? t.editor.allMovements : t.editor.allSections}</span>{/if}
 							</span>
 						{/if}
+						<button type="button" class="remove" onclick={() => entries.splice(i, 1)}><Icon name="trash" size={16} />{t.editor.remove}</button>
+						</span>
+						{/if}
 					</span>
 					<span class="actions">
 						<button type="button" onclick={() => move(i, i - 1)} disabled={group.entries[0] === entry} title={t.editor.up} aria-label={t.editor.up}>
@@ -519,36 +547,36 @@
 						>
 							<Icon name="down" size={18} />
 						</button>
-						<button type="button" class="remove" onclick={() => entries.splice(i, 1)} title={t.editor.remove} aria-label={t.editor.remove}>
-							<Icon name="trash" size={16} />
+						<button
+							type="button"
+							aria-expanded={adjusting === entry.key}
+							aria-controls="anpassen-{entry.key}"
+							onclick={() => (adjusting = adjusting === entry.key ? null : entry.key)}
+							title={t.editor.adjust(entry.title)}
+							aria-label={t.editor.adjust(entry.title)}
+						>
+							<Icon name="dots" size={18} />
 						</button>
 					</span>
 				</li>
 			{/each}
 		</ol>
 		{/each}
-		<p class="length" aria-live="polite">
-			<Icon name="clock" size={16} />
-			{length.known ? t.duration.total(roundMinutes(length.seconds), length.missing) : t.duration.unknown}
-		</p>
 	{:else}
 		<p class="notice">{t.editor.empty}</p>
 	{/if}
 
-	<form
-		method="POST"
-		action="?/save"
-		use:enhance={saving.submit()}
-	>
+	<SaveBar action="?/save" {saving} cancelUrl={planningUrl}>
+		{#snippet note()}
+			{#if entries.length}<Icon name="clock" size={16} />{length.known ? t.duration.total(roundMinutes(length.seconds), length.missing) : t.duration.unknown}{/if}
+		{/snippet}
 		<input type="hidden" name="entries" value={payload} />
 		<input type="hidden" name="version" value={data.version} />
 		<input type="hidden" name="wishes" value={takenWishes.join(',')} />
-		<button class="button" disabled={saving.busy}><Icon name="check" size={16} />{t.editor.save}</button>
-		<a class="cancel" href="/kalender/{encodeURIComponent(data.concert.id)}">{t.editor.cancel}</a>
-	</form>
+	</SaveBar>
 
 	{#if data.shareOptions.length && !data.sharedWith.length}
-		<details class="share" open={!entries.length && !data.sharedFrom}>
+		<details class="ui-card ui-disclosure share" open={!entries.length && !data.sharedFrom}>
 			<summary><Icon name="link" size={16} />{t.editor.share}</summary>
 			<p class="muted small">{t.editor.shareLead}</p>
 			<form method="POST" action="?/share" use:enhance={sharing.submit()}>
@@ -664,15 +692,6 @@
 		color: var(--text-muted);
 	}
 
-	.length {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		margin: calc(-1 * var(--space-2)) var(--space-1) var(--space-4);
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
-
 	.entries {
 		margin: 0 0 var(--space-4);
 		padding: 0;
@@ -680,6 +699,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius-m);
 		background: var(--surface);
+		overflow: clip;
 	}
 
 	.entries li {
@@ -809,8 +829,8 @@
 	.actions button {
 		display: grid;
 		place-items: center;
-		width: 34px;
-		height: 34px;
+		width: 40px;
+		height: 40px;
 		border: 0;
 		border-radius: var(--radius-pill);
 		background: none;
@@ -828,9 +848,31 @@
 		cursor: default;
 	}
 
-	.actions .remove:hover:not(:disabled) {
-		background: color-mix(in oklab, var(--danger) 12%, transparent);
+	.adjust {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-2);
+		margin-top: var(--space-1);
+	}
+
+	.adjust .note {
+		width: 100%;
+		margin-top: 0;
+	}
+
+	.adjust .remove {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		min-height: 34px;
+		padding: 0;
+		border: 0;
+		background: none;
 		color: var(--danger);
+		font: inherit;
+		font-size: var(--text-sm);
+		font-weight: 600;
+		cursor: pointer;
 	}
 
 	form {
@@ -921,18 +963,6 @@
 
 	.share {
 		margin-top: var(--space-6);
-		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-m);
-		background: var(--surface);
-	}
-
-	.share summary {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-weight: 600;
-		cursor: pointer;
 	}
 
 	.share form {
@@ -973,18 +1003,6 @@
 
 	.suggestions {
 		margin-bottom: var(--space-4);
-		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-m);
-		background: var(--surface);
-	}
-
-	.suggestions summary {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		font-weight: 600;
-		cursor: pointer;
 	}
 
 	.suggestions .count {

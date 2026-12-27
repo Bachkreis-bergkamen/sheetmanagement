@@ -1,7 +1,5 @@
 /** The planners' checklist on a concert page, worked out from the data. */
 export const check = {
-	title: 'Konzert-Check',
-	lead: 'Was für dieses Konzert schon steht und was noch fehlt.',
 	allDone: 'Alles erledigt',
 	pieces: (n: number) => (n === 1 ? '1 Stück' : `${n} Stücken`),
 	open: (n: number) => (n === 1 ? '1 Punkt offen' : `${n} Punkte offen`),

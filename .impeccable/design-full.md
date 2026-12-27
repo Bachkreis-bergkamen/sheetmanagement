@@ -320,6 +320,8 @@ Many members are older and not at home in apps, so a page shows what most people
 - **One main action per row.** On "Meine Noten" each piece offers its part to open. The practice list, "Bitte proben" and reporting a problem wait behind "Mehr"; what is already set (on the list, asked for) stays in view.
 - **One list instead of many cards.** On the start page everything besides the dates is a row of "Außerdem" (`StartNews.svelte`), three at once and the rest on request. A new idea for the start page is a new row there, not a new card.
 - **One place for every page.** The "Mehr" menu lists them all, one big row each on a phone, with a line on what it's for (`t.nav.about`). The start page doesn't repeat it.
+- **Planning is one list of areas.** A concert's "Planung" (`PlanningAreas.svelte`) has one row each for programme, rehearsals, sheet music, performers, website and printing: where it stands, what's still open as links, the main job as a button, the rest unfolded in place. A new planning tool goes into its area (`planning-areas.ts`), not below as a section of its own.
+- **Saving stays in reach.** Long editors end in `SaveBar.svelte`, which sticks to the bottom while the list scrolls.
 - **Not yet is folded.** Drills nobody can start yet, and sharing while it's off, are one line each in the Übebereich.
 
 ### Small shared pieces
