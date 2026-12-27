@@ -3,6 +3,7 @@
 	import { showError, showToast } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { invitationText } from '#lib/print/invitation.ts';
+	import { canSharePicture, pictureFile, savePicture, sharePicture } from '#lib/print/picture-file.ts';
 	import { drawInvitePoster, SIZES, type PictureColour, type PictureFormat } from '#lib/print/invite-poster.ts';
 	import Icon from '../Icon.svelte';
 	import Segmented from '../Segmented.svelte';
@@ -22,17 +23,16 @@
 	/** The picture as a file, ready before "Teilen": the share sheet only opens right after a tap. */
 	let picture = $state.raw<File>();
 	let failed = $state(false);
-	const sharable = $derived(!!picture && !!navigator.canShare?.({ files: [picture] }));
+	const sharable = $derived(canSharePicture(picture));
 
 	const draw = (canvas: HTMLCanvasElement) => {
 		const [choice, brand] = [{ format, colour }, { name: page.data.orchestraName, logo: page.data.logo, bold: page.data.brand.look === 'bold', cover: invite.cover, accentDark: invite.accentDark }];
 		let gone = false;
 		picture = undefined;
 		drawInvitePoster(canvas, invite.invitation, brand, choice)
-			.then(() => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png')))
-			.then((blob) => {
-				if (!blob) throw new Error('No picture');
-				if (!gone) picture = new File([blob], `${invite.invitation.title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')}.png`, { type: 'image/png' });
+			.then(() => pictureFile(canvas, invite.invitation.title))
+			.then((file) => {
+				if (!gone) picture = file;
 			})
 			.catch((error) => {
 				console.error('Drawing an invitation failed:', error);
@@ -42,20 +42,7 @@
 	};
 
 	async function share() {
-		try {
-			await navigator.share({ files: [picture!], text });
-		} catch (error) {
-			// Closing the share sheet isn't an error.
-			if ((error as DOMException).name !== 'AbortError') showError(t.common.copyFailed);
-		}
-	}
-
-	function save() {
-		const link = document.createElement('a');
-		link.href = URL.createObjectURL(picture!);
-		link.download = picture!.name;
-		link.click();
-		setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+		if (!(await sharePicture(picture!, text))) showError(t.common.copyFailed);
 	}
 
 	async function copy() {
@@ -96,7 +83,7 @@
 		</label>
 		<div class="actions">
 			{#if sharable}<button class="btn" type="button" onclick={share}><Icon name="share" size={18} />{tx.share}</button>{/if}
-			{#if !failed}<button class="btn {sharable ? 'ghost' : ''}" type="button" disabled={!picture} onclick={save}><Icon name="download" size={18} />{tx.save}</button>{/if}
+			{#if !failed}<button class="btn {sharable ? 'ghost' : ''}" type="button" disabled={!picture} onclick={() => savePicture(picture!)}><Icon name="download" size={18} />{tx.save}</button>{/if}
 			<button class="btn ghost" type="button" onclick={copy}><Icon name="text" size={18} />{tx.copy}</button>
 			<button class="btn ghost" type="button" onclick={() => dialog?.close()}>{tx.close}</button>
 		</div>

@@ -72,7 +72,7 @@ function groupsOf(invitation: Invitation): Line[][] {
 type Emblem = (c: CanvasRenderingContext2D, x: number, y: number, size: number, fill: string) => void;
 
 /** The built-in logo as lettering in one colour; any other can't be drawn in a shade of the sheet, so it is only faint. */
-async function emblemOf(logo: string): Promise<Emblem> {
+export async function emblemOf(logo: string): Promise<Emblem> {
 	if (logo === shownLogo(DEFAULT_LOGO)) {
 		const svg = await (await fetch('/logo-line.svg')).text();
 		const lettering = new Path2D(/ d="([^"]+)"/.exec(svg)?.[1]);
@@ -106,7 +106,7 @@ async function emblemOf(logo: string): Promise<Emblem> {
 }
 
 /** A line of script centred on an arch whose highest point is (x, y), letter by letter. */
-function drawArch(c: CanvasRenderingContext2D, line: string, x: number, y: number) {
+export function drawArch(c: CanvasRenderingContext2D, line: string, x: number, y: number) {
 	const width = c.measureText(line).width;
 	const letters = [...line];
 	letters.forEach((letter, i) => {
@@ -123,7 +123,7 @@ function drawArch(c: CanvasRenderingContext2D, line: string, x: number, y: numbe
 	});
 }
 
-function drawVines(c: CanvasRenderingContext2D, width: number, height: number, colour: string) {
+export function drawVines(c: CanvasRenderingContext2D, width: number, height: number, colour: string) {
 	const [vine, berries] = [new Path2D(VINE), new Path2D(BERRIES)];
 	c.strokeStyle = colour;
 	c.fillStyle = colour;
@@ -145,7 +145,7 @@ function drawVines(c: CanvasRenderingContext2D, width: number, height: number, c
 }
 
 /** The fonts of the look in use, loaded: a canvas doesn't wait for them itself. */
-async function loadFonts() {
+export async function loadFonts() {
 	const style = getComputedStyle(document.documentElement);
 	const [display, script] = [style.getPropertyValue('--font-display'), style.getPropertyValue('--font-script')];
 	await Promise.all([`700 40px ${display}`, `600 40px ${display}`, `40px ${script}`].map((font) => document.fonts.load(font)));

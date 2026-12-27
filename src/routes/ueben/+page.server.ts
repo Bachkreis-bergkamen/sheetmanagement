@@ -7,6 +7,7 @@ import { today } from '#lib/server/members.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { practisedConcerts, programFor } from '#lib/server/my-concerts.ts';
 import { getAccessList, getMusicConfig } from '#lib/server/repertoire.ts';
+import { nextRehearsalPieces } from '#lib/server/next-rehearsal.ts';
 import { listedPieces, practiceListOf } from '#lib/server/practice-list.ts';
 import { boardFor, sharingState } from '#lib/server/drills.ts';
 import type { PageServerLoad } from './$types';
@@ -40,9 +41,19 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const next = library ? practisedConcerts(library, member)[0] : undefined;
 	const program = next ? { title: next.title, pieces: programFor(next, member).length, url: `/meine-noten?konzert=${encodeURIComponent(next.id)}` } : null;
 	// The pieces they marked on "Meine Noten" to work on (#603).
-	const listed = library && member ? listedPieces(library, (await practiceListOf(locals)) ?? [], member.instrument ?? '', await getMusicConfig()) : [];
+	const [listedIds, music] = library && member ? await Promise.all([practiceListOf(locals).then((ids) => ids ?? []), getMusicConfig()]) : [[], null];
+	const listed = library && member && music ? listedPieces(library, listedIds, member.instrument ?? '', music) : [];
+	// What the next rehearsal is about; the page works without it.
+	const rehearsal =
+		library && member && music
+			? await nextRehearsalPieces(library, locals, member, listedIds, music).catch((cause) => {
+					console.error('Reading the next rehearsal for the Übebereich failed:', cause);
+					return null;
+				})
+			: null;
 	return {
 		listed,
+		rehearsal,
 		// Progress is kept per account on the device, so a shared device keeps each member's own.
 		account: email ?? 'guest',
 		// A signed-in member's progress also goes to the server, for their other devices.

@@ -26,6 +26,8 @@ export { partAssignments } from './partAssignments.ts';
 export { season } from './season.ts';
 export { chronicle } from './chronicle.ts';
 export { myYear } from './myYear.ts';
+export { concertDay } from './concertDay.ts';
+export { prepare } from './prepare.ts';
 export { practiceList } from './practiceList.ts';
 export { randomPiece } from './randomPiece.ts';
 export { attendance } from './attendance.ts';

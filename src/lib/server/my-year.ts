@@ -7,7 +7,7 @@ import { lookBackYear, myYear, pickYear, wasThere, yearsOf } from '#lib/repertoi
 import type { Answer } from '#lib/signups/signups.ts';
 import { chronicleConcert, getChronicle } from './chronicle.ts';
 import { getStore } from './db/index.ts';
-import { isOn } from './env.ts';
+import { isOn, orchestra } from './env.ts';
 import { feedbackUser } from './feedback.ts';
 import { shownDates, type Library } from './library.ts';
 import { today } from './members.ts';
@@ -63,7 +63,9 @@ export async function myYearView(locals: App.Locals, asked: string | null) {
 	};
 	const years = yearsOf(source);
 	const year = pickYear(years, asked, today());
-	return { years, look: year === undefined ? null : myYear(year, source) };
+	const { cover, colours } = orchestra();
+	// The colours are for the story and its picture, as on the posters.
+	return { years, look: year === undefined ? null : myYear(year, source), cover, accentDark: colours.dark };
 }
 
 /** The year the start page offers to look back on, once the member said yes to a date in it. */

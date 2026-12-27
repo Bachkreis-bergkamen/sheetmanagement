@@ -8,6 +8,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import BadgeShelf from '#lib/components/practice-hub/BadgeShelf.svelte';
 	import DailyCard from '#lib/components/practice-hub/DailyCard.svelte';
+	import NextRehearsal from '#lib/components/practice-hub/NextRehearsal.svelte';
 	import PracticeList from '#lib/components/practice-hub/PracticeList.svelte';
 	import DrillCard from '#lib/components/practice-hub/DrillCard.svelte';
 	import LockedDrill from '#lib/components/practice-hub/LockedDrill.svelte';
@@ -425,6 +426,7 @@
 			<DailyCard steps={todaysSteps} minutes={todayMinutes} done={roundDone} program={data.program} onstart={() => start('mix')} />
 		{/if}
 
+		{#if data.rehearsal}<NextRehearsal rehearsal={data.rehearsal} />{/if}
 		{#if data.listed.length}<PracticeList pieces={data.listed} />{/if}
 		{#if data.synced}<RandomCard own={data.instruments.length > 0} />{/if}
 

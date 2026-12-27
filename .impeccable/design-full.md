@@ -182,7 +182,7 @@ A nearly neutral, slightly warm paper page with ink-dark text, and the orchestra
 - **Label** (650, 0.75rem, +0.07em, uppercase): small section labels above lists ("NÄCHSTE PROBE", "OKTOBER 2026").
 
 ### Named Rules
-**The Two Voices Rule.** The condensed face speaks only in page titles and the story card. Buttons, lists, labels and body text always use the system sans. The posters' script (`--font-script`) is for one thing: a concert's own title, on the black band of its page (`EventHead.svelte`, #628) and in print. Rehearsals, lists and cards never use it, so a concert stands out. The plain look has neither band nor script.
+**The Two Voices Rule.** The condensed face speaks only in page titles and the story card. Buttons, lists, labels and body text always use the system sans. The posters' script (`--font-script`) is for one thing: a concert's own title, on the black band of its page (`EventHead.svelte`, #628), on the start page on the day itself (`ConcertDay.svelte`), in the year's story (`YearStory.svelte`) and in print. Rehearsals, lists and cards never use it, so a concert stands out. The plain look has neither band nor script.
 
 **The Readable Floor Rule.** Everything is in rem so the text size setting reaches it. Nothing anyone reads is smaller than `--text-2xs` (0.75rem). The tab bar labels are the one place held at that floor (12px) at every text size, so five still fit side by side.
 
@@ -277,6 +277,12 @@ With reduced motion everything stands still. The marks never carry meaning and n
 
 ### Answer dock (signature)
 On phones the start page reads at the top and acts at the bottom. The next date's question ("Bist du am Samstag dabei?"), its three answer buttons and a full-width "Meine Noten · <instrument>" button sit in a frosted dock fixed right above the tab bar, in thumb reach. Once answered, it shrinks to one line, and the whole band takes the answer's colour (green, amber or red, at about 15% over the page), with "ändern" on the right. When the next date's card scrolls out of view, the dock slides away, because its answers belong to that date. Toasts rise above it (`--dock-height`). On desktop the same controls sit inside the card. Later dates never get their own answer buttons on the start page, only an answer line that links to the date.
+
+### Concert day
+On the day of a concert the member plays, the start page's first card becomes `ConcertDay.svelte`: the concert page's black band with the time left until what comes next as the one big number, then the day's stations on a line (done in OK, the next one in the accent), and what to pack on Stand Grey, to tick off. The greeting gives up its own black band that day, so there is only one. The countdown runs on the device and needs no connection.
+
+### Year story
+"Dein Jahr" as a story (`YearStory.svelte`): full screen on phones, a phone-shaped sheet on a laptop. One thing per screen, black and the orchestra's colour in turn, with the posters' emblem and vines. It never goes on by itself: a tap, a swipe, the arrow keys or "Weiter". Numbers count up once and things rise in on the one curve; with reduced motion they are just there. What only the member may see says so and stays off the picture to share.
 
 ### Tour card
 The tour for new members (`Tour.svelte`, steps in `src/lib/tour/tour.ts`). The welcome is the story card in small with one question and two equal buttons, "Kurzeinstieg" and "Ausführliche Führung", each saying who it's for and how long it takes; neither is the primary one, and the wording describes a preference, never a lack of skill. A step holds one idea: an icon tile with the title, one or two sentences, the progress, the way on. Where to tap goes on Stand Grey below the text, always open in the full guide and behind "Genauer erklären" in the short start. 24px between the card's parts. The page dims behind the card and stays usable; the target stays lit in an accent ring. Without room to grow, the text scrolls and the buttons stay in view.

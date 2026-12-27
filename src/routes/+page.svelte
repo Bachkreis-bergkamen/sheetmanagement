@@ -2,6 +2,7 @@
 	import SeasonMark from '#lib/components/SeasonMark.svelte';
 	import * as t from '#lib/i18n/texts.ts';
 	import AlbumRecall from '#lib/components/AlbumRecall.svelte';
+	import ConcertDay from '#lib/components/ConcertDay.svelte';
 	import BuddyCard from '#lib/components/BuddyCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InstallHint from '#lib/components/InstallHint.svelte';
@@ -93,7 +94,8 @@
 			}
 		]
 			.filter((card) => !!card)
-			.sort((a, b) => a.event.daysUntil - b.event.daysUntil)
+			// On the day of a concert it leads; its last rehearsal is one of the day's stations.
+			.sort((a, b) => a.event.daysUntil - b.event.daysUntil || (data.today ? Number(b.kind === 'konzert') - Number(a.kind === 'konzert') : 0))
 	);
 	const first = $derived(upNext[0]);
 	const later = $derived(upNext.slice(1));
@@ -176,15 +178,16 @@
 <Title />
 
 <!-- In the bold look, like the orchestra's stories: dark, the logo large and dim behind the greeting (#163). -->
-<header class="hero" class:story={data.brand.look === 'bold'}>
-	{#if data.brand.look === 'bold'}
+<!-- On the day of a concert the black band is the concert's own, right below. -->
+<header class="hero" class:story={data.brand.look === 'bold' && !data.today}>
+	{#if data.brand.look === 'bold' && !data.today}
 		<img class="watermark" src={data.logo} alt="" />
 		<!-- The season moving behind the greeting (#202): snow falling, a bat flying past the pumpkins. -->
 		<SeasonMark variant="scene" />
 	{/if}
 	<h1>{firstName ? t.home.hello(firstName) : t.home.title(data.orchestraName)}</h1>
 	<!-- One useful line instead of a greeting alone (#221): what the rehearsals lead up to. -->
-	{#if data.nextConcert}
+	{#if data.nextConcert && !data.today}
 		<p class="countdown-line">{t.home.countdown(data.nextConcert.displayTitle, t.concerts.relative(data.nextConcert.daysUntil))}</p>
 	{/if}
 </header>
@@ -252,24 +255,28 @@
 		{#if first}
 			{@const [titleStart, titleEnd] = splitTrailingEmoji(first.event.displayTitle)}
 			<article class="ui-card next {first.kind}" bind:this={nextCard}>
-				<a class="event" href={eventUrl(first.event)} data-tour="next">
-					<h2 class="when">{dateHeading(first.event)}</h2>
-					<span class="what">
-						<strong>{titleStart}{#if titleEnd}<span class="keep">{titleEnd}</span>{/if}</strong>
-						<span class="countdown">{t.concerts.relative(first.event.daysUntil)}</span>
-					</span>
-					<span class="where">
-						{first.event.date.time || t.concerts.allDay}{#if first.event.location}{' · '}<span title={first.event.location}>{venue(first.event.location)}</span>{/if}{first.note ? ` · ${first.note}` : ''}
-					</span>
-					<span class="chevron"><Icon name="chevron" size={18} /></span>
-				</a>
-				{@render pieces(first)}
+				{#if data.today && first.kind === 'konzert'}
+					<ConcertDay event={first.event} day={data.today} emblem={data.brand.look === 'bold' ? data.logo : undefined} />
+				{:else}
+					<a class="event" href={eventUrl(first.event)} data-tour="next">
+						<h2 class="when">{dateHeading(first.event)}</h2>
+						<span class="what">
+							<strong>{titleStart}{#if titleEnd}<span class="keep">{titleEnd}</span>{/if}</strong>
+							<span class="countdown">{t.concerts.relative(first.event.daysUntil)}</span>
+						</span>
+						<span class="where">
+							{first.event.date.time || t.concerts.allDay}{#if first.event.location}{' · '}<span title={first.event.location}>{venue(first.event.location)}</span>{/if}{first.note ? ` · ${first.note}` : ''}
+						</span>
+						<span class="chevron"><Icon name="chevron" size={18} /></span>
+					</a>
+					{@render pieces(first)}
+				{/if}
 				{#if hasDock}
 					<!-- Read at the top, act at the bottom: on phones this sits above the tab bar. -->
 					<!-- Answered, the whole dock wears the answer's colour; "ändern" brings the buttons back. -->
 					{@const settled = changing.has(first.event.id) ? undefined : answerOf(first.event)}
 					<div class="dock {settled ?? ''}" class:settled={!!settled} class:away={!dockShown} bind:clientHeight={dockHeight}>
-						{#if asks(first.event)}{@render answers(first.event, t.home.areYouIn(dayName(first.event)))}{/if}
+						{#if asks(first.event)}{@render answers(first.event, data.today ? t.concertDay.areYouIn : t.home.areYouIn(dayName(first.event)))}{/if}
 						{#if first.partsUrl}
 							<a class="btn parts" href={first.partsUrl}><Icon name="parts" size={18} />{partsLabel}</a>
 						{/if}
@@ -332,16 +339,14 @@
 
 			{#if data.lookBack}
 				<!-- Around New Year only: the member's own year (#592). -->
-				<div class="news">
-					<a class="summary" href="/rueckblick?jahr={data.lookBack}">
-						<Icon name="sparkle" size={18} />
-						<span class="help-body">
-							<span class="help-what">{t.myYear.title(data.lookBack)}</span>
-							<small>{t.myYear.cardHint}</small>
-						</span>
-						<span class="chevron"><Icon name="chevron" size={16} /></span>
-					</a>
-				</div>
+				<a class="year" href="/rueckblick?jahr={data.lookBack}&geschichte">
+					{#if data.brand.look === 'bold'}<img src={data.logo} alt="" />{/if}
+					<span class="year-body">
+						<strong>{t.myYear.title(data.lookBack)}</strong>
+						<span>{t.myYear.story.card}</span>
+					</span>
+					<span class="year-play"><Icon name="play" size={20} /></span>
+				</a>
 			{/if}
 
 			{#if data.remembered}
@@ -744,6 +749,59 @@
 		font-size: var(--text-md);
 		overflow-wrap: anywhere;
 		white-space: pre-line;
+	}
+
+	/* The way into the year's story: the black band in small (#163). */
+	.year {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding: var(--space-4) var(--space-5);
+		overflow: hidden;
+		border-radius: var(--radius-l);
+		background: var(--brand-ink);
+		box-shadow: inset 0 0 0 1px var(--hairline);
+		color: #f2eee4;
+	}
+
+	.year img {
+		position: absolute;
+		top: 50%;
+		right: 8%;
+		width: 200px;
+		translate: 0 -50%;
+		opacity: 0.18;
+	}
+
+	.year-body {
+		position: relative;
+		display: grid;
+	}
+
+	.year-body strong {
+		color: var(--accent-dark, var(--brand));
+		font-family: var(--font-display);
+		font-size: var(--text-3xl);
+		line-height: 1.1;
+	}
+
+	.year-play {
+		position: relative;
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		background: var(--accent-dark, var(--brand));
+		color: #0b0b0a;
+		transition: scale var(--fast) var(--ease);
+	}
+
+	.year:hover .year-play {
+		scale: 1.06;
 	}
 
 	.last-note {
