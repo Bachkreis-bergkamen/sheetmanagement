@@ -1,23 +1,19 @@
 <script lang="ts">
 	import SeasonMark from '#lib/components/SeasonMark.svelte';
 	import * as t from '#lib/i18n/texts.ts';
-	import AlbumRecall from '#lib/components/AlbumRecall.svelte';
 	import ConcertDay from '#lib/components/ConcertDay.svelte';
-	import BuddyCard from '#lib/components/BuddyCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InstallHint from '#lib/components/InstallHint.svelte';
+	import StartNews, { type NewsRow } from '#lib/components/StartNews.svelte';
 	import SignupAnswers from '#lib/components/SignupAnswers.svelte';
 	import Title from '#lib/components/Title.svelte';
-	import { ORGANISER_HUB, organiserGroups } from '#lib/nav.ts';
 	import { dateInfoLines, type DateInfo } from '#lib/events/date-info.ts';
 	import { pendingAnswers } from '#lib/offline/answers.svelte.ts';
 	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { Answer } from '#lib/signups/signups.ts';
 	import type { ShownEvent } from '#lib/events/schedule.ts';
-	import { dateFormat, splitTrailingEmoji } from '#lib/events/format.ts';
-	import { config } from '#lib/config/index.ts';
-	import { newsLine } from '#lib/music/news-line.ts';
+	import { splitTrailingEmoji } from '#lib/events/format.ts';
 	import { instrumentLabel } from '#lib/music/instrument-label.ts';
 	import { RECALL_KEY } from '#lib/album/recall.ts';
 	import { readLocal, writeLocal } from '#lib/local-storage.ts';
@@ -25,11 +21,10 @@
 
 	let { data } = $props();
 
-	/** "28. Nov.", when music was put in the archive. */
-	const addedDay = (at: string) => dateFormat(config.locale, { day: 'numeric', month: 'short', timeZone: config.timeZone }).format(new Date(at));
-
 	/** A few pieces as chips; the whole list is one click away on the event's page. */
 	const CHIPS = 4;
+	/** A later date says what to wear, bring and play once it's this close; before that its name and day are enough. */
+	const SOON = 7;
 	/** "Städtisches Gymnasium Bergkamen, Hubert-Biernat-Straße 1, …" → the venue's name. */
 	const venue = (location: string) => location.split(',')[0].trim();
 	const eventUrl = (event: ShownEvent) => `/kalender/${encodeURIComponent(event.id)}`;
@@ -140,33 +135,57 @@
 		writeLocal(RECALL_KEY, album);
 	}
 
-	// Every page by group, so the start page doubles as a map of the app. The organisers' work
-	// is one entry, "Verwaltung", its groups named underneath (#185); its page leads on from there.
-	const all = $derived(data.groups);
-	const work = $derived(organiserGroups(all));
-	const sections = $derived([
-		...all
-			.filter((group) => !group.organiser)
-			.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, description: t.home.describe[item.href] })) })),
-		...(work.length
-			? [
-					{
-						key: 'arbeit',
-						label: t.home.work,
-						items: [
-							{
-								href: ORGANISER_HUB,
-								label: t.nav.organise,
-								icon: 'shield' as const,
-								// In the tab bar on phones, like the other places there (#222).
-								primary: true,
-								description: work.map((group) => group.label).join(' · ')
-							}
-						]
-					}
-				]
-			: [])
-	]);
+	/** What there is besides the dates, as one list: people first, then where help is wanted, then what is nice to see. */
+	const news = $derived.by((): NewsRow[] => {
+		const { buddy, newcomers } = data.buddies ?? { buddy: null, newcomers: [] };
+		const person = (each: { name: string; instrument: string }) => [each.name, each.instrument].filter(Boolean).join(' · ');
+		const fresh = data.news.pieces;
+		const mine = [...new Set(fresh.flatMap((piece) => piece.news.parts.filter((part) => part.mine).map((part) => part.label)))];
+		return [
+			...(buddy ? [{ key: 'buddy', href: '/patenschaften', icon: 'users' as const, title: t.buddies.yours, detail: person(buddy) }] : []),
+			...(newcomers.length ? [{ key: 'newcomers', href: '/patenschaften', icon: 'users' as const, title: t.buddies.helping, detail: newcomers.map(person).join(', ') }] : []),
+			...(recall
+				? [
+						{
+							key: 'recall',
+							href: `${recall.href}#hochladen`,
+							icon: 'camera' as const,
+							title: `${t.home.recall.title} ${recall.title}`,
+							detail: t.home.recall.lead,
+							dismiss: { label: t.home.recall.dismiss, run: () => dismissRecall(recall.album) }
+						}
+					]
+				: []),
+			// Dienste where help is wanted soon (#196); taking one is on the date's duties page.
+			...data.help.map((date) => ({
+				key: `help-${date.id}`,
+				href: date.href,
+				icon: 'users' as const,
+				title: `${t.duties.helpTitle}: ${date.title}`,
+				detail: [date.day, date.free ? t.duties.helpFree(date.free) : '', date.offered ? t.duties.helpOffered(date.offered) : ''].filter(Boolean).join(' · ')
+			})),
+			// Around New Year only: the member's own year (#592).
+			...(data.lookBack
+				? [{ key: 'year', href: `/rueckblick?jahr=${data.lookBack}&geschichte`, icon: 'play' as const, title: t.myYear.title(data.lookBack), detail: t.myYear.story.card }]
+				: []),
+			// Music put in Drive in the last two weeks; the parts and days are on /stuecke?neu.
+			...(fresh.length
+				? [
+						{
+							key: 'archive',
+							href: fresh.length === 1 ? `/stuecke/${fresh[0].id}` : '/stuecke?neu',
+							icon: 'music' as const,
+							title: t.home.newInArchive,
+							detail: [fresh.map((piece) => piece.title).join(', '), mine.length ? t.home.newForYou(mine.join(', ')) : ''].filter(Boolean).join(' · ')
+						}
+					]
+				: []),
+			// A concert on this day years ago, from the Chronik (#619); on other days nothing.
+			...(data.remembered
+				? [{ key: 'remembered', href: data.remembered.href, icon: 'history' as const, title: t.home.onThisDay(data.remembered.years), detail: data.remembered.title }]
+				: [])
+		];
+	});
 	// Everything waiting, as one number; the list is on "Zu erledigen" (#185).
 	const todoCount = $derived(
 		data.todo
@@ -298,12 +317,8 @@
 	<!-- Below the next date, not above it: on phones, until the app is on the home screen or the member said no (#279). -->
 	<InstallHint name={data.orchestraShortName} logo={data.logo} />
 
-	{#if later.length || todoCount || data.help.length || data.news.pieces.length || data.lookBack || recall || data.remembered || data.buddies}
+	{#if later.length || todoCount || news.length}
 		<div class="side">
-			{#if recall}<AlbumRecall {recall} ondismiss={() => dismissRecall(recall.album)} />{/if}
-
-			{#if data.buddies}<BuddyCard {...data.buddies} />{/if}
-
 			{#if later.length}
 				<section aria-labelledby="later-title">
 					<h2 class="section-title" id="later-title">{t.home.later}</h2>
@@ -323,7 +338,7 @@
 								</span>
 								<span class="chevron"><Icon name="chevron" size={16} /></span>
 							</a>
-							{@render pieces(card)}
+							{#if card.event.daysUntil <= SOON}{@render pieces(card)}{/if}
 							{#if asks(card.event)}
 								<!-- One line, not a second set of buttons: only the next date is answered here. -->
 								{@const answer = answerOf(card.event) ?? 'open'}
@@ -337,76 +352,6 @@
 				</section>
 			{/if}
 
-			{#if data.lookBack}
-				<!-- Around New Year only: the member's own year (#592). -->
-				<a class="year" href="/rueckblick?jahr={data.lookBack}&geschichte">
-					{#if data.brand.look === 'bold'}<img src={data.logo} alt="" />{/if}
-					<span class="year-body">
-						<strong>{t.myYear.title(data.lookBack)}</strong>
-						<span>{t.myYear.story.card}</span>
-					</span>
-					<span class="year-play"><Icon name="play" size={20} /></span>
-				</a>
-			{/if}
-
-			{#if data.remembered}
-				<!-- A concert on this day years ago, from the Chronik (#619); on other days nothing. -->
-				<div class="news remembered">
-					<a class="summary" href={data.remembered.href}>
-						<Icon name="history" size={18} />
-						<span class="help-body">
-							<span class="help-what">{t.home.onThisDay(data.remembered.years)}: {data.remembered.title}</span>
-						</span>
-						<span class="chevron"><Icon name="chevron" size={16} /></span>
-					</a>
-					{#if data.remembered.photos}<a class="more-news" href={data.remembered.photos.href}>{t.album.photos(data.remembered.photos.count)} →</a>{/if}
-				</div>
-			{/if}
-
-			{#if data.news.pieces.length}
-				<!-- Music put in Drive in the last two weeks, the member's own parts first; the rest is on /stuecke?neu. -->
-				<section class="news" aria-labelledby="news-title">
-					<h2 class="section-title" id="news-title">{t.home.newInArchive}</h2>
-					<ul>
-						{#each data.news.pieces as piece (piece.id)}
-							{@const mine = piece.news.parts.filter((part) => part.mine).map((part) => part.label)}
-							<li>
-								<a class="summary" href="/stuecke/{piece.id}">
-									<Icon name="music" size={18} />
-									<span class="help-body">
-										<span class="help-what">{piece.title}</span>
-										<small>{mine.length && !piece.news.newPiece ? t.home.newForYou(mine.join(', ')) : newsLine(piece.news)} · {addedDay(piece.news.at)}</small>
-									</span>
-									<span class="chevron"><Icon name="chevron" size={16} /></span>
-								</a>
-							</li>
-						{/each}
-					</ul>
-					<a class="more-news" href="/stuecke?neu">{t.home.allNew} →</a>
-				</section>
-			{/if}
-
-			{#if data.help.length}
-				<!-- Dienste where help is wanted soon (#196); taking one is on the date's duties page. -->
-				<section class="help" aria-labelledby="help-title">
-					<h2 class="section-title" id="help-title">{t.duties.helpTitle}</h2>
-					<ul>
-						{#each data.help as date (date.id)}
-							<li>
-								<a class="summary" href={date.href}>
-									<Icon name="users" size={18} />
-									<span class="help-body">
-										<span class="help-what">{date.title}</span>
-										<small>{[date.day, date.free ? t.duties.helpFree(date.free) : '', date.offered ? t.duties.helpOffered(date.offered) : ''].filter(Boolean).join(' · ')}</small>
-									</span>
-									<span class="chevron"><Icon name="chevron" size={16} /></span>
-								</a>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/if}
-
 			{#if todoCount}
 				<section class="todo" aria-label={t.home.todo.title}>
 					<!-- One row: the list itself is on "Zu erledigen" (#185), so it never pushes the next date down. -->
@@ -417,35 +362,11 @@
 					</a>
 				</section>
 			{/if}
+
+			{#if news.length}<StartNews rows={news} />{/if}
 		</div>
 	{/if}
 </div>
-
-<section class="areas" aria-labelledby="areas-title">
-	<h2 class="section-title" id="areas-title">{t.home.quickLinks}</h2>
-	<div class="groups">
-		{#each sections as group (group.key)}
-			<!-- On phones the tab bar already has the primary pages: only the others are listed (#222). -->
-			<section class:in-tabbar={group.items.every((item) => item.primary)}>
-				<h3 class="ui-label">{group.label}</h3>
-				<ul class="ui-list">
-					{#each group.items as item (item.href)}
-						<li class:in-tabbar={item.primary}>
-							<a href={item.href} class="row">
-								<span class="row-icon"><Icon name={item.icon} size={18} /></span>
-								<span class="row-body">
-									<strong>{item.label}</strong>
-									{#if item.description}<span>{item.description}</span>{/if}
-								</span>
-								<span class="chevron"><Icon name="chevron" size={16} /></span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/each}
-	</div>
-</section>
 
 <style>
 	.hero {
@@ -576,8 +497,7 @@
 			color var(--fast) var(--ease);
 	}
 
-	.event:hover .chevron,
-	.row:hover .chevron {
+	.event:hover .chevron {
 		transform: translateX(2px);
 		color: var(--accent);
 	}
@@ -751,59 +671,6 @@
 		white-space: pre-line;
 	}
 
-	/* The way into the year's story: the black band in small (#163). */
-	.year {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-4);
-		padding: var(--space-4) var(--space-5);
-		overflow: hidden;
-		border-radius: var(--radius-l);
-		background: var(--brand-ink);
-		box-shadow: inset 0 0 0 1px var(--hairline);
-		color: #f2eee4;
-	}
-
-	.year img {
-		position: absolute;
-		top: 50%;
-		right: 8%;
-		width: 200px;
-		translate: 0 -50%;
-		opacity: 0.18;
-	}
-
-	.year-body {
-		position: relative;
-		display: grid;
-	}
-
-	.year-body strong {
-		color: var(--accent-dark, var(--brand));
-		font-family: var(--font-display);
-		font-size: var(--text-3xl);
-		line-height: 1.1;
-	}
-
-	.year-play {
-		position: relative;
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 48px;
-		height: 48px;
-		border-radius: 50%;
-		background: var(--accent-dark, var(--brand));
-		color: #0b0b0a;
-		transition: scale var(--fast) var(--ease);
-	}
-
-	.year:hover .year-play {
-		scale: 1.06;
-	}
-
 	.last-note {
 		display: grid;
 		gap: 4px;
@@ -960,71 +827,6 @@
 		background: var(--surface-2);
 	}
 
-	.help ul,
-	.news ul {
-		display: grid;
-		gap: var(--space-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.help .summary,
-	.news .summary {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: var(--tap);
-		padding: var(--space-2) var(--space-4);
-		border: 1px solid var(--hairline);
-		border-radius: var(--radius-m);
-		background: var(--surface);
-		color: inherit;
-		transition: background var(--fast) var(--ease);
-	}
-
-	.help .summary:hover,
-	.news .summary:hover {
-		background: var(--surface-2);
-	}
-
-	.news .summary > :global(svg) {
-		flex: none;
-		color: var(--accent);
-	}
-
-	.more-news {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap);
-		color: var(--accent);
-		font-size: var(--text-sm);
-		font-weight: 600;
-	}
-
-	.help-body {
-		display: grid;
-		min-width: 0;
-	}
-
-	.help-what {
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-
-	.help small,
-	.news small {
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
-
-	.help .chevron,
-	.news .chevron {
-		display: grid;
-		margin-left: auto;
-		color: var(--text-muted);
-	}
-
 	.todo .chevron {
 		display: grid;
 		margin-left: auto;
@@ -1064,62 +866,6 @@
 		border-radius: var(--radius-control);
 		background: var(--accent-soft);
 		color: var(--accent);
-	}
-
-	.groups {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-		gap: var(--space-5) var(--space-4);
-		align-items: start;
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: 56px;
-		padding: var(--space-2) var(--space-4);
-		transition: background var(--fast) var(--ease);
-	}
-
-	.row:hover {
-		background: var(--surface-2);
-	}
-
-	.row-icon {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 32px;
-		height: 32px;
-		border-radius: var(--radius-control);
-		background: var(--accent-soft);
-		color: var(--accent);
-	}
-
-	.row-body {
-		display: grid;
-		flex: 1;
-		min-width: 0;
-		line-height: 1.35;
-	}
-
-	.row-body strong {
-		font-weight: 600;
-	}
-
-	.row-body span {
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
-
-	/* The tab bar or the top bar has these already (#222). */
-	.groups .in-tabbar {
-		display: none;
-	}
-
-	.groups li.in-tabbar + li:not(.in-tabbar) {
-		border-top: none;
 	}
 
 	@media (max-width: 860px) {
@@ -1200,14 +946,6 @@
 			margin-bottom: var(--space-6);
 		}
 
-		/* A short list without descriptions. */
-		.row {
-			min-height: 52px;
-		}
-
-		.row-body span {
-			display: none;
-		}
 	}
 
 	/* The dock rises in once, as the page arrives. */

@@ -1,5 +1,7 @@
 /** The areas of the profile, each a row there and the title of its own page (#625). Apart from profile.ts, which every page loads. */
 export const profileAreas = {
+	/** The rows by what they are about, as headings. */
+	groups: { orchestra: 'Im Orchester', app: 'App einstellen', practice: 'Üben und Rückblick', account: 'Konto' },
 	sections: {
 		about: 'Über dich',
 		aboutLead: 'Was du spielst und ob du gerade dabei bist. Danach richten sich deine Noten und die Besetzung.',

@@ -806,9 +806,12 @@ test('what to know on the concert day: written once, seen by members (#570)', as
 
 	await switchRole(page, 'mitglied');
 	await open(page, '/');
-	await expect(page.getByRole('list', { name: 'Gut zu wissen' }).filter({ hasText: 'Schwarz mit rotem Schal' })).toContainText('bis 16:30 Uhr');
+	// Weeks ahead the start page keeps to the concert's name and day; the rest is on its page.
+	await expect(page.getByRole('heading', { name: 'Danach' })).toBeVisible();
+	await expect(page.getByText('Schwarz mit rotem Schal')).toHaveCount(0);
 	await open(page, '/kalender/demo-herbstkonzert');
 	await expect(card).toContainText('Schwarz mit rotem Schal');
+	await expect(card).toContainText('bis 16:30 Uhr');
 	await expect(card.getByText('Ändern')).toHaveCount(0);
 });
 

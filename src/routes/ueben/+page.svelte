@@ -320,6 +320,8 @@
 	/** The daily round as the way in, once it's open: the first thing on the page, with a big start. */
 	const featured = $derived(ready && cards.mix.open);
 	const stageList = $derived(stagesOf(kinds, cards, featured));
+	/** Stages with nothing open yet: folded, so the page holds what can be done now. */
+	const closed = $derived(stageList.filter((each) => each.shown.length && !each.open));
 	/** Its steps as they'd be today, for the card. */
 	const todaysSteps = $derived(featured ? dailyPlan(cards, warmupScale).filter((step) => step !== 'done') : []);
 	/** A daily round finished on this visit: the card then offers another, and the programme. */
@@ -331,6 +333,38 @@
 		if (inRound) window.scrollTo({ top: 0 });
 	});
 </script>
+
+{#snippet stage({ number, shown, open: openCount }: (typeof stageList)[number])}
+	<section class="stage" class:closed={!openCount} aria-labelledby="stage-{number}">
+		<h2 class="stage-title" id="stage-{number}">
+			<span class="step">{number + 1}</span>{tx.stages[number]}
+			<small>{tx.stageOpen(openCount, shown.length)}</small>
+		</h2>
+		{#if openCount}
+			<ul class="kinds">
+				{#each shown.filter(({ kind }) => cards[kind].open) as { kind, icon } (kind)}
+					{@const stand = standing(orders[kind])}
+					<DrillCard
+						{kind}
+						{icon}
+						{stand}
+						level={levels[kind]}
+						fresh={number > 0 && !stand.seen && !((kind === 'sight' || kind === 'entry') && drills.settings[kind]?.[instrument])}
+						clef={clefs[0]}
+						melody={kind === 'sight' ? sightPreview : kind === 'entry' ? entryPreview : null}
+						{ready}
+						onstart={() => start(kind)}
+					/>
+				{/each}
+			</ul>
+		{/if}
+		{#if openCount < shown.length}
+			<ul class="ui-list">
+				{#each shown.filter(({ kind }) => !cards[kind].open) as { kind } (kind)}<LockedDrill {kind} card={cards[kind]} />{/each}
+			</ul>
+		{/if}
+	</section>
+{/snippet}
 
 <Title title={tx.title} />
 <!-- In a round the exercise starts at the top: no page heading or intro above it, which on a phone pushed it down. -->
@@ -428,7 +462,6 @@
 
 		{#if data.rehearsal}<NextRehearsal rehearsal={data.rehearsal} />{/if}
 		{#if data.listed.length}<PracticeList pieces={data.listed} />{/if}
-		{#if data.synced}<RandomCard own={data.instruments.length > 0} />{/if}
 
 		<HubOffers
 			{announceInstrument}
@@ -466,39 +499,18 @@
 			onreach={() => (reachTest = 'hub')}
 		/>
 
-		{#each stageList as { number, shown, open: openCount } (number)}
-			{#if shown.length}
-				<section class="stage" class:closed={!openCount} aria-labelledby="stage-{number}">
-					<h2 class="stage-title" id="stage-{number}">
-						<span class="step">{number + 1}</span>{tx.stages[number]}
-						<small>{tx.stageOpen(openCount, shown.length)}</small>
-					</h2>
-					{#if openCount}
-						<ul class="kinds">
-							{#each shown.filter(({ kind }) => cards[kind].open) as { kind, icon } (kind)}
-								{@const stand = standing(orders[kind])}
-								<DrillCard
-									{kind}
-									{icon}
-									{stand}
-									level={levels[kind]}
-									fresh={number > 0 && !stand.seen && !((kind === 'sight' || kind === 'entry') && drills.settings[kind]?.[instrument])}
-									clef={clefs[0]}
-									melody={kind === 'sight' ? sightPreview : kind === 'entry' ? entryPreview : null}
-									{ready}
-									onstart={() => start(kind)}
-								/>
-							{/each}
-						</ul>
-					{/if}
-					{#if openCount < shown.length}
-						<ul class="ui-list">
-							{#each shown.filter(({ kind }) => !cards[kind].open) as { kind } (kind)}<LockedDrill {kind} card={cards[kind]} />{/each}
-						</ul>
-					{/if}
-				</section>
-			{/if}
-		{/each}
+		{#each stageList.filter((each) => each.shown.length && each.open) as each (each.number)}{@render stage(each)}{/each}
+		{#if closed.length}
+			<!-- Nothing to do here yet: one line, until the first drill of a stage opens. -->
+			<details class="ui-card ui-disclosure later">
+				<summary>{tx.later(closed.reduce((sum, each) => sum + each.shown.length, 0))}</summary>
+				<div class="closed">
+					{#each closed as each (each.number)}{@render stage(each)}{/each}
+				</div>
+			</details>
+		{/if}
+
+		{#if data.synced}<RandomCard own={data.instruments.length > 0} />{/if}
 
 		{#if ready && sharing}
 			<DrillSharing {sharing} board={data.board} onchange={share} />
@@ -508,7 +520,7 @@
 			<BadgeShelf {badges} {drills} {instrument} fresh={freshBadges} />
 		{/if}
 
-		<details class="ui-card how">
+		<details class="ui-card ui-disclosure how">
 			<summary>{tx.how}</summary>
 			<ul>
 				{#each tx.howItems as item (item)}<li>{item}</li>{/each}
@@ -590,8 +602,11 @@
 		font-size: var(--text-sm);
 	}
 
-	.how {
-		padding: var(--space-3) var(--space-4);
+	/* The stages still closed, one below the other inside their fold. */
+	.closed {
+		display: grid;
+		gap: var(--space-5);
+		padding-top: var(--space-3);
 	}
 
 	.celebrate {
@@ -608,12 +623,6 @@
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: var(--space-3);
-	}
-
-	.how summary {
-		min-height: 32px;
-		font-weight: 600;
-		cursor: pointer;
 	}
 
 	.how ul {

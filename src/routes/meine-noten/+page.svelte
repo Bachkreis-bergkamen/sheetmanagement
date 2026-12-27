@@ -129,12 +129,6 @@
 				>
 			{/if}
 		</div>
-		<div class="ways">
-			<RandomButton />
-			{#if data.features.polls && page.data.user && data.status !== 'pausiert' && data.status !== 'inaktiv'}
-				<a class="btn secondary small" href="/termine/stimmprobe"><Icon name="users" size={16} />{t.sectionals.title}</a>
-			{/if}
-		</div>
 	{/if}
 </div>
 
@@ -179,6 +173,16 @@
 	{/key}
 {/if}
 
+<!-- Seldom needed, so after the parts rather than above them. -->
+{#if !showPicker}
+	<div class="ways">
+		<RandomButton />
+		{#if data.features.polls && page.data.user && data.status !== 'pausiert' && data.status !== 'inaktiv'}
+			<a class="btn secondary small" href="/termine/stimmprobe"><Icon name="users" size={16} />{t.sectionals.title}</a>
+		{/if}
+	</div>
+{/if}
+
 <!-- Everything kept on this device, from any concert: one quiet line under the programme (#302). -->
 <div class="shelf">
 	<OfflineShelf offline={data.features.offline} />
@@ -198,6 +202,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
+		margin-top: var(--space-6);
 	}
 
 	.picker {

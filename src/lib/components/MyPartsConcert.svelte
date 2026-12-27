@@ -148,6 +148,10 @@
 	const toPractise = $derived(new Set(concert.pieces.flatMap((piece) => (piece.pieceId && listed.includes(piece.pieceId) ? [piece.pieceId] : []))).size);
 	const partError = $derived(app.form?.partConcert === concert.id ? (app.form?.partError as string | undefined) : undefined);
 
+	/** The pieces whose rarer actions are out: the practice list, "Bitte proben", reporting a problem. */
+	let expanded = $state<Record<number, boolean>>({});
+	const partsOf = (piece: Piece) => piece.matches.flatMap((match) => [...match.own, ...match.shared, ...match.standIns]).filter((part, i, all) => all.findIndex((p) => p.id === part.id) === i);
+
 	/** The piece "Bitte proben" (#615) is open for. */
 	let asking = $state.raw<ComponentProps<typeof RehearsalAsk> | null>(null);
 
@@ -275,7 +279,7 @@
 
 {#if performing && concertMode.view}<concertMode.view {files} lastNote={concert.lastNote} marks={performing} onclose={() => (performing = null)} />{/if}
 
-{#snippet partItem(part: Shown, piece: Piece, headingId: string, tag?: string, standIn = false)}
+{#snippet partItem(part: Shown, headingId: string, tag?: string, standIn = false)}
 	<li>
 		<!-- A missing part is only a placeholder: nothing to open. -->
 		<svelte:element
@@ -296,16 +300,6 @@
 			{#each part.notes as note (note)}<span class="tag">{note}</span>{/each}
 			{#if offlineParts.has(part.id)}<span class="tag ok">{t.pwa.offlineBadge}</span>{/if}
 		</svelte:element>
-		{#if canReport && piece.pieceId}
-			<button
-				type="button"
-				class="flag"
-				title={t.reports.reportPartIn(part.label, piece.title)}
-				aria-label={t.reports.reportPartIn(part.label, piece.title)}
-				onclick={() => (reporting = { pieceId: piece.pieceId!, fileId: part.id, part: part.label, piece: piece.title })}
-				><Icon name="flag" size={14} /></button
-			>
-		{/if}
 	</li>
 {/snippet}
 
@@ -433,7 +427,7 @@
 										{#if hasPart(match)}
 											<ul class="parts">
 												{#each [...match.own.map((p) => ({ ...p, shared: false })), ...match.shared.map((p) => ({ ...p, shared: true }))] as part (part.id)}
-													{@render partItem(part, piece, headingId, part.shared ? t.myParts.shared : undefined)}
+													{@render partItem(part, headingId, part.shared ? t.myParts.shared : undefined)}
 												{/each}
 											</ul>
 										{:else if match.scored === false}
@@ -451,7 +445,7 @@
 											<!-- Another instrument's part that plays this one's voice (#548): offered, not chosen. -->
 											<ul class="parts">
 												{#each match.standIns as part (part.id)}
-													{@render partItem(part, piece, headingId, t.myParts.standIn(instrumentLabel(match.instrument)), true)}
+													{@render partItem(part, headingId, t.myParts.standIn(instrumentLabel(match.instrument)), true)}
 												{/each}
 											</ul>
 										{/if}
@@ -459,22 +453,30 @@
 								{/each}
 							{/if}
 						</div>
-						<!-- Beside the part on a phone; under the name on a wide screen. -->
-						{#if (practiceList || piece.ask) && piece.pieceId}
-							{@const on = listed.includes(piece.pieceId)}
+						<!-- Opening the part is what the page is for: the rest waits behind "Mehr", and only what is set shows by itself. -->
+						{#if piece.pieceId && (practiceList || piece.ask || (canReport && partsOf(piece).length))}
+							{@const id = piece.pieceId}
+							{@const on = listed.includes(id)}
+							{@const ask = piece.ask}
+							{@const open = !!expanded[i]}
 							<div class="practise">
-								{#if practiceList}
-									<form method="POST" action="?/practiceList" use:enhance={list(piece.pieceId)}>
-										<input type="hidden" name="stueck" value={piece.pieceId} />
+								{#if practiceList && (open || on)}
+									<form method="POST" action="?/practiceList" use:enhance={list(id)}>
+										<input type="hidden" name="stueck" value={id} />
 										{#if !on}<input type="hidden" name="an" value="1" />{/if}
-										<button class:on aria-describedby={headingId} title={on ? t.practiceList.remove : undefined}><Icon name={on ? 'check' : 'plus'} size={14} /><span class="full">{on ? t.practiceList.added : t.practiceList.add}</span><span class="short" aria-hidden="true">{t.practiceList.short}</span></button>
+										<button class:on aria-describedby={headingId} title={on ? t.practiceList.remove : undefined}><Icon name={on ? 'check' : 'plus'} size={14} />{on ? t.practiceList.added : t.practiceList.add}</button>
 									</form>
 								{/if}
-								{#if piece.ask}
-									{@const ask = piece.ask}
-									{@const id = piece.pieceId}
-									<button type="button" class:on={ask.passage !== null} aria-describedby={headingId} aria-haspopup="dialog" onclick={() => (asking = { piece: { id, title: piece.title }, ask, onclose: () => (asking = null) })}><Icon name={ask.passage === null ? 'plus' : 'check'} size={14} /><span class="full">{ask.passage === null ? t.rehearsalAsks.ask : t.rehearsalAsks.asked(ask.passage)}</span><span class="short" aria-hidden="true">{t.rehearsalAsks.short}</span></button>
+								{#if ask && (open || ask.passage !== null)}
+									<button type="button" class:on={ask.passage !== null} aria-describedby={headingId} aria-haspopup="dialog" onclick={() => (asking = { piece: { id, title: piece.title }, ask, onclose: () => (asking = null) })}><Icon name={ask.passage === null ? 'plus' : 'check'} size={14} />{ask.passage === null ? t.rehearsalAsks.ask : t.rehearsalAsks.asked(ask.passage)}</button>
 								{/if}
+								{#if canReport && open}
+									<!-- Reporting a problem with a part (#306). -->
+									{#each partsOf(piece) as part (part.id)}
+										<button type="button" aria-describedby={headingId} onclick={() => (reporting = { pieceId: id, fileId: part.id, part: part.label, piece: piece.title })}><Icon name="flag" size={14} />{t.reports.reportPart(part.label)}</button>
+									{/each}
+								{/if}
+								<button type="button" class="toggle" aria-expanded={open} aria-label={open ? t.myParts.lessFor(piece.title) : t.myParts.moreFor(piece.title)} onclick={() => (expanded[i] = !open)}>{open ? t.myParts.less : t.myParts.actions}<span class="turn" class:open><Icon name="chevron" size={14} /></span></button>
 							</div>
 						{/if}
 						{#if piece.notes.length}
@@ -958,10 +960,6 @@
 		cursor: pointer;
 	}
 
-	.practise .short {
-		display: none;
-	}
-
 	/* A phone: the name, then everything to tap in one row, then the notes (#624). */
 	@media (max-width: 719.98px) {
 		.body {
@@ -981,20 +979,7 @@
 		}
 
 		.practise {
-			gap: 0;
-		}
-
-		.practise .full {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
-			white-space: nowrap;
-		}
-
-		.practise .short {
-			display: inline;
+			gap: 0 var(--space-1);
 		}
 
 		.practise button,
@@ -1007,15 +992,14 @@
 		}
 	}
 
-	/* No room for the word beside "Geige II öffnen": the sign alone. */
-	@media (max-width: 379.98px) {
-		.body {
-			column-gap: var(--space-1);
-		}
+	.turn {
+		display: grid;
+		rotate: 90deg;
+		transition: rotate var(--fast) var(--ease);
+	}
 
-		.practise .short {
-			display: none;
-		}
+	.turn.open {
+		rotate: -90deg;
 	}
 
 	.practise button:hover {
@@ -1067,25 +1051,7 @@
 		gap: 2px;
 	}
 
-	/* Reporting a problem with the part (#306): quiet, beside it. */
-	.flag {
-		display: grid;
-		place-items: center;
-		width: 32px;
-		height: 32px;
-		border: 0;
-		border-radius: var(--radius-control);
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-
 	@media (pointer: coarse) {
-		.flag {
-			width: var(--tap);
-			height: var(--tap);
-		}
-
 		.part {
 			min-height: var(--tap);
 		}
@@ -1108,11 +1074,6 @@
 			display: inline-flex;
 			align-items: center;
 		}
-	}
-
-	.flag:hover {
-		background: var(--surface-2);
-		color: var(--accent);
 	}
 
 	.hint .link {

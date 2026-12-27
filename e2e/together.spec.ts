@@ -60,7 +60,7 @@ test('a passage is recorded, heard, shared with the section and deleted again (#
 test('a member offers to help, and the admins bring them together with someone new (#667)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
 	await open(page, '/');
-	await expect(page.getByRole('region', { name: 'Für dich da' })).toContainText('Greta Pult');
+	await expect(page.getByRole('link', { name: /^Für dich da/ })).toContainText('Greta Pult');
 	await open(page, '/patenschaften');
 	await page.getByRole('button', { name: 'Ich helfe gern' }).click();
 	await expect(page.getByText('Du bist dabei.')).toBeVisible();
@@ -79,7 +79,7 @@ test('a member offers to help, and the admins bring them together with someone n
 
 	await switchRole(page, 'mitglied');
 	await open(page, '/');
-	await expect(page.getByRole('region', { name: 'Du bist da für' })).toContainText('Jonas Geiger');
+	await expect(page.getByRole('link', { name: /^Du bist da für/ })).toContainText('Jonas Geiger');
 });
 
 test('after a concert members see the audience’s favourite, and a greeting once let through (#668)', async ({ page }) => {

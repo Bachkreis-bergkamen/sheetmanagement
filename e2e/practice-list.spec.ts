@@ -3,11 +3,17 @@ import { expect, expectAccessible, open, resetDemo, test } from './demo.ts';
 test('a member puts a piece on the practice list and ticks it off in the Übebereich (#603)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
 	await open(page, '/meine-noten');
-	const piece = page.locator('li.piece').filter({ has: page.getByRole('button', { name: 'Auf die Übeliste' }) }).first();
-	const title = (await piece.getByRole('heading').innerText()).trim();
-	const same = page.locator('li.piece').filter({ has: page.getByRole('heading', { name: title }) }).first();
+	const title = 'Morgenstimmung';
+	const piece = page.locator('li.piece').filter({ has: page.getByRole('heading', { name: title }) }).first();
+	// At rest each piece only offers its part; the rest is behind "Mehr".
+	await expect(piece.getByRole('button', { name: 'Auf die Übeliste' })).toHaveCount(0);
+	await piece.getByRole('button', { name: `Mehr zu „${title}“` }).click();
+	await expect(piece.getByRole('button', { name: /^Problem mit/ })).toBeVisible();
+	await expectAccessible(page);
 	await piece.getByRole('button', { name: 'Auf die Übeliste' }).click();
-	await expect(same.getByRole('button', { name: 'Auf der Übeliste' })).toBeVisible();
+	await piece.getByRole('button', { name: `Weniger zu „${title}“` }).click();
+	// What is set stays in view when the rest is folded again.
+	await expect(piece.getByRole('button', { name: 'Auf der Übeliste' })).toBeVisible();
 	await expectAccessible(page);
 
 	await page.getByRole('link', { name: /auf deiner Übeliste/ }).first().click();
