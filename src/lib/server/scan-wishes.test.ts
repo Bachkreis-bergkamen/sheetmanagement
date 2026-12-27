@@ -1,22 +1,33 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import type { Library } from '#lib/server/library.ts';
 import { formData, type FormFields } from '#lib/testing/form.ts';
 
 /** /scan-wunsch: what a member may wish for, checked against the archive and not the form. */
 
-const part = (id: string, label: string, instrument: string, numbers: number[] = [], status = 'ok') => ({ id, label, status, kind: 'stimme', instruments: [instrument], voices: [{ instrument, numbers }] });
+const part = (id: string, label: string, instrument: string, numbers: number[] = [], status = 'ok') => ({ id, label, status, section: '', kind: 'stimme', instruments: [instrument], voices: [{ instrument, numbers }] });
 const pieces = [
 	{ id: 'egmont', title: 'Egmont', composer: 'Beethoven', detail: { parts: [part('f1', 'Bratsche', 'Viola'), part('f2', 'Kontrabass', 'Kontrabass', [], 'missing'), part('f3', 'Klarinette I & II in B', 'Klarinette', [1, 2])] } },
-	{ id: 'tanz', title: 'Ungarischer Tanz' }
+	{ id: 'tanz', title: 'Ungarischer Tanz' },
+	{ id: 'finlandia', title: 'Finlandia', composer: 'Sibelius', detail: { parts: [part('f4', 'Kontrabass', 'Kontrabass', [], 'empty'), part('f5', 'Flöte II', 'Flöte', [2], 'missing')] } }
 ];
-const library = { today: '2026-12-24', pieces, piecesById: new Map(pieces.map((piece) => [piece.id, piece])) } as unknown as Library;
+let uploads = true;
+let plays = 'Kontrabass';
+const waiting: { pieceId: string; part: string }[] = [];
+const library = { today: '2026-12-24', concerts: [{ program: [{ pieceId: 'finlandia' }] }], pieces, piecesById: new Map(pieces.map((piece) => [piece.id, piece])) } as unknown as Library;
 const reports: Record<string, unknown>[] = [];
 const add = vi.fn();
 const mia = { email: 'mia@example.org', name: 'Mia' };
 
-vi.mock('./library.ts', () => ({ getLibrary: async () => library }));
-vi.mock('./repertoire.ts', () => ({ getFeedback: async () => ({ tables: { reports: {} }, reports }) }));
+vi.mock('./library.ts', () => ({ getLibrary: async () => library, isPastConcert: () => false }));
+vi.mock('./repertoire.ts', () => ({
+	getFeedback: async () => ({ tables: { reports: {} }, reports }),
+	getMusicConfig: async () => config,
+	getAccessList: async () => ({ membersByEmail: new Map([[mia.email, { instrument: plays }]]) })
+}));
+vi.mock('./piece-folder.ts', () => ({ takesParts: (piece: { detail?: unknown }) => !!piece.detail }));
+vi.mock('./offers.ts', () => ({ offersOn: () => uploads, ownOffers: async () => [], waitingOffers: async () => waiting }));
 vi.mock('./sheet-writes.ts', () => ({ SheetLayoutError: class extends Error {} }));
 vi.mock('./feedback.ts', () => ({
 	feedbackUser: (locals: { user?: unknown }) => locals.user ?? null,
@@ -32,6 +43,9 @@ const send = (fields: FormFields, locals = member) => sendScanWish(locals, new R
 
 beforeEach(() => {
 	reports.length = 0;
+	waiting.length = 0;
+	uploads = true;
+	plays = 'Kontrabass';
 	add.mockReset().mockResolvedValue(true);
 });
 
@@ -83,7 +97,7 @@ describe('the page', () => {
 			{ ...row, id: 'r2', kind: 'missing', reportedBy: 'Ben <ben@example.org>' },
 			{ ...row, id: 'r3', kind: 'pages', reportedBy: 'Mia <mia@example.org>' }
 		);
-		expect(await view('')).toMatchObject({ state: 'ready', mine: [{ id: 'r1' }], archive: [{ id: 'egmont' }, { id: 'tanz' }] });
+		expect(await view('')).toMatchObject({ state: 'ready', mine: [{ id: 'r1' }], archive: [{ id: 'egmont' }, { id: 'tanz' }, { id: 'finlandia' }] });
 		expect(await view('', guest)).toEqual({ state: 'sign-in' });
 	});
 
@@ -93,5 +107,34 @@ describe('the page', () => {
 		// The score can be wished for like a part; each is offered once, as the list on the page needs.
 		expect(instruments.filter((name) => name === 'Partitur')).toHaveLength(1);
 		expect(await view('?stueck=weg&titel=Bolero')).toMatchObject({ piece: undefined, title: 'Bolero' });
+	});
+
+	const gaps = async () => ((await view('')) as { gaps: { title: string; part: string; href: string }[] }).gaps;
+
+	it('shows members the gaps in their own part to upload, what is played next first', async () => {
+		expect(await gaps()).toMatchObject([
+			{ title: 'Finlandia', part: 'Kontrabass', href: '/scan-wunsch?stueck=finlandia&instrument=Kontrabass' },
+			{ title: 'Egmont', part: 'Kontrabass' }
+		]);
+		plays = 'Flöte I';
+		expect(await gaps()).toEqual([]);
+		plays = 'Flöte II';
+		expect(await gaps()).toMatchObject([{ title: 'Finlandia', part: 'Flöte II', href: '/scan-wunsch?stueck=finlandia&instrument=Fl%C3%B6te&nummer=2' }]);
+	});
+
+	it('counts a part someone wished for as a gap, but not one that is there or already uploaded', async () => {
+		plays = 'Horn, Klarinette';
+		const wish = { pieceId: 'egmont', pieceName: 'Egmont', kind: 'missing', status: 'scan', note: '', reportedBy: 'ben@example.org', reportedAt: '2026-12-20' };
+		reports.push({ ...wish, id: 'r1', part: 'Horn II', row: 2 }, { ...wish, id: 'r2', part: 'Klarinette I', row: 3 }, { ...wish, id: 'r3', part: 'Horn I', status: 'done', row: 4 });
+		expect(await gaps()).toMatchObject([{ part: 'Horn II' }]);
+		waiting.push({ pieceId: 'egmont', part: 'Horn II' });
+		expect(await gaps()).toEqual([]);
+	});
+
+	it('offers uploading only where a file can go into the archive', async () => {
+		expect(await view('?stueck=egmont')).toMatchObject({ piece: { takesUpload: true } });
+		expect(await view('?stueck=tanz')).toMatchObject({ piece: { takesUpload: false } });
+		uploads = false;
+		expect(await view('?stueck=egmont')).toMatchObject({ piece: { takesUpload: false }, gaps: [], offers: [] });
 	});
 });

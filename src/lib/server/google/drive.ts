@@ -306,3 +306,11 @@ export async function startUpload(
 	if (!location) throw new Error('Drive opened no upload session');
 	return location;
 }
+
+/** Sending a whole scan takes longer than a question to Drive does. */
+const SEND_TIMEOUT_MS = 60_000;
+
+/** Sends a file's content to the address startUpload() gave, for what the Worker itself has at hand. */
+export async function sendUpload(client: GoogleClient, session: string, content: Blob): Promise<void> {
+	await client.send(session, { method: 'PUT', body: content, timeoutMs: SEND_TIMEOUT_MS });
+}

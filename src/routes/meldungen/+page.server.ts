@@ -1,4 +1,5 @@
 import { changeStatus, confirmMissing, dismissFinding, markFile, sendFindingToScan, sendReportToScan, useSuggestion } from '#lib/server/reports-page/actions.ts';
+import { acceptOffer, declineOffer } from '#lib/server/offers.ts';
 import { reportsView } from '#lib/server/reports-page/view.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -17,5 +18,8 @@ export const actions: Actions = {
 	dismissFound: ({ request }) => dismissFinding(request),
 	confirmMissing: ({ request }) => confirmMissing(request),
 	useSuggestion: ({ request }) => useSuggestion(request),
-	mark: ({ request }) => markFile(request)
+	mark: ({ request }) => markFile(request),
+	/** A part a member uploaded: into the archive, or not. */
+	acceptOffer: ({ locals, request, url }) => acceptOffer(locals, request, url.origin),
+	declineOffer: ({ locals, request }) => declineOffer(locals, request)
 };

@@ -19,6 +19,7 @@ import { audienceStore } from './audience.ts';
 import { newcomerStore } from './newcomers.ts';
 import { rehearsalAskStore } from './rehearsal-asks.ts';
 import { buddiesOf, buddyStore } from './buddies.ts';
+import { forgetOffers, offersBy } from './offers.ts';
 import { forgetTakes, takesBy } from './takes.ts';
 import { deleteRows, readTab, SheetLayoutError, updateRecords } from './sheet-writes.ts';
 
@@ -74,7 +75,7 @@ async function kummerCount(email: string): Promise<number> {
 
 async function storedItems(email: string): Promise<EraseItem[]> {
 	const store = getStore();
-	const [devices, reminders, optOut, tour, practiceOn, practice, marks, polls, kummer, drillSharing, drillConsent, trips, drillProgress, lent, duties, photos, album, practiceList, asks, planted, takes, buddies] = await Promise.all([
+	const [devices, reminders, optOut, tour, practiceOn, practice, marks, polls, kummer, drillSharing, drillConsent, trips, drillProgress, lent, duties, photos, album, practiceList, asks, planted, takes, offers, buddies] = await Promise.all([
 		store.pushOf(email),
 		store.remindersOf(email),
 		store.mailOptOuts(),
@@ -96,6 +97,7 @@ async function storedItems(email: string): Promise<EraseItem[]> {
 		rehearsalAskStore().then((store) => store?.of(email) ?? []),
 		store.inForest(email),
 		takesBy(email),
+		offersBy(email),
 		buddiesOf(email)
 	]);
 	const items: EraseItem[] = [
@@ -107,6 +109,7 @@ async function storedItems(email: string): Promise<EraseItem[]> {
 		{ where: t.practiceList.data, count: practiceList.length, how: 'remove' },
 		{ where: t.rehearsalAsks.data, count: asks.length, how: 'remove' },
 		{ where: t.takes.data, count: takes.length, how: 'remove' },
+		{ where: t.offers.data, count: offers.length, how: 'remove' },
 		{ where: t.buddies.data, count: (buddies.offers ? 1 : 0) + buddies.pairs.length, how: 'remove' },
 		{ where: t.erase.stored.marks, count: marks.length, how: 'remove' },
 		{ where: t.erase.stored.polls, count: polls, how: 'anonymise' },
@@ -185,6 +188,7 @@ export async function eraseMember(address: string): Promise<ErasePreview> {
 		practiceListStore().then((list) => list?.forget(email)),
 		rehearsalAskStore().then((store) => store?.forget(email)),
 		forgetTakes(email),
+		forgetOffers(email),
 		buddyStore().then((store) => store?.forget(email)),
 		newcomerStore().then((store) => store?.remove(email)),
 		audienceStore().then((store) => store?.remove(email)),

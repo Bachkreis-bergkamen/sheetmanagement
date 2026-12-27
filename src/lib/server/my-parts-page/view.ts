@@ -146,7 +146,7 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 				// One block per instrument the member plays, or per part assigned to them instead (#262).
 				matches: chosen.map((choice) => {
 					const match = parts.length ? matchParts(parts, choice, music) : { own: [], shared: [] };
-					const show = (part: Part) => shown(part, locals.access.viaLink, viewer);
+					const show = (part: Part) => ({ ...shown(part, locals.access.viaLink, viewer), gap: gapFor(part, choice) });
 					const standIns = standInParts(parts, choice, music, piece?.sheet?.instrumentation);
 					return {
 						label: formatInstrument(choice),
@@ -222,4 +222,10 @@ export async function myPartsView(locals: App.Locals, url: URL, remembered: stri
 		// Merging fetches the PDFs through the app, which is for signed-in members only.
 		canMerge: locals.auth === 'on' && locals.access.member
 	};
+}
+
+/** What a member's missing part (a placeholder) is for: the part to upload or wish for, "Flöte" and 1. */
+export function gapFor(part: Pick<Part, 'status' | 'voices'>, choice: InstrumentChoice): { instrument: string; number?: number } | undefined {
+	const voice = part.status === 'missing' ? part.voices.find((each) => each.instrument === choice.instrument) : undefined;
+	return voice && { instrument: voice.instrument, number: voice.numbers.find((number) => !choice.numbers.length || choice.numbers.includes(number)) };
 }

@@ -6,6 +6,7 @@ import type { MarkableStatus } from '#lib/music/status-word.ts';
 import { PRIORITIES } from '#lib/repertoire/priority.ts';
 import { fileUrl } from '#lib/server/catalog.ts';
 import { getLibrary } from '#lib/server/library.ts';
+import { offersToReview } from '#lib/server/offers.ts';
 import { getFeedback } from '#lib/server/repertoire.ts';
 import { scanners } from '#lib/server/scan-tasks.ts';
 import { driveWriteEnabled } from '#lib/server/services.ts';
@@ -24,9 +25,9 @@ const VIEWS = { neu: 'inbox', scannen: 'scan', erledigt: 'done' } as const;
 export async function reportsView(locals: App.Locals, url: URL) {
 	const view = VIEWS[url.searchParams.get('ansicht') as keyof typeof VIEWS] ?? 'inbox';
 	const mineOnly = url.searchParams.has('meine');
-	const [feedback, library, people] = await Promise.all([getFeedback(), getLibrary(), scanners().catch(() => [])]);
+	const [feedback, library, people, offers] = await Promise.all([getFeedback(), getLibrary(), scanners().catch(() => []), offersToReview()]);
 	const driveWrite = driveWriteEnabled();
-	const base = { view, mineOnly, driveWrite, scanners: people, priorities: PRIORITIES };
+	const base = { view, mineOnly, driveWrite, offers, scanners: people, priorities: PRIORITIES };
 	if (!feedback?.tables.reports) return { ...base, state: 'not-set-up' as const, inbox: [], found: [], scan: [], done: [], statusWords: [] };
 
 	const me = normalizeEmail(locals.access.user?.email ?? '');
