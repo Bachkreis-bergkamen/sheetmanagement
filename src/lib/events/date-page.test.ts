@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as t from '#lib/i18n/texts.ts';
-import { foldPast, shareText, ticketTools } from './date-page.ts';
+import { shareText, ticketTools } from './date-page.ts';
+import { foldPast } from './fold-past.ts';
 
 describe('shareText', () => {
 	it('says when, where and what is played', () => {

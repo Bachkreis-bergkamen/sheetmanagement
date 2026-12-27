@@ -10,7 +10,6 @@
 	import EventProgram from '#lib/components/date-page/EventProgram.svelte';
 	import EventRehearsals from '#lib/components/date-page/EventRehearsals.svelte';
 	import OpenRehearsal from '#lib/components/date-page/OpenRehearsal.svelte';
-	import PlanningAreas from '#lib/components/date-page/PlanningAreas.svelte';
 	import ProgramSaved from '#lib/components/date-page/ProgramSaved.svelte';
 	import Favourites from '#lib/components/date-page/Favourites.svelte';
 	import FactRow from '#lib/components/date-page/FactRow.svelte';
@@ -160,10 +159,17 @@
 <EventFacts {data} {isConcert} result={form} />
 {/if}
 
+{#snippet areas()}
+	<!-- Its own chunk: only planners see it, so members don't load it. -->
+	{#await import('#lib/components/date-page/PlanningAreas.svelte') then { default: PlanningAreas }}
+		<PlanningAreas {data} {id} result={form} />
+	{/await}
+{/snippet}
+
 {#if planning && view === 'planung'}
 	<ProgramSaved program={data.program} />
 	{#if page.url.searchParams.has('probenplan')}<p class="ui-saved" role="status"><Icon name="check" size={16} />{t.rehearsalPlan.saved}</p>{/if}
-	<PlanningAreas {data} {id} result={form} />
+	{@render areas()}
 {/if}
 
 {#if overview && tickets.length}
@@ -219,7 +225,7 @@
 {/if}
 
 {#if archivePlanning}
-	<Section title={t.concert.views.planning}><PlanningAreas {data} {id} result={form} /></Section>
+	<Section title={t.concert.views.planning}>{@render areas()}</Section>
 {/if}
 
 <style>

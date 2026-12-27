@@ -1,7 +1,6 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
@@ -17,8 +16,8 @@
 	/** The field a list of gaps links to (?website=textEn, #640): the texts open, the cursor in it. */
 	const asked = $derived(page.url.searchParams.get('website'));
 	let fields = $state<HTMLFormElement>();
-	afterNavigate(({ type }) => {
-		const field = asked && type !== 'form' ? fields?.elements.namedItem(asked) : null;
+	onMount(() => {
+		const field = asked ? fields?.elements.namedItem(asked) : null;
 		if (field instanceof HTMLElement) field.focus();
 	});
 </script>

@@ -380,6 +380,9 @@ test('planning a concert: one row per area, unfolded where a link or a return as
 	await page.getByRole('link', { name: 'Abbrechen' }).click();
 	await expect(area('Proben')).toHaveAttribute('aria-expanded', 'true');
 	await expect(area('Noten')).toHaveAttribute('aria-expanded', 'false');
+	// The website's list of gaps links to a field: its row is open, the cursor in it.
+	await open(page, '/kalender/demo-herbstkonzert?planung&website=textEn#website');
+	await expect(page.getByLabel('Text (englisch)')).toBeFocused();
 	// A link to the piece wishes unfolds them in the editor.
 	await open(page, '/kalender/demo-herbstkonzert/programm#vorschlaege');
 	await expect(page.getByRole('heading', { name: 'Gewünscht' })).toBeVisible();

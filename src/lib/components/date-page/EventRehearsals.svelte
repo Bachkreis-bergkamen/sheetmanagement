@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { foldPast } from '#lib/events/date-page.ts';
+	import { foldPast } from '#lib/events/fold-past.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import EventRow from '../EventRow.svelte';
 	import Icon from '../Icon.svelte';

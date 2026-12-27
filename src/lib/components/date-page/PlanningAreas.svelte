@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { AREAS, planningAreas, type AreaKey } from '#lib/events/planning-areas.ts';
@@ -67,26 +67,26 @@
 	);
 	const open = $derived(program.check?.filter((item) => !item.ok).length ?? 0);
 
-	/** Unfolded from the start: the area a link names, or the one whose form was just sent (without JavaScript). */
+	/** Unfolded from the start: the area a link names. */
 	function startOpen(): AreaKey[] {
-		const answer = (form ?? {}) as Record<string, unknown>;
-		const sent = (...keys: string[]) => keys.some((key) => key in answer);
 		return AREAS.filter(
 			(key) =>
 				page.url.searchParams.get('planung') === key ||
-				(key === 'website' && (page.url.searchParams.has('website') || sent('publishSaved', 'publicDetailsSaved', 'publicDetailsError', 'audienceError'))) ||
-				(key === 'mitwirkende' && sent('partnersSaved', 'partnersError')) ||
-				(key === 'programm' && sent('currentProgram', 'currentProgramError'))
+				(key === 'website' && page.url.searchParams.has('website'))
 		);
 	}
 	let unfolded = $state<AreaKey[]>(startOpen());
 	/** The orchestra whose Drive folder is being synced. */
 	let syncing = $state<string | null>(null);
 
-	// The server never sees "#website"; the row it names unfolds here.
-	onMount(() => {
+	// A link to "#website": its row unfolds, and comes into view, since it wasn't there yet when the page looked for it.
+	onMount(async () => {
 		const named = AREAS.find((key) => page.url.hash === `#${key}` || page.url.hash.startsWith(`#${key}-`));
-		if (named && !unfolded.includes(named)) unfolded.push(named);
+		if (!named) return;
+		if (!unfolded.includes(named)) unfolded.push(named);
+		await tick();
+		// A field asked for by name comes into view with the cursor (EventPublish).
+		if (!page.url.searchParams.get('website')) document.getElementById(page.url.hash.slice(1))?.scrollIntoView();
 	});
 
 	function toggle(key: AreaKey) {
