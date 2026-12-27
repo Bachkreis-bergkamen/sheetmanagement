@@ -176,12 +176,12 @@ export function imslpHas(missing: Pick<ScoredVoice, 'instrument' | 'numbers'>[],
 	);
 }
 
-/** One line of the page's "General Information", without markup; empty when it isn't filled in. */
+/** One line of the page's "General Information", up to its first tag and without wiki markup; empty when it isn't filled in. */
 function pageField(wikitext: string, name: string): string {
 	const line = new RegExp(String.raw`^\|\s*${name}\s*=(.*)$`, 'm').exec(wikitext)?.[1] ?? '';
 	return line
-		.split(/<br\s*\/?>/i)[0]
-		.replace(/\{\{[^}]*\}\}|<[^>]*>|\[\[|\]\]/g, '')
+		.split('<')[0]
+		.replace(/\{\{[^}]*\}\}|\[\[|\]\]/g, '')
 		.trim();
 }
 
