@@ -4,6 +4,7 @@
 	import { offlineParts } from '#lib/offline/parts.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '../Icon.svelte';
+	import FlexVoices from './FlexVoices.svelte';
 	import PartRow from './PartRow.svelte';
 	import type { Part, PieceData } from './types.ts';
 
@@ -59,6 +60,19 @@
 	}
 </script>
 
+{#snippet row(part: Part)}
+	<PartRow
+		{part}
+		own={mineIds.has(part.id)}
+		flagged={reported.get(part.id)}
+		subfolder={sections.length < 2}
+		keepable={canKeep(part)}
+		keeping={keeping === part.id}
+		{onopen}
+		onkeep={() => toggleKeep(part)}
+	/>
+{/snippet}
+
 {#if sections.length > 1 && current}
 	<div class="sections" role="tablist" aria-label={t.piece.sections}>
 		{#each sections as section (section.key)}
@@ -109,20 +123,15 @@
 	{#if folded}<summary>{t.piece.allParts(shown.filter((part) => part.status !== 'missing' && part.kind !== 'audio').length)}</summary>{/if}
 	{#each groups as group (`${current?.key}:${group.key}`)}
 		<h3 class="group-head">{t.piece.groups[group.key]}</h3>
-		<ul class="parts">
-			{#each group.parts as part (part.id)}
-				<PartRow
-					{part}
-					own={mineIds.has(part.id)}
-					flagged={reported.get(part.id)}
-					subfolder={sections.length < 2}
-					keepable={canKeep(part)}
-					keeping={keeping === part.id}
-					{onopen}
-					onkeep={() => toggleKeep(part)}
-				/>
-			{/each}
-		</ul>
+		{@const flex = group.parts.filter((part) => part.flex)}
+		{@const others = group.parts.filter((part) => !part.flex)}
+		<!-- A flexible arrangement: its voices in one key at a time, not every voice in every key at once. -->
+		{#if flex.length}{#key piece.id}<FlexVoices parts={flex} preset={data.flexKey} {row} />{/key}{/if}
+		{#if others.length}
+			<ul class="parts">
+				{#each others as part (part.id)}{@render row(part)}{/each}
+			</ul>
+		{/if}
 	{/each}
 	</svelte:element>
 	{#if inDrive}<p class="hint">{t.piece.driveHint}</p>{/if}

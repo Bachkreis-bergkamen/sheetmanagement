@@ -20,6 +20,9 @@ function labels(): Map<string, string> {
 /** "Viola" → "Bratsche"; names without a label stay as they are. */
 export const instrumentLabel = (name: string) => labels().get(name) ?? name;
 
+/** Whether it is the word for a numbered voice ("Stimme") rather than an instrument. */
+export const isVoiceName = (name: string) => config.instruments.some((instrument) => instrument.voice && instrument.name === name);
+
 /** Back to the file names' words, e.g. for a placeholder file: "Bratsche" → "Viola". */
 export function fileWords(text: string): string {
 	let result = text;

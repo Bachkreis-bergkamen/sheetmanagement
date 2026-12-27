@@ -164,6 +164,13 @@ export interface OrchestraConfig {
 	 */
 	sharedParts?: Record<string, string[]>;
 	/**
+	 * Who plays which numbered voice of a flexible arrangement ("Stimme 3 in Es"), for every piece:
+	 * the key the instrument reads and its voices, the preferred one first; the first one the piece
+	 * has in that key is theirs. A numbered player ("Klarinette 2") has an entry of their own;
+	 * numbers without one go with the last there is. Keys as in `naming.transpositions`.
+	 */
+	flexVoices?: Record<string, { key: string; voices: number[] }>;
+	/**
 	 * Groups a player of a generic part (Schlagwerk, Percussion) ticks in their profile instead of
 	 * every instrument: { Trommeln: ["Snare Drum", "Bass Drum"], Stabspiele: [...] }. Kept as
 	 * "Schlagwerk (Trommeln, Stabspiele ohne Marimba)"; then only those instruments' parts reach them.
