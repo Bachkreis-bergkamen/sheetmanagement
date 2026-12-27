@@ -5,7 +5,14 @@
 	import type { Piece } from './types.ts';
 
 	/** The piece's facts under the banner, each with its icon, and a medley's songs. The note reads as a line of its own, elsewhere. */
-	let { piece }: { piece: Piece } = $props();
+	let {
+		piece,
+		editing
+	}: {
+		piece: Piece;
+		/** When the entries were last checked matters only to those who keep them. */
+		editing: boolean;
+	} = $props();
 
 	const FACT_ICONS: Record<Exclude<keyof typeof t.piece.info, 'notes'>, IconName> = {
 		duration: 'clock',
@@ -17,7 +24,7 @@
 	};
 	const info = $derived(
 		(Object.keys(t.piece.info) as (keyof typeof t.piece.info)[])
-			.filter((key) => key !== 'notes')
+			.filter((key) => key !== 'notes' && (editing || key !== 'reviewedAt'))
 			.map((key) => ({ key, label: t.piece.info[key], value: piece.info[key], icon: FACT_ICONS[key as keyof typeof FACT_ICONS] }))
 			.filter((item) => item.value)
 	);
@@ -29,7 +36,7 @@
 		{#each info as item (item.key)}
 			<!-- The icon belongs to the label, so the list keeps only labels and values (for screen readers). -->
 			<div class="detail">
-				<dt><span class="detail-icon" aria-hidden="true"><Icon name={item.icon} size={18} /></span>{item.label}</dt>
+				<dt><span class="detail-icon" aria-hidden="true"><Icon name={item.icon} size={16} /></span>{item.label}</dt>
 				<dd>{item.value}</dd>
 			</div>
 		{/each}
@@ -56,68 +63,48 @@
 {/if}
 
 <style>
-	/* The facts under the banner, a cell each with hairlines between them, like the parts below. */
-	/* Cells grow to fill their row, so a last row with fewer facts spans the whole width too. */
+	/* The facts as one quiet line under the banner, each value after its label. */
 	.details {
 		display: flex;
 		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-5);
 		margin: 0;
+		padding: var(--space-3) var(--space-5);
 	}
 
 	.detail {
-		position: relative;
-		display: grid;
-		/* Two to a row even on a phone, so the facts stay a short block. */
-		flex: 1 1 150px;
-		align-content: center;
-		gap: 1px;
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
 		min-width: 0;
-		min-height: 64px;
-		padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 36px + var(--space-3));
-		box-shadow:
-			0 1px 0 var(--hairline),
-			1px 0 0 var(--hairline);
-	}
-
-	.detail-icon {
-		position: absolute;
-		top: 50%;
-		left: var(--space-4);
-		transform: translateY(-50%);
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 36px;
-		height: 36px;
-		border-radius: var(--radius-control);
-		background: var(--accent-soft);
-		color: var(--accent);
 	}
 
 	.detail dt {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
 		color: var(--text-muted);
-		font-size: var(--text-2xs);
-		font-weight: 650;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
+		font-size: var(--text-sm);
+	}
+
+	.detail-icon {
+		display: grid;
+		color: var(--accent);
 	}
 
 	.detail dd {
 		margin: 0;
+		font-size: var(--text-md);
 		font-weight: 600;
 		overflow-wrap: anywhere;
 	}
 
-	/* A medley's songs: a cell across the whole card, the songs flowing in one paragraph with
+	/* A medley's songs: a block across the whole card, the songs flowing in one paragraph with
 	   dots between them, each composer quieter after its title. */
 	.detail.songs {
+		display: grid;
 		flex-basis: 100%;
-		align-content: start;
-	}
-
-	.detail.songs .detail-icon {
-		top: var(--space-3);
-		transform: none;
+		gap: 2px;
 	}
 
 	.songs .count {

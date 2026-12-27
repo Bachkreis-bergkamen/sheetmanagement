@@ -3,7 +3,6 @@ import type { Texts } from '../types.ts';
 export const pieceNotes: Texts['pieceNotes'] = {
 	title: 'Notes from rehearsals',
 	earlier: 'Notes for earlier concerts',
-	none: 'No notes yet, e.g. cuts, repeats or bowings.',
 	add: 'Add a note',
 	text: 'Note',
 	textHint: 'e.g. "jump from bar 40 to 88" or "no repeat"',
