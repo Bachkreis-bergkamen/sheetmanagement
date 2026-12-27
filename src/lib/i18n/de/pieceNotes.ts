@@ -1,7 +1,6 @@
 export const pieceNotes = {
 	title: 'Hinweise aus den Proben',
 	earlier: 'Hinweise zu früheren Konzerten',
-	none: 'Noch keine Hinweise, z. B. Sprünge, Wiederholungen oder Striche.',
 	add: 'Hinweis hinzufügen',
 	text: 'Hinweis',
 	textHint: 'z. B. „Sprung von Takt 40 nach 88“ oder „ohne Wiederholung“',

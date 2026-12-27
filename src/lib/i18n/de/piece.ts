@@ -19,10 +19,14 @@ export const piece = {
 		key: 'Stimmung',
 		all: 'Alle',
 		voice: (n: number) => `Stimme ${n}`,
-		elsewhere: (key: string, keys: string[]) => `nicht in ${key}, nur in ${keys.join(' und ')}`
+		elsewhere: (key: string, keys: string[]) => `nicht in ${key}, nur in ${keys.join(', ').replace(/, (?=[^,]*$)/, ' und ')}`
 	},
+	/** Opens the other parts, for whoever has one of their own. */
+	allParts: (n: number) => (n === 1 ? 'Alle Stimmen (1)' : `Alle ${n} Stimmen zeigen`),
 	/** The side column: upcoming dates, where it was played, related pieces. */
 	about: 'Zum Stück',
+	/** The folded card with the Besetzung, past concerts and related pieces. */
+	more: 'Mehr zum Stück',
 	upcoming: 'Demnächst',
 	recording: 'Hörbeispiel',
 	recordings: 'Hörbeispiele',
@@ -90,6 +94,8 @@ export const piece = {
 	driveHint: 'Öffnet sich in Google Drive (Zugriff auf den Noten-Ordner nötig).',
 	portrait: (name: string) => `Porträt von ${name}`,
 	portraitCredit: 'Bild: Wikimedia Commons',
+	/** Names author and licence, as the free licences ask for it. */
+	pictureCredit: (author: string | undefined, licence: string | undefined) => `Bild: ${[author, licence, 'Wikimedia Commons'].filter(Boolean).join(', ')}`,
 	/** A film's title logo or an icon for it (#312). */
 	filmPicture: (film: string) => `Bild zum Film ${film}`,
 	musicalPicture: (musical: string) => `Bild zum Musical ${musical}`,

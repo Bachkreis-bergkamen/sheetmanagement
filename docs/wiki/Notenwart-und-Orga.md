@@ -33,6 +33,15 @@ Alles zum Pflegen eines Stücks liegt hinter **Bearbeiten** auf seiner Seite, in
 
 Hochladen und Umbenennen gehen nur, wenn die App in Drive schreiben darf. Sonst sagt sie es, und du machst es in Drive.
 
+### Flexible Besetzung (Stimme 1 bis 5)
+
+Eine Datei pro Stimme und Stimmung genügt: **Titel - Stimme 3 in Es**. Wer welche Stimme spielt, steht einmal für das ganze Orchester in einer Tabelle (`flexVoices` in der Konfiguration), je Instrument mit der Stimmung und den Stimmen in der Reihenfolge, in der sie infrage kommen. Fehlt die erste, nimmt die App die nächste, die es in dieser Stimmung gibt.
+
+- Eine Datei, die das Instrument nennt (**Tenor-Saxophon IV**, **Stimme 4 in C: Viola**), geht vor.
+- Soll jemand eine andere Stimme spielen, teilst du sie beim Stück unter **Noten** bei **Stimmenzuteilung** zu, zum Beispiel **Stimme 2**. Die Stimmung ergibt sich aus dem Instrument.
+- In der Besetzung steht **Stimme 1 bis 5**. Eine Stimme ist da, sobald es sie in einer Stimmung gibt.
+- Auf der Seite des Stücks stehen die Stimmen untereinander, darüber ein Umschalter für die Stimmung.
+
 ### Schiefe und unsaubere Scans
 
 Beim Stück unter **Bearbeiten → Noten**. Was man mit einer einzelnen Datei machen kann, steht im Menü **⋯** neben ihr:
