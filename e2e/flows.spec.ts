@@ -217,8 +217,9 @@ test('a YouTube link is saved clean (#133)', async ({ page }) => {
 	await expect(page.getByText('Vorschlag (Video) – stimmt das?')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/\/stuecke\/demo-egmont(\?|$)/);
-	// The tile leads to the Hörbeispiel card on the page, where the clean link plays (#479).
-	await expect(page.getByRole('link', { name: /Hörbeispiel/ })).toHaveAttribute('href', '#hoerbeispiel');
+	// The button leads to the Hörbeispiel under its tab, where the clean link plays (#479).
+	await page.getByRole('button', { name: 'Anhören' }).click();
+	await expect(page.locator('#hoerbeispiel')).toBeVisible();
 	const card = page.locator('#hoerbeispiel');
 	await expect(card.getByRole('link', { name: 'Auf YouTube öffnen' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
 });

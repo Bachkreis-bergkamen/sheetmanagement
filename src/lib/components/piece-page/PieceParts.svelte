@@ -34,11 +34,10 @@
 	const groups = $derived(groupParts(shown));
 	/** Some of them open in Google Drive, which needs access to the folder; PDFs open in the app. */
 	const inDrive = $derived(shown.some((part) => part.status !== 'missing' && !part.url.startsWith('/')));
-	const manage = $derived(`/stuecke/${encodeURIComponent(piece.id)}/noten`);
 
 	// Whoever has a part of their own opens it at the top of the page: the others wait behind one tap.
-	// Those who look after the sheet music, and everyone else, see all of them.
-	const folded = $derived(!data.canManageMusic && data.mine.some((part) => part.status !== 'missing'));
+	// Everyone else sees all of them.
+	const folded = $derived(data.mine.some((part) => part.status !== 'missing'));
 	const mineIds = $derived(new Set(data.mine.map((part) => part.id)));
 	// A part someone reported gets a quiet word beside its name, nothing louder.
 	const reported = $derived(new Map(data.reports.open.filter((report) => report.fileId).map((report) => [report.fileId, report])));
@@ -93,18 +92,8 @@
 {#if groups.length}
 <!-- All parts in one card, the families as quiet heads inside it, so the eye reads one list. -->
 <section class="block" aria-labelledby="parts-title">
-	<div class="head">
-		<h2 class="ui-label" id="parts-title">{t.piece.partsTitle}</h2>
-		<div class="ui-actions">
-			{#if piece.folderUrl}<a href={piece.folderUrl} target="_blank" rel="noopener noreferrer nofollow"><Icon name="folder" size={16} />{t.piece.folder}</a>{/if}
-			{#if data.canManageMusic}
-				<a href={manage}><Icon name="edit" size={16} />{t.piece.manageMusic}</a>
-			{:else if data.canAssign}
-				<a href="{manage}#zuteilung"><Icon name="parts" size={16} />{t.piece.assignParts}</a>
-			{/if}
-		</div>
-	</div>
-	{#if gaps > 0}<p class="gaps"><Icon name="alert" size={16} />{t.piece.missingSummary(gaps)}</p>{/if}
+	<h2 class="sr-only" id="parts-title">{t.piece.partsTitle}</h2>
+	{#if gaps > 0 && data.canManageMusic}<p class="gaps"><Icon name="alert" size={16} />{t.piece.missingSummary(gaps)}</p>{/if}
 	<svelte:element this={folded ? 'details' : 'div'} class="parts-card" class:ui-disclosure={folded}>
 	{#if folded}<summary>{t.piece.allParts(shown.filter((part) => part.status !== 'missing' && part.kind !== 'audio').length)}</summary>{/if}
 	{#each groups as group (`${current?.key}:${group.key}`)}
@@ -124,6 +113,7 @@
 			{/each}
 		</ul>
 	{/each}
+	{#if piece.folderUrl}<a class="folder" href={piece.folderUrl} target="_blank" rel="noopener noreferrer nofollow"><Icon name="folder" size={16} />{t.piece.folder}</a>{/if}
 	</svelte:element>
 	{#if inDrive}<p class="hint">{t.piece.driveHint}</p>{/if}
 </section>
@@ -149,19 +139,6 @@
 <style>
 	.block {
 		margin-bottom: var(--space-4);
-	}
-
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0 var(--space-4);
-		margin: 0 var(--space-1) var(--space-2);
-	}
-
-	.head .ui-label {
-		margin: 0;
 	}
 
 	.gaps {
@@ -269,6 +246,17 @@
 		padding: var(--space-2) var(--space-4);
 	}
 
+	.folder {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: var(--tap);
+		padding: 0 var(--space-4);
+		border-top: 1px solid var(--hairline);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+
 	.group-head {
 		margin: 0;
 		padding: var(--space-3) var(--space-4) var(--space-1);
@@ -286,7 +274,7 @@
 	.parts {
 		display: grid;
 		/* Two columns only where each still holds a long name, its line under it and the buttons. */
-		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(max(300px, 34%), 1fr));
 		margin: 0 0 -1px;
 		padding: 0;
 		list-style: none;

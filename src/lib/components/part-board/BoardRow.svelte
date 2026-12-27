@@ -1,8 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import * as t from '#lib/i18n/texts.ts';
+	import { glyphOf } from '#lib/music/instrument-glyph.ts';
 	import type { BoardSlot } from '#lib/music/part-board.ts';
 	import Icon from '../Icon.svelte';
+	import InstrumentGlyph from '../InstrumentGlyph.svelte';
 	import BoardTag from './BoardTag.svelte';
 
 	/** One part of the Besetzung: the files that fill it, or a place to drop one. */
@@ -28,6 +30,8 @@
 	/** A single real file is replaced from its own menu; otherwise the row takes the upload. */
 	const uploads = $derived(slot.files.length !== 1 || slot.files[0].status === 'missing');
 	const unfilled = $derived(slot.files.every((file) => file.status === 'missing'));
+	/** The instrument's drawing: "Solo Geige 2" is a violin. */
+	const glyph = $derived(slot.kind === 'partitur' ? 'score' : glyphOf(slot.text.replace(/^Solo\s+/, '').replace(/\s+\d.*$/, '')));
 	let over = $state(false);
 </script>
 
@@ -49,6 +53,7 @@
 	}}
 >
 	<div class="slot">
+		<span class="glyph" class:unfilled aria-hidden="true"><InstrumentGlyph {glyph} size={20} /></span>
 		<strong>{slot.text}</strong>
 		{#if empty && slot.shared.length}
 			<BoardTag>{b.sharedFrom(slot.shared.map((file) => file.label).join(', '))}</BoardTag>
@@ -100,11 +105,26 @@
 	}
 	.slot {
 		display: flex;
-		flex: 0 0 11rem;
+		flex: 0 0 13rem;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1) var(--space-2);
 		min-width: 0;
+	}
+	/* The same tile as on the piece's page; grey while nothing is there to play from. */
+	.glyph {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 32px;
+		height: 32px;
+		border-radius: var(--radius-s);
+		background: var(--accent-soft);
+		color: var(--accent);
+	}
+	.glyph.unfilled {
+		background: var(--surface-2);
+		color: var(--text-muted);
 	}
 	ul {
 		display: grid;
@@ -130,6 +150,10 @@
 		}
 		.slot {
 			flex-basis: 100%;
+		}
+		/* Under the name, not under the drawing. */
+		ul {
+			margin-left: calc(32px + var(--space-2));
 		}
 		.row-actions {
 			margin-left: calc(var(--space-2) * -1);

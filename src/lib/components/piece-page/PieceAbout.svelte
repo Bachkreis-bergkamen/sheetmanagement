@@ -1,16 +1,15 @@
 <script lang="ts">
 	import { manyComposers } from '#lib/repertoire/contents.ts';
 	import * as t from '#lib/i18n/texts.ts';
-	import ConcertRow from '../ConcertRow.svelte';
-	import EventRow from '../EventRow.svelte';
 	import FactsText from '../FactsText.svelte';
 	import OrchestraSeating from '../OrchestraSeating.svelte';
 	import RecordingCard from '../RecordingCard.svelte';
 	import YoutubePlayer from '../YoutubePlayer.svelte';
+	import PieceDetails from './PieceDetails.svelte';
 	import type { PieceData } from './types.ts';
 
-	/** Beside the parts, only to know: how it sounds, where it's played next, its background, where it was, what else there is. */
-	let { data }: { data: PieceData } = $props();
+	/** What one may want to know: how it sounds, its background, its details, and what else there is by the composer. */
+	let { data, editing }: { data: PieceData; editing: boolean } = $props();
 
 	const piece = $derived(data.piece);
 </script>
@@ -29,7 +28,8 @@
 	</ul>
 {/snippet}
 
-<aside aria-label={t.piece.about}>
+<div class="about">
+<div>
 	{#if piece.recordings.length || piece.audio.length}
 		<!-- To hear and watch: one chip per movement, section or version, from "Hörbeispiel"; audio files from the folder below. -->
 		<section class="block" id="hoerbeispiel" aria-labelledby="hoerbeispiel-title">
@@ -56,18 +56,6 @@
 		</section>
 	{/if}
 
-	{#if data.upcoming.length}
-		<!-- Where the piece is next: the concert it's played at and the rehearsals that plan it. -->
-		<section class="block">
-			<h2 class="ui-label">{t.piece.upcoming}</h2>
-			<ul class="ui-list">
-				{#each data.upcoming as event (event.id)}
-					<li><EventRow {event} /></li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
-
 	{#if piece.facts.paragraphs.length}
 		<!-- Background (#411): where it comes from, stories to tell; what the Moderation and the Programmheft print. -->
 		<section class="block" aria-labelledby="facts-title">
@@ -76,10 +64,13 @@
 		</section>
 	{/if}
 
-	<!-- To look up now and then: closed until asked for, one card instead of four blocks. -->
-	<section class="block" aria-labelledby="more-title">
-		<h2 class="ui-label" id="more-title">{t.piece.more}</h2>
+</div>
+
+<div>
+	<section class="block" aria-labelledby="details-title">
+		<h2 class="ui-label" id="details-title">{t.piece.details}</h2>
 		<div class="ui-card more">
+			<PieceDetails {piece} {editing} picture={data.banner.picture} />
 			{#if piece.besetzung.voices.length}
 				<!-- The Besetzung as a seating plan (#249). -->
 				<details class="ui-disclosure">
@@ -88,18 +79,6 @@
 						<OrchestraSeating voices={piece.besetzung.voices} missing={piece.besetzung.missing} score={piece.besetzung.score} soloists={piece.besetzung.soloists} />
 					</div>
 				</details>
-			{/if}
-			{#if data.playedAt.length}
-				<details class="ui-disclosure">
-					<summary>{t.piece.playedAt} <span class="muted">{data.playedAt.length}</span></summary>
-					<ul class="ui-list concerts">
-						{#each data.playedAt as concert (concert.id)}
-							<li><ConcertRow {concert} /></li>
-						{/each}
-					</ul>
-				</details>
-			{:else}
-				<p class="quiet">{data.sheet === 'ok' ? t.piece.playedAtNone : t.piece.playedAtNoSheet}</p>
 			{/if}
 			{#if data.otherVersions.length}
 				<details class="ui-disclosure">
@@ -115,9 +94,25 @@
 			{/if}
 		</div>
 	</section>
-</aside>
+</div>
+</div>
 
 <style>
+	.about {
+		display: grid;
+		gap: 0 var(--space-6);
+	}
+
+	.about > div {
+		min-width: 0;
+	}
+
+	@media (min-width: 880px) {
+		.about {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
 	.ours {
 		display: grid;
 		gap: var(--space-3);
@@ -172,17 +167,6 @@
 
 	.more details[open] {
 		padding-bottom: var(--space-4);
-	}
-
-	.concerts {
-		box-shadow: none;
-	}
-
-	.quiet {
-		margin: 0;
-		padding: var(--space-4) 0;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
 	}
 
 	.block {

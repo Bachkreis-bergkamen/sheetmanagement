@@ -27,13 +27,6 @@
 	const shown = $derived(failed === piece.id || !picture.value || (!picture.value.film && !picture.value.portrait) ? null : picture.value);
 	/** The same picture, large and out of focus, colours the banner; a logo or an icon has too little of its own for that. */
 	const backdrop = $derived(shown && !shown.film ? shown.portrait?.src : undefined);
-	const credit = $derived(
-		!shown
-			? null
-			: shown.film
-				? { href: shown.film.source, text: shown.film.kind === 'icon' ? t.piece.iconCredit : t.piece.portraitCredit }
-				: { href: shown.portrait!.source, text: t.piece.pictureCredit(shown.portrait!.author, shown.portrait!.licence) }
-	);
 </script>
 
 <header class="hero">
@@ -50,11 +43,10 @@
 	{/if}
 	<div class="title"><h1>{piece.title}</h1></div>
 	<div class="facts">
-		<span>{piece.status === 'none' ? t.pieces.status.none : t.pieces.parts(piece.partCount)}</span>
+		<span>{piece.status === 'none' ? t.pieces.status.none : [t.pieces.parts(piece.partCount), piece.info.duration && t.piece.lasts(piece.info.duration)].filter(Boolean).join(' · ')}</span>
 		{#each piece.programs as program (program)}<span class="pill"><Icon name="music" size={14} />{program}</span>{/each}
 		{#if piece.category}<span class="pill">{piece.category}</span>{/if}
 	</div>
-	{#if credit}<a class="credit" href={credit.href} target="_blank" rel="noopener noreferrer">{credit.text}</a>{/if}
 </header>
 
 <style>
@@ -66,8 +58,7 @@
 		grid-template-areas:
 			'cover eyebrow'
 			'cover facts'
-			'title title'
-			'credit credit';
+			'title title';
 		gap: var(--space-2) var(--space-4);
 		padding: var(--space-5);
 		background: linear-gradient(115deg, var(--hero-from) 35%, var(--hero-to));
@@ -117,21 +108,6 @@
 		opacity: 0.92;
 	}
 
-	/* Only for whoever looks for it, but always there: some licences ask for it. */
-	.credit {
-		grid-area: credit;
-		justify-self: start;
-		max-width: 100%;
-		color: inherit;
-		font-size: var(--text-2xs);
-		opacity: 0.85;
-		overflow-wrap: anywhere;
-	}
-
-	.credit:hover {
-		text-decoration: underline;
-	}
-
 	@media (min-width: 640px) {
 		.hero {
 			grid-template-columns: 200px minmax(0, 1fr);
@@ -140,18 +116,13 @@
 				'cover eyebrow'
 				'cover title'
 				'cover facts'
-				'cover credit';
+				'cover .';
 			gap: var(--space-2) var(--space-6);
 			padding: var(--space-6);
 		}
 
 		.title {
 			margin-top: 0;
-		}
-
-		.credit {
-			align-self: end;
-			justify-self: end;
 		}
 	}
 

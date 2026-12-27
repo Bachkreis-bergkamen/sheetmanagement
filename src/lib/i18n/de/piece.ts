@@ -1,5 +1,5 @@
 export const piece = {
-	details: 'Details',
+	details: 'Angaben',
 	/** The member's own parts at the top of the page (#216). */
 	yourPart: (part: string) => `Deine Stimme: ${part}`,
 	alsoPart: (part: string) => `Auch: ${part}`,
@@ -10,16 +10,15 @@ export const piece = {
 	editShort: 'Bearbeiten',
 	/** The organisers' pages of a piece, as tabs. */
 	tabs: { label: 'Stück bearbeiten', details: 'Angaben', music: 'Noten', print: 'Drucken' },
-	manageMusic: 'Noten verwalten',
-	assignParts: 'Stimmen zuteilen',
 	/** Over the one card with all parts. */
 	partsTitle: 'Stimmen',
 	/** Opens the other parts, for whoever has one of their own. */
 	allParts: (n: number) => (n === 1 ? 'Alle Stimmen (1)' : `Alle ${n} Stimmen zeigen`),
-	/** The side column: upcoming dates, where it was played, related pieces. */
-	about: 'Zum Stück',
-	/** The folded card with the Besetzung, past concerts and related pieces. */
-	more: 'Mehr zum Stück',
+	/** The page's tabs, one subject at a time. */
+	views: { label: 'Bereiche des Stücks', music: 'Noten', about: 'Zum Stück', concerts: 'Konzerte' },
+	listen: 'Anhören',
+	/** After the part count in the banner. */
+	lasts: (length: string) => `${length} Min.`,
 	upcoming: 'Demnächst',
 	recording: 'Hörbeispiel',
 	recordings: 'Hörbeispiele',
@@ -68,7 +67,6 @@ export const piece = {
 	/** "Weitere Werke von …" for a medley: by any of its composers. */
 	moreByAny: 'Weitere Werke dieser Komponisten',
 	again: 'Wieder spielen',
-	againMine: 'Möchte ich wieder spielen',
 	againHint: 'Zeigt der Programmplanung, dass du das Stück gern wieder spielen würdest. Nochmal klicken nimmt es zurück.',
 	againPlanned: 'Ist für ein Programm vorgemerkt.',
 	allBy: (composer: string) => `Alle Werke von ${composer}`,
@@ -86,12 +84,13 @@ export const piece = {
 	},
 	driveHint: 'Öffnet sich in Google Drive (Zugriff auf den Noten-Ordner nötig).',
 	portrait: (name: string) => `Porträt von ${name}`,
-	portraitCredit: 'Bild: Wikimedia Commons',
+	portraitCredit: 'Wikimedia Commons',
+	picture: 'Bild',
 	/** Names author and licence, as the free licences ask for it. */
-	pictureCredit: (author: string | undefined, licence: string | undefined) => `Bild: ${[author, licence, 'Wikimedia Commons'].filter(Boolean).join(', ')}`,
+	pictureCredit: (author: string | undefined, licence: string | undefined) => [author, licence, 'Wikimedia Commons'].filter(Boolean).join(', '),
 	/** A film's title logo or an icon for it (#312). */
 	filmPicture: (film: string) => `Bild zum Film ${film}`,
 	musicalPicture: (musical: string) => `Bild zum Musical ${musical}`,
 	bandPicture: (band: string) => `Logo von ${band}`,
-	iconCredit: 'Icon: Iconify'
+	iconCredit: 'Iconify'
 } as const;

@@ -32,7 +32,7 @@ export const loans = {
 	failed: 'Das konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.',
 	gone: 'Dieser Eintrag hat sich inzwischen geändert. Bitte die Seite neu laden.',
 	onPiece: 'Leihmaterial',
-	onPieceHint: 'Bitte nur mit Bleistift eintragen und pünktlich zurückgeben.',
+	onPieceHint: 'nur mit Bleistift eintragen',
 	manage: 'Alles Leihmaterial',
 	pastReturned: (n: number) => (n === 1 ? '1 zurückgegeben' : `${n} zurückgegeben`)
 } as const;
