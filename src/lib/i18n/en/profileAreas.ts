@@ -1,6 +1,8 @@
 import type { Texts } from '../types.ts';
 
 export const profileAreas: Texts['profileAreas'] = {
+	/** The rows by what they are about, as headings. */
+	groups: { orchestra: 'In the orchestra', app: 'Set up the app', practice: 'Practice and your year', account: 'Account' },
 	sections: {
 		about: 'About you',
 		aboutLead: 'What you play and whether you are taking part right now. Your parts and the seating follow from this.',

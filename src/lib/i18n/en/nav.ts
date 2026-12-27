@@ -25,9 +25,7 @@ export const nav: Texts['nav'] = {
 	gaps: 'Missing parts',
 	naming: 'File names',
 	admin: 'Members & rights',
-	setup: 'Set up data',
 	settings: 'Settings',
-	status: 'Status',
 	polls: 'Date polls',
 	trips: 'Trips',
 	album: 'Photos',
@@ -36,13 +34,24 @@ export const nav: Texts['nav'] = {
 	details: 'Complete details',
 	chronicle: 'History',
 	drills: 'Practice room',
+	/** What a page is for, under its name in the "Mehr" menu. */
+	about: {
+		'/stuecke': 'Every piece with every part',
+		'/ueben': 'Small exercises for every day',
+		'/chronik': 'Every concert since the beginning',
+		'/wuensche': 'Suggest pieces and ideas',
+		'/termine': 'Find a date together',
+		'/fahrten': 'Sign up, the plan and what to pack',
+		'/fotos': 'Pictures and memories',
+		'/kummerkasten': 'Write to the leaders anonymously',
+		'/eltern': 'Everything about your children'
+	} as Record<string, string>,
 	menu: 'All pages',
 	close: 'Close menu',
 	crumbs: 'Breadcrumbs',
 	groups: { musik: 'Rehearsals & music', mitmachen: 'Take part', pflege: 'Music upkeep', mitglieder: 'Members', verwaltung: 'Orchestra & app', eltern: 'Parents' },
 	/** The organisers' area in the tab bar, the header and "Mehr" (#185). */
 	organise: 'Admin',
-	workspace: 'Area',
 	/** After a tab's count, for screen readers: "Reports 1 open". */
 	open: 'open',
 	skip: 'Skip to content',

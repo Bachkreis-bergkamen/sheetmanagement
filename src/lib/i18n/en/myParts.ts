@@ -1,6 +1,11 @@
 import type { Texts } from '../types.ts';
 
 export const myParts: Texts['myParts'] = {
+	/** At each piece: brings out the practice list, asking for a rehearsal and reporting a problem. */
+	actions: 'More',
+	less: 'Less',
+	moreFor: (piece: string) => `More for “${piece}”`,
+	lessFor: (piece: string) => `Less for “${piece}”`,
 	title: 'My parts',
 	lead: 'Your parts, in programme order.',
 	empty: 'After signing in you find your parts for every concert here.',

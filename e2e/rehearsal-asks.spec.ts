@@ -3,7 +3,8 @@ import { expect, expectAccessible, open, resetDemo, switchRole, test } from './d
 test('a member asks for a piece to be rehearsed, and the rehearsal plan counts it without a name (#615)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
 	await open(page, '/meine-noten');
-	const piece = page.locator('li.piece').filter({ hasText: 'Nachtmusik' }).filter({ has: page.getByRole('button', { name: 'Bitte proben' }) }).last();
+	const piece = page.locator('li.piece').filter({ hasText: 'Nachtmusik' }).last();
+	await piece.getByRole('button', { name: /^Mehr zu/ }).click();
 	await piece.getByRole('button', { name: 'Bitte proben' }).click();
 	const dialog = page.getByRole('dialog', { name: /Bitte proben/ });
 	await dialog.getByLabel('Welche Stelle?').fill('ab Takt 40');

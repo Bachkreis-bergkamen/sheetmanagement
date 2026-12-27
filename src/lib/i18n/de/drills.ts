@@ -392,6 +392,8 @@ export const drills = {
 	treeLink: 'Dein Übebaum und deine Übezeit',
 	stages: ['Grundlagen', 'Hören und Halten', 'Lesen und Spielen', 'Zusammenspiel'] as string[],
 	stageOpen: (open: number, of: number) => (open === of ? 'alles freigeschaltet' : `${open} von ${of} freigeschaltet`),
+	/** The fold with the stages where nothing is open yet. */
+	later: (n: number) => (n === 1 ? 'Später: noch 1 Übung' : `Später: noch ${n} Übungen`),
 	stagesLabel: 'Deine Stufen',
 	progress: 'Dein Stand',
 	locked: 'Noch gesperrt',

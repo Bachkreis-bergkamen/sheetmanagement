@@ -388,6 +388,8 @@ export const drills: Texts['drills'] = {
 	} as Record<string, string>,
 	stages: ['Basics', 'Hearing and holding', 'Reading and playing', 'Playing together'],
 	stageOpen: (open: number, of: number) => (open === of ? 'all unlocked' : `${open} of ${of} unlocked`),
+	/** The fold with the stages where nothing is open yet. */
+	later: (n: number) => (n === 1 ? 'Later: 1 more drill' : `Later: ${n} more drills`),
 	stagesLabel: 'Your stages',
 	progress: 'Your progress',
 	locked: 'Still locked',

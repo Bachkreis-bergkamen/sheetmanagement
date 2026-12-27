@@ -1,8 +1,6 @@
 /** "Bitte proben" (#615): asked on "Meine Noten", counted on the rehearsal plan. */
 export const rehearsalAsks = {
 	ask: 'Bitte proben',
-	/** On a phone, beside the part. */
-	short: 'Proben',
 	/** The button once asked, with the passage if there is one. */
 	asked: (passage: string) => (passage ? `Probenwunsch: ${passage}` : 'Probenwunsch'),
 	title: (piece: string) => `Bitte proben: ${piece}`,

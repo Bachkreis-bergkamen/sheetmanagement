@@ -1,4 +1,9 @@
 export const myParts = {
+	/** At each piece: brings out the practice list, asking for a rehearsal and reporting a problem. */
+	actions: 'Mehr',
+	less: 'Weniger',
+	moreFor: (piece: string) => `Mehr zu „${piece}“`,
+	lessFor: (piece: string) => `Weniger zu „${piece}“`,
 	title: 'Meine Noten',
 	lead: 'Deine Stimmen, in Programmreihenfolge.',
 	empty: 'Nach der Anmeldung findest du hier deine Stimmen für jedes Konzert.',

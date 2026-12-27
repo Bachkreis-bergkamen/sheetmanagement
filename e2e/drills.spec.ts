@@ -10,7 +10,8 @@ test('a round of note reading: full screen, an answer, and the overview knows it
 	await expectAccessible(page);
 
 	// What's still locked is one line, with what's missing; a tap opens it (#626).
-	const locked = page.locator('details').filter({ hasText: 'Intervalle' }).first();
+	await page.getByText(/^Später: noch \d+ Übungen$/).click();
+	const locked = page.locator('li > details').filter({ hasText: 'Intervalle' }).first();
 	await expect(locked).toContainText(/noch \d+ Tonarten/);
 	await locked.locator('summary').click();
 	await expect(locked.getByText(/Tonarten sicher \(jetzt \d+\)/)).toBeVisible();

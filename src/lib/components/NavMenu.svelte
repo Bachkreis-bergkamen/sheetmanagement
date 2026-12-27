@@ -95,7 +95,8 @@
 									aria-current={item.href === current ? 'page' : undefined}
 									onclick={() => (open = false)}
 								>
-									<span class="icon"><Icon name={item.icon} size={18} /></span>{item.label}
+									<span class="icon"><Icon name={item.icon} size={18} /></span>
+									<span class="entry">{item.label}{#if t.nav.about[item.href]}<small>{t.nav.about[item.href]}</small>{/if}</span>
 								</a>
 							</li>
 						{/each}
@@ -149,7 +150,7 @@
 		right: max(var(--space-4), calc((100vw - var(--content-width)) / 2 + var(--space-4)));
 		display: grid;
 		gap: var(--space-4);
-		width: min(500px, calc(100vw - 2 * var(--space-4)));
+		width: min(640px, calc(100vw - 2 * var(--space-4)));
 		max-height: calc(100dvh - var(--header-height) - var(--space-5));
 		padding: var(--space-5);
 		overflow-y: auto;
@@ -186,12 +187,24 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
-		min-height: 40px;
+		min-height: var(--tap);
 		padding: var(--space-1) var(--space-2);
 		margin: 0 calc(-1 * var(--space-2));
 		border-radius: var(--radius-control);
 		font-weight: 500;
 		transition: background var(--fast) var(--ease);
+	}
+
+	.entry {
+		display: grid;
+		min-width: 0;
+		line-height: 1.3;
+	}
+
+	.entry small {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+		font-weight: 400;
 	}
 
 	.icon {
@@ -278,8 +291,14 @@
 			padding: var(--space-4);
 		}
 
+		/* One column: a big row per page, nothing side by side to mistap. */
 		.groups {
+			grid-template-columns: minmax(0, 1fr);
 			gap: var(--space-4);
+		}
+
+		.groups a {
+			min-height: 52px;
 		}
 
 		.in-tabbar {

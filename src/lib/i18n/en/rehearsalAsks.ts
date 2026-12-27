@@ -1,8 +1,6 @@
 /** "Please rehearse" (#615): asked on "My parts", counted on the rehearsal plan. */
 export const rehearsalAsks = {
 	ask: 'Please rehearse',
-	/** On a phone, beside the part. */
-	short: 'Rehearse',
 	/** The button once asked, with the passage if there is one. */
 	asked: (passage: string) => (passage ? `Asked to rehearse: ${passage}` : 'Asked to rehearse'),
 	title: (piece: string) => `Please rehearse: ${piece}`,

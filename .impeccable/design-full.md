@@ -315,6 +315,13 @@ The places of a trip in their order down a dotted line (2px dotted Pencil Line),
 ### Folding lists
 A page of several forms to fill in once (a trip's lists) folds each into a card: a 64px summary row with a 36px status circle (amber tint for still to do, soft gold for taken over from last time, solid OK with a tick for done), the title, a one-line status and the drawn chevron. Only the first unfinished one is open; saving one closes it to a tick and opens the next. A progress bar with "2 von 6 ausgefüllt" sits under the page title.
 
+### Calm by default
+Many members are older and not at home in apps, so a page shows what most people came for and folds the rest away. Nothing is removed; it is one tap further, always in the same place.
+- **One main action per row.** On "Meine Noten" each piece offers its part to open. The practice list, "Bitte proben" and reporting a problem wait behind "Mehr"; what is already set (on the list, asked for) stays in view.
+- **One list instead of many cards.** On the start page everything besides the dates is a row of "Außerdem" (`StartNews.svelte`), three at once and the rest on request. A new idea for the start page is a new row there, not a new card.
+- **One place for every page.** The "Mehr" menu lists them all, one big row each on a phone, with a line on what it's for (`t.nav.about`). The start page doesn't repeat it.
+- **Not yet is folded.** Drills nobody can start yet, and sharing while it's off, are one line each in the Übebereich.
+
 ### Small shared pieces
 These come from `src/app.css`, so a page never styles its own:
 - **The way back:** `<a class="back"><Icon name="back" size={18} />…</a>` above the page title. Pages inside a longer path use `Crumbs.svelte`, which looks the same on phones.

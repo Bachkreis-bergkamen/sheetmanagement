@@ -24,9 +24,7 @@ export const nav = {
 	gaps: 'Fehlende Stimmen',
 	naming: 'Dateinamen',
 	admin: 'Mitglieder & Rechte',
-	setup: 'Daten einrichten',
 	settings: 'Einstellungen',
-	status: 'Status',
 	polls: 'Terminumfragen',
 	trips: 'Fahrten',
 	album: 'Fotos',
@@ -35,13 +33,24 @@ export const nav = {
 	details: 'Angaben ergänzen',
 	chronicle: 'Chronik',
 	drills: 'Übebereich',
+	/** What a page is for, under its name in the "Mehr" menu. */
+	about: {
+		'/stuecke': 'Alle Stücke mit allen Stimmen',
+		'/ueben': 'Kleine Übungen für jeden Tag',
+		'/chronik': 'Alle Konzerte seit den Anfängen',
+		'/wuensche': 'Stücke und Ideen vorschlagen',
+		'/termine': 'Gemeinsam einen Termin finden',
+		'/fahrten': 'Anmelden, Plan und Packliste',
+		'/fotos': 'Bilder und Erinnerungen',
+		'/kummerkasten': 'Anonym an die Leitung schreiben',
+		'/eltern': 'Alles rund um deine Kinder'
+	} as Record<string, string>,
 	menu: 'Alle Seiten',
 	close: 'Menü schließen',
 	crumbs: 'Seitenpfad',
 	groups: { musik: 'Proben & Noten', mitmachen: 'Mitmachen', pflege: 'Noten pflegen', mitglieder: 'Mitglieder', verwaltung: 'Orchester & App', eltern: 'Eltern' },
 	/** The organisers' area in the tab bar, the header and "Mehr" (#185). */
 	organise: 'Verwaltung',
-	workspace: 'Bereich',
 	/** After a tab's count, for screen readers: "Meldungen 1 offen". */
 	open: 'offen',
 	skip: 'Zum Inhalt springen',
