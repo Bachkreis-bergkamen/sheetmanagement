@@ -118,4 +118,10 @@ describe('a file that was cut', () => {
 		expect(await splitsPage()).toEqual({ toPrepare: [], waiting: 0, proposals: [] });
 		expect(await sheetOf('pile')).toBeNull();
 	});
+
+	it('isn’t asked about again when Drive let nobody take it away', async () => {
+		await prepare('pile');
+		await finishSplit('carmen', 'pile', ['Percussion 1'], true);
+		expect((await splitsPage()).toPrepare.map(({ id }) => id)).toEqual(['timp']);
+	});
 });

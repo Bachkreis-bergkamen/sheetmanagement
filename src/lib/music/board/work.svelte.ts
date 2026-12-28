@@ -6,6 +6,12 @@ import type { Cut } from './split-plan.ts';
 
 const s = t.scanFix;
 
+/** Originals that belong to another Google account and so couldn't go to the bin: whether one is still in the folder, and what to tell. */
+export interface Leftover {
+	kept: boolean;
+	note: string;
+}
+
 /** What went wrong, as the server or Drive says it. */
 const messageOf = async (response: Response) => ((await response.json().catch(() => null)) as { message?: string } | null)?.message ?? t.pieceFolder.failed;
 
@@ -95,19 +101,22 @@ export class BoardWork {
 
 	/**
 	 * Cuts a file into parts and uploads them. A part may take the place of the file itself and, with
-	 * `replaces`, of another one. `bin`: the whole file goes to the bin once all parts are there.
+	 * `replaces`, of another one. `bin`: the whole file goes to the bin once all parts are there;
+	 * the answer says when it couldn't.
 	 */
-	async cut(file: { id: string; fileName: string }, cuts: (Cut & { replaces?: string })[], bin: boolean) {
+	async cut(file: { id: string; fileName: string }, cuts: (Cut & { replaces?: string })[], bin: boolean): Promise<Leftover> {
 		const source = await openPdf(await this.read(file));
 		const replaced: (string | undefined)[] = [];
 		for (const { part, pages, replaces } of cuts) replaced.push(await this.send(await cutPages(source, pages), part, `${part}.pdf`, [file.id, ...(replaces ? [replaces] : [])]));
-		if (bin) await this.binOriginals([file.id], replaced);
+		return bin ? this.binOriginals([file.id], replaced) : { kept: false, note: '' };
 	}
 
 	/** Bins the originals of a split or merge, except one a result was uploaded into (same name: a new revision of it). */
-	async binOriginals(ids: string[], replaced: (string | undefined)[]) {
+	async binOriginals(ids: string[], replaced: (string | undefined)[]): Promise<Leftover> {
 		const gone = ids.filter((id) => !replaced.includes(id));
-		if (gone.length) await this.post({ step: 'bin', fileIds: gone });
+		if (!gone.length) return { kept: false, note: '' };
+		const { aside = [], kept = [] } = await this.post<{ aside?: string[]; kept?: string[] }>({ step: 'bin', fileIds: gone });
+		return { kept: kept.length > 0, note: [...aside.map(t.pieceFolder.aside), ...kept.map(t.pieceFolder.kept)].join(' ') };
 	}
 
 	/** A file of the folder, to cut or join its pages. */

@@ -224,6 +224,15 @@ export function trashFile(client: GoogleClient, fileId: string): Promise<DriveFi
 	});
 }
 
+/** From one folder into another, for a file that may be changed but not binned. */
+export function moveFile(client: GoogleClient, fileId: string, from: string, to: string): Promise<DriveFile> {
+	return client.request<DriveFile>(`${FILES_URL}/${encodeURIComponent(fileId)}`, {
+		method: 'PATCH',
+		params: { removeParents: from, addParents: to, fields: 'id, name', supportsAllDrives: true },
+		body: {}
+	});
+}
+
 /** A file's content (e.g. a PDF), as a response to stream on. */
 export function downloadFile(client: GoogleClient, fileId: string, range?: string): Promise<Response> {
 	return client.fetchRaw(`${FILES_URL}/${encodeURIComponent(fileId)}`, { alt: 'media', supportsAllDrives: true }, range ? { range } : {});

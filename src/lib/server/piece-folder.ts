@@ -7,12 +7,13 @@ import { partBoard, type Board } from '#lib/music/part-board.ts';
 import { pieceFolderName } from '#lib/music/piece-name.ts';
 import { withoutStatusWord } from '#lib/music/status-word.ts';
 import { findPieceRow } from '#lib/repertoire/piece-edit.ts';
+import { readState, writeState } from './app-state.ts';
 import { getArchiveIndex, putInArchiveIndex } from './archive-index.ts';
 import { requireRight } from './auth/index.ts';
 import { canConnectDrive, driveAccount, driveAccountClient } from './drive-account.ts';
 import type { IndexedFile, IndexedPiece } from './drive-index.ts';
-import { GoogleApiError } from './google/client.ts';
-import { createFolder, createGoogleDoc, downloadRevision, isFolderLike, keepRevision, listChildren, liveFile, ORIGINAL, originalRevision, renameFile, sendUpload, startUpload, trashFile } from './google/drive.ts';
+import { GoogleApiError, type GoogleClient } from './google/client.ts';
+import { createFolder, createGoogleDoc, downloadRevision, isFolderLike, keepRevision, listChildren, liveFile, moveFile, ORIGINAL, originalRevision, renameFile, sendUpload, startUpload, trashFile } from './google/drive.ts';
 import { getLibrary, type LibraryPiece } from './library.ts';
 import { checkUploadNames, partOfName, slotName } from './naming.ts';
 import { getMusicConfig } from './repertoire.ts';
@@ -222,7 +223,7 @@ async function refreshPieceFolder(piece: LibraryPiece): Promise<IndexedPiece | u
 	const filled = entries.filter(
 		(entry) => entry.mimeType === GOOGLE_DOC && entry.name.endsWith(separator + status.missing) && pdfs.has(entry.name.slice(0, -(separator + status.missing).length).toLowerCase())
 	);
-	await Promise.all(filled.map((entry) => binFile(entry.id).catch((cause) => console.error('Moving a filled placeholder to the bin failed:', cause))));
+	await Promise.all(filled.map((entry) => binFile(entry.id, indexed.folderId).catch((cause) => console.error('Moving a filled placeholder to the bin failed:', cause))));
 	const gone = new Set(filled.map((entry) => entry.id));
 	const files: IndexedFile[] = entries
 		.filter((entry) => !gone.has(entry.id))
@@ -260,22 +261,48 @@ export async function addPlaceholder(locals: App.Locals, pieceId: string, part: 
 	return name;
 }
 
+/** What became of a file that was to go: in the bin, in the folder for sorted-out files, or still where it was. */
+type Gone = 'binned' | 'aside' | 'kept';
+
+const refused = (cause: unknown) => cause instanceof GoogleApiError && (cause.status === 403 || cause.status === 404);
+
 /**
  * Into the bin as whoever may do it. In a "My Drive" only a file's owner can bin it, and an editor
  * like the service account is refused: the connected account (the archive's owner, #193) bins
  * it. A file the service account owns itself (a "- FEHLT" placeholder it made) it bins itself.
+ * One that somebody else once uploaded neither may bin: it is moved out of the piece's folder instead.
  */
-async function binFile(fileId: string): Promise<void> {
+async function binFile(fileId: string, folderId: string): Promise<Gone> {
 	const owner = await driveAccountClient();
-	if (owner) {
+	for (const client of [owner, getGoogle().client]) {
+		if (!client) continue;
 		try {
-			await trashFile(owner, fileId);
-			return;
+			await trashFile(client, fileId);
+			return 'binned';
 		} catch (cause) {
-			if (!(cause instanceof GoogleApiError && (cause.status === 403 || cause.status === 404))) throw cause;
+			if (!refused(cause)) throw cause;
 		}
 	}
-	await trashFile(getGoogle().client, fileId);
+	if (!owner) return 'kept';
+	try {
+		await moveFile(owner, fileId, folderId, await asideFolder(owner));
+		return 'aside';
+	} catch (cause) {
+		if (!refused(cause)) throw cause;
+		console.error('Moving a file out of its piece folder was refused:', cause);
+		return 'kept';
+	}
+}
+
+const ASIDE = 'aside-folder';
+
+/** The connected account's own folder for sorted-out files, outside the archive; made when first needed. */
+async function asideFolder(owner: GoogleClient): Promise<string> {
+	const known = await readState(ASIDE, (value) => (typeof value === 'string' ? value : ''));
+	if (known && (await liveFile(owner, known))) return known;
+	const { id } = await createFolder(owner, t.pieceFolder.asideFolder, 'root');
+	await writeState(ASIDE, id);
+	return id;
 }
 
 /** The convention name of a part of the board ("Flöte 2", "Flöte 1 & 2"), or a 400 when the words name none. */
@@ -326,16 +353,23 @@ export async function assignFile(
 			}
 			return { name };
 		}
-		if (move.then === 'replace') await binFile(other.id);
-		else return { name, taken: other.fileName };
+		if (move.then !== 'replace') return { name, taken: other.fileName };
+		if ((await binFile(other.id, piece.detail.id)) === 'kept') throw new FolderError(409, t.pieceFolder.kept(other.fileName));
 	}
 	await renameFile(client, file.id, name);
 	return { name };
 }
 
-/** Moves files of the folder to the bin, after splitting or merging them; Drive keeps them there for 30 days. The caller reads the folder again (liveBoard). */
-export async function binFiles(locals: App.Locals, pieceId: string, fileIds: string[]): Promise<void> {
+/**
+ * Moves files of the folder to the bin, after splitting or merging them; Drive keeps them there for 30 days.
+ * Answers with the names of those only set aside, and of those Drive let nobody move. The caller reads the folder again (liveBoard).
+ */
+export async function binFiles(locals: App.Locals, pieceId: string, fileIds: string[]): Promise<{ aside: string[]; kept: string[] }> {
 	const piece = await pieceFor(locals, pieceId);
 	const files = fileIds.map((id) => ownFile(piece, id));
-	await Promise.all(files.map((file) => binFile(file.id)));
+	const gone: Gone[] = [];
+	// One after the other: two at once would each make the folder for sorted-out files.
+	for (const file of files) gone.push(await binFile(file.id, piece.detail!.id));
+	const named = (what: Gone) => files.filter((_, i) => gone[i] === what).map((file) => file.fileName);
+	return { aside: named('aside'), kept: named('kept') };
 }

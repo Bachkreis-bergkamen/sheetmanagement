@@ -178,9 +178,9 @@
 
 	function split(file: BoardFile, cuts: Cut[], bin: boolean) {
 		work.run(b.splitting, async () => {
-			await work.cut(file, cuts, bin);
+			const { note } = await work.cut(file, cuts, bin);
 			await work.post({ step: 'done' });
-			return b.split(cuts.length);
+			return `${b.split(cuts.length)} ${note}`.trim();
 		});
 	}
 
@@ -188,10 +188,10 @@
 		work.run(b.merging, async () => {
 			const ids = files.map((file) => file.id);
 			const replaced = await work.send(await joinPdfs(files, (file) => work.read(file)), part, `${part}.pdf`, ids);
-			if (bin) await work.binOriginals(ids, [replaced]);
+			const note = bin ? (await work.binOriginals(ids, [replaced])).note : '';
 			await work.post({ step: 'done' });
 			selected = [];
-			return b.merged(part);
+			return `${b.merged(part)} ${note}`.trim();
 		});
 	}
 

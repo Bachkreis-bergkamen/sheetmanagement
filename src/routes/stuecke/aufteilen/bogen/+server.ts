@@ -21,10 +21,10 @@ export const PUT: RequestHandler = async ({ url, request }) => {
 	return json({ ok: true });
 };
 
-/** A file was cut into these parts, or stays as it is. */
+/** A file was cut into these parts, or stays as it is; `kept`: it was cut, but Drive let nobody take it away. */
 export const POST: RequestHandler = async ({ request }) => {
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
 	if (typeof body?.pieceId !== 'string' || typeof body.fileId !== 'string') error(400, t.messages.badRequest);
-	if (!(await finishSplit(body.pieceId, body.fileId, stringsIn(body.parts).slice(0, 50)))) error(404, t.messages.noPiece);
+	if (!(await finishSplit(body.pieceId, body.fileId, stringsIn(body.parts).slice(0, 50), body.kept === true))) error(404, t.messages.noPiece);
 	return json({ ok: true });
 };

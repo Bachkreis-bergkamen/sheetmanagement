@@ -8,7 +8,7 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import type { Cut } from '#lib/music/board/split-plan.ts';
 	import { isRename } from '#lib/music/board/split-proposal.ts';
-	import { BoardWork } from '#lib/music/board/work.svelte.ts';
+	import { BoardWork, type Leftover } from '#lib/music/board/work.svelte.ts';
 	import { parsePages } from '#lib/music/page-ranges.ts';
 	import type { OpenScore } from '#lib/music/score-reader.ts';
 
@@ -27,6 +27,8 @@
 	/** What is running, for the status line; empty: nothing. */
 	let busy = $state('');
 	let message = $state<{ ok: boolean; text: string } | null>(null);
+	/** Old files that couldn't go to the bin, for the message at the end. */
+	let notes: string[] = [];
 	let stopped = $state(false);
 	let preparing = $state(false);
 	/** Parts that take the place of the file there is, as "<file id>/<part>". */
@@ -46,6 +48,7 @@
 		let done = 0;
 		stopped = false;
 		message = null;
+		notes = [];
 		for (const [i, file] of files.entries()) {
 			if (stopped) break;
 			busy = label(i + 1, files.length, file.title);
@@ -73,10 +76,11 @@
 		if (failed) message = { ok: false, text: tx.notPrepared(failed) };
 	}
 
-	const finish = ({ pieceId, id }: Proposal, parts: string[]) =>
-		send(SHEET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pieceId, fileId: id, parts }) });
+	const finish = ({ pieceId, id }: Proposal, parts: string[], kept = false) =>
+		send(SHEET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pieceId, fileId: id, parts, kept }) });
 
 	async function cut(proposal: Proposal, cuts: (Cut & { replaces?: string })[], all: string[], bin = true) {
+		let left: Leftover = { kept: false, note: '' };
 		const work = new BoardWork(() => ({ pieceId: proposal.pieceId, board: { slots: [], loose: [], fromFiles: false }, maxBytes: MAX_BYTES }));
 		if (isRename(cuts, proposal.pages) && !cuts[0].replaces && bin) {
 			const { taken } = await work.post<{ taken?: string }>({ step: 'assign', fileId: proposal.id, part: cuts[0].part });
@@ -84,10 +88,15 @@
 		} else {
 			// The part that takes over the file itself comes last: should one before it fail, the pages are all still there.
 			const own = (part: string) => proposal.parts.some((each) => each.part === part && each.name === proposal.fileName);
-			await work.cut(proposal, [...cuts].sort((a, b) => Number(own(a.part)) - Number(own(b.part))), bin);
-			await work.post({ step: 'done' });
+			try {
+				left = await work.cut(proposal, [...cuts].sort((a, b) => Number(own(a.part)) - Number(own(b.part))), bin);
+			} finally {
+				// Also after a failure: what is already in the folder then shows as there, and another try goes on from it.
+				await work.post({ step: 'done' }).catch((error) => console.error(error));
+			}
 		}
-		await finish(proposal, all);
+		await finish(proposal, all, left.kept);
+		if (left.note) notes.push(left.note);
 	}
 
 	const keyOf = (proposal: Proposal, part: string) => `${proposal.id}/${part}`;
@@ -102,7 +111,7 @@
 	}
 
 	function report({ done, failed }: { done: number; failed: string }) {
-		message = failed ? { ok: false, text: tx.failed(failed) } : done ? { ok: true, text: tx.done(done) } : null;
+		message = failed || done ? { ok: !failed, text: [failed ? tx.failed(failed) : tx.done(done), ...notes].join(' ') } : null;
 	}
 
 	async function change(proposal: Proposal) {

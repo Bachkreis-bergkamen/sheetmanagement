@@ -111,5 +111,8 @@ export const pieceFolder = {
 		merging: 'Füge zusammen und lade hoch …',
 		merged: (part: string) => `„${part}“ angelegt.`
 	},
+	asideFolder: 'Aussortierte Noten',
+	aside: (name: string) => `„${name}“ gehört in Drive einem anderen Konto und liegt jetzt im Ordner „Aussortierte Noten“ statt im Papierkorb.`,
+	kept: (name: string) => `„${name}“ gehört in Drive einem anderen Konto und ließ sich nicht wegräumen. Bitte die Datei dort von Hand löschen.`,
 	failed: 'Drive hat nicht geantwortet oder die Änderung abgelehnt. Bitte später noch einmal versuchen.'
 } as const;

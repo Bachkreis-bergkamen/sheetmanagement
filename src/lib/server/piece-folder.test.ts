@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryStore } from './db/memory.ts';
+import { GoogleApiError } from './google/client.ts';
+import { getLibrary } from './library.ts';
 import type { LibraryPiece } from './library.ts';
 
 /** A confirmed upload on its way into the piece's folder in Drive (addPartFile). */
 
-const drive = { startUpload: vi.fn(), sendUpload: vi.fn(), trashFile: vi.fn(), listChildren: vi.fn() };
+const drive = { startUpload: vi.fn(), sendUpload: vi.fn(), trashFile: vi.fn(), listChildren: vi.fn(), moveFile: vi.fn(), createFolder: vi.fn(), liveFile: vi.fn() };
 const [service, owner] = [{ as: 'service' }, { as: 'owner' }];
 const patched = vi.fn();
+let store = memoryStore();
+vi.mock('./db/index.ts', () => ({ getStore: () => store }));
 vi.mock('./services.ts', () => ({ driveWriteEnabled: () => true, getGoogle: () => ({ client: service }), requireSetting: () => 'archive' }));
 vi.mock('./drive-account.ts', () => ({ canConnectDrive: () => true, driveAccount: async () => null, driveAccountClient: async () => owner }));
 vi.mock('./archive-index.ts', () => ({ getArchiveIndex: async () => ({ value: { pieces: [{ folderId: 'f', name: 'Egmont', files: [] }] } }), putInArchiveIndex: async (piece: unknown) => patched(piece) }));
@@ -15,7 +20,7 @@ vi.mock('./auth/index.ts', () => ({ requireRight: vi.fn() }));
 vi.mock('./sheet-writes.ts', () => ({ SheetLayoutError: class extends Error {} }));
 vi.mock('./google/drive.ts', async (original) => ({ ...(await original<object>()), ...Object.fromEntries(Object.entries(drive).map(([name, call]) => [name, (...args: unknown[]) => call(...args)])) }));
 
-const { addPartFile, takesParts } = await import('./piece-folder.ts');
+const { addPartFile, binFiles, takesParts } = await import('./piece-folder.ts');
 
 const PDF = 'application/pdf';
 const DOC = 'application/vnd.google-apps.document';
@@ -25,6 +30,7 @@ const content = new Blob(['%PDF-'], { type: PDF });
 
 beforeEach(() => {
 	for (const call of [...Object.values(drive), patched]) call.mockReset();
+	store = memoryStore();
 	drive.startUpload.mockResolvedValue('https://upload/1');
 	drive.listChildren.mockResolvedValue([]);
 });
@@ -64,5 +70,41 @@ describe('putting an uploaded part into the archive', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		drive.listChildren.mockRejectedValue(new Error('slow'));
 		expect(await addPartFile(pieceWith(file('Egmont - Viola.pdf')), 'Horn II', content, '')).toBe('Egmont - Horn II.pdf');
+	});
+});
+
+describe('taking the originals of a split away', () => {
+	const pile = 'Egmont - Percussion.pdf';
+	const no = () => Promise.reject(new GoogleApiError(403, 'insufficientFilePermissions', ''));
+	const bin = () => binFiles({} as App.Locals, 'f', [pile]);
+
+	beforeEach(() => {
+		vi.mocked(getLibrary).mockResolvedValue({ piecesById: new Map([['f', pieceWith(file(pile))]]) } as unknown as Awaited<ReturnType<typeof getLibrary>>);
+		drive.createFolder.mockResolvedValue({ id: 'aside' });
+		drive.liveFile.mockResolvedValue({ id: 'aside' });
+	});
+
+	it('bins them as their owner', async () => {
+		expect(await bin()).toEqual({ aside: [], kept: [] });
+		expect(drive.trashFile).toHaveBeenCalledExactlyOnceWith(owner, pile);
+		expect(drive.moveFile).not.toHaveBeenCalled();
+	});
+
+	it('moves one of another account out of the folder, into one folder made once', async () => {
+		drive.trashFile.mockImplementation(no);
+		expect(await bin()).toEqual({ aside: [pile], kept: [] });
+		await bin();
+		expect(drive.trashFile.mock.calls.slice(0, 2)).toEqual([[owner, pile], [service, pile]]);
+		expect(drive.moveFile).toHaveBeenLastCalledWith(owner, pile, 'f', 'aside');
+		expect(drive.createFolder).toHaveBeenCalledExactlyOnceWith(owner, 'Aussortierte Noten', 'root');
+	});
+
+	it('says which one nobody may move, but not when Drive only has trouble', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		drive.trashFile.mockImplementation(no);
+		drive.moveFile.mockImplementation(no);
+		expect(await bin()).toEqual({ aside: [], kept: [pile] });
+		drive.trashFile.mockRejectedValue(new GoogleApiError(500, 'backendError', ''));
+		await expect(bin()).rejects.toThrow('backendError');
 	});
 });

@@ -15,7 +15,7 @@ export const partSplits = {
 	askLead: 'Ein verbundener Assistent wie Claude liest die Seitenköpfe und schlägt hier vor, wie die Dateien geteilt werden.',
 	reload: 'Neu laden',
 	checkTitle: '3. Prüfen und übernehmen',
-	checkLead: 'Erst wenn du übernimmst, ändert sich etwas in Drive. Die alte Datei liegt danach 30 Tage im Papierkorb.',
+	checkLead: 'Erst wenn du übernimmst, ändert sich etwas in Drive. Die alte Datei liegt danach 30 Tage im Papierkorb, oder im Ordner „Aussortierte Noten“, wenn sie einem anderen Google-Konto gehört.',
 	takeAll: (n: number) => (n === 1 ? 'Den sicheren Vorschlag übernehmen' : `Alle ${n} sicheren Vorschläge übernehmen`),
 	confirmAll: (n: number) => (n === 1 ? '1 Datei jetzt in Drive aufteilen?' : `${n} Dateien jetzt in Drive aufteilen?`),
 	take: 'Übernehmen',
