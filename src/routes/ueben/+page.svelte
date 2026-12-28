@@ -516,6 +516,13 @@
 			</HubFold>
 			{#if data.synced}
 				<li>
+					<a class="random" href="/ueben/eigene">
+						<span class="icon" aria-hidden="true"><Icon name="file" size={18} /></span>
+						<span class="text"><strong>{t.ownScores.title}</strong><small>{t.ownScores.teaser}</small></span>
+						<Icon name="chevron" size={16} />
+					</a>
+				</li>
+				<li>
 					<a class="random" href={randomStart()}>
 						<span class="icon" aria-hidden="true"><Icon name="dice" size={18} /></span>
 						<span class="text"><strong>{t.randomPiece.start}</strong><small>{t.randomPiece.lead}</small></span>

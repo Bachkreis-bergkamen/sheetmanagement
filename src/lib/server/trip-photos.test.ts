@@ -18,6 +18,7 @@ describe('the pictures of a trip', () => {
 		expect(tripPictures(trip, photos).map((one) => one.title)).toEqual(['Am Fluss', 'Alcazar', 'Giralda']);
 		expect(tripPictures(trip, photos)[0]).toMatchObject({ src: '/api/fotos/p1/gross', small: '/api/fotos/p1/klein', credit: 'Mia' });
 		expect(tripPictures({ ...trip, cover: sight('Giralda').page }, photos).map((one) => one.title)).toEqual(['Giralda', 'Am Fluss', 'Alcazar']);
+		expect(tripPictures(trip, photos, sight('Giralda').page).map((one) => one.title)).toEqual(['Am Fluss', 'Giralda', 'Alcazar']);
 		// A choice that's gone changes nothing.
 		expect(tripPictures({ ...trip, cover: 'foto:gone' }, photos)[0].title).toBe('Am Fluss');
 		expect(tripPictures({ ...trip, noPicture: true }, photos)).toEqual([]);

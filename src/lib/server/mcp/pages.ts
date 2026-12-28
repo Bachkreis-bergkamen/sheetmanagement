@@ -52,6 +52,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/website': 'The texts (German and English) and photos of the orchestra’s public website; a save is public within minutes.',
 	'/ueben': 'The Übebereich: drills and the member’s practice progress.',
 	'/ueben/zufall': 'A random part from the archive to play, of the member’s instrument; ?alle for any instrument.',
+	'/ueben/eigene': 'Scores members brought themselves (PDFs, or found on IMSLP). They are on the member’s device only, so nothing of them can be read here.',
 	'/ueben/zeit': 'The member’s own practice time by week and month, turned on or off here.',
 	'/ueben/wald': 'The orchestra’s forest: the practice trees of all who take part, without names, and their shared goal until the next concert; plant or take out one’s own.',
 	'/ueben/stand': 'What members share from the Übebereich with conductor and teachers.',

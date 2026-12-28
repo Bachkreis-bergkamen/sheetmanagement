@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { addressOf, ensureLookups, ensureSights, flagOf, geocode, placesOf, withinTime } from './trip-geo.ts';
+import { openers } from './trip-picture.ts';
 import { MemoryTripStore } from './trips-store.ts';
 
 vi.mock('#lib/config/index.ts', () => ({ config: { locale: 'de-DE' } }));
@@ -92,8 +93,9 @@ describe('where a trip goes', () => {
 			store.create({ title, kind: 'konzertfahrt', firstDay: '2024-05-01', lastDay: '2024-05-04', orchestras: [], organisers: [], stops: [{ place, from: '2024-05-01', until: '2024-05-04' }], lists: [], questions: [] }, 'vera@x.org');
 		const [one, two] = [await to('Haltern 2024', 'Jugendherberge Haltern am See'), await to('Haltern 2027', 'Jugendherberge Haltern am See')];
 		await ensureSights(store, await store.list(), { fetcher: services(), pause: async () => {} });
-		const firsts = [one, two].map(async ({ id }) => (await store.get(id))?.sights?.['Jugendherberge Haltern am See'].map((sight) => sight.title));
-		expect((await Promise.all(firsts)).sort()).toEqual([['Gänsemarkt', 'Rathaus'], ['Rathaus', 'Gänsemarkt']]);
+		const opens = openers(await store.list());
+		expect(opens.size).toBe(2);
+		expect(opens.get(one.id)).not.toBe(opens.get(two.id));
 
 		// Known from before, with a picture from the middle of its fields: looked up once more.
 		const england = await to('England 1997', 'England');

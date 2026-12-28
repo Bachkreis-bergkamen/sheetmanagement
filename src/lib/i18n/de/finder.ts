@@ -18,6 +18,7 @@ export const finder = {
 	inParts: 'In jeder geöffneten Stimme',
 	/** Other words for each feature. */
 	words: {
+		ownScores: 'imslp eigene importieren hinzufügen hochladen pdf konzert solo klassik petrucci',
 		random: 'zufall zufällig zufälliges zufallsspiel zufallsmodus random würfel würfeln überraschung blattspiel vom blatt',
 		practiceTools: 'stimmen tuner stimmton kammerton liegeton a 440 bpm tempo takt klick',
 		answerDates: 'zusagen absagen zusage absage anmelden abmelden verhindert urlaub krank abwesend länger weg',

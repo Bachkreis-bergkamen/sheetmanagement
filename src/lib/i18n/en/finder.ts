@@ -20,6 +20,7 @@ export const finder: Texts['finder'] = {
 	inParts: 'In every part you open',
 	/** Other words for each feature. */
 	words: {
+		ownScores: 'imslp own import add upload pdf concerto solo petrucci',
 		random: 'surprise shuffle dice sight reading',
 		practiceTools: 'a 440 pitch drone bpm tempo beat click',
 		answerDates: 'accept decline sign up absent away holiday sick',

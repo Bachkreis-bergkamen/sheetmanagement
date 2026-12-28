@@ -177,7 +177,7 @@ export const legal = {
 					'“tour_seen”: remembers that you already know the tour of the app. Contains a checksum of your email address and expires after 30 days.',
 					'“instrument”: remembers on “My parts” which instrument you play when you aren’t signed in. Expires after a year.',
 					'“konzerte-ansicht”: remembers whether you want to see the calendar as a list or a month. Expires after a year.',
-					'Your browser’s storage (localStorage) remembers how you set up the app, such as colour scheme and text size, and which pieces and concerts you last opened from the quick search and which passages of a recording you remembered and what you ticked off as packed for a concert. This never leaves your browser. Parts you save for offline use are kept in your browser too. Sign-ups and practice time from while you had no connection wait there until your device is back online.'
+					'Your browser’s storage (localStorage) remembers how you set up the app, such as colour scheme and text size, and which pieces and concerts you last opened from the quick search and which passages of a recording you remembered and what you ticked off as packed for a concert. This never leaves your browser. Parts you save for offline use are kept in your browser too. Music of your own that you add, and your marks in it, is only there, also after signing out, until you delete it; when you search IMSLP for it, the app’s server asks there, without your name. Sign-ups and practice time from while you had no connection wait there until your device is back online.'
 				]
 			},
 			{

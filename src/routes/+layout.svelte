@@ -46,7 +46,7 @@
 	// Signing in: black like the top of the website, which links here (#629).
 	const front = $derived(!!page.route.id && (page.route.id === '/anmelden' || /^\/auth\/(passwort|einladung|link)(\/|$)/.test(page.route.id)));
 	// The practice viewer gets the whole width: two pages side by side, and room beside a page for the tools (#410).
-	const wide = $derived(page.route.id === '/ueben/[id]');
+	const wide = $derived(page.route.id === '/ueben/[id]' || (page.route.id === '/ueben/eigene' && page.url.searchParams.has('stueck')));
 	// The live editor shows the website beside its form.
 	const roomy = $derived(page.route.id === '/website');
 	// The most specific entry counts: "Angaben ergänzen" lights up "Mehr", not "Archiv".

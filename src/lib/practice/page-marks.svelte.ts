@@ -5,6 +5,9 @@ import { MAX_PAGE_POINTS, MAX_STROKES, pagePoints, type Stroke } from './marks.t
 /** `queued`: drawn offline, kept on the device until it can be sent. */
 export type SaveState = 'idle' | 'saving' | 'saved' | 'queued' | 'failed';
 
+/** Keeps a page's marks on this device only; whether it worked. */
+export type KeepMarks = (file: string, page: number, strokes: Stroke[]) => Promise<boolean>;
+
 /** How long the pen rests before a page's marks are saved. */
 export const SAVE_DELAY = 1200;
 
@@ -24,14 +27,16 @@ export class PageMarks {
 	/** Within one wipe of the eraser, which is one undo step. */
 	wiping = false;
 	#file: () => string;
+	#keep: KeepMarks | undefined;
 	/** The part the marks belong to, once followed (see follow). */
 	#opened: string | null = null;
 	#history = new Map<number, Stroke[][]>();
 	#timers = new Map<number, ReturnType<typeof setTimeout>>();
 
-	/** `file`: the part, read at each save, so a part opened next isn't saved under the last one. */
-	constructor(file: () => string) {
+	/** `file`: the part, read at each save, so a part opened next isn't saved under the last one. `keep`: for a score that's on this device only, instead of the server. */
+	constructor(file: () => string, keep?: KeepMarks) {
 		this.#file = file;
+		this.#keep = keep;
 	}
 
 	on(page: number): Stroke[] {
@@ -124,6 +129,15 @@ export class PageMarks {
 		const strokes = this.on(page);
 		/** Another part may be open by the time the answer comes: its state isn't this one's. */
 		const current = () => file === (this.#opened ?? this.#file());
+		if (this.#keep) {
+			// As it is: IndexedDB can't copy Svelte's proxies.
+			const kept = await this.#keep(file, page, $state.snapshot(strokes));
+			if (!current()) return;
+			this.failure = '';
+			if (!kept) this.saving = 'failed';
+			else if (!this.#timers.size) this.saving = 'saved';
+			return;
+		}
 		try {
 			const response = await fetch('/api/ueben/notizen', {
 				method: 'PUT',
@@ -190,6 +204,7 @@ export class PageMarks {
 			this.marks = { ...server };
 		});
 		$effect(() => {
+			if (this.#keep) return;
 			const server = saved();
 			let stale = false;
 			void keptPages(this.#file()).then((kept) => {
@@ -198,6 +213,7 @@ export class PageMarks {
 			return () => (stale = true);
 		});
 		$effect(() => {
+			if (this.#keep) return;
 			const online = () => void sendPending().then(() => this.sent());
 			if (navigator.onLine) online();
 			addEventListener('online', online);

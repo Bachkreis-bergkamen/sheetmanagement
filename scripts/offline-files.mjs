@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 /** Open offline without having been opened before. */
 const PAGES = ['/', '/kalender', '/kalender/[id]', '/stuecke', '/stuecke/[id]', '/meine-noten', '/ueben/[id]'];
 /** Loaded when a part opens, so no page lists them: the viewer in the hall, and pdf.js with its worker and decoders. */
-const VIEWER = [/\/ConcertMode\.svelte$/, /^score-reader$/, /\/pdfjs-dist\/.*\/pdf(\.worker\.min)?\.mjs$/];
+const VIEWER = [/\/ConcertMode\.svelte$/, /\/OwnScoreViewer\.svelte$/, /^score-reader$/, /\/pdfjs-dist\/.*\/pdf(\.worker\.min)?\.mjs$/];
 /** pdf.js's decoders for scans, built with the service worker, so they aren't in the client's manifest. */
 const DECODERS = /^(jbig2|openjpeg|qcms_bg)\.[\w-]+\.wasm$/;
 /** From static/: what every page shows. */

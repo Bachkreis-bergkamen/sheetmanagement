@@ -42,6 +42,7 @@ const profile = (key: Entry['key'], hash: string, title: string, icon: IconName,
 
 export const ENTRIES: Entry[] = [
 	{ key: 'random', href: randomStart(), route: '/ueben/zufall', title: t.randomPiece.start, icon: 'dice' },
+	{ key: 'ownScores', href: '/ueben/eigene', route: '/ueben/eigene', title: t.ownScores.title, icon: 'file' },
 	// In the practice viewer of every part: "Meine Noten" is the way there.
 	{ key: 'practiceTools', href: '/meine-noten', route: '/meine-noten', title: t.finder.titles.practiceTools, sub: t.finder.inParts, icon: 'gauge' },
 	{ key: 'answerDates', href: '/kalender/antworten', route: '/kalender/antworten', title: t.signups.many.title, icon: 'check' },

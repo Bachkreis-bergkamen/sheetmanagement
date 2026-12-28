@@ -1,3 +1,11 @@
+<script lang="ts" module>
+	/** A score that isn't the archive's: read from and written to this device (src/lib/practice/own-scores.ts). */
+	export interface LocalScore {
+		read: (file: string) => Promise<ArrayBuffer>;
+		keep: KeepMarks;
+	}
+</script>
+
 <script lang="ts">
 	import { showError, showToast, toast } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
@@ -9,7 +17,7 @@
 	import { pageKey } from '#lib/practice/page-keys.ts';
 	import { PageLeaf } from '#lib/practice/page-leaf.ts';
 	import { fittedFor, keepView, modeFor, readView, shownPages, turnTo, type Mode, type View } from '#lib/practice/page-view.ts';
-	import { PageMarks } from '#lib/practice/page-marks.svelte.ts';
+	import { PageMarks, type KeepMarks } from '#lib/practice/page-marks.svelte.ts';
 	import { PageZoom } from '#lib/practice/page-zoom.svelte.ts';
 	import { Pen } from '#lib/practice/pen.svelte.ts';
 	import { PhoneLayout, toolsSheet } from '#lib/practice/phone-layout.svelte.ts';
@@ -46,6 +54,7 @@
 	 */
 	let {
 		file,
+		local,
 		marks: saved,
 		tools = [],
 		panel,
@@ -66,6 +75,8 @@
 		page = $bindable(1)
 	}: {
 		file: string;
+		/** A score of the member's own, kept on this device only: where its pages and marks are. */
+		local?: LocalScore;
 		marks: Record<number, Stroke[]>;
 		/** The recording, metronome and tuner: one button each in the toolbar. */
 		tools?: { value: string; label: string }[];
@@ -184,7 +195,7 @@
 		(async () => {
 			try {
 				const { openScore } = await import('#lib/music/score-reader.ts');
-				opened = await openScore(id);
+				opened = await openScore(id, local?.read);
 				if (cancelled) return void opened.destroy();
 				// The concert mode turns on into the next part: its pages, not the last part's.
 				canvases.open(opened);
@@ -377,7 +388,8 @@
 	});
 
 	// The pen: the member's marks, saved a moment after it stops, kept in step with the server (see PageMarks).
-	const own = new PageMarks(() => file);
+	// svelte-ignore state_referenced_locally
+	const own = new PageMarks(() => file, local?.keep);
 	own.follow(() => saved);
 	/** The page the pen works on: the one shown, or on two pages the one last touched. */
 	let penPage = $state(1);
