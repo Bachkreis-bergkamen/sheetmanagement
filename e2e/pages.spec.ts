@@ -154,6 +154,23 @@ test('the "Mehr" menu takes and returns focus', async ({ page }) => {
 	await expect(more).toBeFocused();
 });
 
+test('members have the Übebereich where organisers have the Verwaltung; the profile is behind the avatar', async ({ page }) => {
+	const main = page.getByRole('navigation', { name: 'Hauptnavigation' }).filter({ visible: true });
+	await open(page, '/');
+	await expect(main.getByRole('link', { name: 'Verwaltung' })).toBeVisible();
+	await expect(main.getByRole('link', { name: 'Übebereich' })).toHaveCount(0);
+
+	await resetDemo(page, 'mitglied');
+	await open(page, '/');
+	await main.getByRole('link', { name: 'Übebereich' }).click();
+	await expect(page).toHaveURL(/\/ueben$/);
+	await expect(main.getByRole('link', { name: 'Übebereich' })).toHaveAttribute('aria-current', 'page');
+	await expect(main.getByRole('link', { name: 'Profil' })).toHaveCount(0);
+	await expectAccessible(page);
+	await page.getByRole('banner').getByRole('link', { name: 'Profil' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible();
+});
+
 test('settings page', async ({ page }) => {
 	await open(page, '/einstellungen');
 	await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
