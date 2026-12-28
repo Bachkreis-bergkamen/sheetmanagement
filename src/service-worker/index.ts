@@ -2,6 +2,7 @@ import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 import { self as sw } from '$app/service-worker';
 import { sendPending } from '#lib/offline/marks.ts';
+import { OWN_SCORES, SHARED } from '#lib/practice/own-scores.ts';
 import { networkOr, showAtOnce } from '#lib/offline/patience.ts';
 import jbig2 from 'pdfjs-dist/wasm/jbig2.wasm?url';
 import openjpeg from 'pdfjs-dist/wasm/openjpeg.wasm?url';
@@ -326,6 +327,9 @@ function warm() {
 			if (!wantedParts.has(id) && autoKept(await noten.match(request))) await noten.delete(request);
 			else savedIds.add(id);
 		}
+		// The page of the member's own scores, once it was opened here: it stays, like a saved part's page.
+		if (await cache.match(sw.location.origin + OWN_SCORES)) savedIds.add(OWN_SCORES.split('/').pop()!);
+
 		// The viewer's page for every part on the device, so it opens there offline too.
 		await keepViewers([...savedIds]);
 
@@ -401,7 +405,7 @@ sw.addEventListener('fetch', (event) => {
 	// account kept on the device (/auth/konto) likewise: its pages and reminders aren't the next one's.
 	// Pen marks drawn offline go to the server first, as the account that drew them, then go too.
 	if (request.method === 'POST' && (url.pathname === '/auth/logout' || url.pathname === '/auth/konto')) {
-		event.waitUntil(Promise.all([caches.delete(PAGES), caches.delete(LIBRARY), caches.delete(NOTEN)]));
+		event.waitUntil(Promise.all([caches.delete(PAGES), caches.delete(LIBRARY), caches.delete(NOTEN), caches.delete(SHARED)]));
 		event.respondWith(
 			(async () => {
 				await sendPending().catch(() => 0);
@@ -417,6 +421,18 @@ sw.addEventListener('fetch', (event) => {
 				}
 				return fetch(request);
 			})()
+		);
+		return;
+	}
+	// A PDF shared to the app (the manifest's share_target): kept on the device for the page, which asks before adding it.
+	if (request.method === 'POST' && url.pathname === OWN_SCORES) {
+		event.respondWith(
+			(async () => {
+				const files = (await request.formData()).getAll('noten').filter((entry) => typeof entry !== 'string');
+				const cache = await caches.open(SHARED);
+				for (const [i, file] of files.entries()) await cache.put(`/__geteilt/${i}?name=${encodeURIComponent(file.name)}`, new Response(file));
+				return Response.redirect(OWN_SCORES, 303);
+			})().catch(() => Response.redirect(OWN_SCORES, 303))
 		);
 		return;
 	}
@@ -500,7 +516,8 @@ sw.addEventListener('fetch', (event) => {
 			const library = kept(pageOf(url.pathname));
 			const cache = await caches.open(library ? LIBRARY : PAGES);
 			// Page data carries a changing "x-sveltekit-invalidated" parameter; the path is what counts.
-			const key = data ? url.origin + url.pathname : request.url;
+			// So does it for the member's own scores: which one is open is the page's business.
+			const key = data || url.pathname === OWN_SCORES ? url.origin + url.pathname : request.url;
 			// Either cache: a page may have been kept before it moved to the library.
 			const copy = async () => (await keptCopy(key)) ?? (data ? undefined : await keptCopy(request, { ignoreSearch: true }));
 			let stored: Promise<unknown> = Promise.resolve();

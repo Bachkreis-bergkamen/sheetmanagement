@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findOnImslp } from './imslp.ts';
+import { findOnImslp, findWorks } from './imslp.ts';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
 const PIECE = { title: 'Brandenburgisches Konzert Nr. 3', composer: 'Johann Sebastian Bach', catalogue: 'BWV 1048' };
@@ -31,5 +31,24 @@ describe('the IMSLP lookup (#198)', () => {
 		expect(searches).toBe(3);
 		const down = (async () => new Response('busy', { status: 503 })) as typeof fetch;
 		await expect(findOnImslp(PIECE, down)).rejects.toThrow('503');
+	});
+});
+
+describe('the free search for one’s own scores', () => {
+	const answer = (pages: string[]) => json(pages.length ? { query: { pages: Object.fromEntries(pages.map((title, i) => [String(i + 1), { pageid: i + 1, ns: 0, title }])) } } : []);
+
+	it('asks again with fewer words when IMSLP has nothing, and lists works only', async () => {
+		const asked: string[] = [];
+		const works = await findWorks('Dvorak Cellokonzert h-moll', (async (input: RequestInfo | URL) => {
+			const query = new URL(String(input)).searchParams.get('gsrsearch')!;
+			asked.push(query);
+			return answer(query.includes('minor') ? [] : ['Dvorak', 'Cello Concerto in A major, B.10 (Dvořák, Antonín)', 'Cello Concerto, Op.104 (Dvořák, Antonín)']);
+		}) as typeof fetch);
+		expect(asked).toEqual(['cello concerto B minor Dvořák', 'cello concerto Dvořák']);
+		expect(works.map(({ title }) => title)).toEqual(['Cello Concerto, Op.104', 'Cello Concerto in A major, B.10']);
+	});
+
+	it('finds nothing without failing', async () => {
+		expect(await findWorks('gibt es nicht', (async () => answer([])) as typeof fetch)).toEqual([]);
 	});
 });

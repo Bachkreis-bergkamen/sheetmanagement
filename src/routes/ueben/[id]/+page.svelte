@@ -8,6 +8,7 @@
 	import Title from '#lib/components/Title.svelte';
 	import { showError } from '#lib/forms.svelte.ts';
 	import { BEAT_SECONDS, PracticeClock } from '#lib/practice/practice.ts';
+	import { keepAwake } from '#lib/practice/keep-awake.ts';
 	import { ScoreFollower } from '#lib/practice/score-follower.svelte.ts';
 	import { outcome, queuePractice, sendQueuedPractice } from '#lib/offline/practice-queue.ts';
 	import QuickReport from '#lib/components/QuickReport.svelte';
@@ -138,21 +139,7 @@
 	});
 
 	// The screen stays on while the part is open, where the browser allows it.
-	$effect(() => {
-		type Lock = { release: () => Promise<void> };
-		const wake = (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<Lock> } }).wakeLock;
-		if (!wake) return;
-		let lock: Lock | null = null;
-		const take = () => {
-			if (document.visibilityState === 'visible') wake.request('screen').then((next) => (lock = next), () => {});
-		};
-		take();
-		document.addEventListener('visibilitychange', take);
-		return () => {
-			document.removeEventListener('visibilitychange', take);
-			lock?.release().catch(() => {});
-		};
-	});
+	$effect(keepAwake);
 </script>
 
 <Title title={t.practice.viewer.title(data.part, data.piece.title)} />

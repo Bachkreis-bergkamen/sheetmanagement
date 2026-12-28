@@ -141,4 +141,19 @@ describe('PageMarks', () => {
 		expect(marks.on(1)).toEqual([]);
 		expect(sent()).toHaveLength(1);
 	});
+
+	it('keeps the marks of a score of one’s own on the device, and says when that fails', async () => {
+		const keep = vi.fn(async () => true);
+		const marks = new PageMarks(() => 'own', keep);
+		marks.add(1, line(0.1));
+		await vi.advanceTimersByTimeAsync(SAVE_DELAY);
+		expect(keep).toHaveBeenCalledWith('own', 1, [line(0.1)]);
+		expect(marks.saving).toBe('saved');
+		keep.mockResolvedValueOnce(false);
+		marks.add(1, line(0.2));
+		await vi.advanceTimersByTimeAsync(SAVE_DELAY);
+		expect(marks.saving).toBe('failed');
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(keepPage).not.toHaveBeenCalled();
+	});
 });
