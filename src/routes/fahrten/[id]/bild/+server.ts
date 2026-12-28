@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
-import { isWikimediaImage, shownPictures, smaller } from '#lib/server/trip-picture.ts';
+import { allPictures, isWikimediaImage, pictureKey, smaller } from '#lib/server/trip-picture.ts';
 import { openTrip } from '#lib/server/trips.ts';
 import type { RequestHandler } from './$types';
 
@@ -10,8 +10,9 @@ import type { RequestHandler } from './$types';
  */
 export const GET: RequestHandler = async ({ locals, params, url }) => {
 	const { trip } = await openTrip(locals, params.id);
-	// "?nr=2": the third of the trip's pictures; without it the first.
-	const picture = shownPictures(trip)[Number(url.searchParams.get('nr') ?? 0) || 0]?.picture;
+	// "?b=1x2y3z": the picture with this key; without one the first.
+	const key = url.searchParams.get('b');
+	const picture = allPictures(trip).find((one) => !key || pictureKey(one.picture) === key)?.picture;
 	if (!picture || !isWikimediaImage(picture.url)) error(404, t.trips.noAccess);
 	// "?klein": the list of trips needs only a small one.
 	const response = await fetch(url.searchParams.has('klein') ? smaller(picture.url) : picture.url, {

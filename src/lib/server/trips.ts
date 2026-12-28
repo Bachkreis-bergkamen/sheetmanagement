@@ -229,6 +229,11 @@ function demoTrips(): MemoryTripStore {
 			await arrange('bea@example.org', { rides: { hin: 'v1', rueck: 'v1' }, fee: 6000 });
 			await arrange('paul@example.org', { room: 'r1', rides: { hin: 'v2', rueck: 'v1' } });
 		});
+	// Trips from before the app, for the diary: two to the same town, which open with different pictures.
+	const past = (title: string, firstDay: string, lastDay: string, place: string, note: string) =>
+		void store.create({ title, kind: 'konzertfahrt', firstDay, lastDay, orchestras: [], organisers: [], stops: [{ place, from: firstDay, until: lastDay }], note, lists: [], questions: [] }, DEMO_ADMIN.email, created);
+	past('Florenz 2024', '2024-05-09', '2024-05-13', 'Florenz', 'Fünf Tage in der Toskana mit zwei Konzerten: eins in einer kleinen Kirche am Arno, eins unter freiem Himmel auf dem Platz vor der Schule. Untergebracht waren alle bei Gastfamilien.');
+	past('Florenz 2019', '2019-04-24', '2019-04-28', 'Florenz', 'Der erste Besuch bei der Partnerschule, mit einem gemeinsamen Konzert am letzten Abend.');
 	// The demo member isn't signed up yet: the trip waits for their answer.
 	return store;
 }

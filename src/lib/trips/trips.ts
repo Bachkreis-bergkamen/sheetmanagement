@@ -61,7 +61,11 @@ export interface Trip {
 	pictureSearch?: string;
 	/** No picture at all. */
 	noPicture?: boolean;
-	/** A picture for each place (and for the organisers' own search), from Wikimedia Commons; null: none found (server/trip-picture.ts). */
+	/** The picture the organisers want first: a Commons file's page, or "foto:<id>" from the trip's album. Without one the app picks. */
+	cover?: string;
+	/** Several sights of each place (and of the organisers' own search), from Wikimedia Commons, the one to show first in front (server/trip-picture.ts). */
+	sights?: Record<string, TripPicture[]>;
+	/** One picture for each place, from before there were several; shown until the sights are looked up. */
 	pictures?: Record<string, TripPicture | null>;
 	/** Where each place is, by the place as written: its address and country; null when not found (server/trip-geo.ts). */
 	places?: Record<string, TripPlace | null>;
@@ -105,9 +109,11 @@ export interface TripPlace {
 	country?: string;
 	/** "DE". */
 	countryCode?: string;
+	/** For a whole country or region ("England"): its capital, where its sights are looked for, not in the middle of its fields. */
+	sightsAt?: { lat: number; lon: number };
 }
 
-export type NewTrip = Omit<Trip, 'id' | 'slug' | 'createdBy' | 'createdAt' | 'eventIds' | 'pictures' | 'places' | 'flags' | 'rooms' | 'vehicles' | 'packing' | 'fee' | 'feeReduced'>;
+export type NewTrip = Omit<Trip, 'id' | 'slug' | 'createdBy' | 'createdAt' | 'eventIds' | 'sights' | 'pictures' | 'places' | 'flags' | 'rooms' | 'vehicles' | 'packing' | 'fee' | 'feeReduced'>;
 
 export interface Participant {
 	tripId: string;
@@ -159,6 +165,8 @@ export interface TripViewer {
 export const TITLE_MAX = 120;
 export const NOTE_MAX = 2000;
 export const PLACE_MAX = 200;
+/** A Commons page's address, with its file's name encoded. */
+const COVER_MAX = 1000;
 export const STOPS_MAX = 20;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -220,7 +228,8 @@ export function tripFromForm(form: FormData, { orchestras, newId = () => crypto.
 	const questions = questionsFromForm(form, newId);
 	if (!questions) return { problem: 'questions' };
 	const pictureSearch = text(form, 'pictureSearch');
-	if (pictureSearch.length > PLACE_MAX) return { problem: 'too-long' };
+	const cover = text(form, 'cover');
+	if (pictureSearch.length > PLACE_MAX || cover.length > COVER_MAX) return { problem: 'too-long' };
 
 	return {
 		trip: {
@@ -234,6 +243,7 @@ export function tripFromForm(form: FormData, { orchestras, newId = () => crypto.
 			lists: chosenLists(form),
 			questions,
 			...(pictureSearch ? { pictureSearch } : {}),
+			...(cover ? { cover } : {}),
 			...(form.get('noPicture') ? { noPicture: true } : {}),
 			...(note ? { note } : {}),
 			...(signupUntil ? { signupUntil } : {}),

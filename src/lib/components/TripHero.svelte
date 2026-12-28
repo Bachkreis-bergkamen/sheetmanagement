@@ -2,22 +2,24 @@
 	import type { Snippet } from 'svelte';
 	import { onMount, untrack } from 'svelte';
 	import * as t from '#lib/i18n/texts.ts';
+	import type { ShownPicture } from '#lib/server/trip-photos.ts';
+	import TripFlags from './TripFlags.svelte';
 
 	/**
-	 * A trip's header (#334): a photo of each place, one after another, with the trip's name on
-	 * it. The photos come from Wikimedia Commons through the app (/fahrten/[id]/bild?nr=…), each
-	 * credited. They change every few seconds, not while pointed at or with reduced motion; the
+	 * A trip's header (#334): our own photos of it and sights of its places, one after another,
+	 * with the trip's name on them and the country's flag in the corner. The sights come from
+	 * Wikimedia Commons through the app (/fahrten/[id]/bild), each credited. They change every few seconds, not while pointed at or with reduced motion; the
 	 * dots pick one. With a place in focus below (its number among the pictures), its picture shows
 	 * and stays.
 	 */
 	let {
-		tripId,
 		pictures,
+		flags = [],
 		focus = null,
 		children
 	}: {
-		tripId: string;
-		pictures: { place: string; title: string; artist?: string; license?: string; page: string; tall: boolean }[];
+		pictures: ShownPicture[];
+		flags?: { code: string; name: string; src: string }[];
 		focus?: number | null;
 		children: Snippet;
 	} = $props();
@@ -28,6 +30,8 @@
 	let loaded = $state(new Set([0, 1]));
 	let resting = $state(false);
 	const current = $derived(pictures[shown] ?? pictures[0]);
+
+	const nameOf = (picture: ShownPicture) => picture.title || picture.place || t.trips.picture.ours(picture.credit);
 
 	function show(i: number) {
 		shown = (i + pictures.length) % pictures.length;
@@ -50,23 +54,30 @@
 </script>
 
 <figure class="hero" onpointerenter={() => (resting = true)} onpointerleave={() => (resting = false)} onfocusin={() => (resting = true)} onfocusout={() => (resting = false)}>
-	{#each pictures as picture, i (picture.page)}
+	{#each pictures as picture, i (picture.id)}
 		{#if loaded.has(i)}
-			<img src="/fahrten/{tripId}/bild{i ? `?nr=${i}` : ''}" alt={t.trips.picture.alt(picture.title)} class:tall={picture.tall} class:on={i === shown} aria-hidden={i !== shown} />
+			<img src={picture.src} alt={picture.title ? t.trips.picture.alt(picture.title) : t.trips.picture.ours()} class:tall={picture.tall} class:on={i === shown} aria-hidden={i !== shown} />
 		{/if}
 	{/each}
 	<div class="overlay">
-		{@render children()}
+		<div class="heading">
+			<div class="name">{@render children()}</div>
+			<TripFlags {flags} width={44} />
+		</div>
 		{#if pictures.length > 1}
 			<div class="dots" role="group" aria-label={t.trips.picture.pictures}>
-				{#each pictures as picture, i (picture.page)}
-					<button type="button" class:on={i === shown} aria-pressed={i === shown} aria-label={t.trips.picture.show(i + 1, picture.place)} title={picture.place} onclick={() => show(i)}></button>
+				{#each pictures as picture, i (picture.id)}
+					<button type="button" class:on={i === shown} aria-pressed={i === shown} aria-label={t.trips.picture.show(i + 1, nameOf(picture))} title={nameOf(picture)} onclick={() => show(i)}></button>
 				{/each}
 			</div>
 		{/if}
 	</div>
 	<figcaption>
-		<a href={current.page} target="_blank" rel="noopener noreferrer">{current.title} · {t.trips.picture.credit(current.artist, current.license)}</a>
+		{#if current.page}
+			<a href={current.page} target="_blank" rel="noopener noreferrer">{current.title} · {t.trips.picture.credit(current.artist, current.license)}</a>
+		{:else}
+			{[current.title, t.trips.picture.ours(current.credit)].filter(Boolean).join(' · ')}
+		{/if}
 	</figcaption>
 </figure>
 
@@ -139,12 +150,30 @@
 		text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
 	}
 
-	.dots {
-		position: absolute;
-		right: var(--space-4);
-		bottom: var(--space-4);
+	/* The name on the left, the flag in the right corner, both on the picture's lower edge. */
+	.heading {
 		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--space-4);
+	}
+
+	.name {
+		display: grid;
 		gap: var(--space-1);
+		min-width: 0;
+	}
+
+	.heading :global(.flags) {
+		flex: none;
+		max-width: 50%;
+	}
+
+	.dots {
+		display: flex;
+		flex-wrap: wrap;
+		/* The first dot lines up with the name, not its larger target. */
+		margin: 0 0 calc(-1 * var(--space-2)) -8px;
 	}
 
 	/* A small dot, in a target large enough for a finger. */
@@ -191,6 +220,7 @@
 		overflow: hidden;
 		border-radius: var(--radius-pill);
 		background: rgb(0 0 0 / 0.45);
+		color: #fff;
 		font-size: var(--text-2xs);
 		text-overflow: ellipsis;
 		white-space: nowrap;

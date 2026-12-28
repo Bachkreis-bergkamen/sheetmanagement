@@ -4,12 +4,13 @@ import { runInBackground } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { today } from '#lib/server/members.ts';
 import { ensureLookups, withinTime } from '#lib/server/trip-geo.ts';
-import { pictureQueries, shownPictures } from '#lib/server/trip-picture.ts';
+import { pictureQueries } from '#lib/server/trip-picture.ts';
+import { flagsOf, tripPhotos, tripPictures, turnOf } from '#lib/server/trip-photos.ts';
 import { listPerson } from '#lib/server/trip-lists.ts';
 import { childrenIn, eventsInWindow, openTrip, planEventOf, youngOnTrips } from '#lib/server/trips.ts';
 import { websiteOf } from '#lib/server/public-trips.ts';
 import { albumLink } from '#lib/server/album.ts';
-import { isInvited, localDay, overview, placeLines, selfRoles, signedUp, signupOpen, waitingList, waitsForParent, type Participant } from '#lib/trips/trips.ts';
+import { isInvited, isPastTrip, localDay, overview, placeLines, selfRoles, signedUp, signupOpen, waitingList, waitsForParent, type Participant } from '#lib/trips/trips.ts';
 import { isCarer, listProgress, listsFor } from '#lib/trips/lists.ts';
 import { LEGS, costs, feeOf, packedCount, stayKind } from '#lib/trips/organising.ts';
 
@@ -23,6 +24,9 @@ export async function tripView(locals: App.Locals, id: string, saved: boolean) {
 	runInBackground(lookups);
 	const trip = await withinTime(lookups, opened.trip);
 	const day = today();
+	const photos = (await tripPhotos(locals, trip.id)).get(trip.id) ?? [];
+	const allOfThem = tripPictures(trip, photos);
+	const pictures = turnOf(allOfThem);
 	const children = childrenIn(list);
 	const mine = participants.find((p) => p.email === viewer.email) ?? null;
 	const names = (emails: string[]) => emails.map((email) => list?.membersByEmail.get(email)?.name ?? email);
@@ -105,8 +109,13 @@ export async function tripView(locals: App.Locals, id: string, saved: boolean) {
 			questions: trip.questions,
 			pictureSearch: trip.pictureSearch,
 			noPicture: trip.noPicture,
-			// A picture per place, shown in turn; the image itself comes from /fahrten/[id]/bild?nr=….
-			pictures: shownPictures(trip).map(({ place, picture }) => ({ place, title: picture.title, artist: picture.artist, license: picture.license, page: picture.page, tall: !!picture.tall })),
+			cover: trip.cover,
+			past: isPastTrip(trip, day),
+			// Our own photos and the sights of the places, shown in turn; the app serves the images itself.
+			pictures,
+			flags: flagsOf(trip),
+			// The first of our own, for the story; the album has them all.
+			photos: photos.slice(0, 6).map((photo) => ({ id: photo.id, caption: photo.caption ?? '' })),
 			// Each place with its address, country and flag, as far as OpenStreetMap knows it.
 			where: trip.stops.map((stop, i) => {
 				const place = trip.places?.[stop.place] ?? null;
@@ -114,7 +123,7 @@ export async function tripView(locals: App.Locals, id: string, saved: boolean) {
 				const query = i === 0 ? pictureQueries(trip)[0] : stop.place;
 				return {
 					place: stop.place,
-					picture: shownPictures(trip).findIndex((one) => one.place === query),
+					picture: pictures.findIndex((one) => one.place === query),
 					from: stop.from,
 					until: stop.until,
 					...(place ? { lat: place.lat, lon: place.lon, ...placeLines(stop.place, place), flag: place.countryCode ? (trip.flags?.[place.countryCode] ?? null) : null } : {})
@@ -172,6 +181,8 @@ export async function tripView(locals: App.Locals, id: string, saved: boolean) {
 		cancelled: organises ? participants.filter((p) => p.status === 'abgemeldet').map(shown) : [],
 		overview: organises ? overview(participants, invited, children) : null,
 		orchestras: config.orchestras,
+		// For the organisers to choose the first picture from.
+		covers: organises ? allOfThem.map(({ id, small, title }) => ({ id, small, title })) : [],
 		saved,
 		// For the facts: how many are coming, and the day to count the sign-up's days from.
 		count: signedUp(participants).length,
