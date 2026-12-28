@@ -43,13 +43,17 @@ export function groupLines(items: { str: string; transform: number[] }[]): strin
 	);
 }
 
-/** A part's PDF opened with pdf.js; destroy() frees it again. */
-export async function openScore(fileId: string) {
+async function fromArchive(fileId: string): Promise<ArrayBuffer> {
+	const response = await fetch(`/api/noten/${encodeURIComponent(fileId)}`);
+	if (!response.ok) throw new Error(String(response.status));
+	return response.arrayBuffer();
+}
+
+/** A part's PDF opened with pdf.js; destroy() frees it again. `read` gets the file from elsewhere than the archive. */
+export async function openScore(fileId: string, read: (fileId: string) => Promise<ArrayBuffer> = fromArchive) {
 	let data: ArrayBuffer;
 	try {
-		const response = await fetch(`/api/noten/${encodeURIComponent(fileId)}`);
-		if (!response.ok) throw new Error(String(response.status));
-		data = await response.arrayBuffer();
+		data = await read(fileId);
 	} catch {
 		throw new ScoreReadError('download');
 	}

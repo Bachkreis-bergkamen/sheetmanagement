@@ -49,7 +49,7 @@ const VIEWER_WAIT_MS = 20_000;
  * Asks the service worker to keep the viewer's page for these parts, so they open in the viewer
  * offline straight away, not only after the next keeping of the library (once a day).
  */
-async function keepViewers(ids: string[]) {
+export async function keepViewers(ids: string[]) {
 	if (!ids.length) return;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const late = new Promise<void>((resolve) => (timer = setTimeout(resolve, VIEWER_WAIT_MS)));

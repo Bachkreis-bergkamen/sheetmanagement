@@ -3,7 +3,7 @@
 	"default": 215,
 	"routes": {
 		"/": 160,
-		"/admin": 175,
+		"/admin": 180,
 		"/anmelden": 140,
 		"/antwort/[token]": 140,
 		"/antwort/umfrage/[token]": 140,

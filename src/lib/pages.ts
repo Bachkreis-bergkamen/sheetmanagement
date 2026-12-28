@@ -109,6 +109,8 @@ export const PAGES = {
 	'/ueben/[id]/werkzeuge': {},
 	// The random mode: picks a part and opens it in the viewer, so it stays with it when the drills are off.
 	'/ueben/zufall': {},
+	// A member's own scores (PDFs, or found on IMSLP), kept on their device only.
+	'/ueben/eigene': {},
 	// A member's own look back at the year (#592); from the profile, and from the start page around New Year.
 	'/rueckblick': {},
 	'/chronik': { feature: 'chronicle', nav: [{ group: 'musik', label: t.nav.chronicle, icon: 'history' }] },
@@ -319,6 +321,7 @@ export const PAGES = {
 	'/api/stimmen/hochgeladen/[id]': { endpoint: true },
 	'/api/suche': { endpoint: true },
 	'/api/ueben': { endpoint: true },
+	'/api/ueben/imslp': { endpoint: true },
 	'/api/ueben/notizen': { endpoint: true },
 	'/api/ueben/notizen/angebot': { endpoint: true },
 	'/api/ueben/notizen/teilen': { endpoint: true },
