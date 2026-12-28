@@ -70,7 +70,7 @@ describe('the MCP server', () => {
 	it('lists write tools only for a connection that may write, and only with their feature on', async () => {
 		const names = async (scopes: ('read' | 'write')[]) => ((await call('tools/list', {}, scopes)) as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
 		expect(await names(['read'])).toEqual(['whoami', 'search', 'get_piece', 'list_dates', 'get_concert', 'list_pages', 'read_page']);
-		expect(await names(['read', 'write'])).toEqual(['whoami', 'search', 'get_piece', 'list_dates', 'get_concert', 'list_pages', 'read_page', 'answer_date', 'log_practice', 'submit_form']);
+		expect(await names(['read', 'write'])).toEqual(['whoami', 'search', 'get_piece', 'list_dates', 'get_concert', 'list_pages', 'read_page', 'answer_date', 'log_practice', 'submit_form', 'save_trips']);
 		const list = (await call('tools/list')) as { result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } };
 		expect(list.result.tools.find((tool) => tool.name === 'search')?.annotations.readOnlyHint).toBe(true);
 		expect(list.result.tools.find((tool) => tool.name === 'answer_date')?.annotations.readOnlyHint).toBe(false);
@@ -81,6 +81,18 @@ describe('the MCP server', () => {
 		const answer = (await handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { ...context(['read']), locals: { auth: 'on', access: editor } })) as { result: { tools: { name: string }[] } };
 		expect(answer.result.tools.map((each) => each.name).slice(-2)).toEqual(['piece_gaps', 'find_recordings']);
 		expect(await call('tools/call', { name: 'fill_pieces', arguments: { pieces: [] } })).toMatchObject({ error: { code: -32602 } });
+	});
+
+	it('lists the tools for the orchestra’s past by their rights, and checks each entry’s fields', async () => {
+		const as = (method: string, params?: object) =>
+			handleMessage({ jsonrpc: '2.0', id: 1, method, ...(params ? { params } : {}) }, { ...context(), locals: { auth: 'on', access: { ...access, rights: new Set([...access.rights, 'archiv.bearbeiten' as const]) } } });
+		const listed = async (answer: Promise<unknown>) => ((await answer) as { result: { tools: { name: string }[] } }).result.tools.map((each) => each.name);
+		expect(await listed(call('tools/list'))).toContain('save_trips');
+		expect(await listed(call('tools/list'))).not.toContain('save_concerts');
+		expect(await listed(as('tools/list'))).toEqual(expect.arrayContaining(['history', 'save_concerts', 'save_trips']));
+		for (const [concerts, message] of [[[], '1 to 20'], [[{ ort: 'PZ' }], '"ort"'], [[{ title: 5 }], '"title"'], [[{ id: 'a', programme: [{ stück: 'Air' }] }], 'concerts.programme']] as const) {
+			expect(await as('tools/call', { name: 'save_concerts', arguments: { concerts } })).toMatchObject({ result: { isError: true, content: [{ text: expect.stringContaining(message) }] } });
+		}
 	});
 
 	it('runs a tool as the member, and says what’s wrong with the arguments', async () => {
