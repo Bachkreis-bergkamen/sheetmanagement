@@ -9,7 +9,7 @@ export const trips: Texts['trips'] = {
 	noAccess: 'This trip does not exist, or it is not for you.',
 	empty: 'No trip is planned right now.',
 	upcoming: 'Planned',
-	past: 'Past',
+	past: 'Our travel diary',
 	all: 'All trips',
 	new: 'New trip',
 	create: 'Create trip',
@@ -48,8 +48,10 @@ export const trips: Texts['trips'] = {
 		questionOptionsHint: 'S, M, L, XL',
 		addQuestion: 'Add a question',
 		removeQuestion: 'Remove question',
-		picture: 'Picture of the place',
-		pictureHint: 'For each place the app looks for a photo of a well-known sight on Wikimedia Commons and shows them in turn. Instead of the first place you can have it look for something else, e.g. “Cologne Cathedral”.',
+		picture: 'Pictures',
+		pictureHint: 'Your own photos from the trip’s album come first, then well-known sights of the places from Wikimedia Commons. Instead of the first place you can have it look somewhere else, e.g. “Cologne Cathedral”.',
+		cover: 'First picture',
+		coverAuto: 'Automatic',
 		pictureSearch: 'Look for (optional)',
 		noPicture: 'Show no pictures'
 	},
@@ -72,7 +74,14 @@ export const trips: Texts['trips'] = {
 		credit: (artist: string | undefined, license: string | undefined) => ['Photo', artist, license, 'Wikimedia Commons'].filter(Boolean).join(' · '),
 		alt: (what: string) => `Photo: ${what}`,
 		show: (n: number, place: string) => `Picture ${n}: ${place}`,
-		pictures: 'Pictures of the places'
+		pictures: 'Pictures of the places',
+		ours: (credit?: string) => (credit ? `Our photo: ${credit}` : 'Our photo')
+	},
+	diary: {
+		countries: 'Where we have been',
+		story: 'How it was',
+		allPhotos: 'See all photos',
+		photos: (n: number) => (n === 1 ? '1 photo' : `${n} photos`)
 	},
 	yourTurn: 'Your answer is missing',
 	youGo: 'You are going',

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { findPicture, isWikimediaImage, pictureQueries, plain, score, shownPictures, sightsQuery, smaller, type Candidate } from './trip-picture.ts';
+import { allPictures, capitalOf, findPictures, isWikimediaImage, pictureKey, pictureQueries, plain, score, shownPictures, sightsQuery, smaller, type Candidate } from './trip-picture.ts';
 
 vi.mock('#lib/config/index.ts', () => ({ config: { locale: 'de-DE' } }));
 
-const sight = (extra: Partial<Candidate> = {}): Candidate => ({ title: 'Dom', file: 'Dom.jpg', links: 80, km: 0.5, town: false, ...extra });
+const sight = (extra: Partial<Candidate> = {}): Candidate => ({ title: 'Dom', file: 'Dom.jpg', links: 80, km: 0.5, town: false, sight: false, ...extra });
 const photo = { width: 4000, height: 2600, categories: '' };
 
 /** Wikidata and Commons as far as the lookup asks them, around Köln. */
@@ -77,6 +77,26 @@ describe('the picture of a trip’s place', () => {
 		]);
 	});
 
+	it('shows the first sight of each place before anyone’s second, and the organisers’ choice before all', () => {
+		const picture = (url: string) => ({ url, page: `page-${url}`, title: url });
+		const stops = ['Rom', 'Florenz'].map((place) => ({ place, from: '', until: '' }));
+		const trip = { stops, sights: { Rom: [picture('a'), picture('b')], Florenz: [picture('c'), picture('a'), picture('d')] }, pictures: { Rom: picture('old') } };
+		expect(allPictures(trip).map((one) => one.picture.url)).toEqual(['a', 'c', 'b', 'd']);
+		expect(allPictures({ ...trip, cover: 'page-d' }).map((one) => one.picture.url)).toEqual(['d', 'a', 'c', 'b']);
+		expect(allPictures({ ...trip, noPicture: true })).toEqual([]);
+		// Another picture has another address, so no browser shows the old one.
+		expect(pictureKey(picture('a'))).not.toBe(pictureKey(picture('b')));
+	});
+
+	it('looks for a country’s sights in its capital', async () => {
+		const answer = (loc?: string) => vi.fn(async (_url: string) => new Response(JSON.stringify({ results: { bindings: loc ? [{ loc: { value: loc } }] : [] } })));
+		const fetcher = answer('Point(-0.1275 51.507222222)');
+		expect(await capitalOf('Q21', fetcher)).toEqual({ lat: 51.507222222, lon: -0.1275 });
+		expect(new URL(fetcher.mock.calls[0][0]).searchParams.get('query')).toContain('wd:Q21 wdt:P36');
+		expect(await capitalOf('Q21', answer())).toBeNull();
+		expect(await capitalOf('Q21 }', fetcher)).toBeNull();
+	});
+
 	it('asks Wikidata for things with a photo around the place, the most-linked first, no stations', () => {
 		const query = sightsQuery(50.94, 6.96);
 		expect(query).toContain('Point(6.96 50.94)');
@@ -88,6 +108,8 @@ describe('the picture of a trip’s place', () => {
 		const base = score(sight(), photo)!;
 		expect(score(sight({ links: 10 }), photo)!).toBeLessThan(base);
 		expect(score(sight({ km: 4 }), photo)!).toBeLessThan(base);
+		expect(score(sight({ sight: true }), photo)!).toBeGreaterThan(base);
+		expect(score(sight({ title: 'Estadio Benito Villamarín' }), photo)).toBeNull();
 		expect(score(sight(), { ...photo, categories: 'Quality images of Cologne' })!).toBeGreaterThan(base);
 		expect(score(sight(), { ...photo, categories: 'Aerial photographs of Cologne' })!).toBeLessThan(base - 1);
 		expect(score(sight(), { width: 2600, height: 4000, categories: '' })!).toBeLessThan(base);
@@ -99,9 +121,9 @@ describe('the picture of a trip’s place', () => {
 		expect(score(sight(), undefined)).toBeNull();
 	});
 
-	it('picks the best-known sight with a good photo, with the credit Commons asks for', async () => {
+	it('picks the best-known sights with a good photo, each once, with the credit Commons asks for', async () => {
 		const fetcher = wikimedia();
-		const picture = await findPicture({ lat: 50.94, lon: 6.96 }, fetcher);
+		const [picture, ...others] = await findPictures({ lat: 50.94, lon: 6.96 }, fetcher);
 		expect(picture).toEqual({
 			url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/x/xy/K%C3%B6lner%20Dom%20von%20Osten.jpg/1920px-K%C3%B6lner%20Dom%20von%20Osten.jpg',
 			page: 'https://commons.wikimedia.org/wiki/File:K%C3%B6lner%20Dom%20von%20Osten.jpg',
@@ -110,6 +132,7 @@ describe('the picture of a trip’s place', () => {
 			license: 'CC BY-SA 4.0',
 			tall: true
 		});
+		expect(others.map((one) => one.title)).toEqual([]);
 		// One question to Wikidata, one to Commons for all photos.
 		expect(fetcher).toHaveBeenCalledTimes(2);
 		expect(decodeURIComponent(String(fetcher.mock.calls[1][0]))).not.toContain('Kamen');
@@ -117,7 +140,9 @@ describe('the picture of a trip’s place', () => {
 
 	it('finds nothing when there is nothing, and serves only Commons’ images', async () => {
 		const empty = vi.fn(async () => new Response(JSON.stringify({ results: { bindings: [] } })));
-		expect(await findPicture({ lat: 0, lon: 0 }, empty)).toBeNull();
+		expect(await findPictures({ lat: 0, lon: 0 }, empty)).toEqual([]);
+		// No answer isn't "no picture": it's looked up again later.
+		await expect(findPictures({ lat: 0, lon: 0 }, vi.fn(async () => new Response('', { status: 429 })))).rejects.toThrow('429');
 		expect(plain('<b>A</b>&nbsp;B')).toBe('A B');
 		expect(plain('&amp;lt;b&amp;gt; &lt;script&gt;x')).toBe('&lt;b&gt; scriptx');
 		expect(plain('<scr<script>ipt>alert(1)')).toBe('iptalert(1)');

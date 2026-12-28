@@ -17,7 +17,7 @@
 		<summary><Icon name="edit" size={16} />{t.trips.edit.open}</summary>
 		<div class="edit-body">
 			{#if form?.edited}<p class="msg ok" role="status">{t.trips.edit.saved}</p>{/if}
-			<TripForm trip={data.trip} orchestras={data.orchestras} action="?/update" submit={t.trips.edit.save} error={form?.editError} />
+			<TripForm trip={data.trip} covers={data.covers} orchestras={data.orchestras} action="?/update" submit={t.trips.edit.save} error={form?.editError} />
 			<form method="POST" action="?/remove" class="danger" onsubmit={askFirst(t.trips.edit.removeConfirm(data.trip.title))}>
 				<button class="btn ghost danger-btn"><Icon name="trash" size={16} />{t.trips.edit.remove}</button>
 			</form>

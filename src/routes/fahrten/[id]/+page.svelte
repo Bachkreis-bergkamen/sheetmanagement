@@ -13,6 +13,7 @@
 	import TripLinks from '#lib/components/trip-page/TripLinks.svelte';
 	import TripParticipants from '#lib/components/trip-page/TripParticipants.svelte';
 	import TripRoute from '#lib/components/trip-page/TripRoute.svelte';
+	import TripStory from '#lib/components/trip-page/TripStory.svelte';
 	import TripSignup from '#lib/components/trip-page/TripSignup.svelte';
 
 	let { data, form } = $props();
@@ -21,6 +22,8 @@
 	// The globe turns to it and zooms in, and the header shows its picture.
 	let focus = $state<number | null>(null);
 	const focusPicture = $derived(focus === null ? null : (trip.where[focus]?.picture ?? -1));
+	// A past trip opens with how it was, when there's something to tell.
+	const told = $derived(trip.past && (!!trip.note || (!!data.album && trip.photos.length > 0)));
 	const arranged = $derived(data.arranged.filter((one) => one.room || one.rides.length || one.fee));
 </script>
 
@@ -41,8 +44,8 @@
 
 <header class="head" class:plain={!trip.pictures.length}>
 	{#if trip.pictures.length}
-		<!-- A sight of each place, from Wikimedia Commons, served by the app itself, in turn. -->
-		<TripHero tripId={trip.id} pictures={trip.pictures} focus={focusPicture !== null && focusPicture >= 0 ? focusPicture : null}>
+		<!-- Our own photos and sights of each place, served by the app itself, in turn. -->
+		<TripHero pictures={trip.pictures} flags={trip.flags} focus={focusPicture !== null && focusPicture >= 0 ? focusPicture : null}>
 			{@render heading()}
 		</TripHero>
 	{:else}
@@ -53,19 +56,20 @@
 {#if data.saved}<p class="msg ok top-msg" role="status"><Icon name="check" size={16} />{t.trips.signup.saved}</p>{/if}
 {#if form?.error}<p class="msg error top-msg" role="alert">{form.error}</p>{/if}
 
-<div class="layout">
+<div class="layout" class:told>
+	{#if told}<div class="story"><TripStory {data} /></div>{/if}
 	<TripFacts {data} />
 	{#if trip.where.length}<TripRoute {trip} bind:focus />{/if}
 	<div class="main">
-		<!-- Not for admin or parent logins, which never come along themselves. -->
-		{#if data.canJoin}<TripSignup {data} failed={!!form?.error} />{/if}
-		{#if data.children.length}<TripChildren children={data.children} />{/if}
+		<!-- Not for admin or parent logins, which never come along themselves; nor once it's over, unless one was there. -->
+		{#if data.canJoin && (!trip.past || data.mine)}<TripSignup {data} failed={!!form?.error} />{/if}
+		{#if data.children.length && !trip.past}<TripChildren children={data.children} />{/if}
 		{#each arranged as one (one.fuer)}
 			<TripArranged {one} named={data.arranged.length > 1 || !!one.fuer} />
 		{/each}
 		<TripLinks {data} />
 		{#if data.attached.length || data.organises}<TripEvents {data} />{/if}
-		{#if data.inside}<TripParticipants {data} />{/if}
+		{#if data.inside && (!trip.past || data.count)}<TripParticipants {data} />{/if}
 	</div>
 	{#if data.organises}<TripEdit {data} {form} />{/if}
 </div>
@@ -116,6 +120,15 @@
 		align-items: start;
 	}
 
+	.layout.told {
+		grid-template-areas: 'story' 'facts' 'where' 'main' 'edit';
+	}
+
+	.story {
+		grid-area: story;
+		min-width: 0;
+	}
+
 	.main {
 		grid-area: main;
 		display: grid;
@@ -129,6 +142,11 @@
 			grid-template-rows: auto 1fr auto;
 			grid-template-areas: 'main facts' 'main where' 'edit .';
 			gap: var(--space-4) var(--space-5);
+		}
+
+		.layout.told {
+			grid-template-rows: auto auto 1fr auto;
+			grid-template-areas: 'story facts' 'story where' 'main where' 'edit .';
 		}
 	}
 </style>

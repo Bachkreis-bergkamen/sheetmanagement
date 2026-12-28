@@ -466,8 +466,8 @@ export const saveTrips = (locals: App.Locals, entries: TripEntry[]) =>
 			const saved = differences.filter(([field]) => may(field));
 			if (!saved.length) continue;
 			// What the form's other fields hold stays as it is.
-			const { organisers, lists, questions, pictureSearch, noPicture, signupUntil, cap } = trip;
-			const kept = { organisers, lists, questions, ...(pictureSearch ? { pictureSearch } : {}), ...(noPicture ? { noPicture } : {}), ...(signupUntil ? { signupUntil } : {}), ...(cap ? { cap } : {}) };
+			const { organisers, lists, questions, pictureSearch, noPicture, cover, signupUntil, cap } = trip;
+			const kept = { organisers, lists, questions, ...(pictureSearch ? { pictureSearch } : {}), ...(noPicture ? { noPicture } : {}), ...(cover ? { cover } : {}), ...(signupUntil ? { signupUntil } : {}), ...(cap ? { cap } : {}) };
 			await store.update(trip.id, { ...checked.trip, ...kept });
 			trips[index] = { ...trip, ...checked.trip, ...kept };
 			for (const [field, before, after] of saved) {
