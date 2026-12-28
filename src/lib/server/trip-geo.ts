@@ -1,6 +1,6 @@
 import type { Trip, TripPlace } from '#lib/trips/trips.ts';
 import { config } from '#lib/config/index.ts';
-import { capitalOf, findPictures, pictureQueries, shownPictures } from './trip-picture.ts';
+import { capitalOf, findPictures, pictureQueries } from './trip-picture.ts';
 import type { Lookups, TripStore } from './trips-store.ts';
 
 /**
@@ -78,9 +78,8 @@ export const placesOf = (trip: Pick<Trip, 'stops' | 'pictureSearch' | 'noPicture
 
 /**
  * Looks up what's missing for the trip: places not yet known (a few per run, a second apart),
- * their flags, and the sights of each place not yet pictured. A sight that another trip already
- * opens with goes to the end, so two trips to the same town start with different pictures. Never
- * fails the page: without the services the trip just has no address, flag or picture.
+ * their flags, and the sights of each place not yet pictured. Never fails the page: without the
+ * services the trip just has no address, flag or picture.
  */
 export async function ensureLookups(store: TripStore, trip: Trip, { fetcher = fetch, pause = (ms: number) => new Promise((done) => setTimeout(done, ms)) }: { fetcher?: Fetcher; pause?: (ms: number) => Promise<unknown> } = {}): Promise<Trip> {
 	const places = { ...trip.places };
@@ -108,11 +107,9 @@ export async function ensureLookups(store: TripStore, trip: Trip, { fetcher = fe
 		const unpictured = pictureQueries(trip)
 			.filter((query) => !(query in sights) && query in places)
 			.slice(0, PICTURES_PER_RUN);
-		const taken = unpictured.length ? await covers(store, trip.id) : new Set<string>();
 		for (const query of unpictured) {
 			const where = places[query];
-			const pictures = where ? await findPictures(where.sightsAt ?? where, fetcher) : [];
-			sights[query] = [...pictures.filter((one) => !taken.has(one.page)), ...pictures.filter((one) => taken.has(one.page))];
+			sights[query] = where ? await findPictures(where.sightsAt ?? where, fetcher) : [];
 			// Set at once, so what was found stays when the next place fails.
 			found.sights = sights;
 		}
@@ -129,19 +126,13 @@ export async function ensureLookups(store: TripStore, trip: Trip, { fetcher = fe
 	};
 }
 
-/** The pictures the other trips open with. */
-async function covers(store: TripStore, except: string): Promise<Set<string>> {
-	const others = (await store.list()).filter((trip) => trip.id !== except && trip.sights);
-	return new Set(others.flatMap((trip) => shownPictures(trip)[0]?.picture.page ?? []));
-}
-
 /** Whether a trip still waits for its places' sights. */
 export const lacksSights = (trip: Trip) => pictureQueries(trip).some((query) => !trip.sights?.[query]);
 
 /** Trips looked up per view of the list; their own pages look up the rest. */
 const TRIPS_PER_RUN = 2;
 
-/** For the list of trips: the sights of a few that lack them, one trip after the other, so they see each other's pictures. */
+/** For the list of trips: the sights of a few that lack them, one trip after the other, to go easy on the services. */
 export async function ensureSights(store: TripStore, trips: Trip[], options?: Parameters<typeof ensureLookups>[2]): Promise<void> {
 	const waiting = trips.filter(lacksSights);
 	// Anywhere in the list, so one that keeps failing doesn't hold up the others.
