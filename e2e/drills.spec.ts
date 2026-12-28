@@ -11,7 +11,7 @@ test('a round of note reading: full screen, an answer, and the overview knows it
 
 	// What's still locked is one line, with what's missing; a tap opens it (#626).
 	await page.getByText(/^Später: noch \d+ Übungen$/).click();
-	const locked = page.locator('li > details').filter({ hasText: 'Intervalle' }).first();
+	const locked = page.locator('.stages li > details').filter({ hasText: 'Intervalle' }).first();
 	await expect(locked).toContainText(/noch \d+ Tonarten/);
 	await locked.locator('summary').click();
 	await expect(locked.getByText(/Tonarten sicher \(jetzt \d+\)/)).toBeVisible();
@@ -54,7 +54,7 @@ test('changing the instrument opens the settings, which hold what is set once', 
 	await expect(instrument).toBeFocused();
 	await instrument.selectOption({ label: 'Trompete in B' });
 	await expect(page.getByText('So funktioniert es')).toBeVisible();
-	await page.getByText('Verlauf und Abzeichen').click();
+	await page.getByText('Dein Stand').click();
 	await expect(page.getByRole('heading', { name: /^Abzeichen/ })).toBeVisible();
 	await expectAccessible(page);
 });

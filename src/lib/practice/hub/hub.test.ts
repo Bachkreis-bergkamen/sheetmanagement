@@ -9,7 +9,6 @@ import { STAGES, type CardState, type DrillCard } from '#lib/practice/drills/pro
 import {
 	badgeName,
 	cardOf,
-	currentStage,
 	dailyPlan,
 	drillOrders,
 	keepPractised,
@@ -91,12 +90,6 @@ describe('stages', () => {
 		expect(stages[0].open).toBe(1);
 		const featured = stageList(KINDS, cards, true);
 		expect(featured.flatMap((stage) => stage.shown.map((each) => each.kind))).not.toContain('mix');
-	});
-
-	it('works in the last stage with a drill open', () => {
-		expect(currentStage(stageList(KINDS, open('notes'), false))).toBe(0);
-		const later = STAGES.findIndex((stage) => stage.includes('sight'));
-		expect(currentStage(stageList(KINDS, open('notes', 'sight'), false))).toBe(later);
 	});
 });
 

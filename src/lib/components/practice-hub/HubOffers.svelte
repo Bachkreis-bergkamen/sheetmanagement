@@ -1,9 +1,8 @@
 <script lang="ts">
-	import type { InstrumentProfile, ProfileId } from '#lib/practice/drills/instruments.ts';
+	import type { ProfileId } from '#lib/practice/drills/instruments.ts';
 	import type { PlacementResult } from '#lib/practice/drills/placement.ts';
 	import type { DrillData } from '#lib/practice/drills/progress.ts';
 	import { MAX_LEVEL } from '#lib/practice/drills/sight.ts';
-	import type { Clef } from '#lib/practice/drills/theory.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '../Icon.svelte';
 
@@ -14,9 +13,6 @@
 		placed,
 		own,
 		instrument,
-		others,
-		prof,
-		clefs,
 		onsetting,
 		onchange,
 		onplacement,
@@ -29,10 +25,6 @@
 		/** The member's own instrument from "Mitglieder"; "treble" when there's none the drills know. */
 		own: ProfileId;
 		instrument: ProfileId;
-		/** Their other instruments. */
-		others: ProfileId[];
-		prof: InstrumentProfile;
-		clefs: Clef[];
 		onsetting: (change: Partial<DrillData['settings']>) => void;
 		/** Opens the settings, where the instrument is chosen. */
 		onchange: () => void;
@@ -49,14 +41,14 @@
 	}
 </script>
 
-{#if announceInstrument || offerPlacement}
+{#if offerPlacement || (announceInstrument && own === 'treble')}
 	<!-- One question with two answers; the instrument is a line below it (#626). -->
 	<section class="ui-card chosen" aria-labelledby="chosen-title">
 		{#if offerPlacement}
 			<h2 id="chosen-title"><Icon name="flag" size={18} />{tx.placement.offer}</h2>
 			<p class="lead">{tx.placement.offerLead}</p>
 			<div class="row">
-				<button type="button" class="btn secondary" onclick={onplacement}>{tx.placement.start}</button>
+				<button type="button" class="btn" onclick={onplacement}>{tx.placement.start}</button>
 				<button type="button" class="btn ghost" onclick={() => onsetting({ placed: 'skipped', announced: instrument })}>{tx.placement.skip}</button>
 			</div>
 			{#if announceInstrument}
@@ -66,11 +58,8 @@
 				</p>
 			{/if}
 		{:else}
-			<h2 id="chosen-title"><Icon name="music" size={18} />{own === 'treble' ? tx.chosenNone : tx.chosen(tx.instruments[instrument])}</h2>
-			<p class="lead">
-				{own === 'treble' ? tx.chosenNoneLead : tx.chosenLead(clefs.map((clef) => tx.clefs[clef]).join(', '), prof.clefs.length > 1)}
-				{#if others.length}{' '}{tx.chosenOthers(others.map((id) => tx.instruments[id]).join(', '))}{/if}
-			</p>
+			<h2 id="chosen-title"><Icon name="music" size={18} />{tx.chosenNone}</h2>
+			<p class="lead">{tx.chosenNoneLead}</p>
 			<div class="row">
 				<button type="button" class="btn secondary" onclick={() => onsetting({ announced: instrument })}>{tx.chosenOk}</button>
 				<button type="button" class="btn ghost" onclick={change}>{tx.changeInstrument}</button>

@@ -12,10 +12,10 @@
 	import PracticeList from '#lib/components/practice-hub/PracticeList.svelte';
 	import DrillCard from '#lib/components/practice-hub/DrillCard.svelte';
 	import LockedDrill from '#lib/components/practice-hub/LockedDrill.svelte';
+	import HubFold from '#lib/components/practice-hub/HubFold.svelte';
 	import HubOffers from '#lib/components/practice-hub/HubOffers.svelte';
 	import HubSettings from '#lib/components/practice-hub/HubSettings.svelte';
 	import HubRound from '#lib/components/practice-hub/HubRound.svelte';
-	import RandomCard from '#lib/components/practice-hub/RandomCard.svelte';
 	import RoundScreen from '#lib/components/practice-hub/RoundScreen.svelte';
 	import StandingCard from '#lib/components/practice-hub/StandingCard.svelte';
 	import ReachTest from '#lib/components/ReachTest.svelte';
@@ -26,7 +26,7 @@
 	import { isProfileId, profile, profileFor, useReaches, type ProfileId } from '#lib/practice/drills/instruments.ts';
 	import { clefLadder } from '#lib/practice/drills/levels.ts';
 	import { makePlacement, nextProbe, placementResult, progress as placementProgress, recordProbe, type Placement, type PlacementResult } from '#lib/practice/drills/placement.ts';
-	import { addAnswer, dayKey, MAX_UNSENT, streak, type DrillData } from '#lib/practice/drills/progress.ts';
+	import { addAnswer, DAILY_GOAL_MINUTES, dayKey, MAX_UNSENT, streak, type DrillData } from '#lib/practice/drills/progress.ts';
 	import { knownOf, newlyOpen, progression } from '#lib/practice/drills/progression.ts';
 	import { afterTry, canGrow, comfortable, nextTry, noteAt, type Reach, type Side } from '#lib/practice/drills/reach.ts';
 	import { RHYTHM_ORDER } from '#lib/practice/drills/rhythm.ts';
@@ -36,8 +36,9 @@
 	import { CLEFS, type Clef } from '#lib/practice/drills/theory.ts';
 	import { makeEntry, MAX_ENTRY_LEVEL } from '#lib/practice/drills/together.ts';
 	import { DrillStore } from '#lib/practice/hub/drill-store.svelte.ts';
-	import { badgeName, currentStage, dailyPlan, drillOrders, keepPractised, PLAYED, placeInto, shownKinds, stageList as stagesOf, treeSeconds, warmupScale as warmupOf, type Kind } from '#lib/practice/hub/hub.ts';
+	import { badgeName, drillOrders, keepPractised, PLAYED, placeInto, shownKinds, stageList as stagesOf, treeSeconds, warmupScale as warmupOf, type Kind } from '#lib/practice/hub/hub.ts';
 	import { Milestones } from '#lib/practice/hub/milestones.svelte.ts';
+	import { randomStart } from '#lib/practice/random-address.ts';
 	import { sendDays as postDays, sendTime as postTime } from '#lib/practice/hub/reports.ts';
 
 	let { data } = $props();
@@ -55,6 +56,8 @@
 	const persist = () => store.persist();
 
 	onMount(() => {
+		// "2 auf deiner Übeliste" on Meine Noten leads here.
+		listOpen = location.hash === '#uebeliste';
 		store.begin(keepPractised, () => {
 			syncUnlocks();
 			syncBadges();
@@ -331,12 +334,13 @@
 	/** The daily round as the way in, once it's open: the first thing on the page, with a big start. */
 	const featured = $derived(ready && cards.mix.open);
 	const stageList = $derived(stagesOf(kinds, cards, featured));
-	/** The stage worked in stands open, the others with drills open are a line each. */
-	const current = $derived(currentStage(stageList));
+	const openDrills = $derived(stageList.reduce((sum, each) => sum + each.open, 0));
+	/** The single drills: folded once the daily round leads through them, the way in until then. A tap overrules it. */
+	let drillsOpen = $derived(ready && !featured);
+	let listOpen = $state(false);
+	let progressOpen = $derived(freshBadges.length > 0);
 	/** Stages with nothing open yet: folded, so the page holds what can be done now. */
 	const closed = $derived(stageList.filter((each) => each.shown.length && !each.open));
-	/** Its steps as they'd be today, for the card. */
-	const todaysSteps = $derived(featured ? dailyPlan(cards, warmupScale).filter((step) => step !== 'done') : []);
 	/** A daily round finished on this visit: the card then offers another, and the programme. */
 	let roundDone = $state(false);
 
@@ -473,11 +477,8 @@
 		{/if}
 
 		{#if featured}
-			<DailyCard steps={todaysSteps} minutes={todayMinutes} done={roundDone} program={data.program} onstart={() => start('mix')} />
+			<DailyCard minutes={todayMinutes} done={roundDone} program={data.program} onstart={() => start('mix')} />
 		{/if}
-
-		{#if data.rehearsal}<NextRehearsal rehearsal={data.rehearsal} />{/if}
-		{#if data.listed.length}<PracticeList pieces={data.listed} />{/if}
 
 		<HubOffers
 			{announceInstrument}
@@ -485,63 +486,69 @@
 			{placed}
 			{own}
 			{instrument}
-			{others}
-			{prof}
-			{clefs}
 			onsetting={setting}
 			onchange={changeInstrument}
 			onplacement={startPlacement}
 			onclose={() => (placed = null)}
 		/>
 
-		<StandingCard
-			minutes={todayMinutes}
-			streak={days}
-			practising={data.practising}
-			{treeTime}
-			practisedToday={data.practisedToday}
-		/>
+		{#if data.rehearsal}<NextRehearsal rehearsal={data.rehearsal} />{/if}
 
-		{#each stageList.filter((each) => each.shown.length && each.open) as each (each.number)}
-			<details class="ui-disclosure" open={each.number === current}>
-				<summary>{@render stageTitle(each)}</summary>
-				{@render stage(each)}
-			</details>
-		{/each}
-		{#if closed.length}
-			<!-- Nothing to do here yet: one line, until the first drill of a stage opens. -->
-			<details class="ui-card ui-disclosure later">
-				<summary>{tx.later(closed.reduce((sum, each) => sum + each.shown.length, 0))}</summary>
-				<div class="closed">
-					{#each closed as each (each.number)}{@render stageTitle(each)}{@render stage(each)}{/each}
+		<ul class="ui-list" aria-label={tx.more}>
+			{#if data.listed.length}
+				<HubFold id="uebeliste" icon="list" title={t.practiceList.title} hint={t.practiceList.pieces(data.listed.length)} bind:open={listOpen}>
+					<PracticeList pieces={data.listed} />
+				</HubFold>
+			{/if}
+			<HubFold icon="music" title={tx.single} hint={tx.drillCount(openDrills)} bind:open={drillsOpen}>
+				<div class="stages">
+					{#each stageList.filter((each) => each.shown.length && each.open) as each (each.number)}{@render stageTitle(each)}{@render stage(each)}{/each}
+					{#if closed.length}
+						<!-- Nothing to do here yet: one line, until the first drill of a stage opens. -->
+						<details class="ui-disclosure">
+							<summary>{tx.later(closed.reduce((sum, each) => sum + each.shown.length, 0))}</summary>
+							<div class="stages">
+								{#each closed as each (each.number)}{@render stageTitle(each)}{@render stage(each)}{/each}
+							</div>
+						</details>
+					{/if}
 				</div>
-			</details>
-		{/if}
-
-		{#if data.synced}<RandomCard own={data.instruments.length > 0} />{/if}
-
-		{#if ready && sharing}
-			<DrillSharing {sharing} board={data.board} onchange={share} />
-		{/if}
-
-		{#if ready}
-			<BadgeShelf {badges} {drills} {instrument} fresh={freshBadges} />
-		{/if}
-
-		<HubSettings
-			bind:open={settingsOpen}
-			{instrument}
-			{prof}
-			{clefs}
-			{chosenClef}
-			{ladder}
-			{sound}
-			reach={{ low: reachName(range[0]), high: reachName(range[1]), measured: !!reach }}
-			onsetting={setting}
-			onreach={() => (reachTest = 'hub')}
-			onplacement={ready && !offerPlacement ? startPlacement : undefined}
-			onreset={ready && Object.keys(drills.items).length ? reset : undefined}
-		/>
+			</HubFold>
+			{#if data.synced}
+				<li>
+					<a class="random" href={randomStart()}>
+						<span class="icon" aria-hidden="true"><Icon name="dice" size={18} /></span>
+						<span class="text"><strong>{t.randomPiece.start}</strong><small>{t.randomPiece.lead}</small></span>
+						<Icon name="chevron" size={16} />
+					</a>
+				</li>
+			{/if}
+			<HubFold icon="activity" title={tx.progress} hint={days ? tx.streak(days) : tx.today(todayMinutes, DAILY_GOAL_MINUTES)} bind:open={progressOpen}>
+				<StandingCard minutes={todayMinutes} streak={days} practising={data.practising} {treeTime} practisedToday={data.practisedToday} />
+				{#if ready}<BadgeShelf {badges} {drills} {instrument} fresh={freshBadges} />{/if}
+			</HubFold>
+			{#if ready && sharing}
+				<HubFold icon="users" title={tx.sharing.title} hint={sharesAny(sharing.chosen) ? tx.sharing.on : tx.sharing.off}>
+					<DrillSharing {sharing} board={data.board} onchange={share} />
+				</HubFold>
+			{/if}
+			<HubFold id="einstellungen" icon="sliders" title={tx.settings} hint={tx.instruments[instrument]} bind:open={settingsOpen}>
+				<HubSettings
+					{instrument}
+					{others}
+					{prof}
+					{clefs}
+					{chosenClef}
+					{ladder}
+					{sound}
+					reach={{ low: reachName(range[0]), high: reachName(range[1]), measured: !!reach }}
+					onsetting={setting}
+					onreach={() => (reachTest = 'hub')}
+					onplacement={ready && !offerPlacement ? startPlacement : undefined}
+					onreset={ready && Object.keys(drills.items).length ? reset : undefined}
+				/>
+			</HubFold>
+		</ul>
 
 		{#if !saved}<p class="msg info">{data.synced ? tx.unsavedSynced : tx.unsaved}</p>{/if}
 		{#if data.synced && synced === false}<p class="hint">{tx.notSynced}</p>{/if}
@@ -563,7 +570,6 @@
 	.stage {
 		display: grid;
 		gap: var(--space-3);
-		padding-top: var(--space-2);
 	}
 
 	.stage-title {
@@ -610,11 +616,50 @@
 		font-size: var(--text-sm);
 	}
 
-	/* The stages still closed, one below the other inside their fold. */
-	.closed {
+	.stages {
 		display: grid;
-		gap: var(--space-5);
-		padding-top: var(--space-3);
+		gap: var(--space-4);
+	}
+
+	/* A line of the list that leads elsewhere, like the folds beside it (HubFold). */
+	.random {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: 60px;
+		padding: var(--space-2) var(--space-4);
+		color: inherit;
+	}
+
+	.random .icon {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border-radius: var(--radius-s);
+		background: var(--accent-soft);
+		color: var(--accent);
+	}
+
+	.random .text {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.random strong {
+		font-weight: 600;
+	}
+
+	.random small {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+
+	.random > :global(svg) {
+		flex: none;
+		color: var(--text-muted);
 	}
 
 	.celebrate {

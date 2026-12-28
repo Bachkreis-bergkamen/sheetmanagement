@@ -5,7 +5,7 @@
 	import PracticeTree from '../PracticeTree.svelte';
 	import TodayGoal from './TodayGoal.svelte';
 
-	/** How it's going, at a glance: the tree, today's minutes and the days in a row. The rest is in the folds further down. */
+	/** How it's going, at a glance: the tree, today's minutes and the days in a row. */
 	let {
 		minutes,
 		streak,
@@ -34,47 +34,39 @@
 	const treeLeft = $derived(Math.max(0, tree.next - treeTime));
 </script>
 
-<section class="ui-card status" aria-label={tx.progress}>
-	<div class="standing">
-		{#if practising !== null}
-			<!-- The practice tree, to the page with all of their practice time. -->
-			<div class="tree-spot">
-				<a class="tree-link" href="/ueben/zeit" aria-label={tx.treeLink}>
-					<span class="tree-picture"><PracticeTree stage={tree} /></span>
-				</a>
-				<span class="cat"><PracticeCat awake={practisedToday || minutes > 0} /></span>
-			</div>
-		{/if}
-		<div class="standing-text">
-			{#if practising !== null}
-				<span class="ui-label">{tx.treeTitle}</span>
-				{#if practising}
-					<strong class="tree-name">{treeName(tree)}</strong>
-					<span class="tree-bar" role="progressbar" aria-label={tx.treeTitle} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(tree.progress * 100)}>
-						<span style:width="{tree.progress * 100}%"></span>
-					</span>
-					<small>{t.practiceTree.next(t.practice.duration(treeLeft), treeName(nextTree))}</small>
-					<a class="tree-on" href="/ueben/wald">{t.forest.title}</a>
-				{:else}
-					<strong class="tree-name">{tx.treeStart}</strong>
-					{#if practising === false}<a class="tree-on" href="/ueben/zeit">{tx.treeOff}</a>{/if}
-				{/if}
-			{/if}
-			<p class="today">
-				<TodayGoal {minutes} />
-				<span class="streak" title={tx.streakHint}>{tx.streak(streak)}</span>
-			</p>
+<div class="standing">
+	{#if practising !== null}
+		<!-- The practice tree, to the page with all of their practice time. -->
+		<div class="tree-spot">
+			<a class="tree-link" href="/ueben/zeit" aria-label={tx.treeLink}>
+				<span class="tree-picture"><PracticeTree stage={tree} /></span>
+			</a>
+			<span class="cat"><PracticeCat awake={practisedToday || minutes > 0} /></span>
 		</div>
+	{/if}
+	<div class="standing-text">
+		{#if practising !== null}
+			<span class="ui-label">{tx.treeTitle}</span>
+			{#if practising}
+				<strong class="tree-name">{treeName(tree)}</strong>
+				<span class="tree-bar" role="progressbar" aria-label={tx.treeTitle} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(tree.progress * 100)}>
+					<span style:width="{tree.progress * 100}%"></span>
+				</span>
+				<small>{t.practiceTree.next(t.practice.duration(treeLeft), treeName(nextTree))}</small>
+				<a class="tree-on" href="/ueben/wald">{t.forest.title}</a>
+			{:else}
+				<strong class="tree-name">{tx.treeStart}</strong>
+				{#if practising === false}<a class="tree-on" href="/ueben/zeit">{tx.treeOff}</a>{/if}
+			{/if}
+		{/if}
+		<p class="today">
+			<TodayGoal {minutes} />
+			<span class="streak" title={tx.streakHint}>{tx.streak(streak)}</span>
+		</p>
 	</div>
-</section>
+</div>
 
 <style>
-	.status {
-		display: grid;
-		gap: var(--space-4);
-		padding: var(--space-4) var(--space-5);
-	}
-
 	.standing {
 		display: flex;
 		align-items: center;
@@ -168,10 +160,6 @@
 	}
 
 	@media (max-width: 560px) {
-		.status {
-			padding: var(--space-4);
-		}
-
 		.tree-link {
 			width: 84px;
 		}

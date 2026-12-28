@@ -106,10 +106,8 @@ export const drills = {
 		doneLead: (minutes: number) => (minutes < 1 ? 'Kurz und regelmäßig wirkt am meisten.' : `${minutes} Min. heute in dieser Runde. Kurz und regelmäßig wirkt am meisten.`),
 		toProgram: 'Weiter mit dem Programm',
 		programLead: (title: string, pieces: number) => `${title}: deine Stimmen, ${pieces === 1 ? '1 Stück' : `${pieces} Stücke`} in Programmfolge.`,
-		hero: 'Für heute',
 		start: 'Tagesrunde starten',
 		again: 'Heute geschafft. Noch eine Runde?',
-		plan: (steps: string) => `Heute: ${steps}`,
 		after: 'Danach',
 		/** Under "Danach": the next concert's parts. "Herbstkonzert" reads "fürs", any other name in quotes. */
 		afterProgram: (title: string) => (/konzert\b/i.test(title) ? `Deine Noten fürs ${title} üben` : `Deine Noten für „${title}“ üben`),
@@ -117,6 +115,9 @@ export const drills = {
 		exitFullscreen: 'Vollbild beenden'
 	},
 	sharing: {
+		/** Beside the title while it's folded. */
+		on: 'Du teilst mit anderen',
+		off: 'Ausgeschaltet',
 		title: 'Gemeinsam üben',
 		lead: 'Freiwillig: Teile eine kurze Tagesübersicht. Alles bleibt aus, bis du es einschaltest.',
 		board: { title: 'Wochenwertung', hint: 'Wer in deinem Orchester an wie vielen Tagen geübt hat. Es zählt Regelmäßigkeit, nicht Können; nur Vornamen.' },
@@ -341,6 +342,9 @@ export const drills = {
 	doneTime: (seconds: string) => `meist ${seconds} s pro Antwort`,
 	doneNew: (count: number) => (count === 1 ? '1 Neues dazugelernt' : `${count} Neue dazugelernt`),
 	noPlay: 'Für dieses Instrument gibt es noch keine Spielübung.',
+	/** The list below the round and the rehearsal, and its line for the drills one by one. */
+	more: 'Mehr im Übebereich',
+	single: 'Einzelne Übungen',
 	/** The fold with instrument, clef, range, how it works and starting over. */
 	settings: 'Einstellungen und Hilfe',
 	how: 'So funktioniert es',
@@ -412,8 +416,8 @@ export const drills = {
 			.join(', '),
 	newDrills: (names: string[]) => `Neu freigeschaltet: ${names.join(', ')}!`,
 	badges: {
-		/** The fold with the last two weeks and the badges. */
-		fold: 'Verlauf und Abzeichen',
+		/** The fold with those not earned yet. */
+		open: (n: number) => `Noch ${n} zu erreichen`,
 		title: 'Abzeichen',
 		count: (earned: number, total: number) => `${earned} von ${total}`,
 		lead: 'Jedes Abzeichen steht für etwas, das du jetzt kannst: alles darin richtig und schnell.',
@@ -438,9 +442,6 @@ export const drills = {
 		dictation: 'Melodien nachgehört'
 	},
 	chosen: (instrument: string) => `Eingestellt: ${instrument}`,
-	/** `more`: the instrument reads further clefs, opened one by one; most read only one. */
-	chosenLead: (clefs: string, more: boolean) =>
-		`Das ist dein Instrument laut Mitgliederliste. Geübt wird im ${clefs}${more ? '; weitere Schlüssel deines Instruments kommen dazu, sobald du so weit bist' : ''}.`,
 	chosenOthers: (others: string) => `Du spielst auch ${others}: unter „Einstellungen und Hilfe“ kannst du umstellen.`,
 	chosenNone: 'Geübt wird im Violinschlüssel',
 	chosenNoneLead: 'In der Mitgliederliste steht kein Instrument, das die Übungen kennen. Unter „Einstellungen und Hilfe“ wählst du deines.',

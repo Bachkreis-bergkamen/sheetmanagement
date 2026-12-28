@@ -7,10 +7,10 @@
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '../Icon.svelte';
 
-	/** What is set once and then left alone, in one fold: instrument, clef, sound and range, how it works, and starting over. */
+	/** What is set once and then left alone: instrument, clef, sound and range, how it works, and starting over. */
 	let {
-		open = $bindable(),
 		instrument,
+		others,
 		prof,
 		clefs,
 		chosenClef,
@@ -22,8 +22,9 @@
 		onplacement,
 		onreset
 	}: {
-		open: boolean;
 		instrument: ProfileId;
+		/** The member's other instruments. */
+		others: ProfileId[];
 		prof: InstrumentProfile;
 		clefs: Clef[];
 		/** One clef chosen by hand; null: all the instrument's open ones. */
@@ -46,76 +47,73 @@
 	const steps = $derived(prof.clefs.length > 1 && !prof.together ? ladder : []);
 </script>
 
-<details class="ui-card ui-disclosure" id="einstellungen" bind:open>
-	<summary>{tx.settings}</summary>
-	<div class="parts">
-		<div class="fields">
-			<label class="field">
-				{tx.instrument}
-				<select
-					value={instrument}
-					onchange={(event) => onsetting({ instrument: event.currentTarget.value as ProfileId, clef: undefined, announced: event.currentTarget.value })}
-				>
-					{#each PROFILE_IDS as id (id)}<option value={id}>{tx.instruments[id]}</option>{/each}
-				</select>
-			</label>
-			<label class="field">
-				{tx.clef}
-				<select value={chosenClef ?? ''} onchange={(event) => onsetting({ clef: (event.currentTarget.value || undefined) as Clef | undefined })}>
-					<option value="">{tx.clefAuto(clefs.map((clef) => tx.clefs[clef]).join(', '))}</option>
-					{#each CLEFS as each (each)}<option value={each}>{tx.clefs[each]}</option>{/each}
-				</select>
-			</label>
-			<label class="check">
-				<input type="checkbox" checked={sound} onchange={(event) => onsetting({ sound: event.currentTarget.checked })} />
-				{tx.sound}
-			</label>
-		</div>
-		<p class="ui-hint">{tx.changeHint(prof.clefs.length > 1)}</p>
-		{#if steps.length && !chosenClef}
-			<ol class="ladder" aria-label={tx.ladder}>
-				{#each steps as step, i (step.clef)}
-					<li class:open={step.open}>
-						<Icon name={step.open ? 'check' : 'clock'} size={16} />
-						{#if step.open}
-							<span>{tx.clefs[step.clef]}</span>
-						{:else}
-							<span>{tx.clefLocked(tx.clefs[step.clef], tx.clefs[steps[i - 1].clef], Math.min(steps[i - 1].mastered, UNLOCK_AT), UNLOCK_AT)}</span>
-						{/if}
-					</li>
-				{/each}
-			</ol>
+<div class="parts">
+	<div class="fields">
+		<label class="field">
+			{tx.instrument}
+			<select
+				value={instrument}
+				onchange={(event) => onsetting({ instrument: event.currentTarget.value as ProfileId, clef: undefined, announced: event.currentTarget.value })}
+			>
+				{#each PROFILE_IDS as id (id)}<option value={id}>{tx.instruments[id]}</option>{/each}
+			</select>
+		</label>
+		<label class="field">
+			{tx.clef}
+			<select value={chosenClef ?? ''} onchange={(event) => onsetting({ clef: (event.currentTarget.value || undefined) as Clef | undefined })}>
+				<option value="">{tx.clefAuto(clefs.map((clef) => tx.clefs[clef]).join(', '))}</option>
+				{#each CLEFS as each (each)}<option value={each}>{tx.clefs[each]}</option>{/each}
+			</select>
+		</label>
+		<label class="check">
+			<input type="checkbox" checked={sound} onchange={(event) => onsetting({ sound: event.currentTarget.checked })} />
+			{tx.sound}
+		</label>
+	</div>
+	<p class="ui-hint">
+		{tx.changeHint(prof.clefs.length > 1)}
+		{#if others.length}{tx.chosenOthers(others.map((id) => tx.instruments[id]).join(', '))}{/if}
+	</p>
+	{#if steps.length && !chosenClef}
+		<ol class="ladder" aria-label={tx.ladder}>
+			{#each steps as step, i (step.clef)}
+				<li class:open={step.open}>
+					<Icon name={step.open ? 'check' : 'clock'} size={16} />
+					{#if step.open}
+						<span>{tx.clefs[step.clef]}</span>
+					{:else}
+						<span>{tx.clefLocked(tx.clefs[step.clef], tx.clefs[steps[i - 1].clef], Math.min(steps[i - 1].mastered, UNLOCK_AT), UNLOCK_AT)}</span>
+					{/if}
+				</li>
+			{/each}
+		</ol>
+	{/if}
+	{#if canGrow(instrument)}<p class="ui-hint">{tx.reach.label(reach.low, reach.high)}</p>{/if}
+	<div class="row">
+		{#if canGrow(instrument)}
+			<button type="button" class="btn ghost small" onclick={onreach}><Icon name="gauge" size={16} />{reach.measured ? tx.reach.again : tx.reach.title}</button>
 		{/if}
-		{#if canGrow(instrument)}<p class="ui-hint">{tx.reach.label(reach.low, reach.high)}</p>{/if}
-		<div class="row">
-			{#if canGrow(instrument)}
-				<button type="button" class="btn ghost small" onclick={onreach}><Icon name="gauge" size={16} />{reach.measured ? tx.reach.again : tx.reach.title}</button>
-			{/if}
-			{#if onplacement}
-				<button type="button" class="btn ghost small" onclick={onplacement}><Icon name="flag" size={16} />{tx.placement.again}</button>
-			{/if}
-			{#if onreset}
-				<button type="button" class="btn ghost small" onclick={onreset}><Icon name="trash" size={16} />{tx.reset}</button>
-			{/if}
-		</div>
+		{#if onplacement}
+			<button type="button" class="btn ghost small" onclick={onplacement}><Icon name="flag" size={16} />{tx.placement.again}</button>
+		{/if}
+		{#if onreset}
+			<button type="button" class="btn ghost small" onclick={onreset}><Icon name="trash" size={16} />{tx.reset}</button>
+		{/if}
+	</div>
 
-		<h3>{tx.how}</h3>
+	<details class="ui-disclosure">
+		<summary>{tx.how}</summary>
 		<ul class="how">
 			{#each tx.howItems as item (item)}<li>{item}</li>{/each}
 		</ul>
-		<p class="private ui-hint"><Icon name="shield" size={16} />{tx.private}</p>
-	</div>
-</details>
+	</details>
+	<p class="private ui-hint"><Icon name="shield" size={16} />{tx.private}</p>
+</div>
 
 <style>
-	details {
-		scroll-margin-top: calc(60px + var(--space-4));
-	}
-
 	.parts {
 		display: grid;
 		gap: var(--space-3);
-		padding-top: var(--space-2);
 	}
 
 	.fields {
@@ -160,11 +158,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-
-	h3 {
-		margin-top: var(--space-3);
-		font-size: var(--text-base);
 	}
 
 	.how {

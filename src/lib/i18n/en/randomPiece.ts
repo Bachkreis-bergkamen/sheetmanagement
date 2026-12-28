@@ -3,9 +3,8 @@ export const randomPiece = {
 	title: 'Random piece',
 	/** The buttons that start it, on the archive and "My parts". */
 	start: 'Play a random piece',
-	/** Its card in the practice area. */
-	lead: 'A part from the archive you didn’t pick yourself. The next one is a tap away.',
-	startAll: 'From all instruments',
+	/** Under its line in the practice area. */
+	lead: 'Let the archive surprise you.',
 	/** In the mode. */
 	end: 'Leave random mode',
 	next: 'Next random piece',

@@ -118,8 +118,6 @@ export const stageList = (kinds: typeof KINDS, cards: Record<DrillCard, CardStat
 		return { number, shown, open: shown.filter(({ kind }) => cards[kind].open).length };
 	}).filter((stage) => stage.shown.length);
 
-/** The stage the member is working in: the last one with a drill open. */
-export const currentStage = (stages: Stage[]) => stages.reduce((at, stage) => (stage.open ? stage.number : at), 0);
 
 /**
  * The daily round (#315): about five minutes, the daily goal, made of what's due. A scale to

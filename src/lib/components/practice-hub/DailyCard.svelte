@@ -1,19 +1,15 @@
 <script lang="ts">
 	import * as t from '#lib/i18n/texts.ts';
-	import type { DailyStep } from '#lib/practice/hub/hub.ts';
 	import Icon from '../Icon.svelte';
 	import TodayGoal from './TodayGoal.svelte';
 
-	/** The daily round as the way in: what's in it today, a big start, and what comes after. */
+	/** The daily round as the way in: today's minutes and a big start; once done, the programme to go on with. */
 	let {
-		steps,
 		minutes,
 		done,
 		program,
 		onstart
 	}: {
-		/** What today's round would go through. */
-		steps: Exclude<DailyStep, 'done'>[];
 		/** Practised today. */
 		minutes: number;
 		/** A round was finished on this visit: the card then offers another. */
@@ -28,18 +24,16 @@
 
 <section class="ui-card daily-hero" aria-labelledby="daily-title">
 	<div class="daily-text">
-		<span class="ui-label">{tx.daily.hero}</span>
 		<h2 id="daily-title"><Icon name="sparkle" size={20} />{tx.kinds.mix.title}</h2>
 		<p class="lead">{tx.kinds.mix.lead}</p>
-		<p class="daily-plan">{tx.daily.plan(steps.map((step) => tx.daily.steps[step]).join(' · '))}</p>
+		<TodayGoal {minutes} />
 	</div>
 	<div class="daily-go">
-		<TodayGoal {minutes} />
 		{#if done}<p class="hint">{tx.daily.again}</p>{/if}
 		<button type="button" class="btn big-start" onclick={onstart}>
 			<Icon name="arrow" size={18} />{done ? tx.again : tx.daily.start}
 		</button>
-		{#if program}
+		{#if done && program}
 			<a class="daily-after" href={program.url}>
 				<span class="ui-label">{tx.daily.after}</span>
 				<span>{tx.daily.afterProgram(program.title)}<Icon name="chevron" size={14} /></span>
@@ -78,13 +72,8 @@
 		color: var(--accent);
 	}
 
-	.daily-hero .lead,
-	.daily-plan {
-		margin: 0;
-	}
-
-	.daily-plan {
-		color: var(--text-muted);
+	.daily-text > :global(.goal) {
+		margin-top: var(--space-1);
 		font-size: var(--text-sm);
 	}
 
@@ -95,7 +84,6 @@
 		min-width: 15rem;
 	}
 
-	.daily-go > :global(.goal),
 	.daily-go .hint {
 		justify-self: center;
 		margin: 0;
