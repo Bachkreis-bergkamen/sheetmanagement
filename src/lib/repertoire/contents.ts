@@ -66,3 +66,6 @@ export function composerLine(text: string | undefined): string | undefined {
 
 /** Whether a piece has so many composers that one face or one "more by" doesn't stand for it. */
 export const manyComposers = (text: string | undefined) => splitList(text).length > SHOWN_COMPOSERS;
+
+/** Whether the title says that a piece is made of several songs: "Abba Medley", "Operetten-Potpourri". */
+export const isMedley = (title: string) => /(?:^|[^\p{L}])(?:medley|potpourri)(?![\p{L}])/iu.test(title);

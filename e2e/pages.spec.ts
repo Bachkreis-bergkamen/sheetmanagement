@@ -255,3 +255,20 @@ test('a flexible arrangement: the voices in one key, with a switch for the other
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 	await expectAccessible(page);
 });
+
+test('a medley shows its songs in the banner, and asks its keepers for missing ones', async ({ page }) => {
+	await resetDemo(page, 'verwaltung');
+	await open(page, '/stuecke?q=Operetten-Potpourri');
+	await page.getByRole('link', { name: /Operetten-Potpourri/ }).first().click();
+	const songs = page.getByRole('list', { name: 'Inhalt' });
+	await expect(songs.getByRole('listitem')).toHaveCount(6);
+	await expect(songs).toContainText('Habanera');
+	await page.getByRole('button', { name: 'Alle 8 Titel zeigen' }).click();
+	await expect(songs.getByRole('listitem')).toHaveCount(8);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+	await expectAccessible(page);
+	await open(page, '/stuecke?q=Filmmusik-Medley');
+	await page.getByRole('link', { name: /Filmmusik-Medley/ }).first().click();
+	await page.getByRole('link', { name: 'Inhalt eintragen' }).click();
+	await expect(page.locator('#medley-inhalt textarea')).toBeFocused();
+});

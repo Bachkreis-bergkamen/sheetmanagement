@@ -1,14 +1,24 @@
 <script lang="ts">
 	import { arriving } from '#lib/arriving.svelte.ts';
-	import { shortComposers } from '#lib/repertoire/contents.ts';
+	import { isMedley, shortComposers } from '#lib/repertoire/contents.ts';
 	import { splitList } from '#lib/repertoire/lists.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '../Icon.svelte';
 	import PieceCover from './PieceCover.svelte';
+	import PieceSongs from './PieceSongs.svelte';
 	import type { Piece, PieceData } from './types.ts';
 
 	/** The banner in the orchestra's colour: the piece's cover with its name beside it. */
-	let { piece, banner }: { piece: Piece; banner: PieceData['banner'] } = $props();
+	let {
+		piece,
+		banner,
+		canEdit
+	}: {
+		piece: Piece;
+		banner: PieceData['banner'];
+		/** Whoever keeps the entries is asked for the songs of a medley that has none yet. */
+		canEdit: boolean;
+	} = $props();
 
 	// A medley's composers: the first two and "und mehr", which opens the rest.
 	let allComposers = $state<string | null>(null);
@@ -49,7 +59,9 @@
 		<span>{piece.status === 'none' ? t.pieces.status.none : [t.pieces.parts(piece.partCount), piece.info.duration && t.piece.lasts(piece.info.duration)].filter(Boolean).join(' · ')}</span>
 		{#each piece.programs as program (program)}<span class="pill"><Icon name="music" size={14} />{program}</span>{/each}
 		{#if piece.category}<span class="pill">{piece.category}</span>{/if}
+		{#if canEdit && !piece.contents.length && isMedley(piece.title)}<a class="pill" href="/stuecke/{piece.id}/bearbeiten#medley-inhalt"><Icon name="plus" size={14} />{t.piece.addContents}</a>{/if}
 	</div>
+	{#if piece.contents.length}<div class="contents"><PieceSongs {piece} /></div>{/if}
 </header>
 
 <style>
@@ -61,7 +73,8 @@
 		grid-template-areas:
 			'cover eyebrow'
 			'cover facts'
-			'title title';
+			'title title'
+			'contents contents';
 		gap: var(--space-2) var(--space-4);
 		padding: var(--space-5);
 		background: linear-gradient(115deg, var(--hero-from) 35%, var(--hero-to));
@@ -118,17 +131,29 @@
 		opacity: 0.92;
 	}
 
+	.contents {
+		grid-area: contents;
+		min-width: 0;
+		margin-top: var(--space-2);
+	}
+
 	@media (min-width: 640px) {
 		.hero {
 			grid-template-columns: 200px minmax(0, 1fr);
-			grid-template-rows: 1fr auto auto 1fr;
+			grid-template-rows: 1fr auto auto auto 1fr;
 			grid-template-areas:
 				'cover eyebrow'
 				'cover title'
 				'cover facts'
+				'cover contents'
 				'cover .';
 			gap: var(--space-2) var(--space-6);
 			padding: var(--space-6);
+		}
+
+		/* With songs the text is taller than the cover: it starts at the top, without a gap below. */
+		.hero:has(.contents) {
+			grid-template-rows: repeat(4, auto) minmax(0, 1fr);
 		}
 
 		.title {

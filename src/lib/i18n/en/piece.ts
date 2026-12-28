@@ -70,7 +70,9 @@ export const piece: Texts['piece'] = {
 	moreBy: (composer: string) => `More works by ${composer}`,
 	/** A medley's songs, from "Contents". */
 	contents: 'Contents',
-	contentsCount: (n: number) => (n === 1 ? '1 title' : `${n} titles`),
+	allSongs: (n: number) => `Show all ${n} titles`,
+	/** On a medley without songs, for whoever keeps the entries. */
+	addContents: 'Add the contents',
 	/** Opens the rest of a shortened composer line. */
 	allComposers: (n: number) => `all ${n} composers`,
 	/** "More works by …" for a medley: by any of its composers. */

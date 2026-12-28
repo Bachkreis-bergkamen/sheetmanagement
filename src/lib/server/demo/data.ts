@@ -442,9 +442,13 @@ export function demoData(now: number): Map<TabKey, DemoRow[]> {
 					'Fledermaus-Ouvertüre – Johann Strauss',
 					'Lippen schweigen – Lehár',
 					'Leichte Kavallerie – Suppé',
-					'Grüß mir mein Wien – Kálmán'
+					'Grüß mir mein Wien – Kálmán',
+					'Wiener Blut – Johann Strauss',
+					'Can-Can – Offenbach'
 				].join('\n')
 			},
+			// A medley nobody has entered the songs of yet: its page asks whoever keeps the entries.
+			{ title: 'Filmmusik-Medley', genre: 'Filmmusik' },
 			// One written the old way: every composer in "Komponist", the songs in the note.
 			{
 				title: 'Musical-Highlights',
