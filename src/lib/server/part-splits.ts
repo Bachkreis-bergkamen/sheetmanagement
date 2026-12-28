@@ -160,12 +160,12 @@ function settle(state: SplitState, pieceId: string, fileNames: string[]) {
 	state.settled = [...new Set([...state.settled, ...fileNames.map((name) => settledKey(pieceId, name))])];
 }
 
-/** A file was cut into `parts`, or stays as it is (none): neither it nor its parts are asked about again. */
-export async function finishSplit(pieceId: string, fileId: string, parts: string[]): Promise<boolean> {
+/** A file was cut into `parts`, or stays as it is (none): neither its parts nor the file, where it is still there (`kept`), are asked about again. */
+export async function finishSplit(pieceId: string, fileId: string, parts: string[], kept = false): Promise<boolean> {
 	const piece = (await getLibrary()).piecesById.get(pieceId);
 	if (!piece?.detail) return false;
 	const own = piece.detail.parts.find((part) => part.id === fileId);
-	const names = parts.length ? parts.map((part) => slotName(piece.detail!, part)) : [own?.fileName];
+	const names = [...parts.map((part) => slotName(piece.detail!, part)), ...(kept || !parts.length ? [own?.fileName] : [])];
 	await change((state) => {
 		delete state.files[fileId];
 		settle(state, pieceId, names.filter((name) => name !== undefined));

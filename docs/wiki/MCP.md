@@ -88,7 +88,7 @@ Percussion is often scanned as one PDF per piece. The Worker can't open PDFs, so
 
 1. The organiser's browser draws the tops of each file's pages on one picture, where the parts' names are printed (*Seitenköpfe vorbereiten*). Files with one page are left out.
 2. The assistant reads the pictures with `split_sheets` and sends its proposals with `propose_splits`. The pictures come as MCP image content, up to 600 KB per call; over the REST API they are in `pictures`, as base64.
-3. The organiser checks each proposal beside its picture, changes it if needed, and accepts. The browser then cuts the file; the old one goes to Drive's bin for 30 days. Parts that are there already stay, unless *ersetzen* is ticked.
+3. The organiser checks each proposal beside its picture, changes it if needed, and accepts. The browser then cuts the file; the old one goes to Drive's bin for 30 days, or, if it belongs to another Google account, into the connected account's folder "Aussortierte Noten", since only its owner may bin it. Parts that are there already stay, unless *ersetzen* is ticked.
 
 Pictures and proposals are deleted once a file is done. A file that changed in Drive is prepared again.
 

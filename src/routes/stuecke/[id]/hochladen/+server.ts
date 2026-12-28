@@ -54,8 +54,8 @@ export const POST: RequestHandler = async ({ params, request, locals, url }) => 
 			return json(answer.taken ? answer : { ...answer, board: await liveBoard(locals, params.id) });
 		}
 		if (body?.step === 'bin' && Array.isArray(body.fileIds) && body.fileIds.length <= 20 && body.fileIds.every((id) => typeof id === 'string')) {
-			await binFiles(locals, params.id, body.fileIds as string[]);
-			return json({ ok: true, board: await liveBoard(locals, params.id) });
+			const left = await binFiles(locals, params.id, body.fileIds as string[]);
+			return json({ ok: true, ...left, board: await liveBoard(locals, params.id) });
 		}
 		if (body?.step === 'placeholder' && text('part')) {
 			const name = await addPlaceholder(locals, params.id, text('part')!.slice(0, 120));

@@ -113,5 +113,8 @@ export const pieceFolder: Texts['pieceFolder'] = {
 		merging: 'Merging and uploading …',
 		merged: (part: string) => `“${part}” created.`
 	},
+	asideFolder: 'Sorted-out music',
+	aside: (name: string) => `“${name}” belongs to another account in Drive and is now in the folder “Sorted-out music” instead of the bin.`,
+	kept: (name: string) => `“${name}” belongs to another account in Drive and couldn't be moved away. Please delete the file there by hand.`,
 	failed: 'Drive did not answer or refused the change. Please try again later.'
 };

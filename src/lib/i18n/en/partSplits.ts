@@ -16,7 +16,7 @@ export const partSplits: Texts['partSplits'] = {
 	askLead: 'A connected assistant such as Claude reads the page tops and proposes here how to split the files.',
 	reload: 'Reload',
 	checkTitle: '3. Check and accept',
-	checkLead: 'Nothing changes in Drive until you accept. The old file then stays in the bin for 30 days.',
+	checkLead: 'Nothing changes in Drive until you accept. The old file then stays in the bin for 30 days, or goes to the folder “Sorted-out music” if it belongs to another Google account.',
 	takeAll: (n: number) => (n === 1 ? 'Accept the sure proposal' : `Accept all ${n} sure proposals`),
 	confirmAll: (n: number) => (n === 1 ? 'Split 1 file in Drive now?' : `Split ${n} files in Drive now?`),
 	take: 'Accept',

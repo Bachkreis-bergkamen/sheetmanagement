@@ -90,6 +90,12 @@ describe('BoardWork', () => {
 		expect(calls).toEqual([{ step: 'bin', body: { step: 'bin', fileIds: ['a'] } }]);
 	});
 
+	it('tells which originals couldn’t go to the bin', async () => {
+		const work = new BoardWork(() => given);
+		answers.bin = () => Response.json({ ok: true, aside: ['a.pdf'], kept: ['b.pdf'] });
+		expect(await work.binOriginals(['a', 'b'], [])).toEqual({ kept: true, note: `${t.pieceFolder.aside('a.pdf')} ${t.pieceFolder.kept('b.pdf')}` });
+	});
+
 	it('goes on when one of several files fails, and names it', async () => {
 		const work = new BoardWork(() => given);
 		work.crooked = { a: [1], b: [2] };
