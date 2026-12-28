@@ -1,6 +1,6 @@
 import { orchestra, runInBackground } from '../env.ts';
 import { recordError, messageOf } from '../errors.ts';
-import { describe, TOOLS, toolsFor, ToolError, type Tool, type ToolContext } from './tools.ts';
+import { describe, TOOLS, toolsFor, ToolError, WithPictures, type Tool, type ToolContext } from './tools.ts';
 
 /**
  * The MCP server (docs/wiki/MCP.md): JSON-RPC 2.0 over Streamable HTTP, stateless. Every POST
@@ -106,9 +106,14 @@ export async function runTool(tool: Tool, args: Record<string, unknown>, context
 	}
 }
 
-/** A tool's result as MCP content: the JSON as text for every client, and as structured content. */
+/** A tool's result as MCP content: the JSON as text for every client, and as structured content; or with its pictures. */
 async function call(tool: Tool, args: Record<string, unknown>, context: ToolContext) {
 	const result = await runTool(tool, args, context);
 	if (!result.ok) return { isError: true, content: [{ type: 'text', text: result.message }] };
+	if (result.value instanceof WithPictures) {
+		const { value, pictures } = result.value;
+		// No structured content here: clients that prefer it would leave out the pictures.
+		return { content: [{ type: 'text', text: JSON.stringify(value) }, ...pictures.flatMap(({ about, type, data }) => [{ type: 'text', text: JSON.stringify(about) }, { type: 'image', data, mimeType: type }])] };
+	}
 	return { content: [{ type: 'text', text: JSON.stringify(result.value) }], structuredContent: result.value };
 }

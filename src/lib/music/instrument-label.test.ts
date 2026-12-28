@@ -14,4 +14,10 @@ describe('instrument labels', () => {
 		expect(fileWords('Cello II')).toBe('Violoncello II');
 		expect(fileWords('Cellos')).toBe('Cellos');
 	});
+
+	it('leaves other instruments alone that contain a shown name', () => {
+		expect(fileWords('Bass')).toBe('Bassstimme');
+		expect(fileWords('Bass Drum')).toBe('Bass Drum');
+		expect(fileWords('Becken & Bass Drum 1')).toBe('Becken & Bass Drum 1');
+	});
 });

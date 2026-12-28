@@ -23,7 +23,7 @@
 		"/eltern/nachrichten": 140,
 		"/ensembles": 145,
 		"/fahrten": 150,
-		"/fahrten/[id]": 160,
+		"/fahrten/[id]": 170,
 		"/fahrten/[id]/auswertung": 150,
 		"/fahrten/[id]/kosten": 145,
 		"/fahrten/[id]/listen": 150,

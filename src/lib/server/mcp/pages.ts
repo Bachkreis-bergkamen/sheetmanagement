@@ -35,6 +35,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/kalender/[id]/karten': 'A concert’s ticket sale: open it, prices, seats, orders, paid, cancel.',
 	'/stuecke': 'The archive of pieces, searchable.',
 	'/stuecke/neu': 'Add a new piece to the archive with its details.',
+	'/stuecke/aufteilen': 'Files holding several percussion parts, with proposals how to cut them; drawing their pages and cutting them only works in the browser.',
 	'/stuecke/[id]': 'One piece: parts, recordings, notes, concerts; report a problem with a part.',
 	'/stuecke/[id]/bearbeiten': 'Edit a piece’s details in the archive.',
 	'/stuecke/[id]/noten': 'A piece’s sheet music for organisers: its files in Drive, what is to scan, who plays which part instead of their own.',

@@ -1,6 +1,8 @@
 import { invalidateAll } from '$app/navigation';
 import * as t from '#lib/i18n/texts.ts';
 import type { Board, BoardFile } from '../part-board.ts';
+import { cutPages, openPdf } from './pdf-pages.ts';
+import type { Cut } from './split-plan.ts';
 
 const s = t.scanFix;
 
@@ -91,6 +93,17 @@ export class BoardWork {
 		return replacedId;
 	}
 
+	/**
+	 * Cuts a file into parts and uploads them. A part may take the place of the file itself and, with
+	 * `replaces`, of another one. `bin`: the whole file goes to the bin once all parts are there.
+	 */
+	async cut(file: { id: string; fileName: string }, cuts: (Cut & { replaces?: string })[], bin: boolean) {
+		const source = await openPdf(await this.read(file));
+		const replaced: (string | undefined)[] = [];
+		for (const { part, pages, replaces } of cuts) replaced.push(await this.send(await cutPages(source, pages), part, `${part}.pdf`, [file.id, ...(replaces ? [replaces] : [])]));
+		if (bin) await this.binOriginals([file.id], replaced);
+	}
+
 	/** Bins the originals of a split or merge, except one a result was uploaded into (same name: a new revision of it). */
 	async binOriginals(ids: string[], replaced: (string | undefined)[]) {
 		const gone = ids.filter((id) => !replaced.includes(id));
@@ -98,7 +111,7 @@ export class BoardWork {
 	}
 
 	/** A file of the folder, to cut or join its pages. */
-	async read(file: BoardFile): Promise<ArrayBuffer> {
+	async read(file: { id: string; fileName: string }): Promise<ArrayBuffer> {
 		const response = await fetch(`/api/noten/${encodeURIComponent(file.id)}`);
 		if (!response.ok) throw new Error(t.pieceFolder.board.cantRead(file.fileName));
 		return response.arrayBuffer();

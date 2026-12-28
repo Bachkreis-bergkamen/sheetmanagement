@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { config } from '#lib/config/index.ts';
 	import * as t from '#lib/i18n/texts.ts';
-	import { cutPages, joinPdfs, openPdf } from '#lib/music/board/pdf-pages.ts';
+	import { joinPdfs } from '#lib/music/board/pdf-pages.ts';
 	import type { Cut } from '#lib/music/board/split-plan.ts';
 	import { BoardWork } from '#lib/music/board/work.svelte.ts';
 	import { readInstrumentation, writeInstrumentation } from '#lib/music/instrumentation.ts';
@@ -178,10 +178,7 @@
 
 	function split(file: BoardFile, cuts: Cut[], bin: boolean) {
 		work.run(b.splitting, async () => {
-			const source = await openPdf(await work.read(file));
-			const replaced: (string | undefined)[] = [];
-			for (const cut of cuts) replaced.push(await work.send(await cutPages(source, cut.pages), cut.part, `${cut.part}.pdf`, [file.id]));
-			if (bin) await work.binOriginals([file.id], replaced);
+			await work.cut(file, cuts, bin);
 			await work.post({ step: 'done' });
 			return b.split(cuts.length);
 		});

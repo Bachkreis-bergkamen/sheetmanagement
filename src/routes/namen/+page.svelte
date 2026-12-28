@@ -121,6 +121,7 @@
 
 <Title title={t.naming.title} />
 <PageHeader title={t.naming.title} lead={t.naming.lead} />
+{#if data.canSplit}<p><a class="btn ghost" href="/stuecke/aufteilen"><Icon name="music" size={16} />{t.partSplits.title}</a></p>{/if}
 
 <!-- Up here: once its files are renamed, a folder can drop out of the list below. -->
 {#if result}

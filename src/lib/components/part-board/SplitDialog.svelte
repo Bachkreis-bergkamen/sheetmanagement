@@ -16,6 +16,7 @@
 		preview,
 		parts,
 		rows,
+		plan,
 		onsplit,
 		onclose
 	}: {
@@ -25,6 +26,8 @@
 		/** The rows the file is on now, one part each to start with. */
 		parts: string[];
 		rows: string[];
+		/** What to start with instead: parts and pages someone proposed. */
+		plan?: SplitTarget[];
 		/** `bin`: the whole file goes to the bin afterwards. */
 		onsplit: (cuts: Cut[], bin: boolean) => void;
 		onclose: () => void;
@@ -41,7 +44,8 @@
 	// svelte-ignore state_referenced_locally
 	const names = parts.length >= 2 ? parts : ['', ''];
 	const ranges = evenPages(pages, names.length);
-	let targets = $state<SplitTarget[]>(names.map((part, i) => ({ part, pages: ranges[i] })));
+	// svelte-ignore state_referenced_locally
+	let targets = $state<SplitTarget[]>(plan?.map(({ part, pages }) => ({ part, pages })) ?? names.map((part, i) => ({ part, pages: ranges[i] })));
 	let bin = $state(true);
 	let problem = $state('');
 	/** The page shown large to read it (null: all pages small). */

@@ -91,6 +91,9 @@ export const PAGES = {
 	'/stuecke': { nav: [{ group: 'musik', label: t.nav.pieces, icon: 'music' }] },
 	// A new piece, with suggestions from Wikidata and IMSLP.
 	'/stuecke/neu': { rights: ['archiv.bearbeiten'] },
+	// Piles of percussion cut into their parts, as an assistant proposes; the browser draws and cuts.
+	'/stuecke/aufteilen': { rights: ['archiv.bearbeiten'] },
+	'/stuecke/aufteilen/bogen': { rights: ['archiv.bearbeiten'], endpoint: true, apps: false },
 	'/stuecke/[id]': {},
 	'/stuecke/[id]/bearbeiten': { rights: PIECES },
 	// Its files, scans and who plays what; each section only for whose rights cover it.
