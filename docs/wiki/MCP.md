@@ -56,16 +56,28 @@ Parent accounts (status "eltern") can't connect apps, because they only see the 
 | `read_page` | read | Any page as the member sees it: its data as JSON and its forms (action, fields, options, current values). Also files and endpoints, e.g. a trip's CSV lists | `path` (e.g. `/fahrten/abc`), `forms` (default false; turn on before `submit_form`) |
 | `piece_gaps` | read, *stuecke.bearbeiten* | Pieces whose details have gaps, short: title, what is known, what is missing; the first page also has the archive's genres | `fields` (default composer, genre, catalogue, duration, recording; also arranger, subtitle, publisher, contents), `limit` (1–100, default 50), `offset` |
 | `find_recordings` | read, *stuecke.bearbeiten*, a YouTube key | Up to three YouTube videos per piece, best first. Uses the app's 100 searches a day | `pieces` (1–10 titles or ids) |
+| `history` | read, *archiv.bearbeiten* | Every concert and trip in one short list: date, title, place, orchestras, how many pieces | none |
 | `answer_date` | write, *Anmeldungen* on | Accept, maybe or decline an upcoming date. A second answer replaces the first | `id`, `answer` (`yes`, `maybe`, `no`), `comment` (optional, ≤ 500) |
 | `log_practice` | write | Adds minutes to today's practice time. Only works if the member turned practice time on | `minutes` (1–240) |
 | `submit_form` | write | Sends one of a page's forms as its button does: every change the app's pages can make | `path`, `action` (from `read_page`), `fields` (name → text, number, true/false or a list) |
 | `fill_pieces` | write, *stuecke.bearbeiten* | Fills missing details of many pieces at once. Only empty fields; each call is one step that can be undone on /stuecke/komponisten for 30 days (the last ten steps are kept) | `pieces` (1–50: `piece` and the fields to fill) |
+| `save_concerts` | write, *archiv.bearbeiten* | Adds past concerts and fills gaps in known ones, their programmes too. Only empty fields, unless an entry says `correct` | `concerts` (1–20: `id` or a `title` and `date`, `place`, `orchestra`, `programme`, `correct`, `separate`) |
+| `save_trips` | write, *fahrten.bearbeiten*, *Fahrten* on | Adds past trips and fills gaps in known ones | `trips` (1–20: `id` or `title`, `from`, `to`, `kind`, `places`, `orchestra`, `note`, `correct`, `separate`) |
 
 Every result is JSON with a `url` or `path` back into the app.
 
 ### Filling the pieces' gaps
 
 `piece_gaps`, `find_recordings` and `fill_pieces` are for one long run over the archive, so they're made to cost few tokens: pieces are named by title, empty fields are left out, and one call fills up to 50 pieces. Values are checked before they're saved: a genre has to be one the archive uses, a surname becomes the composer's full name, and a YouTube video has to exist (its length is added). Only members with `stuecke.bearbeiten` see these tools.
+
+### Completing the past from other sources
+
+`history`, `save_concerts` and `save_trips` are for comparing the archive with newspapers and websites. An assistant searches the web with its own tools; the app itself looks nothing up.
+
+- **Nothing twice.** A new concert on a day (or in a month or year) that already has one, and a trip whose days overlap another's, isn't added but comes back under `similar`. The assistant uses that id, or says `separate: true`. Pieces the archive has under a similar title come back the same way.
+- **Nothing overwritten.** A filled field stays, except that a date may become more exact ("2019" → "2019-10-12"). With `correct: true`, which needs the member's yes, the old value comes back under `changed`, so it can be put back.
+- **Only what is over.** A concert or trip ahead asks members to come, so people enter it themselves. What comes from the Google Calendar is changed on the concert's page.
+- There is no undo step: a concert or trip added by mistake is deleted on its own page.
 
 ### Everything, with the member's rights
 

@@ -42,7 +42,7 @@ function missingIn(piece: LibraryPiece, fields: readonly FillField[]): FillField
 const withRow = (pieces: LibraryPiece[]) => pieces.filter((piece) => piece.sheet);
 
 /** The piece an assistant names, by title or id; a message when none or several fit. */
-function pieceNamed(pieces: LibraryPiece[], name: string): LibraryPiece | string {
+export function pieceNamed(pieces: LibraryPiece[], name: string): LibraryPiece | string {
 	const wanted = normalize(name);
 	const found = pieces.filter((piece) => piece.id === name);
 	if (!found.length) found.push(...pieces.filter((piece) => normalize(piece.title) === wanted));

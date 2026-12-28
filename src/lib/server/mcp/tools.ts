@@ -1,3 +1,4 @@
+import { isHttpError } from '@sveltejs/kit';
 import { addDays } from '#lib/days.ts';
 import { normalizeEmail, type Access, type Right } from '#lib/access/access.ts';
 import { composerLine } from '#lib/repertoire/contents.ts';
@@ -5,6 +6,7 @@ import { searchText } from '#lib/music/text.ts';
 import { ANSWERS, type Answer } from '#lib/signups/signups.ts';
 import type { ShownEvent } from '#lib/events/schedule.ts';
 import { isOn } from '../env.ts';
+import { SheetLayoutError } from '../sheet-writes.ts';
 import { askedDates, getLibrary, programsOf, shownDates, type Library, type LibraryConcert, type ProgramItem } from '../library.ts';
 import { pieceFindables } from '../piece-search.ts';
 import { recordPractice } from '../practice.ts';
@@ -13,6 +15,7 @@ import { myAnswers, saveSignup } from '../signups.ts';
 import { youtubeEnabled } from '../youtube.ts';
 import type { Scope } from '../oauth/oauth.ts';
 import { fillGaps, GAP_FIELDS, listGaps, MAX_FILLED, MAX_SEARCHED, searchRecordings, USUAL_GAPS } from './piece-gaps.ts';
+import { listHistory, MAX_PROGRAMME, MAX_SAVED, saveConcerts, saveTrips, type ConcertEntry, type TripEntry } from './history.ts';
 import { appPath, PageError, pagesFor, readPage, submitForm, type FieldValue } from './pages.ts';
 
 /**
@@ -542,7 +545,156 @@ const fillPiecesTool: Tool = {
 	}
 };
 
-export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, pieceGaps, findRecordingsTool, answerDate, logPractice, submitFormTool, fillPiecesTool];
+// ---------------------------------------------------------------- the orchestra's past
+
+type Kind = 'string' | 'boolean' | 'strings' | 'programme';
+
+/** A list of entries whose fields have the kinds given; anything else is said to the model. */
+function entriesOf<T>(args: Record<string, unknown>, key: string, kinds: Record<string, Kind>, max: number, where = key): T[] {
+	const list = args[key];
+	if (!Array.isArray(list) || !list.length || list.length > max) throw new ToolError(`"${where}" must be a list of 1 to ${max} entries.`);
+	return list.map((entry) => {
+		if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new ToolError(`Each entry of "${where}" must be an object.`);
+		return Object.fromEntries(
+			Object.entries(entry).map(([field, value]) => {
+				const kind = Object.hasOwn(kinds, field) ? kinds[field] : undefined;
+				if (!kind) throw new ToolError(`"${field}" isn’t a field of "${where}"; there are: ${Object.keys(kinds).join(', ')}.`);
+				if (kind === 'programme') return [field, entriesOf(entry, field, { piece: 'string', composer: 'string', orchestra: 'string', notes: 'string', new: 'boolean' }, MAX_PROGRAMME, `${where}.${field}`)];
+				if (kind === 'strings') return [field, names(entry, field, 20)];
+				if (typeof value !== kind) throw new ToolError(`"${field}" in "${where}" must be ${kind === 'boolean' ? 'true or false' : 'a text'}.`);
+				if (typeof value === 'string' && value.length > (field === 'note' ? 2000 : 200)) throw new ToolError(`"${field}" in "${where}" is too long.`);
+				return [field, typeof value === 'string' ? value.trim() : value];
+			})
+		) as T;
+	});
+}
+
+/** What the write layer refuses with a reason is for the model to read. */
+async function saved<T extends object>(work: () => Promise<T>): Promise<T> {
+	try {
+		return await work();
+	} catch (cause) {
+		if (cause instanceof SheetLayoutError) throw new ToolError(cause.message);
+		if (isHttpError(cause)) throw new ToolError(cause.body.message);
+		throw cause;
+	}
+}
+
+const CORRECT = { type: 'boolean', description: 'Also replace what is filled in. Only after the member agreed to exactly this change.' };
+
+const history: Tool = {
+	name: 'history',
+	title: 'All concerts and trips',
+	description:
+		'Every concert and trip the app knows, short, newest first, to compare with other sources: date (as exact as known), title, place, orchestras, number of pieces in the programme. A field left out is missing. "ahead" ones can’t be changed with save_concerts and save_trips. get_concert has a programme.',
+	inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+	scope: 'read',
+	right: 'archiv.bearbeiten',
+	run: (_args, context) => listHistory(context.locals)
+};
+
+const saveConcertsTool: Tool = {
+	name: 'save_concerts',
+	title: 'Add and complete past concerts',
+	description:
+		'Adds past concerts (no id) and fills gaps in known ones (id from history), up to 20 per call. Only empty fields are filled and a date only made more exact; pieces are added to the end of a programme. What was skipped comes back with the reason, also a concert that may be there already. Ask the member before the first call; their yes may cover a whole run.',
+	inputSchema: {
+		type: 'object',
+		properties: {
+			concerts: {
+				type: 'array',
+				minItems: 1,
+				maxItems: MAX_SAVED,
+				items: {
+					type: 'object',
+					properties: {
+						id: { type: 'string', description: 'From history; leave out for a new concert.' },
+						title: { type: 'string', description: 'E.g. "Herbstkonzert".' },
+						date: { type: 'string', description: 'As exact as known: "2008-04-26", "1997-04" or "1997".' },
+						place: { type: 'string', description: 'Written as in history if it is there.' },
+						orchestra: { type: 'string', description: 'One of history’s orchestras, or several with commas.' },
+						programme: {
+							type: 'array',
+							maxItems: MAX_PROGRAMME,
+							description: 'Pieces in the order played.',
+							items: {
+								type: 'object',
+								properties: {
+									piece: { type: 'string', description: 'Its title in the archive; an unknown one is added without sheet music.' },
+									composer: { type: 'string', description: 'For a piece the archive lacks.' },
+									orchestra: { type: 'string', description: 'Only if not all of the concert’s orchestras play it.' },
+									notes: { type: 'string', description: 'E.g. "2. Satz" or a soloist.' },
+									new: { type: 'boolean', description: 'It is none of the similar pieces a call gave back.' }
+								},
+								required: ['piece'],
+								additionalProperties: false
+							}
+						},
+						correct: CORRECT,
+						separate: { type: 'boolean', description: 'It is another concert than the similar ones a call gave back.' }
+					},
+					additionalProperties: false
+				}
+			}
+		},
+		required: ['concerts'],
+		additionalProperties: false
+	},
+	scope: 'write',
+	right: 'archiv.bearbeiten',
+	async run(args, context) {
+		const kinds = { id: 'string', title: 'string', date: 'string', place: 'string', orchestra: 'string', programme: 'programme', correct: 'boolean', separate: 'boolean' } as const;
+		const concerts = entriesOf<ConcertEntry>(args, 'concerts', kinds, MAX_SAVED);
+		return saved(() => saveConcerts(context.locals, concerts));
+	}
+};
+
+const saveTripsTool: Tool = {
+	name: 'save_trips',
+	title: 'Add and complete past trips',
+	description:
+		'Adds past trips (no id) and fills gaps in known ones (id from history), up to 20 per call. Only empty fields are filled; what was skipped comes back with the reason, also a trip that may be there already. Ask the member before the first call; their yes may cover a whole run.',
+	inputSchema: {
+		type: 'object',
+		properties: {
+			trips: {
+				type: 'array',
+				minItems: 1,
+				maxItems: MAX_SAVED,
+				items: {
+					type: 'object',
+					properties: {
+						id: { type: 'string', description: 'From history; leave out for a new trip.' },
+						title: { type: 'string', description: 'E.g. "Peru 2015".' },
+						kind: { type: 'string', enum: ['konzertfahrt', 'probenfahrt'], description: 'Default konzertfahrt.' },
+						from: { type: 'string', description: 'First day, YYYY-MM-DD. If only the month is known: its first and last day, and say so in the note.' },
+						to: { type: 'string', description: 'Last day, YYYY-MM-DD.' },
+						places: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'All of its places in order, "Lima, Peru".' },
+						orchestra: { type: 'string', description: 'Only if not all orchestras went.' },
+						note: { type: 'string', maxLength: 2000, description: 'A few sentences members read: what they did, whom they met. German.' },
+						correct: CORRECT,
+						separate: { type: 'boolean', description: 'It is another trip than the similar ones a call gave back.' }
+					},
+					additionalProperties: false
+				}
+			}
+		},
+		required: ['trips'],
+		additionalProperties: false
+	},
+	scope: 'write',
+	feature: 'trips',
+	right: 'fahrten.bearbeiten',
+	async run(args, context) {
+		const kinds = { id: 'string', title: 'string', kind: 'string', from: 'string', to: 'string', places: 'strings', orchestra: 'string', note: 'string', correct: 'boolean', separate: 'boolean' } as const;
+		const trips = entriesOf<TripEntry>(args, 'trips', kinds, MAX_SAVED);
+		const result = await saved(() => saveTrips(context.locals, trips));
+		if ('problem' in result) throw new ToolError(result.problem);
+		return result;
+	}
+};
+
+export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, pieceGaps, findRecordingsTool, history, answerDate, logPractice, submitFormTool, fillPiecesTool, saveConcertsTool, saveTripsTool];
 
 /** The tools this member's connection may see: a write tool needs the scope, others a feature or a right. */
 export const toolsFor = (scopes: readonly Scope[], access: Pick<Access, 'rights'>) =>
@@ -557,6 +709,6 @@ export function describe(tool: Tool) {
 		description: tool.description,
 		inputSchema: tool.inputSchema,
 		// submit_form reaches every action, deleting ones too.
-		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date' || tool.name === 'fill_pieces', openWorldHint: false }
+		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date' || ['fill_pieces', 'save_concerts', 'save_trips'].includes(tool.name), openWorldHint: false }
 	};
 }

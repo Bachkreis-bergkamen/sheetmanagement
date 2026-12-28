@@ -59,7 +59,7 @@ export async function addPastConcert(locals: App.Locals, entry: NewConcert) {
 
 type ConcertRow = TableRow<ColumnKey<'concerts'> & string>;
 
-const concertValues = (row: ConcertRow): ConcertValues => ({
+export const concertValues = (row: ConcertRow): ConcertValues => ({
 	title: row.values.title ?? '',
 	date: row.values.date ?? '',
 	location: row.values.location ?? '',
@@ -70,7 +70,7 @@ const concertValues = (row: ConcertRow): ConcertValues => ({
 export const concertVersion = (row: ConcertRow) => JSON.stringify(Object.values(concertValues(row)));
 
 /** Rows in other tabs that name a concert by an old text get the one that names it now. */
-async function followRefs(changes: RefChange[]) {
+export async function followRefs(changes: RefChange[]) {
 	if (!changes.length) return;
 	for (const [tab, column] of CONCERT_REFS) {
 		let table;
