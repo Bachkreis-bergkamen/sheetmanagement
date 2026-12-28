@@ -23,9 +23,24 @@ export const instrumentLabel = (name: string) => labels().get(name) ?? name;
 /** Whether it is the word for a numbered voice ("Stimme") rather than an instrument. */
 export const isVoiceName = (name: string) => config.instruments.some((instrument) => instrument.voice && instrument.name === name);
 
-/** Back to the file names' words, e.g. for a placeholder file: "Bratsche" → "Viola". */
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Labels, and every longer spelling that contains one ("Bass Drum", "Bass Voice"), longest first.
+const patterns = new WeakMap<readonly Instrument[], RegExp>();
+function shownWords(): RegExp {
+	let pattern = patterns.get(config.instruments);
+	if (!pattern) {
+		const shown = [...labels().values()];
+		const longer = config.instruments.flatMap(({ name, aliases = [] }) => [name, ...aliases]).filter((word) => shown.some((label) => word !== label && ` ${word} `.includes(` ${label} `)));
+		const words = [...new Set([...shown, ...longer])].sort((a, b) => b.length - a.length).map(escaped);
+		pattern = words.length ? new RegExp(`(?<![\\p{L}])(?:${words.join('|')})(?![\\p{L}])`, 'gu') : /(?!)/g;
+		patterns.set(config.instruments, pattern);
+	}
+	return pattern;
+}
+
+/** Back to the file names' words, e.g. for a placeholder file: "Bratsche" → "Viola". "Bass Drum" is no "Bass" and stays. */
 export function fileWords(text: string): string {
-	let result = text;
-	for (const [name, label] of labels()) result = result.replace(new RegExp(`(^|[^\\p{L}])${label}(?=$|[^\\p{L}])`, 'gu'), `$1${name}`);
-	return result;
+	const names = new Map([...labels()].map(([name, label]) => [label, name]));
+	return text.replace(shownWords(), (word) => names.get(word) ?? word);
 }

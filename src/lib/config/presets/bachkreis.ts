@@ -118,7 +118,7 @@ export const bachkreis: OrchestraConfig = {
 		// Small percussion with parts of its own.
 		{ name: 'Triangel', family: 'schlagwerk', aliases: ['Triangle', 'Triangolo'] },
 		// Snare and bass drum keep their English names in German too (#317); the German words still read.
-		{ name: 'Snare Drum', family: 'schlagwerk', aliases: ['Kleine Trommel', 'Snare', 'Snaredrum'] },
+		{ name: 'Snare Drum', family: 'schlagwerk', aliases: ['Kleine Trommel', 'Snare', 'Snaredrum', 'Side Drum'] },
 		{ name: 'Tomtoms', family: 'schlagwerk', aliases: ['Tom-Toms', 'Tom Toms', 'Toms', 'Tom Drums'] },
 		{ name: 'Konzerttoms', family: 'schlagwerk', aliases: ['Concert Toms', 'Konzert-Toms', 'Concert Tom'] },
 		{ name: 'Rototoms', family: 'schlagwerk', aliases: ['Rototom', 'Roto Toms', 'Roto-Toms'] },

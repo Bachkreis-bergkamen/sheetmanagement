@@ -76,6 +76,15 @@ describe('an assistant’s proposals', () => {
 		]);
 	});
 
+	it('may name every usual percussion part', async () => {
+		await prepare('pile');
+		const usual = ['Mallet Percussion', 'Drumset', 'Glockenspiel 1', 'Xylophon', 'Snare Drum', 'Bass Drum', 'Pauke & Side Drum'];
+		await proposeSplits([{ file: 'pile', parts: usual.map((part, i) => ({ part, pages: String(i + 1) })) }]);
+		expect((await splitsPage()).proposals[0].parts.map(({ name }) => name)).toEqual(
+			['Mallet Percussion', 'Drumset', 'Glockenspiel I', 'Xylophon', 'Snare Drum', 'Bass Drum', 'Pauke & Snare Drum'].map((part) => `Carmen - ${part}.pdf`)
+		);
+	});
+
 	it('are refused with the reason, and change nothing then', async () => {
 		await prepare('pile');
 		const reasons = async (entry: object) => (await proposeSplits([{ file: 'pile', ...entry }])).skipped?.[0].reason;
