@@ -97,6 +97,9 @@ describe('the picture of a trip’s place', () => {
 		expect(openers([...trips].reverse())).toEqual(openers(trips));
 		// The organisers' choice is taken for the earlier ones, too.
 		expect(Object.fromEntries(openers([...trips, to('t30', '2030-01-01', { cover: 'page-a' })]))).toEqual({ t30: 'page-a', t23: 'page-b', t24: 'page-c', t27: 'page-a' });
+		// All used: the one longest not seen, even where the trip's own order starts with the last one.
+		const c = { sights: { Sevilla: [sight('c'), sight('a'), sight('b')] } };
+		expect(openers([...trips, to('t28', '2028-02-06', c)]).get('t28')).toBe('page-a');
 		expect(openers([to('none', '2020-01-01', { noPicture: true })]).size).toBe(0);
 	});
 
