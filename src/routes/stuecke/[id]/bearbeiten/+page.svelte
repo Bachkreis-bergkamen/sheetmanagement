@@ -135,9 +135,10 @@
 	let moreOpen = $state(false);
 	// "Wissenswertes ergänzen" on the piece page links here: open the section, on to the field.
 	$effect(() => {
-		if (location.hash !== '#facts' || !hasFacts) return;
+		const field = location.hash === '#facts' && hasFacts ? '#facts' : location.hash === '#medley-inhalt' && hasContents ? '#medley-inhalt' : null;
+		if (!field) return;
 		moreOpen = true;
-		requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#facts textarea')?.focus());
+		requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>(`${field} textarea`)?.focus());
 	});
 	// A refused save may be about a field down there.
 	$effect.pre(() => {
@@ -257,7 +258,7 @@
 				{#each moreFields as field (field.name)}{@render input(field)}{/each}
 				{#if hasContents}
 					<!-- Medleys and suites: one song per line, each found by the search. -->
-					<label class="field wide">
+					<label class="field wide" id="medley-inhalt">
 						{columns.contents}
 						<textarea name="contents" maxlength="4000" rows={Math.min(12, Math.max(3, (current.contents ?? '').split('\n').length + 1))} placeholder={t.pieceEditor.contentsHint} bind:value={current.contents}></textarea>
 						<span class="ui-hint">{t.pieceEditor.contentsLead}</span>

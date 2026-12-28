@@ -69,7 +69,9 @@ export const piece = {
 	moreBy: (composer: string) => `Weitere Werke von ${composer}`,
 	/** A medley's songs, from "Inhalt". */
 	contents: 'Inhalt',
-	contentsCount: (n: number) => (n === 1 ? '1 Titel' : `${n} Titel`),
+	allSongs: (n: number) => `Alle ${n} Titel zeigen`,
+	/** On a medley without songs, for whoever keeps the entries. */
+	addContents: 'Inhalt eintragen',
 	/** Opens the rest of a shortened composer line. */
 	allComposers: (n: number) => `alle ${n} Komponisten`,
 	/** "Weitere Werke von …" for a medley: by any of its composers. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composerLine, contentsComposers, manyComposers, parseContents, shortComposers, tidyContents } from './contents.ts';
+import { composerLine, contentsComposers, isMedley, manyComposers, parseContents, shortComposers, tidyContents } from './contents.ts';
 
 describe('parseContents', () => {
 	it('reads a song per line, its composer after a dash or in brackets', () => {
@@ -55,4 +55,9 @@ describe('composerLine', () => {
 
 it('tidyContents drops empty lines and spaces', () => {
 	expect(tidyContents('  A – Bizet \r\n\r\n B – Offenbach\n')).toBe('A – Bizet\nB – Offenbach');
+});
+
+describe('isMedley', () => {
+	it.each(['Abba Medley', 'Operetten-Potpourri', 'Medley', 'Der König der Löwen (Medley)'])('takes "%s" for one', (title) => expect(isMedley(title)).toBe(true));
+	it.each(['Finlandia', 'Medleyana'])('leaves "%s"', (title) => expect(isMedley(title)).toBe(false));
 });
