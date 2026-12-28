@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import BadgeMedal from '#lib/components/BadgeMedal.svelte';
 	import DrillRound from '#lib/components/DrillRound.svelte';
@@ -13,6 +13,7 @@
 	import DrillCard from '#lib/components/practice-hub/DrillCard.svelte';
 	import LockedDrill from '#lib/components/practice-hub/LockedDrill.svelte';
 	import HubOffers from '#lib/components/practice-hub/HubOffers.svelte';
+	import HubSettings from '#lib/components/practice-hub/HubSettings.svelte';
 	import HubRound from '#lib/components/practice-hub/HubRound.svelte';
 	import RandomCard from '#lib/components/practice-hub/RandomCard.svelte';
 	import RoundScreen from '#lib/components/practice-hub/RoundScreen.svelte';
@@ -35,7 +36,7 @@
 	import { CLEFS, type Clef } from '#lib/practice/drills/theory.ts';
 	import { makeEntry, MAX_ENTRY_LEVEL } from '#lib/practice/drills/together.ts';
 	import { DrillStore } from '#lib/practice/hub/drill-store.svelte.ts';
-	import { badgeName, dailyPlan, drillOrders, keepPractised, PLAYED, placeInto, shownKinds, stageList as stagesOf, treeSeconds, warmupScale as warmupOf, type Kind } from '#lib/practice/hub/hub.ts';
+	import { badgeName, currentStage, dailyPlan, drillOrders, keepPractised, PLAYED, placeInto, shownKinds, stageList as stagesOf, treeSeconds, warmupScale as warmupOf, type Kind } from '#lib/practice/hub/hub.ts';
 	import { Milestones } from '#lib/practice/hub/milestones.svelte.ts';
 	import { sendDays as postDays, sendTime as postTime } from '#lib/practice/hub/reports.ts';
 
@@ -303,7 +304,17 @@
 		[...new Set(data.instruments.map(profileFor).filter((id): id is ProfileId => !!id))].filter((id) => id !== instrument)
 	);
 	const announceInstrument = $derived(ready && !drills.settings.instrument && drills.settings.announced !== instrument);
-	let changing = $state(false);
+	/** The fold with the settings; "Instrument ändern" opens it and goes there. */
+	let settingsOpen = $state(false);
+	async function changeInstrument() {
+		settingsOpen = true;
+		await tick();
+		const fold = document.getElementById('einstellungen');
+		// A fold slides open (app.css), and its fields take the focus only once it has.
+		await Promise.allSettled(fold?.getAnimations({ subtree: true }).map((slide) => slide.finished) ?? []);
+		fold?.scrollIntoView();
+		fold?.querySelector('select')?.focus({ preventScroll: true });
+	}
 
 	const sightLevel = $derived<SightLevel>(drills.settings.sight?.[instrument] ?? firstLevel());
 	const entryLevel = $derived<SightLevel>(drills.settings.entry?.[instrument] ?? firstLevel());
@@ -320,6 +331,8 @@
 	/** The daily round as the way in, once it's open: the first thing on the page, with a big start. */
 	const featured = $derived(ready && cards.mix.open);
 	const stageList = $derived(stagesOf(kinds, cards, featured));
+	/** The stage worked in stands open, the others with drills open are a line each. */
+	const current = $derived(currentStage(stageList));
 	/** Stages with nothing open yet: folded, so the page holds what can be done now. */
 	const closed = $derived(stageList.filter((each) => each.shown.length && !each.open));
 	/** Its steps as they'd be today, for the card. */
@@ -334,12 +347,15 @@
 	});
 </script>
 
+{#snippet stageTitle({ number, shown, open: openCount }: (typeof stageList)[number])}
+	<h2 class="stage-title" class:closed={!openCount}>
+		<span class="step">{number + 1}</span>{tx.stages[number]}
+		<small>{openCount ? tx.drillCount(openCount) : tx.stageOpen(openCount, shown.length)}</small>
+	</h2>
+{/snippet}
+
 {#snippet stage({ number, shown, open: openCount }: (typeof stageList)[number])}
-	<section class="stage" class:closed={!openCount} aria-labelledby="stage-{number}">
-		<h2 class="stage-title" id="stage-{number}">
-			<span class="step">{number + 1}</span>{tx.stages[number]}
-			<small>{tx.stageOpen(openCount, shown.length)}</small>
-		</h2>
+	<div class="stage">
 		{#if openCount}
 			<ul class="kinds">
 				{#each shown.filter(({ kind }) => cards[kind].open) as { kind, icon } (kind)}
@@ -363,7 +379,7 @@
 				{#each shown.filter(({ kind }) => !cards[kind].open) as { kind } (kind)}<LockedDrill {kind} card={cards[kind]} />{/each}
 			</ul>
 		{/if}
-	</section>
+	</div>
 {/snippet}
 
 <Title title={tx.title} />
@@ -472,40 +488,32 @@
 			{others}
 			{prof}
 			{clefs}
-			bind:changing
 			onsetting={setting}
+			onchange={changeInstrument}
 			onplacement={startPlacement}
 			onclose={() => (placed = null)}
 		/>
 
 		<StandingCard
-			days={drills.days}
 			minutes={todayMinutes}
 			streak={days}
 			practising={data.practising}
 			{treeTime}
 			practisedToday={data.practisedToday}
-			stages={stageList}
-			{cards}
-			{instrument}
-			{prof}
-			{clefs}
-			{chosenClef}
-			{ladder}
-			{sound}
-			reach={{ low: reachName(range[0]), high: reachName(range[1]), measured: !!reach }}
-			bind:changing
-			onsetting={setting}
-			onreach={() => (reachTest = 'hub')}
 		/>
 
-		{#each stageList.filter((each) => each.shown.length && each.open) as each (each.number)}{@render stage(each)}{/each}
+		{#each stageList.filter((each) => each.shown.length && each.open) as each (each.number)}
+			<details class="ui-disclosure" open={each.number === current}>
+				<summary>{@render stageTitle(each)}</summary>
+				{@render stage(each)}
+			</details>
+		{/each}
 		{#if closed.length}
 			<!-- Nothing to do here yet: one line, until the first drill of a stage opens. -->
 			<details class="ui-card ui-disclosure later">
 				<summary>{tx.later(closed.reduce((sum, each) => sum + each.shown.length, 0))}</summary>
 				<div class="closed">
-					{#each closed as each (each.number)}{@render stage(each)}{/each}
+					{#each closed as each (each.number)}{@render stageTitle(each)}{@render stage(each)}{/each}
 				</div>
 			</details>
 		{/if}
@@ -520,24 +528,23 @@
 			<BadgeShelf {badges} {drills} {instrument} fresh={freshBadges} />
 		{/if}
 
-		<details class="ui-card ui-disclosure how">
-			<summary>{tx.how}</summary>
-			<ul>
-				{#each tx.howItems as item (item)}<li>{item}</li>{/each}
-			</ul>
-		</details>
+		<HubSettings
+			bind:open={settingsOpen}
+			{instrument}
+			{prof}
+			{clefs}
+			{chosenClef}
+			{ladder}
+			{sound}
+			reach={{ low: reachName(range[0]), high: reachName(range[1]), measured: !!reach }}
+			onsetting={setting}
+			onreach={() => (reachTest = 'hub')}
+			onplacement={ready && !offerPlacement ? startPlacement : undefined}
+			onreset={ready && Object.keys(drills.items).length ? reset : undefined}
+		/>
 
-		<p class="hint private"><Icon name="shield" size={16} />{tx.private}</p>
 		{#if !saved}<p class="msg info">{data.synced ? tx.unsavedSynced : tx.unsaved}</p>{/if}
 		{#if data.synced && synced === false}<p class="hint">{tx.notSynced}</p>{/if}
-		<div class="row">
-			{#if ready && !offerPlacement}
-				<button type="button" class="btn ghost small" onclick={startPlacement}><Icon name="flag" size={16} />{tx.placement.again}</button>
-			{/if}
-			{#if ready && Object.keys(drills.items).length}
-				<button type="button" class="btn ghost small" onclick={reset}><Icon name="trash" size={16} />{tx.reset}</button>
-			{/if}
-		</div>
 	</div>
 {/if}
 
@@ -556,12 +563,13 @@
 	.stage {
 		display: grid;
 		gap: var(--space-3);
-		scroll-margin-top: calc(60px + var(--space-4));
+		padding-top: var(--space-2);
 	}
 
 	.stage-title {
 		display: flex;
 		align-items: center;
+		flex: 1;
 		gap: var(--space-2);
 		font-size: var(--text-lg);
 	}
@@ -584,7 +592,7 @@
 		font-size: var(--text-sm);
 	}
 
-	.stage.closed .step {
+	.stage-title.closed .step {
 		background: var(--surface-2);
 		color: var(--text-muted);
 	}
@@ -623,26 +631,6 @@
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: var(--space-3);
-	}
-
-	.how ul {
-		display: grid;
-		gap: var(--space-2);
-		margin-top: var(--space-3);
-		padding-left: var(--space-5);
-		color: var(--text-muted);
-	}
-
-	.private {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
 	}
 
 	@media (max-width: 560px) {

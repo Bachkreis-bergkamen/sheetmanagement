@@ -1,7 +1,7 @@
 /** The Übebereich (#300, #315): drills on the device, the progress synced to the member's others. */
 export const drills = {
 	title: 'Übebereich',
-	lead: 'Ein paar Minuten am Tag: Noten lesen, Tonarten erkennen, Intervalle hören, Rhythmen klopfen, Töne treffen, Tonleitern spielen, vom Blatt spielen, einsetzen, Intonation im Akkord, transponieren. Die Übungen passen sich dir an.',
+	lead: 'Ein paar Minuten am Tag genügen. Die Übungen passen sich dir an.',
 	private: 'Dein Fortschritt wird mit deinem Konto gespeichert, damit du auf jedem Gerät weitermachen kannst. Das Mikrofon bleibt auf diesem Gerät; sehen kann den Fortschritt nur du.',
 	unsaved: 'Dieser Browser kann den Fortschritt nicht speichern (ein privates Fenster?). Üben geht trotzdem.',
 	unsavedSynced: 'Dieser Browser kann den Fortschritt nicht selbst speichern (ein privates Fenster?); er wird nur mit deinem Konto gespeichert, solange du online bist.',
@@ -58,7 +58,6 @@ export const drills = {
 	stop: 'Runde beenden',
 	mastered: (mastered: number, total: number) => `${mastered} von ${total} sicher`,
 	due: (count: number) => (count === 1 ? '1 heute dran' : `${count} heute dran`),
-	fresh: 'Noch nicht angefangen',
 	known: (count: number) => `${count} schon gekonnt, wird bald geprüft`,
 	today: (minutes: number, goal: number) => `Heute ${minutes} von ${goal} Minuten`,
 	streak: (days: number) => (days === 1 ? '1 Tag in Folge' : `${days} Tage in Folge`),
@@ -342,6 +341,8 @@ export const drills = {
 	doneTime: (seconds: string) => `meist ${seconds} s pro Antwort`,
 	doneNew: (count: number) => (count === 1 ? '1 Neues dazugelernt' : `${count} Neue dazugelernt`),
 	noPlay: 'Für dieses Instrument gibt es noch keine Spielübung.',
+	/** The fold with instrument, clef, range, how it works and starting over. */
+	settings: 'Einstellungen und Hilfe',
 	how: 'So funktioniert es',
 	howItems: [
 		'Kurze Runden mit 8 Fragen. Was du falsch hattest, kommt in derselben Runde wieder.',
@@ -394,7 +395,8 @@ export const drills = {
 	stageOpen: (open: number, of: number) => (open === of ? 'alles freigeschaltet' : `${open} von ${of} freigeschaltet`),
 	/** The fold with the stages where nothing is open yet. */
 	later: (n: number) => (n === 1 ? 'Später: noch 1 Übung' : `Später: noch ${n} Übungen`),
-	stagesLabel: 'Deine Stufen',
+	/** Beside a stage's name: how many drills it has to do now. */
+	drillCount: (n: number) => (n === 1 ? '1 Übung' : `${n} Übungen`),
 	progress: 'Dein Stand',
 	locked: 'Noch gesperrt',
 	need: (of: string, count: number, have: number) =>
@@ -410,6 +412,8 @@ export const drills = {
 			.join(', '),
 	newDrills: (names: string[]) => `Neu freigeschaltet: ${names.join(', ')}!`,
 	badges: {
+		/** The fold with the last two weeks and the badges. */
+		fold: 'Verlauf und Abzeichen',
 		title: 'Abzeichen',
 		count: (earned: number, total: number) => `${earned} von ${total}`,
 		lead: 'Jedes Abzeichen steht für etwas, das du jetzt kannst: alles darin richtig und schnell.',
@@ -437,17 +441,15 @@ export const drills = {
 	/** `more`: the instrument reads further clefs, opened one by one; most read only one. */
 	chosenLead: (clefs: string, more: boolean) =>
 		`Das ist dein Instrument laut Mitgliederliste. Geübt wird im ${clefs}${more ? '; weitere Schlüssel deines Instruments kommen dazu, sobald du so weit bist' : ''}.`,
-	chosenOthers: (others: string) => `Du spielst auch ${others}: unter „ändern“ kannst du umstellen.`,
+	chosenOthers: (others: string) => `Du spielst auch ${others}: unter „Einstellungen und Hilfe“ kannst du umstellen.`,
 	chosenNone: 'Geübt wird im Violinschlüssel',
-	chosenNoneLead: 'In der Mitgliederliste steht kein Instrument, das die Übungen kennen. Unter „ändern“ wählst du deines.',
+	chosenNoneLead: 'In der Mitgliederliste steht kein Instrument, das die Übungen kennen. Unter „Einstellungen und Hilfe“ wählst du deines.',
 	chosenOk: 'Passt',
-	change: 'ändern',
 	changeInstrument: 'Instrument ändern',
 	changeHint: (more: boolean) =>
 		more
 			? 'Den Schlüssel wählt die Übung selbst, nach deinem Instrument und wie weit du bist. Nur selten nötig, ihn festzulegen.'
 			: 'Den Schlüssel wählt die Übung nach deinem Instrument. Festlegen nur, wenn du einen anderen lesen lernen willst.',
-	auto: 'automatisch',
 	treeTitle: 'Übebaum',
 	treeStart: 'Übezeit einschalten',
 	treeOff: 'Mit „Übezeit aufzeichnen“ wächst dein Übebaum auch mit diesen Runden.',

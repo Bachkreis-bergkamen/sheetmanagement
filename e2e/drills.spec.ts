@@ -45,3 +45,16 @@ test('the placement test starts and can be left', async ({ page }) => {
 	await round.getByRole('button', { name: 'Runde beenden' }).click();
 	await expect(page.getByRole('button', { name: 'Test machen' })).toBeVisible();
 });
+
+test('changing the instrument opens the settings, which hold what is set once', async ({ page }) => {
+	await open(page, '/ueben');
+	const instrument = page.locator('#einstellungen').getByRole('combobox').first();
+	await expect(instrument).toBeHidden();
+	await page.getByRole('button', { name: 'Instrument ändern' }).click();
+	await expect(instrument).toBeFocused();
+	await instrument.selectOption({ label: 'Trompete in B' });
+	await expect(page.getByText('So funktioniert es')).toBeVisible();
+	await page.getByText('Verlauf und Abzeichen').click();
+	await expect(page.getByRole('heading', { name: /^Abzeichen/ })).toBeVisible();
+	await expectAccessible(page);
+});

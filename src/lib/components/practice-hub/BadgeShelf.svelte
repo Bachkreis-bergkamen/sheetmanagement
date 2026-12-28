@@ -2,26 +2,27 @@
 	import { config } from '#lib/config/index.ts';
 	import { badgeProgress, type Badge, type BadgeGroup } from '#lib/practice/drills/badges.ts';
 	import type { ProfileId } from '#lib/practice/drills/instruments.ts';
-	import { streak, type DrillData } from '#lib/practice/drills/progress.ts';
+	import { DAILY_GOAL_MINUTES, history, streak, type DrillData } from '#lib/practice/drills/progress.ts';
 	import { badgeName } from '#lib/practice/hub/hub.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import BadgeMedal from '../BadgeMedal.svelte';
-	import Icon from '../Icon.svelte';
+	import PracticeHistory from '../PracticeHistory.svelte';
 	import Meter from './Meter.svelte';
 
-	/** The badges (#300) this instrument offers: those earned with their day, the others with how far it is. */
+	/** The last two weeks, then the badges (#300) this instrument offers: those earned with their day, the others with how far it is. */
 	let { badges, drills, instrument, fresh }: { badges: Badge[]; drills: DrillData; instrument: ProfileId; /** Just earned. */ fresh: Badge[] } = $props();
 
 	const bx = t.drills.badges;
 	const BADGE_GROUPS: BadgeGroup[] = ['read', 'hear', 'play', 'steady'];
+	const lastDays = $derived(history(drills.days));
 	const earnedCount = $derived(badges.filter((badge) => drills.badges?.[badge.id]).length);
 	const dateOf = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(config.locale, { day: 'numeric', month: 'short' });
 </script>
 
-<details class="ui-card badges" open={fresh.length > 0}>
-	<summary>
-		<Icon name="sparkle" size={18} /><span>{bx.title}</span><span class="badge-count">{bx.count(earnedCount, badges.length)}</span>
-	</summary>
+<details class="ui-card ui-disclosure badges" open={fresh.length > 0}>
+	<summary>{bx.fold}</summary>
+	{#if lastDays.some((day) => day.answers > 0)}<PracticeHistory days={lastDays} goal={DAILY_GOAL_MINUTES} />{/if}
+	<h2>{bx.title} <span class="badge-count">{bx.count(earnedCount, badges.length)}</span></h2>
 	<p class="hint">{bx.lead}</p>
 	{#each BADGE_GROUPS as group (group)}
 		{@const list = badges.filter((badge) => badge.group === group)}
@@ -51,19 +52,11 @@
 		font-size: var(--text-sm);
 	}
 
-	.badges {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--space-4);
-	}
-
-	.badges summary {
+	.badges h2 {
 		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: 32px;
-		font-weight: 600;
-		cursor: pointer;
+		align-items: baseline;
+		margin-top: var(--space-4);
+		font-size: var(--text-lg);
 	}
 
 	.badge-count {

@@ -325,6 +325,8 @@ Many members are older and not at home in apps, so a page shows what most people
 - **Planning is one list of areas.** A concert's "Planung" (`PlanningAreas.svelte`) has one row each for programme, rehearsals, sheet music, performers, website and printing: where it stands, what's still open as links, the main job as a button, the rest unfolded in place. A new planning tool goes into its area (`planning-areas.ts`), not below as a section of its own.
 - **Saving stays in reach.** Long editors end in `SaveBar.svelte`, which sticks to the bottom while the list scrolls.
 - **Not yet is folded.** Drills nobody can start yet, and sharing while it's off, are one line each in the Übebereich.
+- **The Übebereich starts with what to do now**: the daily round, the next rehearsal's pieces, the practice list, then the tree with today's minutes. Of the stages only the one being worked in stands open. History and badges are one fold, everything set once (instrument, clef, range, placement test, how it works, starting over) is another, "Einstellungen und Hilfe" (`HubSettings.svelte`). A new setting goes in there, not on the page.
+- **Say a thing once.** No "not started yet" with an empty bar beside a "new" badge, no strip of stages above the stages.
 
 ### Small shared pieces
 These come from `src/app.css`, so a page never styles its own:

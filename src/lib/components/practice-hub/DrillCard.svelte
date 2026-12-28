@@ -74,10 +74,12 @@
 		{:else if !stand.total}
 			<p class="hint">{tx.noPlay}</p>
 		{:else}
-			<p class="hint">
-				{#if !ready}…{:else if stand.seen}{tx.mastered(stand.mastered, stand.total)}{#if stand.due}{' '}· {tx.due(stand.due)}{/if}{#if stand.known}{' '}· {tx.known(stand.known)}{/if}{:else}{tx.fresh}{/if}
-			</p>
-			<Meter share={stand.mastered / stand.total} />
+			{#if ready && stand.seen}
+				<p class="hint">
+					{tx.mastered(stand.mastered, stand.total)}{#if stand.due}{' '}· {tx.due(stand.due)}{/if}{#if stand.known}{' '}· {tx.known(stand.known)}{/if}
+				</p>
+				<Meter share={stand.mastered / stand.total} />
+			{/if}
 			<button type="button" class="btn" disabled={!ready} onclick={onstart}>{tx.start}</button>
 		{/if}
 	</div>
