@@ -17,7 +17,8 @@ test('a member puts a piece on the practice list and ticks it off in the Übeber
 	await expectAccessible(page);
 
 	await page.getByRole('link', { name: /auf deiner Übeliste/ }).first().click();
-	const list = page.getByRole('region', { name: 'Deine Übeliste' });
+	// The link opens the list, folded otherwise.
+	const list = page.locator('#uebeliste');
 	await expect(list.getByRole('link', { name: title })).toBeVisible();
 	await expectAccessible(page);
 	await list.getByRole('button', { name: `${title} sitzt` }).click();
@@ -25,7 +26,8 @@ test('a member puts a piece on the practice list and ticks it off in the Übeber
 
 	// Off the list for good, also after a reload.
 	await open(page, '/ueben');
-	await expect(page.getByRole('link', { name: 'Egmont' })).toBeVisible();
+	await list.getByText('Deine Übeliste').click();
+	await expect(list.getByRole('link', { name: 'Egmont' })).toBeVisible();
 	await expect(page.getByRole('link', { name: title })).toHaveCount(0);
 });
 

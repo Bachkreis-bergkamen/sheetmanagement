@@ -8,6 +8,7 @@ export const practiceList = {
 	remove: 'Von der Übeliste nehmen',
 	/** In the head of a concert, linking to the list. */
 	count: (n: number) => `${n} auf deiner Übeliste`,
+	pieces: (n: number) => (n === 1 ? '1 Stück' : `${n} Stücke`),
 	done: 'Sitzt',
 	donePiece: (piece: string) => `${piece} sitzt, von der Liste nehmen`,
 	noPart: 'Zur Seite des Stücks',

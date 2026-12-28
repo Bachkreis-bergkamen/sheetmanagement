@@ -74,10 +74,12 @@
 		{:else if !stand.total}
 			<p class="hint">{tx.noPlay}</p>
 		{:else}
-			<p class="hint">
-				{#if !ready}…{:else if stand.seen}{tx.mastered(stand.mastered, stand.total)}{#if stand.due}{' '}· {tx.due(stand.due)}{/if}{#if stand.known}{' '}· {tx.known(stand.known)}{/if}{:else}{tx.fresh}{/if}
-			</p>
-			<Meter share={stand.mastered / stand.total} />
+			{#if ready && stand.seen}
+				<p class="hint">
+					{tx.mastered(stand.mastered, stand.total)}{#if stand.due}{' '}· {tx.due(stand.due)}{/if}{#if stand.known}{' '}· {tx.known(stand.known)}{/if}
+				</p>
+				<Meter share={stand.mastered / stand.total} />
+			{/if}
 			<button type="button" class="btn" disabled={!ready} onclick={onstart}>{tx.start}</button>
 		{/if}
 	</div>
@@ -152,29 +154,36 @@
 		font-size: var(--text-sm);
 	}
 
+	/* On a phone a drill is a short row: what it is on the left, the start on the right. */
 	@media (max-width: 560px) {
 		.kind {
-			grid-template-columns: 118px 1fr;
 			grid-template-rows: auto;
-			align-items: start;
 		}
 
 		.preview {
-			height: 104px;
-			padding: 0 var(--space-1);
-		}
-
-		.preview :global(svg) {
-			max-height: 100px;
+			display: none;
 		}
 
 		.body {
+			grid-template-columns: minmax(0, 1fr) auto;
 			grid-template-rows: none;
-			padding: 0;
+			align-items: center;
+			gap: var(--space-1) var(--space-3);
+		}
+
+		.body > :global(*) {
+			grid-column: 1;
 		}
 
 		.kind h3 {
 			font-size: var(--text-base);
+		}
+
+		.kind .btn {
+			grid-row: 1 / span 4;
+			grid-column: 2;
+			min-width: 0;
+			margin-top: 0;
 		}
 	}
 </style>

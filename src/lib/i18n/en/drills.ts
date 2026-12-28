@@ -2,7 +2,7 @@ import type { Texts } from '../types.ts';
 
 export const drills: Texts['drills'] = {
 	title: 'Practice room',
-	lead: 'A few minutes a day: read notes, recognise keys, hear intervals, tap rhythms, play in tune, play scales, sight-read, come in on time and tune in a chord, transpose. The exercises adapt to you.',
+	lead: 'A few minutes a day are enough. The drills adapt to you.',
 	private: 'Your progress is saved with your account, so you can carry on on any device. The microphone stays on this device; only you can see your progress.',
 	unsaved: 'This browser can’t save your progress (a private window?). You can still practise.',
 	unsavedSynced: 'This browser can’t save your progress itself (a private window?); it is saved only with your account while you’re online.',
@@ -59,7 +59,6 @@ export const drills: Texts['drills'] = {
 	stop: 'End round',
 	mastered: (mastered: number, total: number) => `${mastered} of ${total} secure`,
 	due: (count: number) => `${count} due today`,
-	fresh: 'Not started yet',
 	known: (count: number) => `${count} known already, checked soon`,
 	today: (minutes: number, goal: number) => `Today ${minutes} of ${goal} minutes`,
 	streak: (days: number) => (days === 1 ? '1 day in a row' : `${days} days in a row`),
@@ -108,10 +107,8 @@ export const drills: Texts['drills'] = {
 		doneLead: (minutes: number) => (minutes < 1 ? 'Short and regular works best.' : `${minutes} min in this round today. Short and regular works best.`),
 		toProgram: 'On to the programme',
 		programLead: (title: string, pieces: number) => `${title}: your parts, ${pieces === 1 ? '1 piece' : `${pieces} pieces`} in programme order.`,
-		hero: 'For today',
 		start: 'Start the daily round',
 		again: 'Done for today. One more round?',
-		plan: (steps: string) => `Today: ${steps}`,
 		after: 'Afterwards',
 		/** Under "Afterwards": the next concert's parts. */
 		afterProgram: (title: string) => `Practise your parts for ${title}`,
@@ -119,6 +116,9 @@ export const drills: Texts['drills'] = {
 		exitFullscreen: 'Leave full screen'
 	},
 	sharing: {
+		/** Beside the title while it's folded. */
+		on: 'You share with others',
+		off: 'Turned off',
 		title: 'Practising together',
 		lead: 'Optional: share a short daily summary. Everything stays off until you turn it on.',
 		board: { title: 'Weekly board', hint: 'Who in your orchestra practised on how many days. It counts regular practice, not skill; first names only.' },
@@ -340,6 +340,11 @@ export const drills: Texts['drills'] = {
 	doneTime: (seconds: string) => `usually ${seconds} s per answer`,
 	doneNew: (count: number) => (count === 1 ? '1 new item learnt' : `${count} new items learnt`),
 	noPlay: 'There’s no playing exercise for this instrument yet.',
+	/** The list below the round and the rehearsal, and its line for the drills one by one. */
+	more: 'More in the practice area',
+	single: 'Single drills',
+	/** The fold with instrument, clef, range, how it works and starting over. */
+	settings: 'Settings and help',
 	how: 'How it works',
 	howItems: [
 		'Short rounds of 8 questions. What you got wrong comes back in the same round.',
@@ -390,7 +395,8 @@ export const drills: Texts['drills'] = {
 	stageOpen: (open: number, of: number) => (open === of ? 'all unlocked' : `${open} of ${of} unlocked`),
 	/** The fold with the stages where nothing is open yet. */
 	later: (n: number) => (n === 1 ? 'Later: 1 more drill' : `Later: ${n} more drills`),
-	stagesLabel: 'Your stages',
+	/** Beside a stage's name: how many drills it has to do now. */
+	drillCount: (n: number) => (n === 1 ? '1 drill' : `${n} drills`),
 	progress: 'Your progress',
 	locked: 'Still locked',
 	need: (of: string, count: number, have: number) =>
@@ -405,6 +411,8 @@ export const drills: Texts['drills'] = {
 			.join(', '),
 	newDrills: (names: string[]) => `Newly unlocked: ${names.join(', ')}!`,
 	badges: {
+		/** The fold with those not earned yet. */
+		open: (n: number) => `${n} still to earn`,
 		title: 'Badges',
 		count: (earned: number, total: number) => `${earned} of ${total}`,
 		lead: 'Each badge stands for something you can now do: everything in it right and fast.',
@@ -429,20 +437,15 @@ export const drills: Texts['drills'] = {
 		dictation: 'Melodies by ear'
 	},
 	chosen: (instrument: string) => `Set to ${instrument}`,
-	/** `more`: the instrument reads further clefs, opened one by one; most read only one. */
-	chosenLead: (clefs: string, more: boolean) =>
-		`That’s your instrument in the members’ list. You practise in ${clefs}${more ? '; your instrument’s further clefs come in once you’re ready' : ''}.`,
-	chosenOthers: (others: string) => `You also play ${others}: switch under “change”.`,
+	chosenOthers: (others: string) => `You also play ${others}: switch under “Settings and help”.`,
 	chosenNone: 'Practising in treble clef',
-	chosenNoneLead: 'The members’ list has no instrument the exercises know. Choose yours under “change”.',
+	chosenNoneLead: 'The members’ list has no instrument the exercises know. Choose yours under “Settings and help”.',
 	chosenOk: 'Fine',
-	change: 'change',
 	changeInstrument: 'Change instrument',
 	changeHint: (more: boolean) =>
 		more
 			? 'The exercises choose the clef themselves, by your instrument and how far you are. Setting it by hand is rarely needed.'
 			: 'The exercises use your instrument’s clef. Set one only to learn to read another.',
-	auto: 'automatic',
 	treeTitle: 'Practice tree',
 	treeStart: 'Turn on practice time',
 	treeOff: 'Turn on “Record practice time” and your practice tree grows with these rounds too.',

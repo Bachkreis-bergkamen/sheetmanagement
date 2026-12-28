@@ -1,9 +1,8 @@
 <script lang="ts">
-	import type { InstrumentProfile, ProfileId } from '#lib/practice/drills/instruments.ts';
+	import type { ProfileId } from '#lib/practice/drills/instruments.ts';
 	import type { PlacementResult } from '#lib/practice/drills/placement.ts';
 	import type { DrillData } from '#lib/practice/drills/progress.ts';
 	import { MAX_LEVEL } from '#lib/practice/drills/sight.ts';
-	import type { Clef } from '#lib/practice/drills/theory.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import Icon from '../Icon.svelte';
 
@@ -14,11 +13,8 @@
 		placed,
 		own,
 		instrument,
-		others,
-		prof,
-		clefs,
-		changing = $bindable(),
 		onsetting,
+		onchange,
 		onplacement,
 		onclose
 	}: {
@@ -29,13 +25,9 @@
 		/** The member's own instrument from "Mitglieder"; "treble" when there's none the drills know. */
 		own: ProfileId;
 		instrument: ProfileId;
-		/** Their other instruments. */
-		others: ProfileId[];
-		prof: InstrumentProfile;
-		clefs: Clef[];
-		/** The fields for instrument and clef are open. */
-		changing: boolean;
 		onsetting: (change: Partial<DrillData['settings']>) => void;
+		/** Opens the settings, where the instrument is chosen. */
+		onchange: () => void;
 		/** Starts the placement test. */
 		onplacement: () => void;
 		/** Closes its result. */
@@ -43,41 +35,36 @@
 	} = $props();
 
 	const tx = t.drills;
+	function change() {
+		onsetting({ announced: instrument });
+		onchange();
+	}
 </script>
 
-{#if announceInstrument || offerPlacement}
-	<!-- One card for both (#626), so the first drill isn't pushed down. -->
+{#if offerPlacement || (announceInstrument && own === 'treble')}
+	<!-- One question with two answers; the instrument is a line below it (#626). -->
 	<section class="ui-card chosen" aria-labelledby="chosen-title">
-		{#if announceInstrument}
-			<h2 id="chosen-title"><Icon name="music" size={18} />{own === 'treble' ? tx.chosenNone : tx.chosen(tx.instruments[instrument])}</h2>
-			<p class="lead">
-				{own === 'treble' ? tx.chosenNoneLead : tx.chosenLead(clefs.map((clef) => tx.clefs[clef]).join(', '), prof.clefs.length > 1)}
-				{#if others.length}{' '}{tx.chosenOthers(others.map((id) => tx.instruments[id]).join(', '))}{/if}
-			</p>
-		{:else}
-			<h2 id="chosen-title"><Icon name="flag" size={18} />{tx.placement.offer}</h2>
-		{/if}
 		{#if offerPlacement}
-			<p class="lead">{#if announceInstrument}<strong>{tx.placement.offer}</strong>{' '}{/if}{tx.placement.offerLead}</p>
-		{/if}
-		<div class="row">
-			{#if offerPlacement}
-				<button type="button" class="btn secondary" onclick={onplacement}>{tx.placement.start}</button>
+			<h2 id="chosen-title"><Icon name="flag" size={18} />{tx.placement.offer}</h2>
+			<p class="lead">{tx.placement.offerLead}</p>
+			<div class="row">
+				<button type="button" class="btn" onclick={onplacement}>{tx.placement.start}</button>
 				<button type="button" class="btn ghost" onclick={() => onsetting({ placed: 'skipped', announced: instrument })}>{tx.placement.skip}</button>
-			{:else}
-				<button type="button" class="btn secondary" onclick={() => onsetting({ announced: instrument })}>{tx.chosenOk}</button>
-			{/if}
+			</div>
 			{#if announceInstrument}
-				<button
-					type="button"
-					class="btn ghost"
-					onclick={() => {
-						onsetting({ announced: instrument });
-						changing = true;
-					}}>{tx.changeInstrument}</button
-				>
+				<p class="lead">
+					{own === 'treble' ? `${tx.chosenNone}. ${tx.chosenNoneLead}` : tx.chosen(tx.instruments[instrument])}
+					<button type="button" class="link" onclick={change}>{tx.changeInstrument}</button>
+				</p>
 			{/if}
-		</div>
+		{:else}
+			<h2 id="chosen-title"><Icon name="music" size={18} />{tx.chosenNone}</h2>
+			<p class="lead">{tx.chosenNoneLead}</p>
+			<div class="row">
+				<button type="button" class="btn secondary" onclick={() => onsetting({ announced: instrument })}>{tx.chosenOk}</button>
+				<button type="button" class="btn ghost" onclick={change}>{tx.changeInstrument}</button>
+			</div>
+		{/if}
 	</section>
 {/if}
 
@@ -136,6 +123,18 @@
 	.lead {
 		color: var(--text-muted);
 		font-size: var(--text-sm);
+	}
+
+	.link {
+		min-height: var(--tap);
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--accent);
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		cursor: pointer;
 	}
 
 	.row {

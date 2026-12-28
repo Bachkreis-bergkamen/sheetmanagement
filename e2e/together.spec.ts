@@ -8,6 +8,7 @@ test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-
 test('the cat at the practice tree answers when tapped (#664)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
 	await open(page, '/ueben');
+	await page.getByText('Dein Stand').click();
 	const cat = page.getByRole('button', { name: /Orchesterkatze/ });
 	await cat.click();
 	await expect(page.getByText(/Miau!|Weck mich mit Musik/)).toBeVisible();
@@ -17,6 +18,7 @@ test('the cat at the practice tree answers when tapped (#664)', async ({ page })
 test('a member plants their tree in the forest and takes it out again (#665)', async ({ page }) => {
 	await resetDemo(page, 'mitglied');
 	await open(page, '/ueben');
+	await page.getByText('Dein Stand').click();
 	await page.getByRole('link', { name: 'Orchesterwald' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Orchesterwald' })).toBeVisible();
 	await expect(page.getByRole('img', { name: 'Ein Wald aus 6 Übebäumen' })).toBeVisible();

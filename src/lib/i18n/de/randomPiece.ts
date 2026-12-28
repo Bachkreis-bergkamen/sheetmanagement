@@ -3,9 +3,8 @@ export const randomPiece = {
 	title: 'Zufallsstück',
 	/** The buttons that start it, on "Notenarchiv" and "Meine Noten". */
 	start: 'Zufallsstück spielen',
-	/** Its card in the Übebereich. */
-	lead: 'Eine Stimme aus dem Archiv, die du dir nicht ausgesucht hast. Danach kommt gleich die nächste.',
-	startAll: 'Aus allen Instrumenten',
+	/** Under its line in the Übebereich. */
+	lead: 'Lass dich vom Archiv überraschen.',
 	/** In the mode. */
 	end: 'Zufallsmodus beenden',
 	next: 'Nächstes Zufallsstück',
