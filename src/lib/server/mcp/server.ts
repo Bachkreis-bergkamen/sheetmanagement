@@ -74,12 +74,12 @@ export async function handleMessage(message: unknown, context: ToolContext): Pro
 		case 'ping':
 			return result({});
 		case 'tools/list':
-			return result({ tools: toolsFor(context.scopes).map(describe) });
+			return result({ tools: toolsFor(context.scopes, context.locals.access).map(describe) });
 		case 'tools/call': {
 			const name = params.name;
 			const args = params.arguments ?? {};
 			if (typeof name !== 'string' || typeof args !== 'object' || args === null || Array.isArray(args)) return rpcError(id, INVALID_PARAMS, 'tools/call needs a name and an arguments object.');
-			const tool = toolsFor(context.scopes).find((candidate) => candidate.name === name);
+			const tool = toolsFor(context.scopes, context.locals.access).find((candidate) => candidate.name === name);
 			if (!tool) {
 				if (TOOLS.some((candidate) => candidate.name === name && candidate.scope === 'write') && !context.scopes.includes('write')) throw new ScopeError(name);
 				return rpcError(id, INVALID_PARAMS, `Unknown tool: ${name}`);
@@ -110,5 +110,5 @@ export async function runTool(tool: Tool, args: Record<string, unknown>, context
 async function call(tool: Tool, args: Record<string, unknown>, context: ToolContext) {
 	const result = await runTool(tool, args, context);
 	if (!result.ok) return { isError: true, content: [{ type: 'text', text: result.message }] };
-	return { content: [{ type: 'text', text: JSON.stringify(result.value, null, 2) }], structuredContent: result.value };
+	return { content: [{ type: 'text', text: JSON.stringify(result.value) }], structuredContent: result.value };
 }

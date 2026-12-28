@@ -1,5 +1,5 @@
 import { addDays } from '#lib/days.ts';
-import { normalizeEmail } from '#lib/access/access.ts';
+import { normalizeEmail, type Access, type Right } from '#lib/access/access.ts';
 import { composerLine } from '#lib/repertoire/contents.ts';
 import { searchText } from '#lib/music/text.ts';
 import { ANSWERS, type Answer } from '#lib/signups/signups.ts';
@@ -10,7 +10,9 @@ import { pieceFindables } from '../piece-search.ts';
 import { recordPractice } from '../practice.ts';
 import { getAccessList, getPieceNotes } from '../repertoire.ts';
 import { myAnswers, saveSignup } from '../signups.ts';
+import { youtubeEnabled } from '../youtube.ts';
 import type { Scope } from '../oauth/oauth.ts';
+import { fillGaps, GAP_FIELDS, listGaps, MAX_FILLED, MAX_SEARCHED, searchRecordings, USUAL_GAPS } from './piece-gaps.ts';
 import { appPath, PageError, pagesFor, readPage, submitForm, type FieldValue } from './pages.ts';
 
 /**
@@ -43,6 +45,8 @@ export interface Tool {
 	scope: Scope;
 	/** Also needs this feature on, else it isn't listed. */
 	feature?: Parameters<typeof isOn>[0];
+	/** Only for members with this right, else it isn't listed. */
+	right?: Right;
 	run(args: Record<string, unknown>, context: ToolContext): Promise<object>;
 }
 
@@ -431,10 +435,118 @@ const submitFormTool: Tool = {
 	}
 };
 
-export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, answerDate, logPractice, submitFormTool];
+// ---------------------------------------------------------------- the pieces' gaps
 
-/** The tools this connection may see: a write tool needs the scope, a feature tool the feature. */
-export const toolsFor = (scopes: readonly Scope[]) => TOOLS.filter((tool) => (!tool.feature || isOn(tool.feature)) && (tool.scope === 'read' || scopes.includes('write')));
+/** A list of strings, each once. */
+function names(args: Record<string, unknown>, key: string, max: number): string[] | undefined {
+	const value = args[key];
+	if (value === undefined || value === null) return undefined;
+	if (!Array.isArray(value) || !value.length || value.some((entry) => typeof entry !== 'string' || !entry.trim())) throw new ToolError(`"${key}" must be a list of texts.`);
+	if (value.length > max) throw new ToolError(`"${key}" may have at most ${max} entries.`);
+	return [...new Set((value as string[]).map((entry) => entry.trim()))];
+}
+
+const pieceGaps: Tool = {
+	name: 'piece_gaps',
+	title: 'Pieces with missing details',
+	description:
+		'The archive’s pieces whose details have gaps, short: title, what is known, and what is missing. The first page also gives the genres the archive uses. Titles name pieces for find_recordings and fill_pieces; a piece whose title isn’t unique also has an id.',
+	inputSchema: {
+		type: 'object',
+		properties: {
+			fields: { type: 'array', items: { type: 'string', enum: [...GAP_FIELDS] }, description: `Only gaps in these; default ${USUAL_GAPS.join(', ')}.` },
+			limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
+			offset: { type: 'integer', minimum: 0, maximum: 10_000, default: 0, description: 'nextOffset of the page before. Filled pieces drop out of the list.' }
+		},
+		additionalProperties: false
+	},
+	scope: 'read',
+	right: 'stuecke.bearbeiten',
+	async run(args) {
+		const fields = names(args, 'fields', GAP_FIELDS.length) ?? USUAL_GAPS;
+		const unknown = fields.find((field) => !(GAP_FIELDS as readonly string[]).includes(field));
+		if (unknown) throw new ToolError(`"fields" may name: ${GAP_FIELDS.join(', ')}.`);
+		return listGaps({ fields: fields as typeof USUAL_GAPS, limit: integer(args, 'limit', 1, 100, 50), offset: integer(args, 'offset', 0, 10_000, 0) });
+	}
+};
+
+const findRecordingsTool: Tool = {
+	name: 'find_recordings',
+	title: 'Find recordings of pieces',
+	description:
+		'YouTube videos of pieces in the archive, up to three each, best first; "fits" when title and composer or arranger match. With otherArrangement the length isn’t the archive’s version. The whole app has about 100 searches a day: ask only for pieces that miss a recording, and stop at spentForToday.',
+	inputSchema: {
+		type: 'object',
+		properties: { pieces: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX_SEARCHED, description: 'Titles from piece_gaps.' } },
+		required: ['pieces'],
+		additionalProperties: false
+	},
+	scope: 'read',
+	right: 'stuecke.bearbeiten',
+	async run(args) {
+		if (!youtubeEnabled()) throw new ToolError('This app has no key for YouTube, so it can’t search for recordings.');
+		const pieces = names(args, 'pieces', MAX_SEARCHED);
+		if (!pieces) throw new ToolError('"pieces" is required.');
+		return searchRecordings(pieces);
+	}
+};
+
+const fillPiecesTool: Tool = {
+	name: 'fill_pieces',
+	title: 'Fill in missing details',
+	description:
+		'Writes missing details of many pieces at once. Only empty fields are filled; nothing is overwritten, and what was skipped comes back with the reason. Each call is one step that can be undone on /stuecke/komponisten. Ask the member before the first call; their yes may cover a whole run.',
+	inputSchema: {
+		type: 'object',
+		properties: {
+			pieces: {
+				type: 'array',
+				minItems: 1,
+				maxItems: MAX_FILLED,
+				items: {
+					type: 'object',
+					properties: {
+						piece: { type: 'string', description: 'Title (or id) from piece_gaps.' },
+						composer: { type: 'string', description: 'Full names, several with commas.' },
+						arranger: { type: 'string' },
+						genre: { type: 'string', description: 'One of the archive’s genres, or several with commas.' },
+						catalogue: { type: 'string', description: 'E.g. "Op. 46", "KV 525", "BWV 1068".' },
+						duration: { type: 'string', description: 'E.g. "7:30".' },
+						recording: { type: 'string', description: 'A YouTube video id; several as lines "1. Satz <link>". Its length is added.' },
+						subtitle: { type: 'string' },
+						publisher: { type: 'string' },
+						contents: { type: 'string', description: 'A medley’s songs, one per line: "Habanera – Bizet".' }
+					},
+					required: ['piece'],
+					additionalProperties: false
+				}
+			}
+		},
+		required: ['pieces'],
+		additionalProperties: false
+	},
+	scope: 'write',
+	right: 'stuecke.bearbeiten',
+	async run(args, context) {
+		const { pieces } = args;
+		if (!Array.isArray(pieces) || !pieces.length || pieces.length > MAX_FILLED) throw new ToolError(`"pieces" must be a list of 1 to ${MAX_FILLED} pieces.`);
+		const allowed: readonly string[] = ['piece', ...GAP_FIELDS];
+		for (const entry of pieces) {
+			if (!entry || typeof entry !== 'object' || typeof entry.piece !== 'string' || !entry.piece.trim()) throw new ToolError('Each entry of "pieces" needs a "piece", its title.');
+			const wrong = Object.entries(entry).find(([key, value]) => !allowed.includes(key) || typeof value !== 'string');
+			if (wrong) throw new ToolError(`"${wrong[0]}" of "${entry.piece}" must be one of ${allowed.join(', ')}, as text.`);
+		}
+		const result = await fillGaps(pieces);
+		if ('problem' in result) throw new ToolError(`Nothing was filled: ${result.problem}${result.skipped?.length ? ` ${JSON.stringify(result.skipped)}` : ''}`);
+		return { ...result, url: `${context.origin}/stuecke/komponisten` };
+	}
+};
+
+export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, pieceGaps, findRecordingsTool, answerDate, logPractice, submitFormTool, fillPiecesTool];
+
+/** The tools this member's connection may see: a write tool needs the scope, others a feature or a right. */
+export const toolsFor = (scopes: readonly Scope[], access: Pick<Access, 'rights'>) =>
+	TOOLS.filter((tool) => (!tool.feature || isOn(tool.feature)) && (!tool.right || access.rights.has(tool.right)) && (tool.scope === 'read' || scopes.includes('write')));
 
 /** For tools/list: what the protocol shows of a tool. */
 export function describe(tool: Tool) {
@@ -445,6 +557,6 @@ export function describe(tool: Tool) {
 		description: tool.description,
 		inputSchema: tool.inputSchema,
 		// submit_form reaches every action, deleting ones too.
-		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date', openWorldHint: false }
+		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date' || tool.name === 'fill_pieces', openWorldHint: false }
 	};
 }

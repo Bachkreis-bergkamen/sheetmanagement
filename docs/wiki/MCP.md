@@ -54,11 +54,18 @@ Parent accounts (status "eltern") can't connect apps, because they only see the 
 | `get_concert` | read | One concert: date, place, orchestras, guests, programme per orchestra, its rehearsals | `id` |
 | `list_pages` | read | The areas of the app this member may open (trips, lending instruments, Dienste, polls, album, Kummerkasten, tickets, admin, …), by their rights and the parts of the app that are on | none |
 | `read_page` | read | Any page as the member sees it: its data as JSON and its forms (action, fields, options, current values). Also files and endpoints, e.g. a trip's CSV lists | `path` (e.g. `/fahrten/abc`), `forms` (default false; turn on before `submit_form`) |
+| `piece_gaps` | read, *stuecke.bearbeiten* | Pieces whose details have gaps, short: title, what is known, what is missing; the first page also has the archive's genres | `fields` (default composer, genre, catalogue, duration, recording; also arranger, subtitle, publisher, contents), `limit` (1–100, default 50), `offset` |
+| `find_recordings` | read, *stuecke.bearbeiten*, a YouTube key | Up to three YouTube videos per piece, best first. Uses the app's 100 searches a day | `pieces` (1–10 titles or ids) |
 | `answer_date` | write, *Anmeldungen* on | Accept, maybe or decline an upcoming date. A second answer replaces the first | `id`, `answer` (`yes`, `maybe`, `no`), `comment` (optional, ≤ 500) |
 | `log_practice` | write | Adds minutes to today's practice time. Only works if the member turned practice time on | `minutes` (1–240) |
 | `submit_form` | write | Sends one of a page's forms as its button does: every change the app's pages can make | `path`, `action` (from `read_page`), `fields` (name → text, number, true/false or a list) |
+| `fill_pieces` | write, *stuecke.bearbeiten* | Fills missing details of many pieces at once. Only empty fields; each call is one step that can be undone on /stuecke/komponisten for 30 days (the last ten steps are kept) | `pieces` (1–50: `piece` and the fields to fill) |
 
 Every result is JSON with a `url` or `path` back into the app.
+
+### Filling the pieces' gaps
+
+`piece_gaps`, `find_recordings` and `fill_pieces` are for one long run over the archive, so they're made to cost few tokens: pieces are named by title, empty fields are left out, and one call fills up to 50 pieces. Values are checked before they're saved: a genre has to be one the archive uses, a surname becomes the composer's full name, and a YouTube video has to exist (its length is added). Only members with `stuecke.bearbeiten` see these tools.
 
 ### Everything, with the member's rights
 

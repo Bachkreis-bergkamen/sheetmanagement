@@ -4,6 +4,7 @@ import * as t from '#lib/i18n/texts.ts';
 import { daysBefore } from '#lib/days.ts';
 import { fillIns, renameInContents, renameInList, spellingGroups, spellingsIn } from '#lib/repertoire/composer-tidy.ts';
 import { formatDuration, parseDuration } from '#lib/repertoire/duration.ts';
+import { tidyContents } from '#lib/repertoire/contents.ts';
 import { listItems, splitList, tidyList } from '#lib/repertoire/lists.ts';
 import { tidyRecordings } from '#lib/repertoire/recordings.ts';
 import { normalize } from '#lib/repertoire/sheet.ts';
@@ -24,7 +25,7 @@ interface ChangedCell {
 	tab: Tab;
 	/** Finds the row again: its folder or title; in a programme the concert, position and piece. */
 	row: string;
-	column: 'composer' | 'genre' | 'contents' | 'catalogue' | 'recording' | 'duration';
+	column: 'composer' | 'genre' | 'contents' | 'catalogue' | 'recording' | 'duration' | 'arranger' | 'publisher' | 'subtitle';
 	before: string;
 	after: string;
 }
@@ -120,9 +121,22 @@ const FILLABLE = {
 	genre: tidyList,
 	catalogue: (text: string) => text,
 	recording: (text: string) => tidyRecordings(text) ?? '',
-	duration: (text: string) => formatDuration(parseDuration(text) ?? 0).replace(/^0:00$/, '')
+	duration: (text: string) => formatDuration(parseDuration(text) ?? 0).replace(/^0:00$/, ''),
+	arranger: tidyList,
+	publisher: (text: string) => text,
+	subtitle: (text: string) => text,
+	contents: tidyContents
 } satisfies Partial<Record<ChangedCell['column'], (text: string) => string>>;
-const isFillable = (field: string): field is keyof typeof FILLABLE => Object.hasOwn(FILLABLE, field);
+export type FillField = keyof typeof FILLABLE;
+export interface Filling {
+	/** The piece's id. */
+	id: string;
+	field: FillField;
+	value: string;
+}
+/** A value as the archive writes it; empty when it can't be one (a length that isn't, a recording without a link). */
+export const tidyFilling = (field: FillField, value: string): string => FILLABLE[field](value.trim());
+const isFillable = (field: string): field is FillField => Object.hasOwn(FILLABLE, field);
 
 const texts = (data: FormData, name: string) => data.getAll(name).map((value) => String(value).trim().slice(0, 300));
 
@@ -154,29 +168,40 @@ export const renameComposers = (data: FormData) =>
 		return count ? { renamed: count } : t.composerTidy.changed;
 	});
 
-/** `id`, `feld` and `wert` per cell. Only empty cells are filled, so nobody's entry is overwritten. */
-export const fillCells = (data: FormData) =>
+/**
+ * Fills these cells in one step that can be undone. Only empty cells are filled, so nobody's
+ * entry is overwritten; `left` are those that weren't empty or whose piece has no row.
+ */
+export const fillPieces = (fillings: Filling[]) =>
 	saving(async () => {
-		const ids = texts(data, 'id');
-		const fields = texts(data, 'feld');
-		const typed = texts(data, 'wert');
-		if (!ids.length || fields.length !== ids.length || typed.length !== ids.length || !fields.every(isFillable)) return t.composerTidy.choose;
-		const values = typed.map((value, i) => FILLABLE[fields[i]](value));
-		if (values.some((value) => !value)) return t.composerTidy.choose;
+		const values = fillings.map(({ field, value }) => tidyFilling(field, value));
+		if (!values.length || values.some((value) => !value)) return t.composerTidy.choose;
 		const { piecesById } = await getLibrary();
-		const wanted = new Map<string, Partial<Record<keyof typeof FILLABLE, string>>>();
-		ids.forEach((id, i) => {
+		const wanted = new Map<string, Partial<Record<FillField, string>>>();
+		const keys = fillings.map(({ id, field }, i) => {
 			const sheet = piecesById.get(id)?.sheet;
-			if (!sheet) return;
+			if (!sheet) return undefined;
 			const key = rowKey('pieces', { driveFolderId: sheet.driveFolderId, title: sheet.title });
-			wanted.set(key, { ...wanted.get(key), [fields[i]]: values[i] });
+			wanted.set(key, { ...wanted.get(key), [field]: values[i] });
+			return key;
 		});
 		const cells = await writeCells('pieces', (row, key) =>
 			Object.fromEntries(Object.entries(wanted.get(key) ?? {}).filter(([column]) => !row[column]?.trim()))
 		);
 		if (!cells.length) return t.composerTidy.changed;
-		return { filled: cells.length, step: await keep({ kind: 'fill', names: [], cells }) };
+		const left = fillings.filter(({ field }, i) => !cells.some((cell) => cell.row === keys[i] && cell.column === field));
+		return { filled: cells.length, step: await keep({ kind: 'fill', names: [], cells }), left };
 	});
+
+/** `id`, `feld` and `wert` per cell, from the pages' forms. */
+export async function fillCells(data: FormData) {
+	const ids = texts(data, 'id');
+	const fields = texts(data, 'feld');
+	const typed = texts(data, 'wert');
+	if (!ids.length || fields.length !== ids.length || typed.length !== ids.length || !fields.every(isFillable)) return fail(400, { message: t.composerTidy.choose });
+	const result = await fillPieces(ids.map((id, i) => ({ id, field: fields[i] as FillField, value: typed[i] })));
+	return 'step' in result ? { filled: result.filled, step: result.step } : result;
+}
 
 /** "Stimmt so": these spellings aren't asked about again. */
 export const confirmSpellings = (data: FormData) =>

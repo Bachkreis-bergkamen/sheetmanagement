@@ -27,11 +27,11 @@ function apiContext({ locals, url, fetch }: Event): { context: ToolContext } | {
 export function listTools(event: Event): Response {
 	const found = apiContext(event);
 	if ('response' in found) return found.response;
-	const tools = toolsFor(found.context.scopes).map((tool) => ({ ...describe(tool), method: tool.scope === 'read' ? 'GET' : 'POST', url: `${event.url.origin}/api/v1/${tool.name}` }));
+	const tools = toolsFor(found.context.scopes, found.context.locals.access).map((tool) => ({ ...describe(tool), method: tool.scope === 'read' ? 'GET' : 'POST', url: `${event.url.origin}/api/v1/${tool.name}` }));
 	return json({ version: API_VERSION, member: found.context.email, scopes: found.context.scopes, tools });
 }
 
-/** A query's values as the tool's arguments: numbers, true/false and JSON objects by the schema. */
+/** A query's values as the tool's arguments: numbers, true/false, JSON objects and lists by the schema. */
 export function argsFromQuery(tool: Tool, query: URLSearchParams): Record<string, unknown> | string {
 	const args: Record<string, unknown> = {};
 	for (const [key, value] of query) {
@@ -42,7 +42,7 @@ export function argsFromQuery(tool: Tool, query: URLSearchParams): Record<string
 			args[key] = value.trim() !== '' && Number.isFinite(number) ? number : value;
 		} else if (property.type === 'boolean') {
 			args[key] = value === 'true' || value === '1' ? true : value === 'false' || value === '0' ? false : value;
-		} else if (property.type === 'object') {
+		} else if (property.type === 'object' || property.type === 'array') {
 			try {
 				args[key] = JSON.parse(value);
 			} catch {
@@ -59,7 +59,7 @@ export async function callTool(event: Event & { request: Request; params: { tool
 	if ('response' in found) return found.response;
 	const { context } = found;
 	const tool = TOOLS.find((candidate) => candidate.name === event.params.tool);
-	if (!tool || !toolsFor(['read', 'write']).includes(tool)) return json({ error: 'not_found', message: `No tool "${event.params.tool}". GET /api/v1 lists them.` }, 404);
+	if (!tool || !toolsFor(['read', 'write'], context.locals.access).includes(tool)) return json({ error: 'not_found', message: `No tool "${event.params.tool}". GET /api/v1 lists them.` }, 404);
 	if (tool.scope === 'write' && !context.scopes.includes('write')) return readOnly(event.url.origin);
 
 	let args: Record<string, unknown>;
