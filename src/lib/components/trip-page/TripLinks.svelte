@@ -22,7 +22,8 @@
 			<!-- Photos and impressions (#66). -->
 			<TripLink href={data.album.href} icon="camera" title={t.albumLink.title} text={t.albumLink.summary(data.album.photos, data.album.videos, data.album.comments)} />
 		{/if}
-		{#if data.inside}
+		<!-- A plan goes by the trip's days, which nobody knows for some old trips. -->
+		{#if data.inside && !data.trip.known}
 			<TripLink href="{base}/plan" icon="calendar" title={t.trips.plan} text={t.trips.planLead} />
 		{/if}
 		{#if data.packingItems || data.organises}

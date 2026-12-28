@@ -3,6 +3,7 @@ import { config } from '#lib/config/index.ts';
 import { runInBackground } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { notify } from '#lib/server/push/index.ts';
+import { today } from '#lib/server/members.ts';
 import { setPublicTrip } from '#lib/server/public-trips.ts';
 import { withSheetLock } from '#lib/server/sheet-lock.ts';
 import { ensureLookups } from '#lib/server/trip-geo.ts';
@@ -18,7 +19,7 @@ export function updateTrip(locals: App.Locals, id: string, request: Request) {
 	return withSheetLock(async () => {
 		const { store, trip, organises } = await openTrip(locals, id);
 		if (!organises) error(403, t.messages.noRight);
-		const result = tripFromForm(await request.formData(), { orchestras: config.orchestras });
+		const result = tripFromForm(await request.formData(), { orchestras: config.orchestras, today: today() });
 		if ('problem' in result) return fail(400, { editError: t.trips.problems[result.problem] });
 		await store.update(trip.id, result.trip);
 		// More places now: the waiting list moves up.

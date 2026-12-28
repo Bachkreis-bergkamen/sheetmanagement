@@ -21,6 +21,7 @@ export const trips = {
 		kind: 'Art',
 		firstDay: 'Erster Tag',
 		lastDay: 'Letzter Tag',
+		daysHint: 'Bei einer vergangenen Fahrt reicht auch Monat oder Jahr.',
 		orchestras: 'Für welche Orchester?',
 		orchestrasHint: 'Keins angekreuzt: für alle.',
 		stops: 'Orte',
@@ -57,7 +58,8 @@ export const trips = {
 	problems: {
 		title: 'Bitte einen Namen angeben.',
 		kind: 'Bitte Konzertfahrt oder Probenfahrt wählen.',
-		days: 'Bitte den ersten und letzten Tag angeben.',
+		days: 'Bitte den ersten und letzten Tag angeben, bei einer alten Fahrt sonst beide als Monat oder beide als Jahr.',
+		fuzzy: 'Nur Monat oder Jahr geht erst, wenn sie vorbei sind. Bitte die genauen Tage angeben.',
 		order: 'Der letzte Tag liegt vor dem ersten.',
 		stop: 'Die Tage eines Orts müssen innerhalb der Fahrt liegen.',
 		cap: 'Bitte die Plätze als ganze Zahl angeben.',

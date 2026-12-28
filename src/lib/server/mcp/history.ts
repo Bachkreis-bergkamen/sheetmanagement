@@ -9,7 +9,7 @@ import { splitList } from '#lib/repertoire/lists.ts';
 import { orchestraChoices, rowOrchestra, sameOrchestra } from '#lib/repertoire/orchestras.ts';
 import { writableValues, type PieceValues } from '#lib/repertoire/piece-edit.ts';
 import { findConcertRow, normalize } from '#lib/repertoire/sheet.ts';
-import { isPastTrip, tripFromForm, type NewTrip, type Trip, type TripKind } from '#lib/trips/trips.ts';
+import { isPastTrip, tripFromForm, tripKeys, type NewTrip, type Trip, type TripKind } from '#lib/trips/trips.ts';
 import { concertValues, followRefs } from '../archive.ts';
 import { isOn } from '../env.ts';
 import { getLibrary, isPastConcert, shownDates, type LibraryConcert } from '../library.ts';
@@ -113,8 +113,7 @@ export async function listHistory(locals: App.Locals) {
 				id: trip.id,
 				title: trip.title,
 				kind: trip.kind,
-				from: trip.firstDay,
-				to: trip.lastDay,
+				...tripKeys(trip),
 				...(trip.stops.length ? { places: trip.stops.map((stop) => stop.place) } : {}),
 				...(trip.orchestras.length ? { orchestra: trip.orchestras.join(', ') } : {}),
 				...(trip.note ? { note: trip.note } : {}),
@@ -352,17 +351,19 @@ async function addProgrammes(locals: App.Locals, wanted: { key: string; id?: str
 // ---------------------------------------------------------------- trips
 
 /** The trip as its form would send it, so that it passes the same checks. */
-function checkTrip(trip: Pick<NewTrip, 'title' | 'kind' | 'firstDay' | 'lastDay' | 'stops' | 'orchestras' | 'note'>) {
+function checkTrip(trip: Pick<NewTrip, 'title' | 'kind' | 'stops' | 'orchestras' | 'note'> & { from: string; to: string }) {
 	const form = new FormData();
-	for (const [field, value] of Object.entries({ title: trip.title, kind: trip.kind, firstDay: trip.firstDay, lastDay: trip.lastDay, note: trip.note ?? '' })) form.set(field, value);
+	for (const [field, value] of Object.entries({ title: trip.title, kind: trip.kind, firstDay: trip.from, lastDay: trip.to, note: trip.note ?? '' })) form.set(field, value);
 	for (const orchestra of trip.orchestras) form.append('orchestra', orchestra);
 	for (const stop of trip.stops) {
 		form.append('stopPlace', stop.place);
 		form.append('stopFrom', stop.from);
 		form.append('stopUntil', stop.until);
 	}
-	return tripFromForm(form, { orchestras: config.orchestras });
+	return tripFromForm(form, { orchestras: config.orchestras, today: today() });
 }
+
+const daysText = ({ from, to }: { from: string; to: string }) => (from === to ? from : `${from} – ${to}`);
 
 /** Adds and completes past trips. */
 export const saveTrips = (locals: App.Locals, entries: TripEntry[]) =>
@@ -388,9 +389,9 @@ export const saveTrips = (locals: App.Locals, entries: TripEntry[]) =>
 				const checked = checkTrip({
 					title,
 					kind: kind as TripKind,
-					firstDay: from,
-					lastDay: to,
-					stops: places.map((place) => ({ place, from, until: to })),
+					from,
+					to,
+					stops: places.map((place) => ({ place, from: '', until: '' })),
 					orchestras: splitList(orchestra),
 					note: entry.note
 				});
@@ -402,9 +403,9 @@ export const saveTrips = (locals: App.Locals, entries: TripEntry[]) =>
 					skip(AHEAD);
 					continue;
 				}
-				const similar = trips.filter((trip) => trip.firstDay <= to && from <= trip.lastDay);
+				const similar = trips.filter((trip) => trip.firstDay <= checked.trip.lastDay && checked.trip.firstDay <= trip.lastDay);
 				if (similar.length && !entry.separate) {
-					skip('may be there already; use its id, or separate: true for another trip', { similar: similar.map((trip) => `${trip.id}: ${trip.title}, ${trip.firstDay} – ${trip.lastDay}`) });
+					skip('may be there already; use its id, or separate: true for another trip', { similar: similar.map((trip) => `${trip.id}: ${trip.title}, ${daysText(tripKeys(trip))}`) });
 					continue;
 				}
 				// Nobody signs up any more, so nobody is asked for lists either.
@@ -420,37 +421,37 @@ export const saveTrips = (locals: App.Locals, entries: TripEntry[]) =>
 				skip(trip ? AHEAD : 'no such trip');
 				continue;
 			}
-			const firstDay = entry.from ?? trip.firstDay;
-			const lastDay = entry.to ?? trip.lastDay;
+			const known = tripKeys(trip);
+			const from = entry.from ?? known.from;
+			// "1997-10" for a trip of "1997" is all of it; a new first day alone leaves the last one.
+			const days = { from, to: entry.to ?? (from.length === known.to.length ? known.to : from) };
+			// "2001" → "2001-10-03" says the same more exactly.
+			const exacter = days.from.length > known.from.length && days.from.startsWith(known.from) && days.to.startsWith(known.to);
 			const places = entry.places ?? trip.stops.map((stop) => stop.place);
-			const next = { title: entry.title ?? trip.title, kind: (entry.kind ?? trip.kind) as TripKind, firstDay, lastDay, orchestras: splitList(orchestra ?? trip.orchestras.join(', ')), note: entry.note ?? trip.note };
-			const days = `${trip.firstDay} – ${trip.lastDay}`;
+			const next = { title: entry.title ?? trip.title, kind: (entry.kind ?? trip.kind) as TripKind, orchestras: splitList(orchestra ?? trip.orchestras.join(', ')), note: entry.note ?? trip.note };
 			const differences = (
 				[
 					['title', trip.title, next.title],
 					['kind', trip.kind, next.kind],
-					['days', days, `${firstDay} – ${lastDay}`],
+					['days', daysText(known), daysText(days)],
 					['places', trip.stops.map((stop) => stop.place).join('; '), places.join('; ')],
 					['orchestra', trip.orchestras.join(', '), next.orchestras.join(', ')],
 					['note', trip.note ?? '', next.note ?? '']
 				] as const
 			).filter(([, before, after]) => before.trim() !== after.trim());
 			if (!differences.length) continue;
-			const refused = differences.filter(([, before]) => before && !entry.correct).map(([field]) => field);
+			const refused = differences.filter(([field, before]) => before && !entry.correct && !(field === 'days' && exacter)).map(([field]) => field);
 			for (const field of refused) skip(CORRECT, { field });
 			const may = (field: (typeof differences)[number][0]) => !refused.includes(field);
-			const first = may('days') ? firstDay : trip.firstDay;
-			const last = may('days') ? lastDay : trip.lastDay;
 			// A stop that lasted the whole trip still does; a place that stays keeps its days.
 			const stops = (may('places') ? places : trip.stops.map((stop) => stop.place)).map((place) => {
 				const stop = trip.stops.find((one) => normalize(one.place) === normalize(place));
-				return { place, from: !stop || stop.from === trip.firstDay ? first : stop.from, until: !stop || stop.until === trip.lastDay ? last : stop.until };
+				return { place, from: !stop || stop.from === trip.firstDay ? '' : stop.from, until: !stop || stop.until === trip.lastDay ? '' : stop.until };
 			});
 			const checked = checkTrip({
 				title: may('title') ? next.title : trip.title,
 				kind: may('kind') ? next.kind : trip.kind,
-				firstDay: first,
-				lastDay: last,
+				...(may('days') ? days : known),
 				stops,
 				orchestras: may('orchestra') ? next.orchestras : trip.orchestras,
 				note: may('note') ? next.note : trip.note
@@ -469,7 +470,7 @@ export const saveTrips = (locals: App.Locals, entries: TripEntry[]) =>
 			const { organisers, lists, questions, pictureSearch, noPicture, cover, signupUntil, cap } = trip;
 			const kept = { organisers, lists, questions, ...(pictureSearch ? { pictureSearch } : {}), ...(noPicture ? { noPicture } : {}), ...(cover ? { cover } : {}), ...(signupUntil ? { signupUntil } : {}), ...(cap ? { cap } : {}) };
 			await store.update(trip.id, { ...checked.trip, ...kept });
-			trips[index] = { ...trip, ...checked.trip, ...kept };
+			trips[index] = { ...trip, known: undefined, ...checked.trip, ...kept };
 			for (const [field, before, after] of saved) {
 				if (before) changed.push({ entry: name, field, before, after });
 				else filled++;

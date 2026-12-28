@@ -22,6 +22,7 @@ export const trips: Texts['trips'] = {
 		kind: 'Kind',
 		firstDay: 'First day',
 		lastDay: 'Last day',
+		daysHint: 'For a past trip, the month or year is enough.',
 		orchestras: 'For which orchestras?',
 		orchestrasHint: 'None ticked: for all.',
 		stops: 'Places',
@@ -58,7 +59,8 @@ export const trips: Texts['trips'] = {
 	problems: {
 		title: 'Please give a name.',
 		kind: 'Please choose concert tour or rehearsal trip.',
-		days: 'Please give the first and last day.',
+		days: 'Please give the first and last day, or for an old trip both as a month or both as a year.',
+		fuzzy: 'A month or year alone only works once it is over. Please give the exact days.',
 		order: 'The last day is before the first.',
 		stop: 'The days of a place must lie within the trip.',
 		cap: 'Please give the places as a whole number.',

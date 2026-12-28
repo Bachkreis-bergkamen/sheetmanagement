@@ -653,7 +653,7 @@ const saveTripsTool: Tool = {
 	name: 'save_trips',
 	title: 'Add and complete past trips',
 	description:
-		'Adds past trips (no id) and fills gaps in known ones (id from history), up to 20 per call. Only empty fields are filled; what was skipped comes back with the reason, also a trip that may be there already. Ask the member before the first call; their yes may cover a whole run.',
+		'Adds past trips (no id) and fills gaps in known ones (id from history), up to 20 per call. Only empty fields are filled and days only made more exact; what was skipped comes back with the reason, also a trip that may be there already. Ask the member before the first call; their yes may cover a whole run.',
 	inputSchema: {
 		type: 'object',
 		properties: {
@@ -667,8 +667,8 @@ const saveTripsTool: Tool = {
 						id: { type: 'string', description: 'From history; leave out for a new trip.' },
 						title: { type: 'string', description: 'E.g. "Peru 2015".' },
 						kind: { type: 'string', enum: ['konzertfahrt', 'probenfahrt'], description: 'Default konzertfahrt.' },
-						from: { type: 'string', description: 'First day, YYYY-MM-DD. If only the month is known: its first and last day, and say so in the note.' },
-						to: { type: 'string', description: 'Last day, YYYY-MM-DD.' },
+						from: { type: 'string', description: 'First day, as exact as known: "2015-06-01", "1997-10" or "2001". Never make up days.' },
+						to: { type: 'string', description: 'Last day, as exact as from; leave out if only one month or year is known.' },
 						places: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'All of its places in order, "Lima, Peru".' },
 						orchestra: { type: 'string', description: 'Only if not all orchestras went.' },
 						note: { type: 'string', maxLength: 2000, description: 'A few sentences members read: what they did, whom they met. German.' },

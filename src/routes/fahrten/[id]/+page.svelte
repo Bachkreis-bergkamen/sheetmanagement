@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { config } from '#lib/config/index.ts';
 	import * as t from '#lib/i18n/texts.ts';
-	import { formatDays, tripDays } from '#lib/trips/trips.ts';
+	import { tripDates, tripDays } from '#lib/trips/trips.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Title from '#lib/components/Title.svelte';
 	import TripHero from '#lib/components/TripHero.svelte';
@@ -34,10 +34,12 @@
 {#snippet heading()}
 	<h1>{trip.title}</h1>
 	<p class="when">
-		<span>{formatDays(trip.firstDay, trip.lastDay, config.locale)}</span>
+		<span>{tripDates(trip, config.locale)}</span>
 		<span class="sep" aria-hidden="true"></span>
-		<span>{t.trips.dayCount(tripDays(trip).length)}</span>
-		<span class="sep" aria-hidden="true"></span>
+		{#if !trip.known}
+			<span>{t.trips.dayCount(tripDays(trip).length)}</span>
+			<span class="sep" aria-hidden="true"></span>
+		{/if}
 		<span>{t.trips.kinds[trip.kind]}</span>
 	</p>
 {/snippet}

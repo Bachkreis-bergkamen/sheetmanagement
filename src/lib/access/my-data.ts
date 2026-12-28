@@ -6,7 +6,7 @@ import { LAYOUT, normalize, type Table, type TabKey } from '#lib/repertoire/shee
 import type { Poll, PollResponse } from '#lib/polls/polls.ts';
 import { instrumentName, type InstrumentLoan, type LendInstrument } from '#lib/lending/lending.ts';
 import type { DutySlot, DutyTake, Ride } from '#lib/duties/duties.ts';
-import type { Participant, Trip } from '#lib/trips/trips.ts';
+import { tripKeys, type Participant, type Trip } from '#lib/trips/trips.ts';
 import type { Instrument, KeptList, ListEntry } from '#lib/trips/lists.ts';
 import type { Arrangement } from '#lib/trips/organising.ts';
 import type { Offer } from '#lib/offers/offers.ts';
@@ -246,7 +246,7 @@ export function albumData(photos: AlbumPhoto[], comments: AlbumComment[], titles
 export function tripData(entries: { trip: Trip; participant: Participant }[]): MyData {
 	const rows = entries.map(({ trip, participant }) => ({
 		[t.myData.trip]: trip.title,
-		[t.myData.tripDays]: `${trip.firstDay}–${trip.lastDay}`,
+		[t.myData.tripDays]: [...new Set(Object.values(tripKeys(trip)))].join('–'),
 		[t.myData.tripRole]: participant.roles.map((role) => t.trips.roles[role]).join(', '),
 		[t.myData.tripStatus]: t.myData.tripStatuses[participant.status],
 		[t.myData.tripArrival]: participant.arrival ?? '',

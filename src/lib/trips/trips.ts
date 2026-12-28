@@ -1,3 +1,4 @@
+import { formatFuzzyDate, parseFuzzyDate } from '#lib/repertoire/dates.ts';
 import { chosenLists, questionsFromForm, type ListKind, type Question } from './lists.ts';
 import type { Organising } from './organising.ts';
 
@@ -43,6 +44,8 @@ export interface Trip {
 	/** "2027-05-01". */
 	firstDay: string;
 	lastDay: string;
+	/** For an old trip of which only the month or year is known: firstDay and lastDay are then its first and last day. */
+	known?: 'month' | 'year';
 	/** Short orchestra names; empty: all of them. */
 	orchestras: string[];
 	/** The emails of those who organise this trip, besides everyone with "fahrten.bearbeiten". */
@@ -178,25 +181,44 @@ const text = (form: FormData, name: string) =>
 		.replace(/[ \t]+/g, ' ');
 const isDay = (value: string) => DAY.test(value) && !Number.isNaN(Date.parse(value));
 
-export type TripProblem = 'title' | 'kind' | 'days' | 'order' | 'stop' | 'cap' | 'deadline' | 'questions' | 'too-long';
+/** The first and last day of what a date stands for: "2001" is the whole year, "1997-10" the month. */
+function daysOf(value: string): { first: string; last: string; known?: Trip['known'] } | null {
+	if (isDay(value)) return { first: value, last: value };
+	const date = /^\d{4}(-\d{2})?$/.test(value) ? parseFuzzyDate(value) : null;
+	if (!date) return null;
+	if (!date.month) return { first: `${value}-01-01`, last: `${value}-12-31`, known: 'year' };
+	return { first: `${value}-01`, last: new Date(Date.UTC(date.year, date.month, 0)).toISOString().slice(0, 10), known: 'month' };
+}
+
+/** The trip's first and last day as exactly as they are known, as its form takes them: "2001", "1997-10" or "2027-05-01". */
+export function tripKeys({ firstDay, lastDay, known }: Pick<Trip, 'firstDay' | 'lastDay' | 'known'>): { from: string; to: string } {
+	const length = known === 'year' ? 4 : known === 'month' ? 7 : 10;
+	return { from: firstDay.slice(0, length), to: lastDay.slice(0, length) };
+}
+
+export type TripProblem = 'title' | 'kind' | 'days' | 'fuzzy' | 'order' | 'stop' | 'cap' | 'deadline' | 'questions' | 'too-long';
 
 /**
  * The trip from its form: name, kind, days, orchestras, stops (rows of place, from, until),
- * sign-up deadline and cap. Every orchestra ticked is the same as none, as for notices.
+ * sign-up deadline and cap. A trip that is over by `today` may have only its month or year. Every orchestra ticked is the same as none, as for notices.
  */
-export function tripFromForm(form: FormData, { orchestras, newId = () => crypto.randomUUID().slice(0, 8) }: { orchestras: string[]; newId?: () => string }): { trip: NewTrip } | { problem: TripProblem } {
+export function tripFromForm(form: FormData, { orchestras, today = '', newId = () => crypto.randomUUID().slice(0, 8) }: { orchestras: string[]; today?: string; newId?: () => string }): { trip: NewTrip } | { problem: TripProblem } {
 	const title = text(form, 'title');
 	const kind = text(form, 'kind') as TripKind;
-	const firstDay = text(form, 'firstDay');
-	const lastDay = text(form, 'lastDay');
+	const first = daysOf(text(form, 'firstDay'));
+	// "2001" alone is a trip in 2001.
+	const last = daysOf(text(form, 'lastDay') || (first?.known ? text(form, 'firstDay') : ''));
 	const note = String(form.get('note') ?? '').trim();
 	const signupUntil = text(form, 'signupUntil');
 	const capText = text(form, 'cap');
 
 	if (!title) return { problem: 'title' };
 	if (!TRIP_KINDS.includes(kind)) return { problem: 'kind' };
-	if (!isDay(firstDay) || !isDay(lastDay)) return { problem: 'days' };
+	if (!first || !last || first.known !== last.known) return { problem: 'days' };
+	const { first: firstDay, known } = first;
+	const lastDay = last.last;
 	if (lastDay < firstDay) return { problem: 'order' };
+	if (known && lastDay >= today) return { problem: 'fuzzy' };
 	if (title.length > TITLE_MAX || note.length > NOTE_MAX) return { problem: 'too-long' };
 
 	const places = form.getAll('stopPlace').map((value) => String(value).trim());
@@ -237,6 +259,7 @@ export function tripFromForm(form: FormData, { orchestras, newId = () => crypto.
 			kind,
 			firstDay,
 			lastDay,
+			...(known ? { known } : {}),
 			orchestras: chosen.length === orchestras.length ? [] : chosen,
 			organisers,
 			stops,
@@ -516,6 +539,13 @@ const utc = (day: string) => new Date(`${day}T00:00:00Z`);
 export function formatDays(first: string, last: string, locale: string): string {
 	const format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 	return first === last ? format.format(utc(first)) : format.formatRange(utc(first), utc(last));
+}
+
+/** When the trip was, as exactly as it's known: "1.–3. Mai 2027", "Oktober 1997" or "2001". */
+export function tripDates(trip: Pick<Trip, 'firstDay' | 'lastDay' | 'known'>, locale: string): string {
+	if (!trip.known) return formatDays(trip.firstDay, trip.lastDay, locale);
+	const { from, to } = tripKeys(trip);
+	return [...new Set([from, to])].map((key) => formatFuzzyDate(parseFuzzyDate(key)!, locale).long).join(' – ');
 }
 
 /** The day a moment falls on in the orchestra's time zone: "2026-11-13" for just after midnight there. */

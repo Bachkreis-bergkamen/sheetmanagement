@@ -19,6 +19,14 @@ const weekend: NewTrip = {
 };
 
 describeStore('trips', { sql: (db) => new SqlTripStore(db), memory: () => new MemoryTripStore() }, (make) => {
+	it('keeps that only the year is known, until the days are', async () => {
+		const store = make();
+		const { id } = await store.create({ ...weekend, firstDay: '2001-01-01', lastDay: '2001-12-31', known: 'year', stops: [] }, 'vera@x.org');
+		expect((await store.get(id))!.known).toBe('year');
+		await store.update(id, { ...weekend, firstDay: '2001-10-03', lastDay: '2001-10-12', stops: [] });
+		expect((await store.get(id))!.known).toBeUndefined();
+	});
+
 	it('keeps a trip with a unique slug, and changes it without losing its dates', async () => {
 		const store = make();
 		const first = await store.create(weekend, 'vera@x.org', '2026-11-01T10:00:00Z');

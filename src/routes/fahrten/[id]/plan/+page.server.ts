@@ -1,4 +1,4 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { config } from '#lib/config/index.ts';
 import * as t from '#lib/i18n/texts.ts';
 import { runInBackground } from '#lib/server/env.ts';
@@ -19,6 +19,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { store, trip, organises, inside } = await openTrip(locals, params.id);
 	// The plan is for those coming along, their parents and the organisers.
 	if (!inside) error(404, t.trips.noAccess);
+	// Without known days there is nothing to plan by.
+	if (trip.known) redirect(307, `/fahrten/${trip.id}`);
 	const [items, library] = await Promise.all([store.plan(trip.id), getLibrary().catch(() => null)]);
 	const schedule = library?.schedule.ok ? library.schedule : null;
 	const events = trip.eventIds.flatMap((id) => {

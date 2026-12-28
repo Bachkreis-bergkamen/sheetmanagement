@@ -39,6 +39,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			kind: trip.kind,
 			firstDay: trip.firstDay,
 			lastDay: trip.lastDay,
+			known: trip.known,
 			places: trip.stops.map((stop) => stop.place),
 			// One of our own photos, or a sight of the place.
 			cover: cover ? { small: cover.small, large: cover.page ? undefined : cover.src, tall: cover.tall } : null,
@@ -72,7 +73,7 @@ export const actions: Actions = {
 		const store = tripStore();
 		const viewer = await tripViewer(locals);
 		if (!store || !viewer) return fail(503, { error: t.trips.notSetUp });
-		const result = tripFromForm(await request.formData(), { orchestras: config.orchestras });
+		const result = tripFromForm(await request.formData(), { orchestras: config.orchestras, today: today() });
 		if ('problem' in result) return fail(400, { error: t.trips.problems[result.problem] });
 		let id: string;
 		try {

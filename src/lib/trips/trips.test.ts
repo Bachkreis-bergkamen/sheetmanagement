@@ -7,6 +7,8 @@ import {
 	countdownTo,
 	daysBetween,
 	formatDays,
+	tripDates,
+	tripKeys,
 	formatShortDay,
 	movesUp,
 	nowAndNext,
@@ -113,6 +115,23 @@ describe('tripFromForm', () => {
 				cap: 40
 			}
 		});
+	});
+
+	it('takes a month or year alone once it is over', () => {
+		const read = (firstDay: string, lastDay = '') => tripFromForm(formData([['title', 'China'], ['kind', 'konzertfahrt'], ['firstDay', firstDay], ['lastDay', lastDay], ['stopPlace', 'Peking']]), { orchestras: [], today: '2026-12-28' });
+		expect(read('2001')).toMatchObject({ trip: { firstDay: '2001-01-01', lastDay: '2001-12-31', known: 'year', stops: [{ from: '2001-01-01', until: '2001-12-31' }] } });
+		expect(read('2004-02')).toMatchObject({ trip: { firstDay: '2004-02-01', lastDay: '2004-02-29', known: 'month' } });
+		expect(read('2001', '2001-10')).toEqual({ problem: 'days' });
+		expect(read('2001-13')).toEqual({ problem: 'days' });
+		expect(read('2026')).toEqual({ problem: 'fuzzy' });
+		const said = (first: string, last?: string) => {
+			const result = read(first, last);
+			if ('problem' in result) return result.problem;
+			return [tripDates(result.trip, 'de-DE'), ...Object.values(tripKeys(result.trip))];
+		};
+		expect(said('2001')).toEqual(['2001', '2001', '2001']);
+		expect(said('1997-10')).toEqual(['Oktober 1997', '1997-10', '1997-10']);
+		expect(said('2001-12', '2002-01')).toEqual(['Dezember 2001 – Januar 2002', '2001-12', '2002-01']);
 	});
 
 	it('names what is wrong', () => {

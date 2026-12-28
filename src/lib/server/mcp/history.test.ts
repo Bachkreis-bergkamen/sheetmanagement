@@ -137,9 +137,23 @@ describe('trips', () => {
 	const peru = { title: 'Peru 2015', from: '2015-06-01', to: '2015-06-30', places: ['Lima, Peru'] };
 
 	it('are added when they are over and none is there on these days', async () => {
-		const result = await saveTrips(locals(), [peru, { title: 'Lima', from: '2015-06-10', to: '2015-06-17' }, { title: 'Sevilla', from: '2999-02-06', to: '2999-02-13' }, { title: 'Emden', from: '2020-02' }]);
-		expect(result).toMatchObject({ added: [{ title: 'Peru 2015' }], skipped: [{ entry: 'Lima', similar: [expect.stringContaining('Peru 2015')] }, { reason: expect.stringContaining('ahead') }, { entry: 'Emden' }] });
+		const result = await saveTrips(locals(), [peru, { title: 'Lima', from: '2015-06-10', to: '2015-06-17' }, { title: 'Sevilla', from: '2999-02-06', to: '2999-02-13' }, { title: 'Emden', from: '2020-13' }]);
+		expect(result).toMatchObject({ added: [{ title: 'Peru 2015' }], skipped: [{ entry: 'Lima', similar: [expect.stringContaining('Peru 2015')] }, { reason: expect.stringContaining('ahead') }, { entry: 'Emden', reason: expect.any(String) }] });
 		expect(await trips.list()).toMatchObject([{ title: 'Peru 2015', kind: 'konzertfahrt', lists: [], createdBy: 'leo@example.org', stops: [{ place: 'Lima, Peru' }] }]);
+	});
+
+	it('may have only a year or month, made more exact later without asking', async () => {
+		expect(await saveTrips(locals(), [{ title: 'China', from: '2001', places: ['Peking'] }, { title: 'Emden', from: '1997-10' }])).toMatchObject({ added: [{ title: 'China' }, { title: 'Emden' }] });
+		const list = (await listHistory(locals())).trips;
+		expect(list).toMatchObject([{ from: '2001', to: '2001' }, { from: '1997-10', to: '1997-10' }]);
+		expect(await saveTrips(locals(), [{ title: 'Shanghai', from: '2001-05-02', to: '2001-05-09' }])).toMatchObject({ skipped: [{ similar: [expect.stringMatching(/China, 2001$/)] }] });
+		const { id } = list[0];
+		expect(await saveTrips(locals(), [{ id, from: '2004' }])).toMatchObject({ skipped: [{ field: 'days' }] });
+		expect(await saveTrips(locals(), [{ id, from: '2001-10' }])).toMatchObject({ changed: [{ before: '2001', after: '2001-10' }] });
+		expect(await saveTrips(locals(), [{ id, from: '2001-10-03', to: '2001-10-12' }])).toMatchObject({ changed: [{ before: '2001-10', after: '2001-10-03 – 2001-10-12' }] });
+		const trip = (await trips.get(id))!;
+		expect(trip).toMatchObject({ firstDay: '2001-10-03', lastDay: '2001-10-12', stops: [{ place: 'Peking', from: '2001-10-03', until: '2001-10-12' }] });
+		expect(trip.known).toBeUndefined();
 	});
 
 	it('get what is missing; other days and places only when told to', async () => {

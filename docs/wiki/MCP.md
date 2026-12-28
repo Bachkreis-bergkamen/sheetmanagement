@@ -76,6 +76,7 @@ Every result is JSON with a `url` or `path` back into the app.
 
 - **Nothing twice.** A new concert on a day (or in a month or year) that already has one, and a trip whose days overlap another's, isn't added but comes back under `similar`. The assistant uses that id, or says `separate: true`. Pieces the archive has under a similar title come back the same way.
 - **Nothing overwritten.** A filled field stays, except that a date may become more exact ("2019" → "2019-10-12"). With `correct: true`, which needs the member's yes, the old value comes back under `changed`, so it can be put back.
+- **As exact as known.** The days of an old trip may be just a month or year (`1997-10`, `2001`), like a concert's date.
 - **Only what is over.** A concert or trip ahead asks members to come, so people enter it themselves. What comes from the Google Calendar is changed on the concert's page.
 - There is no undo step: a concert or trip added by mistake is deleted on its own page.
 

@@ -898,6 +898,7 @@ components:
         kind: { type: string, enum: [konzertfahrt, probenfahrt] }
         firstDay: { type: string, format: date }
         lastDay: { type: string, format: date }
+        known: { type: string, enum: [month, year], description: 'Only the month or year of an old trip is known: the days are its first and last. Show dateText' }
         dateText: { type: string }
         orchestras: { type: array, description: Empty means all of them, items: { type: string } }
         text: { $ref: '#/components/schemas/Bilingual' }

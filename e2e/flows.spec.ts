@@ -905,8 +905,8 @@ test("an organiser isn't asked to come on another orchestra's trip, but can", as
 	const form = page.locator('details.new form');
 	const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 	await form.locator('[name=title]').fill('Fahrt des B-Orchesters');
-	await form.locator('[name=firstDay]').fill(day(40));
-	await form.locator('[name=lastDay]').fill(day(42));
+	await form.getByLabel('Erster Tag').fill(day(40));
+	await form.getByLabel('Letzter Tag').fill(day(42));
 	await form.locator('[name=orchestra][value=B]').check({ force: true });
 	await form.getByRole('button', { name: 'Fahrt anlegen' }).click();
 
@@ -924,6 +924,23 @@ test("an organiser isn't asked to come on another orchestra's trip, but can", as
 	await page.getByText('Trotzdem mitfahren').click();
 	await page.getByRole('button', { name: 'Ich fahre mit' }).click();
 	await expect(page.getByText('Du bist angemeldet.')).toBeVisible();
+});
+
+test('an old trip needs no more than its year', async ({ page }) => {
+	await resetDemo(page, 'verwaltung');
+	await open(page, '/fahrten');
+	await page.locator('details.new > summary').click();
+	const form = page.locator('details.new form');
+	await form.locator('[name=title]').fill('Konzertreise nach China');
+	await form.getByLabel('Erster Tag').fill('2001');
+	await form.locator('[name=stopPlace]').fill('Peking');
+	await expectAccessible(page);
+	await form.getByRole('button', { name: 'Fahrt anlegen' }).click();
+
+	await expect(page.getByRole('heading', { name: 'Konzertreise nach China' })).toBeVisible();
+	await expect(page.locator('.when')).toHaveText(/^\s*2001\s*Konzertfahrt\s*$/);
+	await open(page, '/fahrten');
+	await expect(page.getByRole('link', { name: /Konzertreise nach China/ })).toContainText(/2001\s*Peking/);
 });
 
 test('a member signs up for a trip, changes it and calls off again (#334)', async ({ page }) => {

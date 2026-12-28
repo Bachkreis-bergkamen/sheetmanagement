@@ -98,6 +98,7 @@ export async function tripView(locals: App.Locals, id: string, saved: boolean) {
 			kind: trip.kind,
 			firstDay: trip.firstDay,
 			lastDay: trip.lastDay,
+			known: trip.known,
 			stops: trip.stops,
 			orchestras: trip.orchestras,
 			organisers: trip.organisers,
