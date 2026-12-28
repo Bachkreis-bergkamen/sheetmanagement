@@ -77,11 +77,16 @@ describe('currentItem and workspaceOf', () => {
 });
 
 describe('primaryNav', () => {
-	it('gives members four places: home, their parts, the calendar and their profile (#185)', () => {
-		expect(primaryNav(navGroups({ auth: 'on', rights: ['ansehen'] })).map((item) => item.href)).toEqual(['/', '/meine-noten', '/kalender', '/profil']);
+	it('gives members four places: home, their parts, the calendar and the Übebereich', () => {
+		expect(primaryNav(navGroups({ auth: 'on', rights: ['ansehen'] })).map((item) => item.href)).toEqual(['/', '/meine-noten', '/kalender', '/ueben']);
 	});
 
-	it("gives organisers their area in the profile's place, which stays behind the avatar", () => {
+	it('gives members their profile in its place while the Übebereich is turned off', () => {
+		const groups = navGroups({ auth: 'on', rights: ['ansehen'], features: { ...ALL_ON, drills: false } });
+		expect(primaryNav(groups).map((item) => item.href)).toEqual(['/', '/meine-noten', '/kalender', '/profil']);
+	});
+
+	it("gives organisers their area in the Übebereich's place", () => {
 		const nav = primaryNav(navGroups({ auth: 'on', rights: ['ansehen', 'stuecke.bearbeiten', 'mitglieder.verwalten'] }));
 		expect(nav.map((item) => item.href)).toEqual(['/', '/meine-noten', '/kalender', '/verwaltung']);
 		expect(primaryNav(navGroups({ auth: 'on', rights: ['ansehen', 'programme.bearbeiten'] })).at(-1)?.href).toBe('/verwaltung');
@@ -97,6 +102,12 @@ describe('menuGroups', () => {
 		const menu = menuGroups(navGroups({ auth: 'on', rights: ['ansehen', 'stuecke.bearbeiten', 'mitglieder.verwalten'] }));
 		expect(menu.map((group) => group.key)).toEqual(['musik', 'mitmachen', 'bereich']);
 		expect(menu.at(-1)?.items.map((item) => item.href)).toEqual(['/verwaltung']);
+	});
+
+	it('leaves to the tab bar what it shows: the Übebereich for members, not for organisers', () => {
+		const primary = (rights: Right[]) => menuGroups(navGroups({ auth: 'on', rights })).flatMap((group) => group.items.filter((item) => item.primary).map((item) => item.href));
+		expect(primary(['ansehen'])).toEqual(['/meine-noten', '/kalender', '/ueben']);
+		expect(primary(['ansehen', 'stuecke.bearbeiten'])).toEqual(['/meine-noten', '/kalender', '/verwaltung']);
 	});
 
 	it('has no area for members', () => {

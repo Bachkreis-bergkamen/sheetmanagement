@@ -160,7 +160,7 @@ export const PAGES = {
 	// Anonymous messages to the Leitung, and its inbox for those who read it.
 	'/kummerkasten': { feature: 'kummer', parents: 'open', nav: [{ group: 'mitmachen', label: t.nav.kummer, icon: 'mail' }] },
 	'/kummerkasten/[id]': { feature: 'kummer', parents: 'open' },
-	// Also behind the avatar in the header; in the tab bar for members (see primaryNav).
+	// Behind the avatar in the header; in the tab bar for parents, and for members without the Übebereich (see primaryNav).
 	'/profil': {
 		parents: 'open',
 		closedToApps: PROFILE_CLOSED,

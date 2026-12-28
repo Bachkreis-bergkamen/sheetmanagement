@@ -114,7 +114,7 @@
 					<Avatar name={user.name} instrument={user.instrument} />
 					<span class="who-text">
 						<strong>{user.name}</strong>
-						<span>{user.email}</span>
+						<span>{t.nav.profile} · {user.email}</span>
 					</span>
 				</a>
 			{/if}

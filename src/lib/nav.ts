@@ -7,9 +7,10 @@ import type { NavGroupKey } from '#lib/pages.ts';
 /**
  * The app's pages grouped by who uses them: what every member plays and joins in, then the
  * work some people do for everyone (looking after the sheet music, running the app). Members
- * get four places in the header and the tab bar (Übersicht, Meine Noten, Kalender, Profil)
- * and the rest under "Mehr". The organisers' work is one area of its own, "Verwaltung", in
- * the profile's place (#185): its pages aren't mixed into the members' menu.
+ * get four places in the header and the tab bar (Übersicht, Meine Noten, Kalender, Übebereich)
+ * and the rest under "Mehr"; the profile is behind the avatar. The organisers' work is one area
+ * of its own, "Verwaltung", in the Übebereich's place (#185): its pages aren't mixed into the
+ * members' menu.
  */
 
 export interface NavItem {
@@ -80,31 +81,38 @@ export function inOrganiserArea(groups: NavGroup[], path: string): boolean {
 	return isActive(ORGANISER_HUB, path) || !!currentItem(groups, path)?.group.organiser;
 }
 
+const PRACTICE = '/ueben';
+
 /**
  * The pages shown directly in the header and the tab bar: home, the primary pages, then the
- * organisers' area for those who have one, the profile for everyone else (it's also behind
- * the avatar, so organisers don't lose it).
+ * organisers' area for those who have one, the Übebereich for everyone else. The profile is
+ * behind the avatar; it only takes the place while the orchestra has the Übebereich turned off.
  */
 export function primaryNav(groups: NavGroup[]): NavItem[] {
 	// A parent account: its area is its start page.
 	if (groups.length === 1 && groups[0].key === 'eltern') return groups[0].items;
 	const organiser = organiserGroups(groups).length > 0;
-	const primary = groups.flatMap((group) => group.items.filter((item) => item.primary && !(organiser && item.href === '/profil')));
+	const items = groups.flatMap((group) => group.items);
+	const practice = organiser ? undefined : items.find((item) => item.href === PRACTICE);
+	const primary = items.filter((item) => item.primary && !((organiser || practice) && item.href === '/profil'));
 	return [
 		{ href: '/', label: t.nav.home, icon: 'home' },
 		...primary,
+		...(practice ? [practice] : []),
 		...(organiser ? [{ href: ORGANISER_HUB, label: t.nav.organise, icon: 'shield' as const }] : [])
 	];
 }
 
 /**
  * The groups for the "Mehr" menu: the members' groups, and the organisers' area as one entry
- * instead of all its pages. The quick search still finds every page.
+ * instead of all its pages. The quick search still finds every page. "Primary" here is what the
+ * tab bar shows this person, so that the menu on a phone lists exactly the others.
  */
 export function menuGroups(groups: NavGroup[]): NavGroup[] {
 	const work = organiserGroups(groups);
+	const bar = new Set(primaryNav(groups).map((item) => item.href));
 	return [
-		...groups.filter((group) => !group.organiser),
+		...groups.filter((group) => !group.organiser).map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, primary: bar.has(item.href) })) })),
 		...(work.length
 			? [{ key: 'bereich' as const, label: t.nav.organise, items: [{ href: ORGANISER_HUB, label: t.nav.organise, icon: 'shield' as const, primary: true }] }]
 			: [])
