@@ -16,6 +16,8 @@ import { youtubeEnabled } from '../youtube.ts';
 import type { Scope } from '../oauth/oauth.ts';
 import { fillGaps, GAP_FIELDS, listGaps, MAX_FILLED, MAX_SEARCHED, searchRecordings, USUAL_GAPS } from './piece-gaps.ts';
 import { listHistory, MAX_PROGRAMME, MAX_SAVED, saveConcerts, saveTrips, type ConcertEntry, type TripEntry } from './history.ts';
+import { nextSheets, proposeSplits, splitsEnabled, type SplitEntry } from '../part-splits.ts';
+import { MAX_SPLIT_PARTS } from '#lib/music/board/split-proposal.ts';
 import { appPath, PageError, pagesFor, readPage, submitForm, type FieldValue } from './pages.ts';
 
 /**
@@ -36,6 +38,19 @@ export interface ToolContext {
 
 /** A wrong argument or something the member may not do: the model is told, nothing is logged. */
 export class ToolError extends Error {}
+
+/** A result with pictures: each file's data as text right before its picture. */
+export class WithPictures {
+	constructor(
+		readonly value: object,
+		readonly pictures: { about: object; type: string; data: string }[]
+	) {}
+
+	/** For the REST API: everything in one JSON. */
+	toJSON() {
+		return { ...this.value, pictures: this.pictures };
+	}
+}
 
 type Schema = { type: 'object'; properties: Record<string, object>; required?: string[]; additionalProperties: false };
 
@@ -547,7 +562,7 @@ const fillPiecesTool: Tool = {
 
 // ---------------------------------------------------------------- the orchestra's past
 
-type Kind = 'string' | 'boolean' | 'strings' | 'programme';
+type Kind = 'string' | 'boolean' | 'strings' | 'programme' | 'parts';
 
 /** A list of entries whose fields have the kinds given; anything else is said to the model. */
 function entriesOf<T>(args: Record<string, unknown>, key: string, kinds: Record<string, Kind>, max: number, where = key): T[] {
@@ -560,12 +575,22 @@ function entriesOf<T>(args: Record<string, unknown>, key: string, kinds: Record<
 				const kind = Object.hasOwn(kinds, field) ? kinds[field] : undefined;
 				if (!kind) throw new ToolError(`"${field}" isn’t a field of "${where}"; there are: ${Object.keys(kinds).join(', ')}.`);
 				if (kind === 'programme') return [field, entriesOf(entry, field, { piece: 'string', composer: 'string', orchestra: 'string', notes: 'string', new: 'boolean' }, MAX_PROGRAMME, `${where}.${field}`)];
+				if (kind === 'parts') return [field, partsOf(entry)];
 				if (kind === 'strings') return [field, names(entry, field, 20)];
 				if (typeof value !== kind) throw new ToolError(`"${field}" in "${where}" must be ${kind === 'boolean' ? 'true or false' : 'a text'}.`);
 				if (typeof value === 'string' && value.length > (field === 'note' ? 2000 : 200)) throw new ToolError(`"${field}" in "${where}" is too long.`);
 				return [field, typeof value === 'string' ? value.trim() : value];
 			})
 		) as T;
+	});
+}
+
+/** The parts of a file to split, each with its name and pages. */
+function partsOf(entry: object): { part: string; pages: string }[] {
+	const parts = entriesOf<{ part?: string; pages?: string }>(entry as Record<string, unknown>, 'parts', { part: 'string', pages: 'string' }, MAX_SPLIT_PARTS, 'files.parts');
+	return parts.map(({ part, pages }) => {
+		if (!part || !pages) throw new ToolError('Each entry of "files.parts" needs "part" and "pages".');
+		return { part, pages };
 	});
 }
 
@@ -694,7 +719,85 @@ const saveTripsTool: Tool = {
 	}
 };
 
-export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, pieceGaps, findRecordingsTool, history, answerDate, logPractice, submitFormTool, fillPiecesTool, saveConcertsTool, saveTripsTool];
+// ---------------------------------------------------------------- piles of parts
+
+/** Base64 in pieces, as a call can't take hundreds of thousands of arguments. */
+function base64(bytes: Uint8Array): string {
+	let text = '';
+	for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	return btoa(text);
+}
+
+const splitSheets: Tool = {
+	name: 'split_sheets',
+	title: 'Percussion files to split',
+	description:
+		'The next percussion files that may hold several parts in one PDF, up to 8, each with one picture of the tops of its pages (the page number is on yellow at the bottom right of each). "alsoThere": other percussion files of the piece. Send a proposal for each with propose_splits, then call this again until "left" is 0 and no files come. "notPrepared" files first need their pictures drawn: the member does that on /stuecke/aufteilen in the browser.',
+	inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+	scope: 'read',
+	right: 'archiv.bearbeiten',
+	async run(_args, context) {
+		if (!splitsEnabled()) throw new ToolError('This app can’t write to Drive or has no storage for the pictures, so it can’t split files.');
+		const { left, notPrepared, files } = await nextSheets();
+		const value = { files: files.length, left, ...(notPrepared ? { notPrepared } : {}), url: `${context.origin}/stuecke/aufteilen` };
+		return new WithPictures(value, files.flatMap(({ about, sheet }) => (sheet ? [{ about, type: sheet.type, data: base64(sheet.bytes) }] : [])));
+	}
+};
+
+const proposeSplitsTool: Tool = {
+	name: 'propose_splits',
+	title: 'Propose how to split files',
+	description:
+		'Saves for each file from split_sheets which pages are which part. Nothing changes in Drive: the member checks the proposals on /stuecke/aufteilen and accepts them there. Every page belongs in a part or in leaveOut. A second proposal for a file replaces the first. What couldn’t be taken comes back with the reason.',
+	inputSchema: {
+		type: 'object',
+		properties: {
+			files: {
+				type: 'array',
+				minItems: 1,
+				maxItems: 20,
+				items: {
+					type: 'object',
+					properties: {
+						file: { type: 'string', description: 'The file id from split_sheets.' },
+						parts: {
+							type: 'array',
+							maxItems: MAX_SPLIT_PARTS,
+							description: 'One part alone with all pages only gives the file its right name.',
+							items: {
+								type: 'object',
+								properties: {
+									part: { type: 'string', description: 'As the archive names it, in German: "Percussion 1", "Mallet Percussion", "Pauke", "Drumset", "Glockenspiel".' },
+									pages: { type: 'string', description: 'In the order they are played: "1-2", or "1, 3, 2" if they were scanned in the wrong order.' }
+								},
+								required: ['part', 'pages'],
+								additionalProperties: false
+							}
+						},
+						leaveOut: { type: 'string', description: 'Pages no part needs, e.g. "7": blank, or the same page twice.' },
+						keep: { type: 'boolean', description: 'The file is one part under the right name: it stays, and isn’t asked about again. Without parts.' },
+						unsure: { type: 'boolean', description: 'The member should look closely; say why in note.' },
+						note: { type: 'string', maxLength: 500, description: 'For the member, German, one short sentence.' }
+					},
+					required: ['file'],
+					additionalProperties: false
+				}
+			}
+		},
+		required: ['files'],
+		additionalProperties: false
+	},
+	scope: 'write',
+	right: 'archiv.bearbeiten',
+	async run(args, context) {
+		if (!splitsEnabled()) throw new ToolError('This app can’t split files.');
+		const files = entriesOf<SplitEntry>(args, 'files', { file: 'string', parts: 'parts', leaveOut: 'string', keep: 'boolean', unsure: 'boolean', note: 'string' }, 20);
+		if (files.some(({ file }) => !file)) throw new ToolError('Each entry of "files" needs "file", its id.');
+		return { ...(await saved(() => proposeSplits(files))), url: `${context.origin}/stuecke/aufteilen` };
+	}
+};
+
+export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, pieceGaps, findRecordingsTool, history, splitSheets, answerDate, logPractice, submitFormTool, fillPiecesTool, saveConcertsTool, saveTripsTool, proposeSplitsTool];
 
 /** The tools this member's connection may see: a write tool needs the scope, others a feature or a right. */
 export const toolsFor = (scopes: readonly Scope[], access: Pick<Access, 'rights'>) =>
@@ -709,6 +812,6 @@ export function describe(tool: Tool) {
 		description: tool.description,
 		inputSchema: tool.inputSchema,
 		// submit_form reaches every action, deleting ones too.
-		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date' || ['fill_pieces', 'save_concerts', 'save_trips'].includes(tool.name), openWorldHint: false }
+		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date' || ['fill_pieces', 'save_concerts', 'save_trips', 'propose_splits'].includes(tool.name), openWorldHint: false }
 	};
 }

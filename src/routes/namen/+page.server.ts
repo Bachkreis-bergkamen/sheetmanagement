@@ -6,7 +6,7 @@ import type { PageServerLoad } from './$types';
 // Looking after the sheet music is what "stuecke.bearbeiten" is for. Renaming runs in
 // batches through ./umbenennen, so the page can show progress.
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ locals }) => {
 	const library = await getLibrary();
 	const sections = namingSections(library)
 		.map((section) => ({ ...section, checks: checkNamingSection(section) }))
@@ -15,6 +15,7 @@ export const load: PageServerLoad = async () => {
 	return {
 		ok: library.catalog.ok,
 		driveWrite: driveWriteEnabled(),
+		canSplit: locals.access.rights.has('archiv.bearbeiten'),
 		// The checks are recomputed in the browser when someone changes a short title.
 		sections: sections.map(({ checks: _, ...section }) => section),
 		counts: { rename: count('rename'), unclear: count('unclear'), folders: sections.length }

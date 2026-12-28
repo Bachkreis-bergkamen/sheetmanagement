@@ -60,9 +60,11 @@ Parent accounts (status "eltern") can't connect apps, because they only see the 
 | `answer_date` | write, *Anmeldungen* on | Accept, maybe or decline an upcoming date. A second answer replaces the first | `id`, `answer` (`yes`, `maybe`, `no`), `comment` (optional, ≤ 500) |
 | `log_practice` | write | Adds minutes to today's practice time. Only works if the member turned practice time on | `minutes` (1–240) |
 | `submit_form` | write | Sends one of a page's forms as its button does: every change the app's pages can make | `path`, `action` (from `read_page`), `fields` (name → text, number, true/false or a list) |
+| `split_sheets` | read, *archiv.bearbeiten*, Drive write access and photo storage | The next percussion files that may hold several parts in one PDF, up to eight, each with one picture of the tops of its pages | none |
 | `fill_pieces` | write, *stuecke.bearbeiten* | Fills missing details of many pieces at once. Only empty fields; each call is one step that can be undone on /stuecke/komponisten for 30 days (the last ten steps are kept) | `pieces` (1–50: `piece` and the fields to fill) |
 | `save_concerts` | write, *archiv.bearbeiten* | Adds past concerts and fills gaps in known ones, their programmes too. Only empty fields, unless an entry says `correct` | `concerts` (1–20: `id` or a `title` and `date`, `place`, `orchestra`, `programme`, `correct`, `separate`) |
 | `save_trips` | write, *fahrten.bearbeiten*, *Fahrten* on | Adds past trips and fills gaps in known ones | `trips` (1–20: `id` or `title`, `from`, `to`, `kind`, `places`, `orchestra`, `note`, `correct`, `separate`) |
+| `propose_splits` | write, *archiv.bearbeiten*, as above | Saves which pages of a file are which part. Changes nothing in Drive: a person accepts each proposal on /stuecke/aufteilen | `files` (1–20: `file`, and `parts` (`part`, `pages`) with `leaveOut`, or `keep`; `unsure`, `note`) |
 
 Every result is JSON with a `url` or `path` back into the app.
 
@@ -79,6 +81,16 @@ Every result is JSON with a `url` or `path` back into the app.
 - **As exact as known.** The days of an old trip may be just a month or year (`1997-10`, `2001`), like a concert's date.
 - **Only what is over.** A concert or trip ahead asks members to come, so people enter it themselves. What comes from the Google Calendar is changed on the concert's page.
 - There is no undo step: a concert or trip added by mistake is deleted on its own page.
+
+### Splitting piles of percussion
+
+Percussion is often scanned as one PDF per piece. The Worker can't open PDFs, so the work is shared on **/stuecke/aufteilen**:
+
+1. The organiser's browser draws the tops of each file's pages on one picture, where the parts' names are printed (*Seitenköpfe vorbereiten*). Files with one page are left out.
+2. The assistant reads the pictures with `split_sheets` and sends its proposals with `propose_splits`. The pictures come as MCP image content, up to 600 KB per call; over the REST API they are in `pictures`, as base64.
+3. The organiser checks each proposal beside its picture, changes it if needed, and accepts. The browser then cuts the file; the old one goes to Drive's bin for 30 days. Parts that are there already stay, unless *ersetzen* is ticked.
+
+Pictures and proposals are deleted once a file is done. A file that changed in Drive is prepared again.
 
 ### Everything, with the member's rights
 

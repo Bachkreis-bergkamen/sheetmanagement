@@ -32,7 +32,7 @@ export interface DemoFile {
 	shortcutDetails?: { targetId: string; targetMimeType: string };
 	appProperties?: Record<string, string>;
 	/** For the generated PDF. */
-	pdf?: { title: string; composer?: string; arranger?: string; part: string; pages?: number; staves?: string[]; tilts?: number[]; specks?: boolean };
+	pdf?: { title: string; composer?: string; arranger?: string; part: string; pages?: number; staves?: string[]; tilts?: number[]; specks?: boolean; pile?: string[] };
 	/** For the generated Hörbeispiel (see audio.ts). */
 	audio?: true;
 }
@@ -102,6 +102,11 @@ const BAD_SCANS: Record<string, { tilts: number[]; specks?: boolean }> = {
 	'Can-Can-Viola.pdf': { tilts: [-1.8], specks: true },
 	'Can Can - Trumpet in Bb 2.pdf': { tilts: [270] },
 	'Can-Can-Cello.pdf': { tilts: [0], specks: true }
+};
+
+/** All percussion scanned as one file, for cutting it into its parts on /stuecke/aufteilen: what each page prints. */
+const PILES: Record<string, string[]> = {
+	'Can-Can - Percussion.pdf': ['Percussion 1', 'Percussion 1 - 2', 'Percussion 2', 'Mallet Percussion']
 };
 
 const PIECES: SamplePiece[] = [
@@ -296,7 +301,7 @@ export function demoFiles(): DemoFile[] {
 				parents: [piece.id],
 				modifiedTime: MODIFIED,
 				createdTime: createdFor(piece.id, piece.id),
-				pdf: { title: piece.title, composer: piece.composer, part: name.replace(/\.pdf$/i, ''), ...(BAD_SCANS[name] && { pages: BAD_SCANS[name].tilts.length, ...BAD_SCANS[name] }) }
+				pdf: { title: piece.title, composer: piece.composer, part: name.replace(/\.pdf$/i, ''), ...(BAD_SCANS[name] && { pages: BAD_SCANS[name].tilts.length, ...BAD_SCANS[name] }), ...(PILES[name] && { pages: PILES[name].length, pile: PILES[name] }) }
 			});
 		});
 		for (const movement of piece.movements ?? []) {

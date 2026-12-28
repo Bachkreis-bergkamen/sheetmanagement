@@ -34,7 +34,8 @@ export function samplePdf({
 	pages = 1,
 	staves = [],
 	tilts = [],
-	specks = false
+	specks = false,
+	pile = []
 }: {
 	title: string;
 	composer?: string;
@@ -48,13 +49,15 @@ export function samplePdf({
 	tilts?: number[];
 	/** Scanned through a dirty copier: a picture full of specks lies over every page. */
 	specks?: boolean;
+	/** Several parts scanned as one file: what each page prints as its part, in place of `part`. */
+	pile?: string[];
 }): Uint8Array<ArrayBuffer> {
 	const width = 595;
 	const height = 842;
 	const lines: string[] = [];
 	const text = (x: number, y: number, size: number, value: string, font = 'F1') =>
 		lines.push(`BT /${font} ${size} Tf ${x} ${y} Td (${pdfText(value)}) Tj ET`);
-	text(56, 790, 11, part, 'F2');
+	if (!pile.length) text(56, 790, 11, part, 'F2');
 	text(56, 750, 24, title, 'F2');
 	if (composer) text(400, 724, 11, composer);
 	if (arranger) text(400, 708, 10, `arr. ${arranger}`);
@@ -82,7 +85,7 @@ export function samplePdf({
 		...Array.from({ length: pages }, (_, i) => {
 			const tilt = tilts[i] ?? 0;
 			const onSide = Math.round(tilt / 90) * 90;
-			const lies = turnAbout(width / 2, height / 2, tilt - onSide);
+			const lies = `${turnAbout(width / 2, height / 2, tilt - onSide)}${pile[i] ? `\nBT /F2 11 Tf 56 790 Td (${pdfText(pile[i])}) Tj ET` : ''}`;
 			return [
 				`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Rotate ${onSide} /Contents [${7 + 2 * i} 0 R 3 0 R] /Resources << ${specks ? `/XObject << /Specks ${6 + 2 * pages} 0 R >> ` : ''}/Font << /F1 4 0 R /F2 5 0 R >> >> >>`,
 				`<< /Length ${lies.length} >>\nstream\n${lies}\nendstream`

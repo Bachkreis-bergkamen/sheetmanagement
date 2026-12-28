@@ -14,6 +14,12 @@ vi.mock('../repertoire.ts', () => ({
 	getPieceNotes: async () => ({ notes: [] })
 }));
 
+vi.mock('../part-splits.ts', () => ({
+	splitsEnabled: () => true,
+	nextSheets: async () => ({ left: 3, notPrepared: 0, files: [{ about: { file: 'f1', pages: 2 }, sheet: { bytes: new Uint8Array([1, 2, 3]), type: 'image/webp' } }] }),
+	proposeSplits: async (files: unknown[]) => ({ proposed: files.length })
+}));
+
 const { handleMessage, ScopeError } = await import('./server.ts');
 
 const access: Access = { user: { email: 'anna@example.org', name: 'Anna' }, member: true, bootstrapAdmin: false, rights: new Set(['ansehen', 'fahrten.bearbeiten']) };
@@ -93,6 +99,18 @@ describe('the MCP server', () => {
 		for (const [concerts, message] of [[[], '1 to 20'], [[{ ort: 'PZ' }], '"ort"'], [[{ title: 5 }], '"title"'], [[{ id: 'a', programme: [{ stück: 'Air' }] }], 'concerts.programme']] as const) {
 			expect(await as('tools/call', { name: 'save_concerts', arguments: { concerts } })).toMatchObject({ result: { isError: true, content: [{ text: expect.stringContaining(message) }] } });
 		}
+	});
+
+	it('gives the sheets of page tops as pictures, each after its file’s data, and takes proposals', async () => {
+		const as = (name: string, args: object) =>
+			handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, { ...context(), locals: { auth: 'on', access: { ...access, rights: new Set(['archiv.bearbeiten' as const]) } } });
+		const { result } = (await as('split_sheets', {})) as { result: { content: { text?: string }[] } };
+		expect(result).not.toHaveProperty('structuredContent');
+		expect(JSON.parse(result.content[0].text!)).toEqual({ files: 1, left: 3, url: 'https://noten.example/stuecke/aufteilen' });
+		expect(result.content.slice(1)).toEqual([{ type: 'text', text: '{"file":"f1","pages":2}' }, { type: 'image', data: 'AQID', mimeType: 'image/webp' }]);
+		expect(await as('propose_splits', { files: [{ file: 'f1', parts: [{ part: 'Pauke', pages: '1' }], leaveOut: '2' }] })).toMatchObject({ result: { structuredContent: { proposed: 1 } } });
+		expect(await as('propose_splits', { files: [{ file: 'f1', parts: [{ part: 'Pauke' }] }] })).toMatchObject({ result: { isError: true, content: [{ text: expect.stringContaining('"pages"') }] } });
+		expect(await call('tools/call', { name: 'split_sheets', arguments: {} })).toMatchObject({ error: { code: -32602 } });
 	});
 
 	it('runs a tool as the member, and says what’s wrong with the arguments', async () => {
