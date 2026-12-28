@@ -13,7 +13,7 @@ import { youtubeEnabled } from './youtube.ts';
  */
 
 /** What's missing and worth looking up. A catalogue number only for works that have one, a recording only where YouTube can be asked. */
-function gapsOf(piece: LibraryPiece): ReviewField[] {
+export function gapsOf(piece: LibraryPiece): ReviewField[] {
 	const { sheet } = piece;
 	if (!sheet) return [];
 	const missing: Record<ReviewField, boolean> = {

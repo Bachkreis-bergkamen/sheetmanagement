@@ -76,6 +76,13 @@ describe('the MCP server', () => {
 		expect(list.result.tools.find((tool) => tool.name === 'answer_date')?.annotations.readOnlyHint).toBe(false);
 	});
 
+	it('lists the tools for the pieces’ gaps only with the right to edit pieces', async () => {
+		const editor = { ...access, rights: new Set([...access.rights, 'stuecke.bearbeiten' as const]) };
+		const answer = (await handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { ...context(['read']), locals: { auth: 'on', access: editor } })) as { result: { tools: { name: string }[] } };
+		expect(answer.result.tools.map((each) => each.name).slice(-2)).toEqual(['piece_gaps', 'find_recordings']);
+		expect(await call('tools/call', { name: 'fill_pieces', arguments: { pieces: [] } })).toMatchObject({ error: { code: -32602 } });
+	});
+
 	it('runs a tool as the member, and says what’s wrong with the arguments', async () => {
 		expect(await call('tools/call', { name: 'whoami', arguments: {} })).toMatchObject({
 			result: { structuredContent: { name: 'Anna', instruments: 'Bratsche', orchestras: ['A'], rights: ['ansehen', 'fahrten.bearbeiten'], connectionMay: ['read', 'write'] } }
