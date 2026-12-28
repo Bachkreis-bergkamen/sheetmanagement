@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import * as t from '#lib/i18n/texts.ts';
-import { formatDays, type Trip } from '#lib/trips/trips.ts';
+import { tripDates, type Trip } from '#lib/trips/trips.ts';
 import { readState, recordIn, sortedByKey, writeState } from './app-state.ts';
 import { features } from './env.ts';
 import { bilingual, field, TEXT_MAX, type Bilingual, type PublicConcert, type PublicFeed } from './public-concerts.ts';
@@ -34,6 +34,8 @@ export interface PublicTrip {
 	kind: Trip['kind'];
 	firstDay: string;
 	lastDay: string;
+	/** Only the month or year is known; the days are then its first and last. */
+	known?: 'month' | 'year';
 	/** "1.–5. Mai 2027", in the deployment's language. */
 	dateText: string;
 	/** Short names; empty: all of them. */
@@ -84,7 +86,8 @@ function publicTrip(trip: Trip, details: PublicTripDetails, concerts: PublicConc
 		kind: trip.kind,
 		firstDay: trip.firstDay,
 		lastDay: trip.lastDay,
-		dateText: formatDays(trip.firstDay, trip.lastDay, locale),
+		...(trip.known ? { known: trip.known } : {}),
+		dateText: tripDates(trip, locale),
 		orchestras: trip.orchestras,
 		...(details.text ? { text: details.text } : {}),
 		...(details.places

@@ -17,6 +17,7 @@ import { storyStore } from './stories.ts';
 import { offerBytes } from './offers.ts';
 import { takeBytes } from './takes.ts';
 import { tripStore } from './trips.ts';
+import { tripKeys } from '#lib/trips/trips.ts';
 
 /**
  * The photo album (#66), see #lib/album/album.ts. The records live in D1 (the binding "DB"),
@@ -127,7 +128,7 @@ export async function resolveAlbum(type: AlbumType, id: string, store: AlbumStor
 		}
 	} else if (type === 'fahrt') {
 		const trip = features().trips ? await tripStore()?.get(id).catch(() => null) : null;
-		if (trip) return resolved({ kind: 'fahrt', title: trip.title, day: trip.firstDay }, { open: trip.firstDay <= day, back: `/fahrten/${encodeURIComponent(id)}` });
+		if (trip) return resolved({ kind: 'fahrt', title: trip.title, day: tripKeys(trip).from }, { open: trip.firstDay <= day, back: `/fahrten/${encodeURIComponent(id)}` });
 	} else {
 		const own = await store.ownAlbum(id);
 		if (own) return resolved({ kind: 'sonstiges', title: own.title, day: own.day }, { open: true });
@@ -174,7 +175,7 @@ export async function albumChoices(store: AlbumStore): Promise<AlbumChoice[]> {
 		if (event.daysUntil > 0 || concerts.has(event.id)) continue;
 		choices.push({ key: albumKey('termin', event.id), kind: kindOfEvent(event.type), title: event.displayTitle, day: dayOfEvent(event) });
 	}
-	for (const trip of trips) if (trip.firstDay <= day) choices.push({ key: albumKey('fahrt', trip.id), kind: 'fahrt', title: trip.title, day: trip.firstDay });
+	for (const trip of trips) if (trip.firstDay <= day) choices.push({ key: albumKey('fahrt', trip.id), kind: 'fahrt', title: trip.title, day: tripKeys(trip).from });
 	for (const album of own) choices.push({ key: albumKey('album', album.id), kind: 'sonstiges', title: album.title, day: album.day });
 	return choices
 		.sort((a, b) => b.day.localeCompare(a.day) || a.title.localeCompare(b.title))

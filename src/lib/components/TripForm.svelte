@@ -4,7 +4,8 @@
 	import { FormState } from '#lib/forms.svelte.ts';
 	import * as t from '#lib/i18n/texts.ts';
 	import { CHOSEN_LISTS, DEFAULT_LISTS, QUESTION_TYPES } from '#lib/trips/lists.ts';
-	import { TRIP_KINDS, type Trip } from '#lib/trips/trips.ts';
+	import { TRIP_KINDS, tripKeys, type Trip } from '#lib/trips/trips.ts';
+	import DateField from './DateField.svelte';
 	import Icon from './Icon.svelte';
 
 	/** A trip's details (#334): new on /fahrten, edited on the trip's page. */
@@ -15,7 +16,7 @@
 		submit,
 		error
 	}: {
-		trip?: Pick<Trip, 'title' | 'kind' | 'firstDay' | 'lastDay' | 'orchestras' | 'organisers' | 'stops' | 'note' | 'signupUntil' | 'cap' | 'lists' | 'questions' | 'pictureSearch' | 'noPicture'>;
+		trip?: Pick<Trip, 'title' | 'kind' | 'firstDay' | 'lastDay' | 'known' | 'orchestras' | 'organisers' | 'stops' | 'note' | 'signupUntil' | 'cap' | 'lists' | 'questions' | 'pictureSearch' | 'noPicture'>;
 		orchestras: string[];
 		action: string;
 		submit: string;
@@ -24,8 +25,12 @@
 
 	const saving = new FormState();
 	let next = 0;
+	const days = untrack(() => (trip ? tripKeys(trip) : { from: '', to: '' }));
+	let firstDay = $state(days.from);
+	let lastDay = $state(days.to);
 	// The places, edited here until saved: the trip's as they were when the form opened, or one empty row.
-	let stops = $state(untrack(() => (trip?.stops.length ? trip.stops : [{ place: '', from: '', until: '' }]).map((stop) => ({ ...stop, key: next++ }))));
+	// One for the whole trip shows no days, so it still is when the trip's days change.
+	let stops = $state(untrack(() => (trip?.stops.length ? trip.stops : [{ place: '', from: '', until: '' }]).map((stop) => ({ place: stop.place, from: stop.from === trip?.firstDay ? '' : stop.from, until: stop.until === trip?.lastDay ? '' : stop.until, key: next++ }))));
 	// The trip's own questions, the same way; a new row has no id until it's saved.
 	let questions = $state(untrack(() => (trip?.questions ?? []).map((question) => ({ ...question, optionsText: question.options.join(', '), key: next++ }))));
 	const lists = $derived(trip?.lists ?? DEFAULT_LISTS);
@@ -47,8 +52,9 @@
 		</label>
 	</div>
 	<div class="row">
-		<label class="field">{t.trips.fields.firstDay}<input type="date" name="firstDay" required value={trip?.firstDay ?? ''} /></label>
-		<label class="field">{t.trips.fields.lastDay}<input type="date" name="lastDay" required value={trip?.lastDay ?? ''} /></label>
+		<div class="day"><DateField name="firstDay" label={t.trips.fields.firstDay} fuzzy required hint={t.trips.fields.daysHint} bind:value={firstDay} /></div>
+		<!-- "2001" says it all; only a trip with days needs its last one, too. -->
+		<div class="day"><DateField name="lastDay" label={t.trips.fields.lastDay} fuzzy required={!firstDay || firstDay.length === 10} bind:value={lastDay} /></div>
 	</div>
 
 	{#if orchestras.length > 1}
@@ -155,6 +161,10 @@
 
 	.row .field {
 		flex: 1 1 160px;
+	}
+
+	.row .day {
+		flex: 1 1 220px;
 	}
 
 	.row .grow {

@@ -200,6 +200,7 @@ interface PlanRow {
 /** What doesn't get a column of its own: lists and the optional fields. */
 type TripData = Pick<
 	Trip,
+	| 'known'
 	| 'orchestras'
 	| 'organisers'
 	| 'stops'
@@ -249,6 +250,7 @@ const tripData = (trip: NewTrip, { eventIds, pictures, places, flags, ...organis
 	lists: trip.lists,
 	questions: trip.questions,
 	eventIds,
+	...(trip.known ? { known: trip.known } : {}),
 	...(trip.note ? { note: trip.note } : {}),
 	...(trip.signupUntil ? { signupUntil: trip.signupUntil } : {}),
 	...(trip.cap ? { cap: trip.cap } : {}),
@@ -271,8 +273,8 @@ const withOrganising = (trip: Trip, change: Partial<Organising>): Unedited => ({
 
 /** What the form edits of a trip's data: a field left empty is there as undefined, so saving clears it. */
 const formData = (trip: NewTrip): Partial<TripData> => {
-	const { orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture } = tripData(trip, { eventIds: [] });
-	return { orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture };
+	const { known, orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture } = tripData(trip, { eventIds: [] });
+	return { known, orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture };
 };
 
 /**

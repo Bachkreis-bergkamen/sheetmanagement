@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { config } from '#lib/config/index.ts';
 	import * as t from '#lib/i18n/texts.ts';
-	import { formatDays, formatWeekday, tripDays } from '#lib/trips/trips.ts';
+	import { formatWeekday, tripDates, tripDays } from '#lib/trips/trips.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Nothing from '#lib/components/Nothing.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -64,7 +64,7 @@
 						</span>
 						<span class="card-body">
 							<span class="title">{trip.title}</span>
-							<span class="when">{formatDays(trip.firstDay, trip.lastDay, config.locale)} · {t.trips.dayCount(tripDays(trip).length)}</span>
+							<span class="when">{tripDates(trip, config.locale)} · {t.trips.dayCount(tripDays(trip).length)}</span>
 							{#if trip.places.length}
 								<span class="route"><Icon name="pin" size={14} /><span>{trip.places.join(' → ')}</span></span>
 							{/if}
@@ -102,7 +102,7 @@
 						{/if}
 						<span class="row-body">
 							<span class="title">{trip.title}</span>
-							<span class="meta">{[formatDays(trip.firstDay, trip.lastDay, config.locale), ...(trip.places.length ? [trip.places.join(' → ')] : [])].join(' · ')}</span>
+							<span class="meta">{[tripDates(trip, config.locale), ...(trip.places.length ? [trip.places.join(' → ')] : [])].join(' · ')}</span>
 						</span>
 						<span class="chevron"><Icon name="chevron" size={16} /></span>
 					</a>
