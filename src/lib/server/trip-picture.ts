@@ -63,6 +63,32 @@ export function allPictures(trip: Pictured): { place: string; picture: TripPictu
 /** The pictures the trip's page turns through. */
 export const shownPictures = (trip: Pictured) => allPictures(trip).slice(0, PICTURES_MAX);
 
+/**
+ * The sight each trip opens with, by the trip's id: the first one no earlier trip opens with, so
+ * two trips to Sevilla don't look alike. With more trips to a town than sights there, the one
+ * used least. The organisers' choice stays, and counts as used from the start.
+ */
+export function openers(trips: (Pictured & Pick<Trip, 'id' | 'firstDay'>)[]): Map<string, string> {
+	const opens = new Map<string, string>();
+	const used = new Map<string, number>();
+	const open = (id: string, page: string) => {
+		opens.set(id, page);
+		used.set(page, (used.get(page) ?? 0) + 1);
+	};
+	const waiting: { id: string; pages: string[] }[] = [];
+	// By day, so every page comes to the same answer.
+	for (const trip of [...trips].sort((a, b) => a.firstDay.localeCompare(b.firstDay) || a.id.localeCompare(b.id))) {
+		const pages = shownPictures(trip).map(({ picture }) => picture.page);
+		if (trip.cover && pages[0] === trip.cover) open(trip.id, trip.cover);
+		else if (pages.length) waiting.push({ id: trip.id, pages });
+	}
+	for (const { id, pages } of waiting) {
+		const least = Math.min(...pages.map((page) => used.get(page) ?? 0));
+		open(id, pages.find((page) => (used.get(page) ?? 0) === least)!);
+	}
+	return opens;
+}
+
 /** A short name for a picture in the app's own addresses, so another picture never comes from the browser's cache. */
 export function pictureKey({ url }: Pick<TripPicture, 'url'>): string {
 	let hash = 0x811c9dc5;

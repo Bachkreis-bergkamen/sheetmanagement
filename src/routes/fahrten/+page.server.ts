@@ -6,6 +6,7 @@ import { today } from '#lib/server/members.ts';
 import { runInBackground } from '#lib/server/env.ts';
 import { ensureSights } from '#lib/server/trip-geo.ts';
 import { flagsOf, tripPhotos, tripPictures } from '#lib/server/trip-photos.ts';
+import { openers } from '#lib/server/trip-picture.ts';
 import { tripStore, tripViewer, visibleTrips } from '#lib/server/trips.ts';
 import { asksToCome, isActive, isPastTrip, signedUp, tripFromForm } from '#lib/trips/trips.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -25,12 +26,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (!store) return { state: 'not-set-up' as const, upcoming: [], past: [], creates, orchestras: config.orchestras };
 
 	const day = today();
-	const [visible, photos] = await Promise.all([visibleTrips(locals), tripPhotos(locals)]);
+	const [visible, photos, all] = await Promise.all([visibleTrips(locals), tripPhotos(locals), store.list()]);
+	// Among all trips, not only the visible ones, so the list and a trip's page agree.
+	const opens = openers(all);
 	// Trips nobody has opened yet get their pictures from here, a few each time, for the next view.
 	runInBackground(ensureSights(store, visible.map(({ trip }) => trip)));
 	const trips = visible.map(({ trip, participants }) => {
 		const own = photos.get(trip.id) ?? [];
-		const [cover] = tripPictures(trip, own);
+		const [cover] = tripPictures(trip, own, opens.get(trip.id));
 		const mine = participants.find((p) => p.email === viewer.email);
 		const children = participants.filter((p) => isActive(p) && viewer.children.includes(p.email));
 		return {

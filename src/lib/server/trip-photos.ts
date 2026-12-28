@@ -46,8 +46,11 @@ export async function tripPhotos(locals: App.Locals, tripId?: string): Promise<M
 	return byTrip;
 }
 
-/** All pictures of a trip in the order they show: the organisers' choice, our own photos, then the sights. */
-export function tripPictures(trip: Trip, photos: AlbumPhoto[] = []): ShownPicture[] {
+/**
+ * All pictures of a trip in the order they show: the organisers' choice, our own photos, then the
+ * sights, the one it opens with (see openers) before the others.
+ */
+export function tripPictures(trip: Trip, photos: AlbumPhoto[] = [], opener?: string): ShownPicture[] {
 	if (trip.noPicture) return [];
 	const own = photos.map((photo) => ({
 		id: `foto:${photo.id}`,
@@ -68,7 +71,7 @@ export function tripPictures(trip: Trip, photos: AlbumPhoto[] = []): ShownPictur
 		artist: picture.artist,
 		license: picture.license
 	}));
-	const all: ShownPicture[] = [...own, ...sights];
+	const all: ShownPicture[] = [...own, ...sights.filter((one) => one.id === opener), ...sights.filter((one) => one.id !== opener)];
 	return [...all.filter((one) => one.id === trip.cover), ...all.filter((one) => one.id !== trip.cover)];
 }
 

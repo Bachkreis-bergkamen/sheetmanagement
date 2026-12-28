@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allPictures, capitalOf, findPictures, isWikimediaImage, pictureKey, pictureQueries, plain, score, shownPictures, sightsQuery, smaller, type Candidate } from './trip-picture.ts';
+import { allPictures, capitalOf, findPictures, isWikimediaImage, openers, pictureKey, pictureQueries, plain, score, shownPictures, sightsQuery, smaller, type Candidate } from './trip-picture.ts';
 
 vi.mock('#lib/config/index.ts', () => ({ config: { locale: 'de-DE' } }));
 
@@ -86,6 +86,18 @@ describe('the picture of a trip’s place', () => {
 		expect(allPictures({ ...trip, noPicture: true })).toEqual([]);
 		// Another picture has another address, so no browser shows the old one.
 		expect(pictureKey(picture('a'))).not.toBe(pictureKey(picture('b')));
+	});
+
+	it('opens each trip to a town with another sight, then with the one used least', () => {
+		const sight = (name: string) => ({ url: name, page: `page-${name}`, title: name });
+		const to = (id: string, firstDay: string, extra = {}) => ({ id, firstDay, stops: [{ place: 'Sevilla', from: '', until: '' }], sights: { Sevilla: [sight('a'), sight('b'), sight('c')] }, ...extra });
+		const trips = [to('t27', '2027-02-06'), to('t23', '2023-05-15'), to('t24', '2024-09-30')];
+		expect(Object.fromEntries(openers(trips))).toEqual({ t23: 'page-a', t24: 'page-b', t27: 'page-c' });
+		// Whatever order they are read in.
+		expect(openers([...trips].reverse())).toEqual(openers(trips));
+		// The organisers' choice is taken for the earlier ones, too.
+		expect(Object.fromEntries(openers([...trips, to('t30', '2030-01-01', { cover: 'page-a' })]))).toEqual({ t30: 'page-a', t23: 'page-b', t24: 'page-c', t27: 'page-a' });
+		expect(openers([to('none', '2020-01-01', { noPicture: true })]).size).toBe(0);
 	});
 
 	it('looks for a country’s sights in its capital', async () => {

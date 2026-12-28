@@ -4,7 +4,7 @@ import { runInBackground } from '#lib/server/env.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { today } from '#lib/server/members.ts';
 import { ensureLookups, withinTime } from '#lib/server/trip-geo.ts';
-import { pictureQueries } from '#lib/server/trip-picture.ts';
+import { openers, pictureQueries } from '#lib/server/trip-picture.ts';
 import { flagsOf, tripPhotos, tripPictures, turnOf } from '#lib/server/trip-photos.ts';
 import { listPerson } from '#lib/server/trip-lists.ts';
 import { childrenIn, eventsInWindow, openTrip, planEventOf, youngOnTrips } from '#lib/server/trips.ts';
@@ -24,8 +24,11 @@ export async function tripView(locals: App.Locals, id: string, saved: boolean) {
 	runInBackground(lookups);
 	const trip = await withinTime(lookups, opened.trip);
 	const day = today();
-	const photos = (await tripPhotos(locals, trip.id)).get(trip.id) ?? [];
-	const allOfThem = tripPictures(trip, photos);
+	const [found, all] = await Promise.all([tripPhotos(locals, trip.id), store.list().catch(() => [])]);
+	const photos = found.get(trip.id) ?? [];
+	// This one as just looked up; the others as they are.
+	const opener = openers([...all.filter((one) => one.id !== trip.id), trip]).get(trip.id);
+	const allOfThem = tripPictures(trip, photos, opener);
 	const pictures = turnOf(allOfThem);
 	const children = childrenIn(list);
 	const mine = participants.find((p) => p.email === viewer.email) ?? null;
