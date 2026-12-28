@@ -6,6 +6,7 @@
 	import Nothing from '#lib/components/Nothing.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Title from '#lib/components/Title.svelte';
+	import TripFlags from '#lib/components/TripFlags.svelte';
 	import TripForm from '#lib/components/TripForm.svelte';
 
 	let { data, form } = $props();
@@ -14,6 +15,8 @@
 	let failed = $state(new Set<string>());
 	const fail = (id: string) => () => (failed = new Set([...failed, id]));
 	type Trip = (typeof data.upcoming)[number];
+	// The countries of the trips so far, the latest first.
+	const countries = $derived([...new Map(data.past.flatMap((trip) => trip.flags).map((flag) => [flag.code, flag])).values()]);
 </script>
 
 <Title title={t.trips.title} />
@@ -47,6 +50,23 @@
 		{/each}
 	{/snippet}
 
+	<!-- One of our photos or a sight of the place; our own also in full, for sharp displays. -->
+	{#snippet picture(trip: Trip)}
+		{#if trip.cover && !failed.has(trip.id)}
+			<img
+				src={trip.cover.small}
+				srcset={trip.cover.large ? `${trip.cover.small} 480w, ${trip.cover.large} 2048w` : undefined}
+				sizes={trip.cover.large ? '(max-width: 640px) 100vw, 360px' : undefined}
+				class:tall={trip.cover.tall}
+				alt=""
+				loading="lazy"
+				onerror={fail(trip.id)}
+			/>
+		{:else}
+			<span class="cover-mark"><Icon name="suitcase" size={32} /></span>
+		{/if}
+	{/snippet}
+
 	{#if data.upcoming.length}
 		<h2 class="ui-label">{t.trips.upcoming}</h2>
 		<!-- The trips ahead as cards: the sight of the place, the name, when and where, and your answer. -->
@@ -54,13 +74,10 @@
 			{#each data.upcoming as trip (trip.id)}
 				<li>
 					<a class="card" href="/fahrten/{trip.id}">
-						<span class="cover" class:blank={!trip.picture || failed.has(trip.id)}>
-							{#if trip.picture && !failed.has(trip.id)}
-								<img src="/fahrten/{trip.id}/bild?klein" alt="" loading="lazy" onerror={fail(trip.id)} />
-							{:else}
-								<span class="cover-mark"><Icon name="suitcase" size={32} /></span>
-							{/if}
+						<span class="cover" class:blank={!trip.cover || failed.has(trip.id)}>
+							{@render picture(trip)}
 							<span class="kind">{t.trips.kinds[trip.kind]}</span>
+							<span class="corner"><TripFlags flags={trip.flags} /></span>
 						</span>
 						<span class="card-body">
 							<span class="title">{trip.title}</span>
@@ -90,21 +107,32 @@
 	{/if}
 
 	{#if data.past.length}
-		<h2 class="ui-label past-label">{t.trips.past}</h2>
-		<ul class="ui-list past">
+		<div class="past-head">
+			<h2 class="ui-label">{t.trips.past}</h2>
+			{#if countries.length > 1}
+				<p class="countries"><span class="sr-only">{t.trips.diary.countries}:</span><TripFlags flags={countries} width={28} /></p>
+			{/if}
+		</div>
+		<!-- The past trips like the posts of a travel blog: the photo with the name on it, then when, where and how it was. -->
+		<ul class="posts">
 			{#each data.past as trip (trip.id)}
 				<li>
-					<a class="row" href="/fahrten/{trip.id}">
-						{#if trip.picture && !failed.has(trip.id)}
-							<img class="thumb" src="/fahrten/{trip.id}/bild?klein" alt="" loading="lazy" onerror={fail(trip.id)} />
-						{:else}
-							<span class="thumb badge"><Icon name="suitcase" size={18} /></span>
-						{/if}
-						<span class="row-body">
-							<span class="title">{trip.title}</span>
-							<span class="meta">{[tripDates(trip, config.locale), ...(trip.places.length ? [trip.places.join(' → ')] : [])].join(' · ')}</span>
+					<a class="card post" href="/fahrten/{trip.id}">
+						<span class="cover">
+							{@render picture(trip)}
+							<span class="shade">
+								<span class="title">{trip.title}</span>
+								<TripFlags flags={trip.flags} />
+							</span>
 						</span>
-						<span class="chevron"><Icon name="chevron" size={16} /></span>
+						<span class="card-body">
+							<span class="when">{tripDates(trip, config.locale)}</span>
+							{#if trip.places.length}
+								<span class="route"><Icon name="pin" size={14} /><span>{trip.places.join(' → ')}</span></span>
+							{/if}
+							{#if trip.story}<span class="story">{trip.story}</span>{/if}
+							{#if trip.photos}<span class="route"><Icon name="camera" size={14} /><span>{t.trips.diary.photos(trip.photos)}</span></span>{/if}
+						</span>
 					</a>
 				</li>
 			{/each}
@@ -194,6 +222,40 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+
+	/* A tower or a portrait: its upper part. */
+	.cover img.tall {
+		object-position: center 25%;
+	}
+
+	.corner {
+		position: absolute;
+		right: var(--space-3);
+		bottom: var(--space-3);
+	}
+
+	/* A past trip's name on its photo, on a shade that keeps it readable. */
+	.shade {
+		position: absolute;
+		inset: auto 0 0;
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-6) var(--space-4) var(--space-3);
+		background: linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.45) 55%, transparent);
+		color: #fff;
+	}
+
+	.shade .title {
+		min-width: 0;
+		overflow-wrap: break-word;
+	}
+
+	.shade :global(.flags) {
+		flex: none;
+		max-width: 50%;
 	}
 
 	.cover-mark {
@@ -322,57 +384,65 @@
 		color: var(--warn);
 	}
 
-	.past-label {
-		margin-top: var(--space-6);
-	}
-
-	.row {
+	.past-head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-3);
-		padding: var(--space-3) var(--space-4);
-		color: inherit;
-		transition: background var(--fast) var(--ease);
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-4);
+		margin: var(--space-7) 0 var(--space-3);
 	}
 
-	.row:hover {
-		background: var(--surface-2);
+	.past-head .ui-label {
+		margin-block: 0;
 	}
 
-	.thumb {
-		flex: none;
-		width: 56px;
-		height: 42px;
-		border-radius: var(--radius-s);
-		background: var(--surface-2);
-		object-fit: cover;
-		filter: grayscale(0.6);
-		opacity: 0.85;
+	.countries {
+		margin: 0;
 	}
 
-	.badge {
+	.posts {
 		display: grid;
-		place-items: center;
-		color: var(--text-muted);
-		filter: none;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 
-	.row-body {
-		display: grid;
-		flex: 1;
-		gap: 2px;
-		min-width: 0;
+	.post .cover {
+		aspect-ratio: 3 / 2;
 	}
 
-	.meta {
-		color: var(--text-muted);
-		font-size: var(--text-sm);
+	.post .title {
+		font-size: var(--text-xl);
 	}
 
-	.chevron {
-		display: grid;
-		flex: none;
-		color: var(--text-muted);
+	.story {
+		display: -webkit-box;
+		margin-top: var(--space-1);
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 4;
+		line-clamp: 4;
+		line-height: 1.5;
+	}
+
+	/* The latest one opens the diary, over the whole width: photo and text side by side. */
+	@media (min-width: 720px) {
+		.posts li:first-child {
+			grid-column: 1 / -1;
+		}
+
+		.posts li:first-child .card {
+			grid-template-rows: 1fr;
+			grid-template-columns: 3fr 2fr;
+		}
+
+		.posts li:first-child .card-body {
+			align-content: center;
+			padding: var(--space-5);
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

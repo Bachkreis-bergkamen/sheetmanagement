@@ -11,12 +11,15 @@
 	/** A trip's details (#334): new on /fahrten, edited on the trip's page. */
 	let {
 		trip,
+		covers = [],
 		orchestras,
 		action,
 		submit,
 		error
 	}: {
-		trip?: Pick<Trip, 'title' | 'kind' | 'firstDay' | 'lastDay' | 'known' | 'orchestras' | 'organisers' | 'stops' | 'note' | 'signupUntil' | 'cap' | 'lists' | 'questions' | 'pictureSearch' | 'noPicture'>;
+		trip?: Pick<Trip, 'title' | 'kind' | 'firstDay' | 'lastDay' | 'known' | 'orchestras' | 'organisers' | 'stops' | 'note' | 'signupUntil' | 'cap' | 'lists' | 'questions' | 'pictureSearch' | 'noPicture' | 'cover'>;
+		/** The trip's pictures, to choose the first from. */
+		covers?: { id: string; small: string; title: string }[];
 		orchestras: string[];
 		action: string;
 		submit: string;
@@ -33,6 +36,7 @@
 	let stops = $state(untrack(() => (trip?.stops.length ? trip.stops : [{ place: '', from: '', until: '' }]).map((stop) => ({ place: stop.place, from: stop.from === trip?.firstDay ? '' : stop.from, until: stop.until === trip?.lastDay ? '' : stop.until, key: next++ }))));
 	// The trip's own questions, the same way; a new row has no id until it's saved.
 	let questions = $state(untrack(() => (trip?.questions ?? []).map((question) => ({ ...question, optionsText: question.options.join(', '), key: next++ }))));
+	const cover = $derived(covers.find((one) => one.id === trip?.cover)?.id ?? '');
 	const lists = $derived(trip?.lists ?? DEFAULT_LISTS);
 </script>
 
@@ -136,6 +140,17 @@
 	<fieldset class="stops">
 		<legend>{t.trips.fields.picture}</legend>
 		<p class="hint">{t.trips.fields.pictureHint}</p>
+		{#if covers.length > 1}
+			<div class="covers" role="radiogroup" aria-label={t.trips.fields.cover}>
+				<label class="cover auto"><input type="radio" name="cover" value="" checked={!cover} /><span>{t.trips.fields.coverAuto}</span></label>
+				{#each covers as one, i (one.id)}
+					<label class="cover" title={one.title}>
+						<input type="radio" name="cover" value={one.id} checked={cover === one.id} />
+						<img src={one.small} alt={one.title || t.trips.picture.show(i + 1, t.trips.picture.ours())} loading="lazy" />
+					</label>
+				{/each}
+			</div>
+		{/if}
 		<div class="row">
 			<label class="field">{t.trips.fields.pictureSearch}<input name="pictureSearch" maxlength="200" value={trip?.pictureSearch ?? ''} autocomplete="off" /></label>
 		</div>
@@ -177,6 +192,57 @@
 		margin: 0;
 		padding: 0;
 		border: 0;
+	}
+
+	/* The first picture, chosen by tapping it: the chosen one in an accent ring. */
+	.covers {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+		gap: var(--space-2);
+		padding: 2px;
+	}
+
+	.cover {
+		position: relative;
+		display: grid;
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-control);
+		background: var(--surface);
+		cursor: pointer;
+	}
+
+	.cover input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.cover img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.cover.auto {
+		place-items: center;
+		font-size: var(--text-sm);
+		font-weight: 600;
+	}
+
+	.cover:has(:checked) {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 2px var(--accent);
+	}
+
+	.cover:has(:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: 4px;
 	}
 
 	legend {

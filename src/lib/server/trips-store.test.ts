@@ -157,6 +157,8 @@ describeStore('trips', { sql: (db) => new SqlTripStore(db), memory: () => new Me
 		expect(got).toMatchObject({ pictures: { Haltern: { title: 'Haltern am See' }, Nirgendwo: null }, places: { Haltern: haltern, Nirgendwo: null }, flags: { DE: 'data:image/png;base64,AAAA' }, questions: [{ id: 'q' }] });
 		// Only what's given changes.
 		await store.setLookups(trip.id, { pictures: { Rom: null } });
+		await store.setLookups(trip.id, { sights: { Rom: [{ url: 'u', page: 'p', title: 'Kolosseum' }] } });
+		expect(await store.get(trip.id)).toMatchObject({ sights: { Rom: [{ title: 'Kolosseum' }] }, pictures: { Rom: null } });
 		const after = await store.get(trip.id);
 		expect(after?.pictures).toEqual({ Rom: null });
 		expect(after?.places?.Haltern).toEqual(haltern);

@@ -83,6 +83,7 @@ export type ArrangementChange = { email: string; change: Partial<Omit<Arrangemen
 
 /** What the app looks up itself for a trip, outside its form. */
 export interface Lookups {
+	sights?: Record<string, TripPicture[]>;
 	pictures?: Record<string, TripPicture | null>;
 	places?: Record<string, TripPlace | null>;
 	flags?: Record<string, string>;
@@ -212,6 +213,8 @@ type TripData = Pick<
 	| 'cap'
 	| 'pictureSearch'
 	| 'noPicture'
+	| 'cover'
+	| 'sights'
 	| 'pictures'
 	| 'places'
 	| 'flags'
@@ -223,7 +226,7 @@ type TripData = Pick<
 >;
 
 /** What the trip's form doesn't edit, and stays when it's saved. */
-type Unedited = Pick<Trip, 'eventIds' | 'pictures' | 'places' | 'flags' | 'rooms' | 'vehicles' | 'packing' | 'fee' | 'feeReduced'>;
+type Unedited = Pick<Trip, 'eventIds' | 'sights' | 'pictures' | 'places' | 'flags' | 'rooms' | 'vehicles' | 'packing' | 'fee' | 'feeReduced'>;
 
 /** The trip's organising (step 3) as it's stored: what's empty or unset is left out. */
 const organisingIn = ({ rooms, vehicles, packing, fee, feeReduced }: Partial<Organising>): Partial<Organising> => ({
@@ -238,12 +241,13 @@ const organisingIn = ({ rooms, vehicles, packing, fee, feeReduced }: Partial<Org
 const withLookups = (trip: Trip, found: Lookups): Unedited => ({
 	...organisingIn(trip),
 	eventIds: trip.eventIds,
+	sights: found.sights ?? trip.sights,
 	pictures: found.pictures ?? trip.pictures,
 	places: found.places ?? trip.places,
 	flags: found.flags ?? trip.flags
 });
 
-const tripData = (trip: NewTrip, { eventIds, pictures, places, flags, ...organising }: Unedited): TripData => ({
+const tripData = (trip: NewTrip, { eventIds, sights, pictures, places, flags, ...organising }: Unedited): TripData => ({
 	orchestras: trip.orchestras,
 	organisers: trip.organisers,
 	stops: trip.stops,
@@ -256,6 +260,8 @@ const tripData = (trip: NewTrip, { eventIds, pictures, places, flags, ...organis
 	...(trip.cap ? { cap: trip.cap } : {}),
 	...(trip.pictureSearch ? { pictureSearch: trip.pictureSearch } : {}),
 	...(trip.noPicture ? { noPicture: true } : {}),
+	...(trip.cover ? { cover: trip.cover } : {}),
+	...(sights ? { sights } : {}),
 	...(pictures ? { pictures } : {}),
 	...(places ? { places } : {}),
 	...(flags ? { flags } : {}),
@@ -265,6 +271,7 @@ const tripData = (trip: NewTrip, { eventIds, pictures, places, flags, ...organis
 /** The trip's stored organising with a change: a key given as undefined clears it. */
 const withOrganising = (trip: Trip, change: Partial<Organising>): Unedited => ({
 	eventIds: trip.eventIds,
+	sights: trip.sights,
 	pictures: trip.pictures,
 	places: trip.places,
 	flags: trip.flags,
@@ -273,8 +280,8 @@ const withOrganising = (trip: Trip, change: Partial<Organising>): Unedited => ({
 
 /** What the form edits of a trip's data: a field left empty is there as undefined, so saving clears it. */
 const formData = (trip: NewTrip): Partial<TripData> => {
-	const { known, orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture } = tripData(trip, { eventIds: [] });
-	return { known, orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture };
+	const { known, orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture, cover } = tripData(trip, { eventIds: [] });
+	return { known, orchestras, organisers, stops, lists, questions, note, signupUntil, cap, pictureSearch, noPicture, cover };
 };
 
 /**
@@ -374,9 +381,9 @@ export class SqlTripStore extends SqlTables implements TripStore {
 		await this.changeData(id, { eventIds: [...new Set(eventIds)] });
 	}
 
-	async setLookups(id: string, { pictures, places, flags }: Lookups): Promise<void> {
+	async setLookups(id: string, { sights, pictures, places, flags }: Lookups): Promise<void> {
 		// Only what was looked up: the rest stays as it is.
-		await this.changeData(id, { ...(pictures ? { pictures } : {}), ...(places ? { places } : {}), ...(flags ? { flags } : {}) });
+		await this.changeData(id, { ...(sights ? { sights } : {}), ...(pictures ? { pictures } : {}), ...(places ? { places } : {}), ...(flags ? { flags } : {}) });
 	}
 
 	async setOrganising(id: string, organising: Partial<Organising>): Promise<void> {

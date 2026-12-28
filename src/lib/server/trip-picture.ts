@@ -2,11 +2,12 @@ import type { Trip, TripPicture } from '#lib/trips/trips.ts';
 import { config } from '#lib/config/index.ts';
 
 /**
- * A picture of the place a trip goes to (#334): the best-known sight nearby with a good photo.
+ * Pictures of the place a trip goes to (#334): the best-known sights nearby with a good photo.
+ * Several, so a header has something to turn through, and two trips to Sevilla don't look alike.
  * A town's own "image" on Wikidata is often an aerial view or its station, so instead Wikidata is
  * asked for the things around the place's coordinates (from OpenStreetMap, see trip-geo.ts),
- * ranked by how many Wikipedias have an article on them: the Kölner Dom in Köln, the Duomo in
- * Florence. Their photos on Wikimedia Commons are then weighed: large, wider than tall, not taken
+ * ranked by how many Wikipedias have an article on them and whether they are a monument or an
+ * attraction: the Kölner Dom in Köln, the Duomo in Florence. Their photos on Wikimedia Commons are then weighed: large, wider than tall, not taken
  * from above, and better still when Commons marks them as quality or featured pictures.
  *
  * The app serves the chosen image from its own address (/fahrten/[id]/bild), so members'
@@ -26,6 +27,10 @@ type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** At most this many pictures a trip; a long tour shows its first places. */
 const PICTURES_MAX = 8;
+/** At most this many sights kept for a place. */
+const SIGHTS_MAX = 6;
+/** Below this a place has nothing more to show: the hostel's village has its harbour, not its savings bank. */
+const WORTH_SHOWING = 2;
 
 /**
  * What the trip's pictures are looked up for, in their order: the first place (or the organisers'
@@ -37,16 +42,36 @@ export function pictureQueries(trip: Pick<Trip, 'pictureSearch' | 'noPicture' | 
 	return [...new Set([first, ...trip.stops.slice(1).map((stop) => stop.place.trim())].filter(Boolean))].slice(0, PICTURES_MAX);
 }
 
-/** The pictures to show, each with its place; two places near each other may find the same one, shown once. */
-export function shownPictures(trip: Pick<Trip, 'pictureSearch' | 'noPicture' | 'stops' | 'pictures'>): { place: string; picture: TripPicture }[] {
+type Pictured = Pick<Trip, 'pictureSearch' | 'noPicture' | 'stops' | 'cover' | 'sights' | 'pictures'>;
+
+/**
+ * Every picture of the trip with its place, the first of each place before anyone's second; two
+ * places near each other may find the same one, there once. The organisers' choice comes first.
+ */
+export function allPictures(trip: Pictured): { place: string; picture: TripPicture }[] {
 	const seen = new Set<string>();
-	return pictureQueries(trip).flatMap((place) => {
-		const picture = trip.pictures?.[place];
-		if (!picture || seen.has(picture.url)) return [];
-		seen.add(picture.url);
-		return [{ place, picture }];
+	const places = pictureQueries(trip).map((place) => {
+		const old = trip.pictures?.[place];
+		return { place, found: trip.sights?.[place] ?? (old ? [old] : []) };
 	});
+	const all = Array.from({ length: SIGHTS_MAX }, (_, nth) => places.flatMap(({ place, found }) => (found[nth] ? [{ place, picture: found[nth] }] : [])))
+		.flat()
+		.filter(({ picture }) => !seen.has(picture.url) && seen.add(picture.url));
+	return [...all.filter(({ picture }) => picture.page === trip.cover), ...all.filter(({ picture }) => picture.page !== trip.cover)];
 }
+
+/** The pictures the trip's page turns through. */
+export const shownPictures = (trip: Pictured) => allPictures(trip).slice(0, PICTURES_MAX);
+
+/** A short name for a picture in the app's own addresses, so another picture never comes from the browser's cache. */
+export function pictureKey({ url }: Pick<TripPicture, 'url'>): string {
+	let hash = 0x811c9dc5;
+	for (let i = 0; i < url.length; i++) hash = Math.imul(hash ^ url.charCodeAt(i), 0x01000193);
+	return (hash >>> 0).toString(36);
+}
+
+/** Where the app serves a trip's picture. */
+export const pictureSrc = (tripId: string, picture: Pick<TripPicture, 'url'>) => `/fahrten/${tripId}/bild?b=${pictureKey(picture)}`;
 
 /** Where Commons keeps its images; the app fetches the picture from nowhere else. */
 export function isWikimediaImage(url: string): boolean {
@@ -92,27 +117,31 @@ export const plain = (html = '') =>
 
 /**
  * Not sights, however many articles they have: stations and stops, streets, people, companies,
- * banks, schools, universities, hospitals, power stations, clubs, trade fairs and festivals.
+ * banks, schools, universities, hospitals, power stations, clubs, trade fairs and festivals,
+ * football grounds, metros, international organisations, broadcasters, learned societies, rivers
+ * and nature reserves (photographed anywhere along them).
  */
 const NOT_SIGHTS = [
 	'Q55488', 'Q18543139', 'Q1339195', 'Q928830', 'Q2175765', 'Q55485', 'Q4663385', 'Q12819564', 'Q1793804', 'Q953806',
 	'Q79007', 'Q34442', 'Q5', 'Q4830453', 'Q783794', 'Q22687', 'Q3914', 'Q9842', 'Q3918', 'Q875538', 'Q902104', 'Q16917',
-	'Q159719', 'Q847017', 'Q57305', 'Q132241', 'Q15275719', 'Q1248784'
+	'Q159719', 'Q847017', 'Q57305', 'Q132241', 'Q15275719', 'Q1248784',
+	'Q1154710', 'Q5503', 'Q245065', 'Q484652', 'Q1126006', 'Q955824', 'Q4022', 'Q179049'
 ];
 
 /** The query for Wikidata: things with a photo around a point, the most-linked first. */
 export function sightsQuery(lat: number, lon: number, radiusKm = RADIUS_KM): string {
-	return `SELECT ?item ?itemLabel ?image ?links ?dist ?town WHERE {
+	return `SELECT ?item ?itemLabel ?image ?links ?dist ?town ?sight WHERE {
   SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lon} ${lat})"^^geo:wktLiteral ; wikibase:radius "${radiusKm}" ; wikibase:distance ?dist . }
   ?item wdt:P18 ?image ; wikibase:sitelinks ?links .
   BIND(EXISTS { ?item wdt:P1082 [] } AS ?town)
+  BIND(EXISTS { ?item wdt:P1435 [] } || EXISTS { ?item wdt:P31 wd:Q570116 } AS ?sight)
   FILTER NOT EXISTS { ?item wdt:P36 [] }
   FILTER NOT EXISTS { ?item wdt:P580 [] }
   FILTER NOT EXISTS { ?item wdt:P585 [] }
   FILTER NOT EXISTS { ?item wdt:P170 [] }
   FILTER NOT EXISTS { VALUES ?not { ${NOT_SIGHTS.map((id) => `wd:${id}`).join(' ')} } ?item wdt:P31 ?not }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${config.locale.slice(0, 2) || 'de'},en" . }
-} ORDER BY DESC(?links) LIMIT 25`;
+} ORDER BY DESC(?links) LIMIT 45`;
 }
 
 export interface Candidate {
@@ -125,7 +154,12 @@ export interface Candidate {
 	km: number;
 	/** A town or village: its photo is weighed on its own, not by its many articles. */
 	town: boolean;
+	/** A listed monument or a tourist attraction. */
+	sight: boolean;
 }
+
+/** What still gets through by its kind and is no sight by its name. */
+const NO_SIGHT_NAME = /bahnhof|station|haltestelle|flughafen|flugplatz|airport|stadion|stadium|estadio|arena|metro\b|u-bahn|underground|straßenbahn|universität|university|gymnasium|circuit|grand prix|großer preis|linie \d|hafen in|häfen/i;
 
 export interface Photo {
 	width: number;
@@ -141,18 +175,34 @@ export interface Photo {
 export function score(candidate: Candidate, photo: Photo | undefined): number | null {
 	if (!photo || !/\.(jpe?g|webp)$/i.test(candidate.file)) return null;
 	if (photo.width < MIN_WIDTH || photo.width / photo.height < 0.6) return null;
-	if (/bahnhof|station|haltestelle|flughafen|airport/i.test(candidate.title)) return null;
+	if (NO_SIGHT_NAME.test(candidate.title)) return null;
 	const known = candidate.town ? 2.6 : Math.log(candidate.links + 1);
 	const quality = /Quality images|Featured pictures|Valued images|Pictures of the day|Exzellente Bilder/i.test(photo.categories) ? 0.7 : 0;
 	const wide = photo.width >= photo.height * 1.2 ? 0.5 : 0;
 	const above = /aerial|luftbild|luftaufnahme|from above|from the air|drone|von oben/i.test(photo.categories) ? 1.2 : 0;
 	// A sight should be close; the town is the town even from its edge, where hostels often are.
-	return known - (candidate.town ? 0.1 : 0.25) * candidate.km + quality + wide - above;
+	return known - (candidate.town ? 0.1 : 0.25) * candidate.km + (candidate.sight ? 1.2 : 0) + quality + wide - above;
 }
 
-async function json<T>(fetcher: Fetcher, url: string, accept = 'application/json'): Promise<T | null> {
-	const response = await fetcher(url, { headers: { 'user-agent': USER_AGENT, accept }, signal: AbortSignal.timeout(8000) });
-	return response.ok ? ((await response.json()) as T) : null;
+/** Throws when Wikimedia doesn't answer, so the place is looked up again another time instead of staying without a picture. */
+async function json<T>(fetcher: Fetcher, url: string, accept = 'application/json'): Promise<T> {
+	const response = await fetcher(url, { headers: { 'user-agent': USER_AGENT, accept }, signal: AbortSignal.timeout(15_000) });
+	if (!response.ok) throw new Error(`${new URL(url).hostname} answered ${response.status}`);
+	return (await response.json()) as T;
+}
+
+const sparql = <T>(fetcher: Fetcher, query: string) =>
+	json<{ results?: { bindings?: T[] } }>(fetcher, `https://query.wikidata.org/sparql?${new URLSearchParams({ query, format: 'json' })}`, 'application/sparql-results+json').then((found) => found.results?.bindings ?? []);
+
+/** Where a country or region has its sights: its capital, else its own point on Wikidata. */
+export async function capitalOf(wikidata: string, fetcher: Fetcher = fetch): Promise<{ lat: number; lon: number } | null> {
+	if (!/^Q\d+$/.test(wikidata)) return null;
+	const [row] = await sparql<{ loc: { value: string } }>(
+		fetcher,
+		`SELECT ?loc WHERE { { wd:${wikidata} wdt:P36 ?capital . ?capital wdt:P625 ?loc . BIND(0 AS ?nth) } UNION { wd:${wikidata} wdt:P625 ?loc . BIND(1 AS ?nth) } } ORDER BY ?nth LIMIT 1`
+	);
+	const [, lon, lat] = /^Point\((\S+) (\S+)\)$/.exec(row?.loc.value ?? '') ?? [];
+	return lat ? { lat: Number(lat), lon: Number(lon) } : null;
 }
 
 interface Binding {
@@ -162,6 +212,7 @@ interface Binding {
 	links: { value: string };
 	dist: { value: string };
 	town?: { value: string };
+	sight?: { value: string };
 }
 
 interface ImageInfo {
@@ -172,20 +223,20 @@ interface ImageInfo {
 	extmetadata?: Record<string, { value?: string }>;
 }
 
-/** The best photo of a sight around a place; null when there's none good enough, or Wikimedia doesn't answer. */
-export async function findPicture({ lat, lon }: { lat: number; lon: number }, fetcher: Fetcher = fetch): Promise<TripPicture | null> {
-	const sights = await json<{ results?: { bindings?: Binding[] } }>(fetcher, `https://query.wikidata.org/sparql?${new URLSearchParams({ query: sightsQuery(lat, lon), format: 'json' })}`, 'application/sparql-results+json');
+/** The best photos of the sights around a place, the best first; none when there's none good enough. */
+export async function findPictures({ lat, lon }: { lat: number; lon: number }, fetcher: Fetcher = fetch): Promise<TripPicture[]> {
+	const sights = await sparql<Binding>(fetcher, sightsQuery(lat, lon));
 	const seen = new Set<string>();
-	let candidates: Candidate[] = (sights?.results?.bindings ?? []).flatMap((row) => {
+	let candidates: Candidate[] = sights.flatMap((row) => {
 		const file = decodeURIComponent(row.image.value.split('/').pop() ?? '').replace(/_/g, ' ');
 		if (!file || seen.has(file)) return [];
 		seen.add(file);
-		return [{ title: row.itemLabel?.value ?? '', file, links: Number(row.links.value) || 0, km: Number(row.dist.value) || 0, town: row.town?.value === 'true' }];
+		return [{ title: row.itemLabel?.value ?? '', file, links: Number(row.links.value) || 0, km: Number(row.dist.value) || 0, town: row.town?.value === 'true', sight: row.sight?.value === 'true' }];
 	});
 	// Only the place's own town: a neighbouring one is somewhere else.
 	const nearestTown = Math.min(...candidates.filter((one) => one.town).map((one) => one.km));
 	candidates = candidates.filter((one) => !one.town || one.km === nearestTown);
-	if (!candidates.length) return null;
+	if (!candidates.length) return [];
 
 	// Every photo's size and categories in one request.
 	const info = await json<{ query?: { pages?: { title: string; imageinfo?: ImageInfo[] }[] } }>(
@@ -201,7 +252,7 @@ export async function findPicture({ lat, lon }: { lat: number; lon: number }, fe
 			iiextmetadatafilter: 'Artist|LicenseShortName|Categories'
 		})}`
 	);
-	const images = new Map((info?.query?.pages ?? []).map((page) => [page.title.replace(/^[^:]+:/, ''), page.imageinfo?.[0]]));
+	const images = new Map((info.query?.pages ?? []).map((page) => [page.title.replace(/^[^:]+:/, ''), page.imageinfo?.[0]]));
 	const ranked = candidates
 		.map((candidate) => {
 			const image = images.get(candidate.file);
@@ -210,16 +261,20 @@ export async function findPicture({ lat, lon }: { lat: number; lon: number }, fe
 		})
 		.filter((one): one is typeof one & { value: number; image: ImageInfo & { thumburl: string } } => one.value !== null && !!one.image?.thumburl && isWikimediaImage(one.image.thumburl))
 		.sort((a, b) => b.value - a.value);
-	const best = ranked[0];
-	if (!best) return null;
-	const artist = plain(best.image.extmetadata?.Artist?.value);
-	const license = plain(best.image.extmetadata?.LicenseShortName?.value);
-	return {
-		url: cleanUrl(best.image.thumburl),
-		page: best.image.descriptionurl ?? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(best.candidate.file)}`,
-		title: best.candidate.title,
-		...(artist ? { artist } : {}),
-		...(license ? { license } : {}),
-		...((best.image.height ?? 0) > (best.image.width ?? 0) ? { tall: true } : {})
-	};
+	const titles = new Set<string>();
+	return ranked
+		.filter(({ candidate, value }, i) => (i === 0 || value >= WORTH_SHOWING) && !titles.has(candidate.title) && titles.add(candidate.title))
+		.slice(0, SIGHTS_MAX)
+		.map(({ candidate, image }) => {
+			const artist = plain(image.extmetadata?.Artist?.value);
+			const license = plain(image.extmetadata?.LicenseShortName?.value);
+			return {
+				url: cleanUrl(image.thumburl),
+				page: image.descriptionurl ?? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(candidate.file)}`,
+				title: candidate.title,
+				...(artist ? { artist } : {}),
+				...(license ? { license } : {}),
+				...((image.height ?? 0) > (image.width ?? 0) ? { tall: true } : {})
+			};
+		});
 }

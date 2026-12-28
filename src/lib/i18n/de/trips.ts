@@ -8,7 +8,7 @@ export const trips = {
 	noAccess: 'Diese Fahrt gibt es nicht, oder sie ist nicht für dich.',
 	empty: 'Gerade ist keine Fahrt geplant.',
 	upcoming: 'Geplant',
-	past: 'Vergangen',
+	past: 'Unser Reisetagebuch',
 	all: 'Alle Fahrten',
 	new: 'Neue Fahrt',
 	create: 'Fahrt anlegen',
@@ -48,8 +48,10 @@ export const trips = {
 		questionOptionsHint: 'S, M, L, XL',
 		addQuestion: 'Frage hinzufügen',
 		removeQuestion: 'Frage entfernen',
-		picture: 'Bild des Ortes',
-		pictureHint: 'Die App sucht zu jedem Ort ein Foto einer bekannten Sehenswürdigkeit bei Wikimedia Commons und zeigt sie nacheinander. Statt des ersten Orts kannst du etwas anderes suchen lassen, z. B. „Kölner Dom“.',
+		picture: 'Bilder',
+		pictureHint: 'Zuerst kommen eure eigenen Fotos aus dem Album der Fahrt, danach bekannte Sehenswürdigkeiten der Orte von Wikimedia Commons. Statt am ersten Ort kannst du woanders suchen lassen, z. B. „Kölner Dom“.',
+		cover: 'Titelbild',
+		coverAuto: 'Automatisch',
 		pictureSearch: 'Suchen nach (optional)',
 		noPicture: 'Keine Bilder zeigen'
 	},
@@ -75,7 +77,15 @@ export const trips = {
 		credit: (artist: string | undefined, license: string | undefined) => ['Foto', artist, license, 'Wikimedia Commons'].filter(Boolean).join(' · '),
 		alt: (what: string) => `Foto: ${what}`,
 		show: (n: number, place: string) => `Bild ${n}: ${place}`,
-		pictures: 'Bilder der Orte'
+		pictures: 'Bilder der Orte',
+		ours: (credit?: string) => (credit ? `Unser Foto: ${credit}` : 'Unser Foto')
+	},
+	/** Past trips, told like a travel blog. */
+	diary: {
+		countries: 'Hier waren wir unterwegs',
+		story: 'So war’s',
+		allPhotos: 'Alle Fotos ansehen',
+		photos: (n: number) => (n === 1 ? '1 Foto' : `${n} Fotos`)
 	},
 	/** On the list of trips: where you stand. */
 	yourTurn: 'Deine Antwort fehlt',

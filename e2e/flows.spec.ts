@@ -872,6 +872,20 @@ test('an organiser publishes a trip for the website, and withdraws it (#334)', a
 	expect((await feed()).upcoming).toEqual([]);
 });
 
+test('past trips read like a travel diary', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/fahrten');
+	await expect(page.getByRole('heading', { name: 'Unser Reisetagebuch' })).toBeVisible();
+	const post = page.getByRole('link', { name: /Florenz 2024/ });
+	await expect(post).toContainText('Fünf Tage in der Toskana');
+	await expectAccessible(page);
+	await post.click();
+	await expect(page.getByRole('heading', { name: 'So war’s' })).toBeVisible();
+	// Nobody signs up for what is over.
+	await expect(page.getByRole('heading', { name: 'Deine Anmeldung' })).toHaveCount(0);
+	await expectAccessible(page);
+});
+
 test("a planner isn't asked about another orchestra's rehearsal, but can answer", async ({ page }) => {
 	await resetDemo(page, 'verwaltung');
 	await open(page, '/kalender/demo-probe-a');
@@ -926,7 +940,7 @@ test('an old trip needs no more than its year', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Konzertreise nach China' })).toBeVisible();
 	await expect(page.locator('.when')).toHaveText(/^\s*2001\s*Konzertfahrt\s*$/);
 	await open(page, '/fahrten');
-	await expect(page.getByRole('link', { name: /Konzertreise nach China/ })).toContainText('2001 · Peking');
+	await expect(page.getByRole('link', { name: /Konzertreise nach China/ })).toContainText(/2001\s*Peking/);
 });
 
 test('a member signs up for a trip, changes it and calls off again (#334)', async ({ page }) => {

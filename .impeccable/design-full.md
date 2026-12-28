@@ -311,6 +311,11 @@ For a few known values, tapped rather than typed: the roles one comes along as (
 ### Timeline
 A day's items run down a 2px Pencil Line: the time on the left (right-aligned, muted 600, tabular figures), a 10px ring on the line, and the item with its kind tag. Travel, meals and free time ring muted, rehearsals ring in the accent with a soft gold tag, and the concert is a solid 14px dot with a solid accent tag. Each day opens with the Date block in its soft gold tint. On phones the time moves above the item, both beside the line.
 
+### Trip pictures
+Trips are told like a travel blog. A trip's header (`TripHero.svelte`) turns through our own photos from its album first, then sights of its places; the organisers can choose the first one. The name stands on the lower left, the flag of the country in the lower right corner (44px wide, each in its own proportions, with a 2px white edge), several side by side on a tour. The same flag sits in the corner of the trip's photo in the list. Two trips to the same town never open with the same sight.
+
+Past trips are "Unser Reisetagebuch": posts with a 3:2 photo, the name on it, then the days, the place, up to four lines of the description and how many photos there are. The latest one spans the width from 720px, photo beside text. A past trip's page starts with "So war's", the description at reading width and up to six photos; sign-up and free places are gone.
+
 ### Route
 The places of a trip in their order down a dotted line (2px dotted Pencil Line), a 12px ring in the accent at each, with the flag before the name and the address in muted text under it. Each place is a button: pointing at it or tapping it fills its ring in Danger, matching the pin on the globe beside it. The globe sits beside the places when the card is full-width and above them in the side column.
 

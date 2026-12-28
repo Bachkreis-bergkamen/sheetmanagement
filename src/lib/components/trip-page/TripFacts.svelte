@@ -24,7 +24,7 @@
 		</p>
 	{/if}
 	<dl>
-		{#if trip.signupUntil || !data.open}
+		{#if !trip.past && (trip.signupUntil || !data.open)}
 			<div>
 				<dt>{t.trips.facts.signup}</dt>
 				{#if data.open && trip.signupUntil}
@@ -36,16 +36,17 @@
 				{/if}
 			</div>
 		{/if}
-		<div>
+		<!-- Of a trip from before the app nobody knows who came along. -->
+		{#if !trip.past || data.count}<div>
 			<dt>{t.trips.facts.seats}</dt>
-			{#if trip.cap}
+			{#if trip.cap && !trip.past}
 				<dd>{data.count} / {trip.cap}</dd>
 				<dd class="sub">{t.trips.facts.left(trip.cap - data.count)}</dd>
 				<dd class="bar" aria-hidden="true"><span style:width="{Math.min(100, (data.count / trip.cap) * 100)}%"></span></dd>
 			{:else}
 				<dd>{t.trips.signedUp(data.count)}</dd>
 			{/if}
-		</div>
+		</div>{/if}
 		{#if trip.organiserNames.length}
 			<div>
 				<dt>{t.trips.organisedBy}</dt>
@@ -57,7 +58,7 @@
 			<dd>{trip.orchestras.length ? trip.orchestras.join(', ') : t.trips.allOrchestras}</dd>
 		</div>
 	</dl>
-	{#if trip.note}<p class="note">{trip.note}</p>{/if}
+	{#if trip.note && !trip.past}<p class="note">{trip.note}</p>{/if}
 </div>
 
 <style>
