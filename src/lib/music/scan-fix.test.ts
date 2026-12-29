@@ -1,6 +1,6 @@
 import { degrees, PDFDocument } from '@cantoo/pdf-lib';
 import { describe, expect, it } from 'vitest';
-import { commonScale, fixPdf, pdfMatrix, planPages, suggestFix, wantsEvenMargins, wrongPages, type Matrix, type PageFix } from './scan-fix.ts';
+import { commonScale, fixPdf, pdfMatrix, planPages, suggestFix, turnBox, wantsEvenMargins, wrongPages, type Matrix, type PageFix } from './scan-fix.ts';
 import { placer, type Turn } from './scan-look.ts';
 
 const A4 = { width: 595, height: 842 };
@@ -95,5 +95,31 @@ describe('the new PDF', () => {
 		expect(pictures).toHaveLength(1);
 		expect(String(pictures[0][1])).toMatch(/\/BitsPerComponent 1[^]*\/Filter \/FlateDecode|\/Filter \/FlateDecode[^]*\/BitsPerComponent 1/);
 		expect(doc.getPages().map((page) => page.getSize())).toEqual([A4, A4]);
+	});
+
+	it('cuts a page to its frame, or shows only the frame on a page as large as the others', async () => {
+		const crop = { left: 0.1, top: 0.2, right: 0.6, bottom: 0.7 };
+		const [cut] = planPages([A4], [{ turn: 0, angle: 0, crop }], false);
+		near([cut.width, cut.height], [297.5, 421]);
+		near(at(cut.matrix, 59.5, 168.4), [0, 0]);
+		const [kept] = planPages([A4], [{ turn: 0, angle: 0, crop, box: crop }], true);
+		expect([kept.width, kept.height]).toEqual([595, 842]);
+		// The frame moves and grows with the music in it.
+		near([kept.clip!.x, kept.clip!.y], at(kept.matrix, 59.5, 168.4));
+		near([kept.clip!.x + kept.clip!.width, kept.clip!.y + kept.clip!.height], at(kept.matrix, 357, 589.4));
+		const source = await PDFDocument.create();
+		source.addPage([595, 842]).drawText('Seite');
+		for (const plan of [cut, kept]) {
+			const doc = await PDFDocument.load(await fixPdf(await PDFDocument.load(await source.save()), [plan]));
+			near([doc.getPage(0).getWidth(), doc.getPage(0).getHeight()], [plan.width, plan.height]);
+		}
+	});
+
+	it('turns a frame with its page', () => {
+		const crop = { left: 0.1, top: 0.2, right: 0.6, bottom: 0.7 };
+		const once = turnBox(crop, 90);
+		near([once.left, once.top, once.right, once.bottom], [0.3, 0.1, 0.8, 0.6]);
+		const back = turnBox(once, 270);
+		near([back.left, back.top, back.right, back.bottom], [0.1, 0.2, 0.6, 0.7]);
 	});
 });

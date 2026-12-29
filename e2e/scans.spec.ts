@@ -27,6 +27,42 @@ test('straightening a crooked scan', async ({ page }) => {
 	await expect(board.getByText(name, { exact: true })).toHaveCount(1);
 });
 
+test('cutting a page by hand', async ({ page }) => {
+	test.slow();
+	await open(page, '/stuecke/demo-cancan/noten');
+	const name = 'can-can violin2.pdf';
+	await (await fileMenu(page, name)).getByRole('button', { name: 'Begradigen' }).click();
+	const dialog = page.getByRole('dialog', { name: `„${name}“ begradigen und bereinigen` });
+	const picture = dialog.getByRole('button', { name: 'Seite 1 groß ansehen' }).locator('canvas');
+	await expect(picture).toBeVisible({ timeout: 30_000 });
+	const shape = () => picture.evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.height);
+	const whole = await shape();
+
+	await dialog.getByRole('button', { name: 'Seite 1 zuschneiden' }).click();
+	const cut = page.getByRole('dialog', { name: 'Seite 1 zuschneiden' });
+	const side = (which: string) => cut.getByRole('slider', { name: which });
+	await expectAccessible(page);
+	// The left side with the mouse, the right one with the keyboard.
+	const [grip, frame] = [(await side('Linker Rand').boundingBox())!, (await cut.getByRole('group', { name: 'Rahmen um die Noten' }).boundingBox())!];
+	await page.mouse.move(grip.x + 5, grip.y + grip.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(grip.x + 5 + frame.width * 0.2, grip.y + grip.height / 2, { steps: 4 });
+	await page.mouse.up();
+	await expect(side('Linker Rand')).toHaveAttribute('aria-valuenow', /^(19|20|21)$/);
+	await side('Rechter Rand').focus();
+	await page.keyboard.press('Shift+ArrowLeft');
+	await expect(side('Rechter Rand')).toHaveAttribute('aria-valuenow', '95');
+	await cut.getByRole('button', { name: 'Übernehmen' }).click();
+	await expect.poll(shape).toBeCloseTo(whole * 0.75, 1);
+
+	// Opened again it shows the frame as it was left.
+	await dialog.getByRole('button', { name: 'Seite 1 zuschneiden' }).click();
+	await expect(side('Rechter Rand')).toHaveAttribute('aria-valuenow', '95');
+	await cut.getByRole('button', { name: 'Abbrechen' }).click();
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText(`„${name}“ ist überarbeitet.`)).toBeVisible({ timeout: 30_000 });
+});
+
 test('straightening and cleaning a whole piece, and bringing the originals back', async ({ page }) => {
 	test.slow();
 	await open(page, '/stuecke/demo-cancan/noten');

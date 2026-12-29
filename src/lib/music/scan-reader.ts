@@ -20,6 +20,7 @@ const SCAN_SHARE = 0.5;
 export interface ScannedPage {
 	/** As shown, in points. */
 	size: Size;
+	/** Of the cleaned page where that was needed: on grey paper the grain itself looks like music. */
 	ink: Ink;
 	look: PageLook;
 	picture: HTMLCanvasElement;
@@ -36,7 +37,7 @@ async function cleanPage(score: OpenScore, number: number, { width, height }: Si
 		const { data } = canvas.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, canvas.width, canvas.height);
 		const size = [canvas.width, canvas.height] as const;
 		canvas.width = canvas.height = 0;
-		return await cleaner.clean(data, ...size, pictureWidth);
+		return await cleaner.clean(data, ...size, pictureWidth, LOOK_WIDTH);
 	} catch (error) {
 		console.error('Cleaning a page failed:', error);
 		return null;
@@ -59,8 +60,16 @@ export async function scanPage(score: OpenScore, number: number, cleaner: Cleane
 	small.drawImage(canvas, 0, 0, picture.width, picture.height);
 	// iOS counts every canvas against a small budget until it is empty.
 	canvas.width = canvas.height = 0;
-	const look = lookAt(ink);
-	return { size, ink, look, picture, clean: look.staves ? await cleanPage(score, number, size, cleaner, pictureWidth) : null };
+	const asScanned: ScannedPage = { size, ink, look: lookAt(ink), picture, clean: null };
+	// Tried without staves too: a grey veil can hide them.
+	const clean = await cleanPage(score, number, size, cleaner, pictureWidth);
+	if (!clean) return asScanned;
+	if (!clean.dirty && asScanned.look.staves) return { ...asScanned, clean };
+	const look = lookAt(clean.ink);
+	if (look.staves) return { ...asScanned, ink: clean.ink, look, clean };
+	if (asScanned.look.staves) return { ...asScanned, clean };
+	clean.picture.width = clean.picture.height = 0;
+	return asScanned;
 }
 
 /** A file looked through: what the app suggests for its pages, and them small, to show the result. */
@@ -115,6 +124,11 @@ export function drawPlan(canvas: HTMLCanvasElement, picture: HTMLCanvasElement, 
 	context.imageSmoothingQuality = 'high';
 	context.fillStyle = 'white';
 	context.fillRect(0, 0, canvas.width, canvas.height);
+	if (plan.clip) {
+		context.beginPath();
+		context.rect(plan.clip.x * scale, plan.clip.y * scale, plan.clip.width * scale, plan.clip.height * scale);
+		context.clip();
+	}
 	const [a, b, c, d, e, f] = plan.matrix;
 	context.setTransform(a, b, c, d, e * scale, f * scale);
 	context.drawImage(picture, 0, 0);

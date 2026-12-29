@@ -10,8 +10,11 @@
 
 /** Ink from here on, of 255, once the paper is taken off: a lone pixel doesn't get there, two do. */
 const INK = 26;
-/** The same where the paper is grey from a storm of dots, which reach that far themselves. */
-const INK_ON_GREY = 102;
+/** Dots strewn over the paper reach this far above their own grey, times the root of how black it is: four times their spread. */
+const STORM = 204;
+/** Averaged over so many pixels to one side, strewn dots spread less than half as far: a thin line stands out that a single spot of it doesn't. */
+const STRETCH = 24;
+const STORM_ALONG = STORM / 2.2;
 /** Where this much is black, all of it is meant to be: the holes in a badly copied notehead. */
 const FILLED = 107;
 /** Or this part of the blackest close by: a line scanned soft or pale never gets as black as a beam. */
@@ -20,18 +23,28 @@ const FILLED_PART = 0.6;
 const DRAWN = 115;
 /** Ink that is surely printed. Pencil and what is left of a veil hardly get there. */
 const STRONG = 128;
-/** Enough for a staff line, however pale, when looking for the staves. */
-const PALE = 80;
+/** A staff line stands out from what is above and below it by this much, however pale. */
+const PALE = 40;
 /** Paper lighter than this is white. */
 const SHADE = 14;
 /** In black and white already this: staves drawn close together look that grey from afar. */
 const GREY = 36;
+/** Paper is grained all over where fewer blocks than this have a white spot left. */
+const WHITE_SPOTS = 0.12;
+/** Or where this share of all pixels is a speck standing alone. Printing has next to none. */
+const SPECKLED = 0.002;
+/** Where less than this much of a tile has anything on it, that is print and not paper. */
+const LEAST_PAPER = 0.15;
+/** Grained paper lighter than this is white. */
+const FAINT = 4;
 /** Paper this dark is a copier's black edge, or something printed solid. */
 const SOLID = 185;
 
 /** From this share of holes in what should be black, or of ink that is only dirt, cleaning is worth suggesting. */
 const GRAINY = 0.026;
 const DIRTY = 0.02;
+/** Or from this share of the page under a grey veil. */
+const VEILED = 0.25;
 
 /** One bit per pixel, 1 is white, each row filled up to whole bytes: as a PDF wants it. */
 export interface CleanPage {
@@ -69,19 +82,30 @@ function extreme(cells: Float32Array, columns: number, rows: number, reach: numb
 	return pass(pass(cells, true), false);
 }
 
+/** So many pixels to each side are averaged when looking for staff lines: short enough for a crooked page. */
+const ALONG = 12;
+
 /**
  * How far apart the staff lines are, in pixels: the most common step from one line to the next,
- * looking down and across (a page can lie on its side). Without staves, what is usual on the page's size.
+ * looking down and across (a page can lie on its side), and which of the two it was. Without staves, what is usual on the page's size.
  */
-export function staffGap(ink: Uint8Array, width: number, height: number): number {
+function staves(ink: Uint8Array, width: number, height: number) {
 	const most = Math.round(Math.min(width, height) / 30);
 	const count = (lines: number, length: number, start: number, step: number) => {
 		const steps = new Uint32Array(most + 2);
-		for (let line = 0; line < lines; line += 5) {
+		const sums = new Float32Array(length + 1);
+		for (let line = ALONG; line < lines - ALONG; line += 7) {
+			// Averaged along the staves, so grain doesn't count as lines.
+			for (let k = 0, i = line * start; k < length; k++, i += step) {
+				let sum = 0;
+				for (let d = -ALONG; d <= ALONG; d += 2) sum += ink[i + d * start];
+				sums[k + 1] = sums[k] + sum / (ALONG + 1);
+			}
 			let last = -1;
 			let dark = false;
-			for (let k = 0, i = line * start; k < length; k++, i += step) {
-				const now = ink[i] > PALE;
+			for (let k = 0; k < length; k++) {
+				const [from, to] = [Math.max(0, k - most), Math.min(length, k + most + 1)];
+				const now = sums[k + 1] - sums[k] > (sums[to] - sums[from]) / (to - from) + PALE;
 				if (now && !dark) {
 					if (last >= 0 && k - last <= most) steps[k - last]++;
 					last = k;
@@ -91,14 +115,16 @@ export function staffGap(ink: Uint8Array, width: number, height: number): number
 		}
 		return steps;
 	};
-	let best = { gap: Math.min(width, height) / 120, times: Math.min(width, height) / 5 };
+	let best = { gap: Math.min(width, height) / 120, times: Math.min(width, height) / 7, onSide: false };
 	const least = Math.max(5, Math.round(Math.min(width, height) / 250));
-	for (const steps of [count(width, height, 1, width), count(height, width, width, 1)])
+	for (const onSide of [false, true]) {
+		const steps = onSide ? count(height, width, width, 1) : count(width, height, 1, width);
 		for (let gap = least; gap <= most; gap++) {
 			const times = steps[gap - 1] + steps[gap] + steps[gap + 1];
-			if (times > best.times) best = { gap, times };
+			if (times > best.times) best = { gap, times, onSide };
 		}
-	return best.gap;
+	}
+	return best;
 }
 
 /** Whether grey paper is a storm of black dots, as in a black and white scan, and not an even shade. */
@@ -106,12 +132,86 @@ function isStorm(grey: Uint8Array, width: number, height: number, dark: Float32A
 	let [pixels, extremes] = [0, 0];
 	for (let y = 0; y < height; y++)
 		for (let x = 0, row = Math.floor(y / block) * columns; x < width; x++) {
-			if (dark[row + Math.floor(x / block)] < SHADE) continue;
+			if (dark[row + Math.floor(x / block)] < FAINT) continue;
 			pixels++;
 			const value = grey[y * width + x];
 			if (value < 25 || value > 230) extremes++;
 		}
 	return extremes > pixels / 2;
+}
+
+/** How many specks start in each block: dark pixels with nothing dark in the ring two pixels away. */
+function specks(grey: Uint8Array, width: number, height: number, columns: number, rows: number, block: number): Float32Array {
+	const counts = new Float32Array(columns * rows);
+	const ring: number[] = [];
+	for (let d = -2; d <= 2; d++) ring.push(d - 2 * width, d + 2 * width);
+	for (let d = -1; d <= 1; d++) ring.push(d * width - 2, d * width + 2);
+	const lightest = 255 - DRAWN;
+	for (let y = 2; y < height - 2; y++)
+		for (let x = 2, i = y * width + 2, row = Math.floor(y / block) * columns; x < width - 2; x++, i++) {
+			if (grey[i] > lightest) continue;
+			let alone = true;
+			for (let k = 0; alone && k < ring.length; k++) alone = grey[i + ring[k]] > lightest;
+			if (alone) counts[row + Math.floor(x / block)]++;
+		}
+	return counts;
+}
+
+/**
+ * How grey paper is that is grained all over, per block, and 0 where it isn't: `level` in even steps,
+ * `most` the darkest close by, since at the edge of the paper that is a step and not a slope. Told
+ * from tiles as high as a staff, by their lighter blocks: the darker three quarters may be music.
+ */
+function grain(cells: Float32Array, spots: Float32Array, alone: Float32Array, columns: number, rows: number, block: number, gap: number) {
+	const size = Math.round((gap * 4) / block);
+	const across = Math.max(1, Math.round(columns / size));
+	const down = Math.max(1, Math.round(rows / size));
+	const levels = new Float32Array(across * down);
+	// The lighter quarter of evenly strewn dots is lighter than their average by this, times its root.
+	const lighter = (0.67 * Math.sqrt(255)) / (block + 2.5);
+	for (let v = 0; v < down; v++)
+		for (let u = 0; u < across; u++) {
+			const values: number[] = [];
+			let [white, specked] = [0, 0];
+			const blocks = (Math.floor(((v + 1) * rows) / down) - Math.floor((v * rows) / down)) * (Math.floor(((u + 1) * columns) / across) - Math.floor((u * columns) / across));
+			for (let row = Math.floor((v * rows) / down); row < Math.floor(((v + 1) * rows) / down); row++)
+				for (let column = Math.floor((u * columns) / across); column < Math.floor(((u + 1) * columns) / across); column++) {
+					const i = row * columns + column;
+					specked += alone[i];
+					// Beside the paper there is nothing at all.
+					if (cells[i] < 1) continue;
+					values.push(cells[i]);
+					white += spots[i];
+				}
+			values.sort((a, b) => a - b);
+			const quarter = values[Math.floor(values.length / 4)];
+			const tile = v * across + u;
+			const speckled = specked > values.length * block * block * SPECKLED;
+			// A few letters on white paper are no grey paper.
+			if (values.length < blocks * LEAST_PAPER || (!speckled && white > values.length * WHITE_SPOTS)) continue;
+			levels[tile] = speckled ? (lighter + Math.sqrt(lighter * lighter + 4 * quarter)) ** 2 / 4 : quarter;
+		}
+	const level = spread(levels, across, down, columns, rows).map((value) => (value < FAINT ? 0 : value));
+	const most = spread(levels, across, down, columns, rows, true);
+	return { level, most };
+}
+
+/** A small grid drawn over a larger one: in even steps between the middles of its cells, or the largest of those around. */
+function spread(from: Float32Array, across: number, down: number, columns: number, rows: number, largest = false): Float32Array {
+	const to = new Float32Array(columns * rows);
+	for (let row = 0; row < rows; row++) {
+		const v = Math.min(down - 1, Math.max(0, ((row + 0.5) * down) / rows - 0.5));
+		const [top, below] = [Math.floor(v), v - Math.floor(v)];
+		const bottom = Math.min(down - 1, top + 1);
+		for (let column = 0; column < columns; column++) {
+			const u = Math.min(across - 1, Math.max(0, ((column + 0.5) * across) / columns - 0.5));
+			const [left, beside] = [Math.floor(u), u - Math.floor(u)];
+			const right = Math.min(across - 1, left + 1);
+			const [a, b, c, d] = [from[top * across + left], from[top * across + right], from[bottom * across + left], from[bottom * across + right]];
+			to[row * columns + column] = largest ? Math.max(a, b, c, d) : (a * (1 - beside) + b * beside) * (1 - below) + (c * (1 - beside) + d * beside) * below;
+		}
+	}
+	return to;
 }
 
 /** How dark the paper itself is, per block: what stays dark over a patch larger than any note or beam. */
@@ -121,29 +221,51 @@ function paper(grey: Uint8Array, ink: Uint8Array, width: number, height: number,
 	const columns = Math.ceil(width / block);
 	const rows = Math.ceil(height / block);
 	const cells = new Float32Array(columns * rows);
+	/** 1 where a block has a white spot. */
+	const spots = new Float32Array(columns * rows);
 	for (let row = 0; row < rows; row++)
 		for (let column = 0; column < columns; column++) {
 			let sum = 0;
 			let count = 0;
+			let least = 255;
 			for (let y = row * block; y < Math.min(height, (row + 1) * block); y++)
 				for (let x = column * block; x < Math.min(width, (column + 1) * block); x++) {
-					sum += ink[y * width + x];
+					const value = ink[y * width + x];
+					sum += value;
+					if (value < least) least = value;
 					count++;
 				}
 			cells[row * columns + column] = sum / count;
+			spots[row * columns + column] = least <= 2 ? 1 : 0;
 		}
 	const reach = Math.max(1, Math.round((gap * 1.1) / block));
 	const dark = extreme(extreme(cells, columns, rows, reach, Math.min), columns, rows, reach, Math.max);
+	const { level: grained, most } = grain(cells, spots, specks(grey, width, height, columns, rows, block), columns, rows, block, gap);
+	for (let i = 0; i < dark.length; i++) dark[i] = Math.max(dark[i], grained[i]);
 	const storm = isStorm(grey, width, height, dark, columns, block);
-	const lightest = storm ? GREY : SHADE;
 	for (let i = 0; i < dark.length; i++) {
-		if (dark[i] < lightest) dark[i] = 0;
+		if (dark[i] < (grained[i] ? FAINT : storm ? GREY : SHADE)) dark[i] = 0;
 		if (dark[i] < SOLID) continue;
 		// Printed solid in the middle of a page is a picture or a label, not a copier's edge.
 		const [x, y] = [(i % columns) / columns, Math.floor(i / columns) / rows];
 		if (Math.min(x, y, 1 - x, 1 - y) > 0.08) dark[i] = 0;
 	}
-	return { dark, columns, rows, block, storm };
+	return { dark, most, columns, rows, block, storm };
+}
+
+/**
+ * The ink along the staves through each pixel: the mean of the stretch before it or of the one
+ * after, whichever is less. So it is dark on a staff line, and not beside a note.
+ */
+function along(ink: Uint8Array, width: number, height: number, onSide: boolean): Uint8Array {
+	const found = new Uint8Array(ink.length);
+	const [lines, length, start, step] = onSide ? [width, height, 1, width] : [height, width, width, 1];
+	const sums = new Uint32Array(length + 1);
+	for (let line = 0; line < lines; line++) {
+		for (let k = 0, i = line * start; k < length; k++, i += step) sums[k + 1] = sums[k] + ink[i];
+		for (let k = STRETCH, i = line * start + STRETCH * step; k < length - STRETCH; k++, i += step) found[i] = Math.min(sums[k + 1] - sums[k + 1 - STRETCH], sums[k + STRETCH] - sums[k]) / STRETCH;
+	}
+	return found;
 }
 
 /** From how dark on a pixel is drawn, per small block: less where everything around is pale. */
@@ -234,11 +356,12 @@ export function cleanScan(grey: Uint8Array, width: number, height: number): Clea
 		blur(ink, other, width, height, step);
 		[ink, other] = [other, ink];
 	}
-	const gap = staffGap(ink, width, height);
-	const { dark, columns, rows, block, storm } = paper(grey, ink, width, height, gap);
+	const { gap, onSide } = staves(ink, width, height);
+	const { dark, most, columns, rows, block, storm } = paper(grey, ink, width, height, gap);
 
 	// The paper taken off, between the blocks' middles in even steps.
 	const clean = other;
+	const lines = storm ? along(ink, width, height, onSide) : null;
 	for (let y = 0; y < height; y++) {
 		const v = Math.min(rows - 1, Math.max(0, (y + 0.5) / block - 0.5));
 		const [row, down] = [Math.floor(v), v - Math.floor(v)];
@@ -250,8 +373,13 @@ export function cleanScan(grey: Uint8Array, width: number, height: number): Clea
 			const across = u - column;
 			const shade = (dark[upper + column] * (1 - across) + dark[upper + next] * across) * (1 - down) + (dark[lower + column] * (1 - across) + dark[lower + next] * across) * down;
 			const value = shade < 1 ? ink[i] : shade >= SOLID ? 0 : ((ink[i] - shade) * 255) / (255 - shade);
+			// How far the paper itself reaches here.
+			const darkest = Math.max(shade, most[Math.floor(y / block) * columns + Math.floor(x / block)]);
+			const spread = storm ? Math.sqrt(darkest * (255 - darkest)) / 255 : 0;
+			const reach = darkest + Math.max((INK * (255 - darkest)) / 255, STORM * spread);
+			const inked = ink[i] >= reach || (lines !== null && darkest >= 1 && ink[i] > darkest && lines[i] >= darkest + STORM_ALONG * spread);
 			// The last binary digit remembers whether dots of the paper itself may be left here.
-			clean[i] = shade < 1 || !storm ? (value < INK ? 0 : value & ~1) : value < INK_ON_GREY ? 0 : value | 1;
+			clean[i] = !inked ? 0 : storm && darkest >= 1 ? value | 1 : value & ~1;
 		}
 	}
 
@@ -312,6 +440,7 @@ export function cleanScan(grey: Uint8Array, width: number, height: number): Clea
 	}
 	const stays = staying(bits, { runs, rowsAt, root }, gap, width, height);
 	const { level, columns: across, block: small } = levels(clean, width, height, gap);
+	const veiled = dark.reduce((count, shade) => count + (shade >= SHADE && shade < SOLID ? 1 : 0), 0);
 	let [drawn, holes, gone] = [0, 0, 0];
 	const stride = Math.ceil(width / 8);
 	const page = new Uint8Array(stride * height).fill(255);
@@ -332,7 +461,7 @@ export function cleanScan(grey: Uint8Array, width: number, height: number): Clea
 				if (!black && value >= STRONG) holes++;
 			}
 		}
-	return { width, height, bits: page, dirty: holes > drawn * GRAINY || gone > (drawn + gone) * DIRTY };
+	return { width, height, bits: page, dirty: veiled > dark.length * VEILED || holes > drawn * GRAINY || gone > (drawn + gone) * DIRTY };
 }
 
 /** Grey values from RGBA pixels, or null where the page is in colour: a cover or a photo is no music to clean. */

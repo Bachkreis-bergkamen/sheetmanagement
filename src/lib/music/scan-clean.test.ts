@@ -78,6 +78,33 @@ describe('cleaning a scan', () => {
 		expect(page.dirty).toBe(true);
 	});
 
+	it.each([0.06, 0.12, 0.25])('takes the grain off paper that is strewn with dots all over (%f)', (dots) => {
+		const { grey, area, round, random } = scan();
+		round(300, 212, 14, 10);
+		round(335, 212, 5, 5);
+		area(312, 140, 3, 72);
+		for (let i = 0; i < grey.length; i++) if (random() < dots) grey[i] = 0;
+		const page = clean(grey);
+		expect(page.dirty).toBe(true);
+		expect(share(page, 0, 0, 90, HEIGHT)).toBeLessThan(0.001);
+		expect(share(page, 0, 330, WIDTH, 200)).toBeLessThan(0.001);
+		expect(share(page, 400, 206, 600, 12)).toBeLessThan(0.03);
+		expect(share(page, 110, 200, 180, 3)).toBeGreaterThan(0.95);
+		expect(share(page, 294, 206, 12, 12)).toBeGreaterThan(0.95);
+		expect(share(page, 333, 210, 5, 5)).toBeGreaterThan(0.9);
+	});
+
+	it('finds a staff line one pixel thin in the grain', () => {
+		const { grey, area, random } = scan();
+		area(100, 420, 1000, 1);
+		for (let i = 0; i < grey.length; i++) if (random() < 0.1) grey[i] = 0;
+		// Whatever of its thickness is kept: a column without any ink there is a gap.
+		const page = clean(grey);
+		let gaps = 0;
+		for (let x = 130; x < 1070; x++) if (![-1, 0, 1].some((down) => black(page, x, 420 + down))) gaps++;
+		expect(gaps).toBeLessThan(20);
+	});
+
 	it('takes the shade off grey paper and keeps soft, pale lines whole', () => {
 		const grey = new Uint8Array(WIDTH * HEIGHT);
 		for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) grey[y * WIDTH + x] = 235 - (x * 60) / WIDTH;
@@ -85,6 +112,7 @@ describe('cleaning a scan', () => {
 		const page = clean(grey);
 		expect(share(page, 110, 201, 980, 2)).toBeGreaterThan(0.98);
 		expect(share(page, 0, 400, WIDTH, 400)).toBe(0);
+		expect(page.dirty).toBe(true);
 	});
 });
 
