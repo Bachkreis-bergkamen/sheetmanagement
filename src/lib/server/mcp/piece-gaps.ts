@@ -24,6 +24,8 @@ export const GAP_FIELDS = ['composer', 'arranger', 'genre', 'catalogue', 'durati
 /** The gaps worth asking about without being told to; many pieces rightly have no arranger or subtitle. */
 export const USUAL_GAPS: readonly FillField[] = ['composer', 'genre', 'catalogue', 'duration', 'recording'];
 
+/** The reason a field with a value was skipped. */
+export const ALREADY = 'already filled';
 export const MAX_FILLED = 50;
 export const MAX_SEARCHED = 10;
 const MAX_LENGTH: Partial<Record<FillField, number>> = { contents: 4000, recording: 4000 };
@@ -39,7 +41,7 @@ function missingIn(piece: LibraryPiece, fields: readonly FillField[]): FillField
 	});
 }
 
-const withRow = (pieces: LibraryPiece[]) => pieces.filter((piece) => piece.sheet);
+export const withRow = (pieces: LibraryPiece[]) => pieces.filter((piece) => piece.sheet);
 
 /** The piece an assistant names, by title or id; a message when none or several fit. */
 export function pieceNamed(pieces: LibraryPiece[], name: string): LibraryPiece | string {
@@ -49,6 +51,16 @@ export function pieceNamed(pieces: LibraryPiece[], name: string): LibraryPiece |
 	if (!found.length) return 'no such piece';
 	return found.length > 1 ? `several pieces have this title, use an id: ${found.map(({ id }) => id).join(', ')}` : found[0];
 }
+
+/** What an assistant is told of a piece: only what is known, by title; an id only where the title isn't enough. */
+export const pieceLine = (piece: LibraryPiece, all: LibraryPiece[]) => ({
+	title: piece.title,
+	...(typeof pieceNamed(all, piece.title) === 'string' ? { id: piece.id } : {}),
+	...(piece.sheet?.subtitle ? { subtitle: piece.sheet.subtitle } : {}),
+	...(piece.composer ? { composer: piece.composer } : {}),
+	...(piece.sheet?.arranger ? { arranger: piece.sheet.arranger } : {}),
+	...(piece.catalogue ? { catalogue: piece.catalogue } : {})
+});
 
 export async function listGaps({ fields, limit, offset }: { fields: readonly FillField[]; limit: number; offset: number }) {
 	const library = await getLibrary();
@@ -63,15 +75,7 @@ export async function listGaps({ fields, limit, offset }: { fields: readonly Fil
 		...(offset + shown.length < open.length ? { nextOffset: offset + shown.length } : {}),
 		// Said once: they hold for the whole run.
 		...(offset ? {} : { missingCounts: Object.fromEntries(fields.map((field) => [field, open.filter(({ missing }) => missing.includes(field)).length])), genres: archiveWords(library).genres }),
-		pieces: shown.map(({ piece, missing }) => ({
-			title: piece.title,
-			...(typeof pieceNamed(all, piece.title) === 'string' ? { id: piece.id } : {}),
-			...(piece.sheet?.subtitle ? { subtitle: piece.sheet.subtitle } : {}),
-			...(piece.composer ? { composer: piece.composer } : {}),
-			...(piece.sheet?.arranger ? { arranger: piece.sheet.arranger } : {}),
-			...(piece.catalogue ? { catalogue: piece.catalogue } : {}),
-			missing: missing.join(',')
-		}))
+		pieces: shown.map(({ piece, missing }) => ({ ...pieceLine(piece, all), missing: missing.join(',') }))
 	};
 }
 
@@ -153,6 +157,6 @@ export async function fillGaps(entries: ({ piece: string } & Partial<Record<Fill
 	if (!fillings.length) return { filled: 0, skipped };
 	const result = await fillPieces(fillings);
 	if (!('step' in result)) return { problem: result.data.message, skipped };
-	const left = result.left.map((filling) => ({ piece: (filling as (typeof fillings)[number]).piece, field: filling.field, reason: 'already filled' }));
+	const left = result.left.map((filling) => ({ piece: (filling as (typeof fillings)[number]).piece, field: filling.field, reason: ALREADY }));
 	return { filled: result.filled, undo: result.step, ...(skipped.length || left.length ? { skipped: [...skipped, ...left] } : {}) };
 }

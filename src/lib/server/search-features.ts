@@ -76,6 +76,7 @@ export const ENTRIES: Entry[] = [
 	{ key: 'newcomers', href: '/admin/mitspielen', route: '/admin/mitspielen', title: t.newcomers.title, icon: 'music' },
 	{ key: 'newPiece', href: '/stuecke/neu', route: '/stuecke/neu', title: t.newPiece.title, icon: 'plus' },
 	{ key: 'detailReview', href: '/stuecke/angaben/pruefen', route: '/stuecke/angaben/pruefen', title: t.detailReview.title, icon: 'sparkle' },
+	{ key: 'titlePages', href: '/stuecke/angaben/titelseiten', route: '/stuecke/angaben/titelseiten', title: t.titlePages.title, icon: 'sparkle' },
 	{ key: 'partSplits', href: '/stuecke/aufteilen', route: '/stuecke/aufteilen', title: t.partSplits.title, icon: 'music' },
 	{ key: 'composerTidy', href: '/stuecke/komponisten', route: '/stuecke/komponisten', title: t.composerTidy.title, icon: 'music' },
 	{ key: 'orchestraSwitch', href: '/admin/orchesterwechsel', route: '/admin/orchesterwechsel', title: t.orchestraSwitch.title, icon: 'users' },

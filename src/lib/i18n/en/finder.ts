@@ -49,6 +49,7 @@ export const finder: Texts['finder'] = {
 		newcomers: 'requests interested new website applicants invite',
 		orchestraSwitch: 'move up school year change many a orchestra b orchestra',
 		newPiece: 'add enter create piece library work',
+		titlePages: 'composer arranger title page read assistant ai',
 		partSplits: 'percussion split pdf cut separate files',
 		detailReview: 'complete details gaps composer genre duration wikidata',
 		composerTidy: 'composer spelling unify genre fill in names tidy',

@@ -56,12 +56,14 @@ Parent accounts (status "eltern") can't connect apps, because they only see the 
 | `read_page` | read | Any page as the member sees it: its data as JSON and its forms (action, fields, options, current values). Also files and endpoints, e.g. a trip's CSV lists | `path` (e.g. `/fahrten/abc`), `forms` (default false; turn on before `submit_form`) |
 | `piece_gaps` | read, *stuecke.bearbeiten* | Pieces whose details have gaps, short: title, what is known, what is missing; the first page also has the archive's genres | `fields` (default composer, genre, catalogue, duration, recording; also arranger, subtitle, publisher, contents), `limit` (1–100, default 50), `offset` |
 | `find_recordings` | read, *stuecke.bearbeiten*, a YouTube key | Up to three YouTube videos per piece, best first. Uses the app's 100 searches a day | `pieces` (1–10 titles or ids) |
+| `title_pages` | read, *stuecke.bearbeiten*, photo storage | The next pieces without composer or arranger that have notes in the archive, up to eight, each with one picture of where the notes print them | none |
 | `history` | read, *archiv.bearbeiten* | Every concert and trip in one short list: date, title, place, orchestras, how many pieces | none |
 | `answer_date` | write, *Anmeldungen* on | Accept, maybe or decline an upcoming date. A second answer replaces the first | `id`, `answer` (`yes`, `maybe`, `no`), `comment` (optional, ≤ 500) |
 | `log_practice` | write | Adds minutes to today's practice time. Only works if the member turned practice time on | `minutes` (1–240) |
 | `submit_form` | write | Sends one of a page's forms as its button does: every change the app's pages can make | `path`, `action` (from `read_page`), `fields` (name → text, number, true/false or a list) |
 | `split_sheets` | read, *archiv.bearbeiten*, Drive write access and photo storage | The next percussion files that may hold several parts in one PDF, up to eight, each with one picture of the tops of its pages | none |
 | `fill_pieces` | write, *stuecke.bearbeiten* | Fills missing details of many pieces at once. Only empty fields; each call is one step that can be undone on /stuecke/komponisten for 30 days (the last ten steps are kept) | `pieces` (1–50: `piece` and the fields to fill) |
+| `save_title_pages` | write, *stuecke.bearbeiten*, as above | Fills what the title pages print, only in empty fields, undone like `fill_pieces`. Marks the pieces as read | `pieces` (1–20: `piece`, and `composer`, `arranger`, `publisher`, `subtitle`, `remark`) |
 | `save_concerts` | write, *archiv.bearbeiten* | Adds past concerts and fills gaps in known ones, their programmes too. Only empty fields, unless an entry says `correct` | `concerts` (1–20: `id` or a `title` and `date`, `place`, `orchestra`, `programme`, `correct`, `separate`) |
 | `save_trips` | write, *fahrten.bearbeiten*, *Fahrten* on | Adds past trips and fills gaps in known ones | `trips` (1–20: `id` or `title`, `from`, `to`, `kind`, `places`, `orchestra`, `note`, `correct`, `separate`) |
 | `propose_splits` | write, *archiv.bearbeiten*, as above | Saves which pages of a file are which part. Changes nothing in Drive: a person accepts each proposal on /stuecke/aufteilen | `files` (1–20: `file`, and `parts` (`part`, `pages`) with `leaveOut`, or `keep`; `unsure`, `note`) |
@@ -71,6 +73,14 @@ Every result is JSON with a `url` or `path` back into the app.
 ### Filling the pieces' gaps
 
 `piece_gaps`, `find_recordings` and `fill_pieces` are for one long run over the archive, so they're made to cost few tokens: pieces are named by title, empty fields are left out, and one call fills up to 50 pieces. Values are checked before they're saved: a genre has to be one the archive uses, a surname becomes the composer's full name, and a YouTube video has to exist (its length is added). Only members with `stuecke.bearbeiten` see these tools.
+
+### Reading composer and arranger from the notes
+
+Many pieces miss only what their own notes print. As with percussion (below), the browser and the assistant share the work, on **/stuecke/angaben/titelseiten**:
+
+1. The organiser's browser draws one picture per piece: the top of a part's first page, the top of the score's second page, and the score's whole first page.
+2. The assistant reads the pictures with `title_pages` and sends what they print with `save_title_pages`. Empty fields are filled. A piece it sent isn't asked about again, since originals have no arranger.
+3. Where the notes contradict the archive, nothing is changed: the assistant's remark is shown on the page beside the picture, until someone ticks it off.
 
 ### Completing the past from other sources
 

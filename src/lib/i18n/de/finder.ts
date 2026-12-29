@@ -47,6 +47,7 @@ export const finder = {
 		newcomers: 'anfragen interessenten neue website bewerbung einladen',
 		orchestraSwitch: 'umbesetzen aufrücken schuljahr wechseln viele a-orchester b-orchester',
 		newPiece: 'stück anlegen eintragen hinzufügen notenarchiv werk',
+		titlePages: 'komponist arrangeur titelseite ablesen assistent ki',
 		partSplits: 'schlagwerk percussion pdf zerteilen trennen einzelne dateien',
 		detailReview: 'angaben ergänzen lücken komponist genre dauer wikidata',
 		composerTidy: 'komponist schreibweise vereinheitlichen genre ergänzen namen aufräumen',

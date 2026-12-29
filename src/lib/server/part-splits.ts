@@ -1,14 +1,11 @@
-import { imageType } from '#lib/album/album.ts';
 import { config } from '#lib/config/index.ts';
 import { MAX_SHEET_PAGES, proposalProblem, type SplitProposal } from '#lib/music/board/split-proposal.ts';
 import type { Part } from '#lib/music/types.ts';
-import { photoFiles } from './album.ts';
-import { MemoryPhotoFiles, type PhotoFiles } from './album-store.ts';
 import { readState, recordIn, stringsIn, writeState } from './app-state.ts';
 import { getArchiveIndex } from './archive-index.ts';
+import { dropPicture, firstPictures, pictureFiles, pictureOf, pictureType, readPicture } from './assistant-pictures.ts';
 import { getStore } from './db/index.ts';
 import { isDemo } from './env.ts';
-import { demoState } from './feature-store.ts';
 import { getLibrary, type LibraryPiece } from './library.ts';
 import { slotName } from './naming.ts';
 import { driveWriteEnabled } from './services.ts';
@@ -24,7 +21,6 @@ import { withSheetLock } from './sheet-lock.ts';
 const KEY = 'part-splits';
 const PDF = 'application/pdf';
 const FAMILY = 'schlagwerk';
-export const MAX_SHEET_BYTES = 2 * 1024 * 1024;
 
 interface PreparedFile {
 	pieceId: string;
@@ -44,12 +40,10 @@ interface SplitState {
 /** The demo has no assistant to ask: its one pile (demo/data.ts) gets this proposal. */
 const DEMO_PROPOSAL: SplitProposal = { parts: [{ part: 'Percussion 1', pages: '1-2' }, { part: 'Percussion 2', pages: '3' }, { part: 'Mallet Percussion', pages: '4' }] };
 
-const demoFiles = demoState(() => new MemoryPhotoFiles());
-const sheets = (): PhotoFiles | null => (isDemo() ? demoFiles() : photoFiles());
 const sheetKey = (fileId: string) => `aufteilen-${fileId}`;
 
 /** Whether files can be cut from the app at all: it needs to write to Drive and somewhere to keep the sheets. */
-export const splitsEnabled = () => driveWriteEnabled() && !!sheets();
+export const splitsEnabled = () => driveWriteEnabled() && !!pictureFiles();
 
 const read = () =>
 	readState(KEY, (value): SplitState => {
@@ -140,21 +134,21 @@ export async function splitsPage() {
 /** A file's sheet from the browser; one page alone holds one part and is settled. What is wrong, else null. */
 export async function savePrepared({ fileId, modified, pages, image }: { fileId: string; modified: string; pages: number; image: Uint8Array | null }): Promise<'gone' | 'bad' | null> {
 	const found = (await candidates()).find(({ part }) => part.id === fileId);
-	const files = sheets();
+	const files = pictureFiles();
 	if (!files || !found || found.modified !== modified) return 'gone';
 	const { piece, part } = found;
 	if (pages === 1) {
 		await change((state) => settle(state, piece.id, [part.fileName]));
 		return null;
 	}
-	const type = image && imageType(image);
-	if (!image || !type || image.length > MAX_SHEET_BYTES || !Number.isInteger(pages) || pages < 2 || pages > MAX_SHEET_PAGES) return 'bad';
+	const type = pictureType(image);
+	if (!image || !type || !Number.isInteger(pages) || pages < 2 || pages > MAX_SHEET_PAGES) return 'bad';
 	await files.put(sheetKey(fileId), 'full', image, type);
 	await change((state) => void (state.files[fileId] = { pieceId: piece.id, modified, pages, bytes: image.length, ...(isDemo() && pages === 4 ? { proposal: DEMO_PROPOSAL } : {}) }));
 	return null;
 }
 
-export const sheetOf = async (fileId: string) => (await sheets()?.get(sheetKey(fileId), 'full')) ?? null;
+export const sheetOf = (fileId: string) => pictureOf(sheetKey(fileId));
 
 function settle(state: SplitState, pieceId: string, fileNames: string[]) {
 	state.settled = [...new Set([...state.settled, ...fileNames.map((name) => settledKey(pieceId, name))])];
@@ -170,38 +164,23 @@ export async function finishSplit(pieceId: string, fileId: string, parts: string
 		delete state.files[fileId];
 		settle(state, pieceId, names.filter((name) => name !== undefined));
 	});
-	await sheets()?.remove(sheetKey(fileId)).catch((cause) => console.error('Removing a sheet of page tops failed:', cause));
+	await dropPicture(sheetKey(fileId));
 	return true;
 }
 
 // ---------------------------------------------------------------- for the assistant
 
-/** Files per call, and their pictures' bytes together: clients take about 1 MB, a third more as base64. */
-const MAX_LISTED = 8;
-const LISTED_BYTES = 600_000;
-
-async function bytesOf(body: ReadableStream | Uint8Array): Promise<Uint8Array> {
-	return body instanceof Uint8Array ? body : new Uint8Array(await new Response(body).arrayBuffer());
-}
-
 /** The next files without a proposal, each with its sheet. */
 export async function nextSheets() {
 	const all = await candidates();
 	const open = all.filter(({ prepared }) => prepared && !prepared.proposal);
-	const shown: typeof open = [];
-	let bytes = 0;
-	for (const each of open) {
-		if (shown.length && (shown.length === MAX_LISTED || bytes + each.prepared!.bytes > LISTED_BYTES)) break;
-		shown.push(each);
-		bytes += each.prepared!.bytes;
-	}
+	const shown = firstPictures(open, ({ prepared }) => prepared!.bytes);
 	const files = await Promise.all(
 		shown.map(async ({ piece, part, prepared }) => {
-			const sheet = await sheetOf(part.id);
 			const others = piece.detail!.parts.filter((other) => other.id !== part.id && other.section === '' && other.status === 'ok' && isPercussion(other)).map((other) => other.label);
 			return {
 				about: { file: part.id, piece: piece.title, name: part.label, pages: prepared!.pages, ...(others.length ? { alsoThere: others } : {}) },
-				sheet: sheet && { bytes: await bytesOf(sheet.body), type: sheet.type }
+				sheet: await readPicture(sheetKey(part.id))
 			};
 		})
 	);
@@ -256,6 +235,6 @@ export async function proposeSplits(entries: SplitEntry[]) {
 			settle(state, piece.id, [part.fileName]);
 		}
 	});
-	await Promise.all(kept.map(({ part }) => sheets()?.remove(sheetKey(part.id)).catch(() => {})));
+	await Promise.all(kept.map(({ part }) => dropPicture(sheetKey(part.id))));
 	return { proposed: proposals.size, ...(kept.length ? { kept: kept.length } : {}), ...(exists.length ? { alreadyInArchive: exists } : {}), ...(skipped.length ? { skipped } : {}) };
 }

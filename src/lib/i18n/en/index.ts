@@ -113,6 +113,7 @@ export { dateField } from './dateField.ts';
 export { archive } from './archive.ts';
 export { newPiece } from './newPiece.ts';
 export { partSplits } from './partSplits.ts';
+export { titlePages } from './titlePages.ts';
 export { detailReview } from './detailReview.ts';
 export { pieceEditor } from './pieceEditor.ts';
 export { editor } from './editor.ts';
