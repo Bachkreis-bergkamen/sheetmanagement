@@ -21,6 +21,12 @@ export const ownScores = {
 		composer: 'Komponist',
 		part: 'Stimme',
 		partHint: 'z. B. Cello oder Klavierauszug',
+		/** The fold with small pictures of the pages. */
+		sortPages: 'Seiten sortieren',
+		pages: 'Seiten in ihrer Reihenfolge',
+		pagesLoading: 'Seiten werden geladen …',
+		pagesFailed: 'Die Seiten lassen sich nicht anzeigen.',
+		onePage: 'Diese Noten haben nur eine Seite.',
 		save: 'Speichern',
 		saving: 'Speichert …',
 		cancel: 'Abbrechen',
@@ -31,6 +37,7 @@ export const ownScores = {
 		notPdf: 'Das ist kein PDF. Lade die Datei auf IMSLP noch einmal herunter und warte, bis sie fertig geladen ist.',
 		badPhoto: 'Aus den Fotos ließ sich kein PDF machen.',
 		noRoom: 'Nicht gespeichert. Vielleicht ist auf dem Gerät kein Platz mehr.',
+		order: 'Die Seiten dieser Datei lassen sich nicht umsortieren.',
 		failed: 'Das hat nicht geklappt. Bitte versuch es noch einmal.'
 	},
 	search: {

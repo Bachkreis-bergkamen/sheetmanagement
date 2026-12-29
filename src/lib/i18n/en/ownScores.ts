@@ -24,6 +24,11 @@ export const ownScores: Texts['ownScores'] = {
 		save: 'Save',
 		saving: 'Saving …',
 		cancel: 'Cancel',
+		sortPages: 'Sort pages',
+		pages: 'Pages in their order',
+		pagesLoading: 'Loading the pages …',
+		pagesFailed: 'The pages can’t be shown.',
+		onePage: 'This music has only one page.',
 		remove: 'Delete from this device',
 		confirmRemove: (title) => `Delete “${title}” with all its marks from this device? This can’t be undone.`
 	},
@@ -31,6 +36,7 @@ export const ownScores: Texts['ownScores'] = {
 		notPdf: 'This isn’t a PDF. Download the file from IMSLP again and wait until it has finished.',
 		badPhoto: 'The photos couldn’t be made into a PDF.',
 		noRoom: 'Not saved. The device may be out of space.',
+		order: 'The pages of this file can’t be put in another order.',
 		failed: 'That didn’t work. Please try again.'
 	},
 	search: {

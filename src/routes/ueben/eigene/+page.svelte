@@ -13,7 +13,7 @@
 	import type { FoundWork } from '#lib/music/imslp-search.ts';
 	import { keepViewers } from '#lib/offline/parts.svelte.ts';
 	import { isPdfFile, pagesPdf } from '#lib/offers/pages-pdf.ts';
-	import { addScore, isPdf, listScores, OWN_SCORES, removeScore, renameScore, scoreHref, takeShared, titleFrom, type OwnScore, type ScoreNames } from '#lib/practice/own-scores.ts';
+	import { addScore, isPdf, listScores, OWN_SCORES, readFile, removeScore, renameScore, reorderScore, scoreHref, takeShared, titleFrom, type OwnScore, type ScoreNames } from '#lib/practice/own-scores.ts';
 
 	/**
 	 * The member's own scores: the list, a search on IMSLP, and with ?stueck=<id> one of them in
@@ -32,7 +32,7 @@
 	/** The IMSLP work whose steps are open: a file picked now is most likely from there. */
 	let work = $state<FoundWork | null>(null);
 	/** Files still to be named and saved, one form after another. */
-	let waiting = $state.raw<{ names: ScoreNames; pdf: Blob }[]>([]);
+	let waiting = $state.raw<{ names: ScoreNames; pdf: Blob; photos?: boolean }[]>([]);
 	let editing = $state.raw<OwnScore | null>(null);
 
 	async function load() {
@@ -66,7 +66,7 @@
 		}
 		if (photos.length) {
 			try {
-				next.push({ names: named(), pdf: (await pagesPdf(photos)).pdf });
+				next.push({ names: named(), pdf: (await pagesPdf(photos)).pdf, photos: photos.length > 1 });
 			} catch (cause) {
 				console.error(cause);
 				showError(tx.problems.badPhoto);
@@ -76,9 +76,23 @@
 		waiting = [...waiting, ...next];
 	}
 
-	async function saveNew(names: ScoreNames) {
+	/** The PDF with its pages in another order; null when it can't be done, and the member is told. */
+	async function inOrder(file: ArrayBuffer, order: number[]): Promise<Blob | null> {
 		try {
-			await addScore(data.account, names, waiting[0].pdf);
+			const { cutPages, openPdf } = await import('#lib/music/board/pdf-pages.ts');
+			return await cutPages(await openPdf(file), order);
+		} catch (cause) {
+			console.error('Putting the pages in order failed:', cause);
+			showError(tx.problems.order);
+			return null;
+		}
+	}
+
+	async function saveNew(names: ScoreNames, order: number[] | null) {
+		try {
+			const pdf = order ? await inOrder(await waiting[0].pdf.arrayBuffer(), order) : waiting[0].pdf;
+			if (!pdf) return;
+			await addScore(data.account, names, pdf);
 		} catch (cause) {
 			console.error('Keeping a score failed:', cause);
 			return showError(tx.problems.noRoom);
@@ -97,6 +111,11 @@
 			console.error(cause);
 			showError(tx.problems.failed);
 		}
+	}
+	async function saveChanged(each: OwnScore, names: ScoreNames, order: number[] | null) {
+		if (!order) return change(() => renameScore(each, names));
+		const pdf = await readFile(each.id).then((file) => inOrder(file, order), () => (showError(tx.problems.failed), null));
+		if (pdf) await change(() => reorderScore(each, names, pdf, order));
 	}
 	function remove(each: OwnScore) {
 		if (confirm(tx.form.confirmRemove(each.title))) void change(() => removeScore(each.id));
@@ -132,11 +151,12 @@
 			{#if editing}
 				{@const each = editing}
 				{#key each.id}
-					<ScoreForm names={each} editing onsave={(names) => change(() => renameScore(each, names))} oncancel={() => (editing = null)} onremove={() => remove(each)} />
+					<ScoreForm names={each} editing read={() => readFile(each.id)} onsave={(names, order) => saveChanged(each, names, order)} oncancel={() => (editing = null)} onremove={() => remove(each)} />
 				{/key}
 			{:else if waiting.length}
+				{@const file = waiting[0].pdf}
 				{#key waiting[0]}
-					<ScoreForm names={waiting[0].names} editing={false} onsave={saveNew} oncancel={() => (waiting = waiting.slice(1))} />
+					<ScoreForm names={waiting[0].names} editing={false} read={() => file.arrayBuffer()} sorting={waiting[0].photos} onsave={saveNew} oncancel={() => (waiting = waiting.slice(1))} />
 				{/key}
 			{/if}
 
