@@ -1,0 +1,381 @@
+import type { StaffShape } from './staff-lines.ts';
+
+/**
+ * Cuts one instrument's staff out of a score's system, with all that belongs to it: ledger notes,
+ * dynamics and words between two staves go to the staff they touch or stand nearest to, the
+ * barlines and brackets that run on to the neighbours don't come along. Nothing is read as music,
+ * so no note can come out wrong. Plain numbers in and out, no canvas.
+ */
+
+/** The dark points of a page, one byte each. */
+export interface Bits {
+	bits: Uint8Array;
+	width: number;
+	height: number;
+}
+
+/** A piece of the page: which of its pixels belong to the staff. */
+export interface Cut {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+	mask: Uint8Array;
+}
+
+/** A word, dynamic or other sign that stands free between the staves: it can be taken out or put back by hand. */
+export interface Loose extends Cut {
+	/** Stands nearer to this staff than to its neighbour, or above the whole system. */
+	kept: boolean;
+	/** Tempo, rehearsal letters and bar numbers, which scores print only above their top staff. */
+	above: boolean;
+}
+
+export interface StaffCut extends Cut {
+	/** Between two staff lines. */
+	gap: number;
+	/** Where clef and key end, in gaps from the cut's left. */
+	key: number;
+	/** Where its barlines stand, from the cut's left, without the line it begins with. */
+	bars: number[];
+	loose: Loose[];
+}
+
+/** How far from the outermost staff a note, a word or a dynamic can stand, in gaps. */
+const REACH = 7;
+/** What fits in this many gaps each way is dust. */
+const DUST = 0.18;
+/** Smaller signs (a staccato dot, a flat) stay with their note; only larger ones are asked about. */
+const SMALL = 0.8;
+
+/** The staff on a drawing of the page `factor` times as large. */
+export const scaled = (staff: StaffShape, factor: number): StaffShape => ({
+	left: staff.left * factor,
+	right: staff.right * factor,
+	gap: staff.gap * factor,
+	tops: staff.tops.map((y) => y * factor),
+	bottoms: staff.bottoms.map((y) => y * factor),
+	stripWidth: staff.stripWidth * factor
+});
+
+/** A line's height at a point across the page, between the strips it was measured in. */
+function at(values: number[], stripWidth: number, x: number): number {
+	const place = Math.max(0, Math.min(values.length - 1, x / stripWidth - 0.5));
+	const from = Math.floor(place);
+	const to = Math.min(values.length - 1, from + 1);
+	return values[from] + (values[to] - values[from]) * (place - from);
+}
+const topAt = (staff: StaffShape, x: number) => at(staff.tops, staff.stripWidth, x);
+const bottomAt = (staff: StaffShape, x: number) => at(staff.bottoms, staff.stripWidth, x);
+
+interface Blob {
+	points: number[];
+	x0: number;
+	x1: number;
+	y0: number;
+	y1: number;
+	upper: boolean;
+	lower: boolean;
+	/** How many of its points lie against a staff. */
+	contact: number;
+}
+
+type Box = Pick<Blob, 'x0' | 'x1' | 'y0' | 'y1'>;
+
+/** How far two boxes are apart. */
+const apart = (a: Box, b: Box) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1));
+
+const around = (blobs: Box[]): Box => ({
+	x0: Math.min(...blobs.map((blob) => blob.x0)),
+	x1: Math.max(...blobs.map((blob) => blob.x1)),
+	y0: Math.min(...blobs.map((blob) => blob.y0)),
+	y1: Math.max(...blobs.map((blob) => blob.y1))
+});
+
+/** What stands together, decided together: the letters of a word, the dot of its i, a box and the letter in it. */
+function words(blobs: Blob[], gap: number, space = 0.8): Blob[][] {
+	const groups: Blob[][] = [];
+	const together = (a: Blob, b: Blob) =>
+		apart(a, b) < gap * 0.35 || (Math.max(a.x0 - b.x1, b.x0 - a.x1) < gap * space && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > Math.min(a.y1 - a.y0, b.y1 - b.y0) * 0.3);
+	for (const blob of blobs) {
+		const near = groups.filter((group) => group.some((each) => together(each, blob)));
+		for (const group of near) groups.splice(groups.indexOf(group), 1);
+		groups.push([...near.flat(), blob]);
+	}
+	return groups;
+}
+
+interface Zone {
+	/** The page's pixels that belong to the staff above, and to the one below. */
+	upper: number[];
+	lower: number[];
+	/** What stands free between them, word by word, and whose it seems to be. */
+	free: { word: Blob[]; box: Box; side: 'upper' | 'lower' }[];
+}
+
+/** The space between two staves shared out; null where there is no staff on that side. */
+function zone({ bits, width, height }: Bits, above: StaffShape | null, below: StaffShape | null, left: number, right: number): Zone {
+	const gap = (above ?? below)!.gap;
+	const line = Math.max(1, gap * 0.18);
+	const from = new Int32Array(right - left);
+	const to = new Int32Array(right - left);
+	for (let x = left; x < right; x++) {
+		const start = above ? bottomAt(above, x) + line : topAt(below!, x) - REACH * gap;
+		const end = below ? topAt(below, x) - line : bottomAt(above!, x) + REACH * gap;
+		from[x - left] = Math.max(0, Math.round(start));
+		to[x - left] = Math.min(height, Math.round(end));
+	}
+	const open = new Set<number>();
+	/** Ink that isn't yet part of a blob, and not a line running through from staff to staff. */
+	const todo = new Uint8Array(bits.length);
+	for (let x = left; x < right; x++) for (let y = from[x - left]; y < to[x - left]; y++) if (bits[y * width + x]) todo[y * width + x] = 1;
+	if (above && below)
+		for (let x = left + 1; x < right - 1; x++) {
+			const [start, end] = [from[x - left], to[x - left]];
+			let inked = 0;
+			for (let y = start; y < end; y++) if (bits[y * width + x - 1] || bits[y * width + x] || bits[y * width + x + 1]) inked++;
+			if (end - start > gap && inked >= (end - start) * 0.96) open.add(x);
+		}
+	const wide = Math.max(1, Math.round(gap * 0.12));
+	for (const x of open) for (let near = Math.max(left, x - wide); near <= Math.min(right - 1, x + wide); near++) for (let y = from[near - left]; y < to[near - left]; y++) todo[y * width + near] = 0;
+
+	const blobs: Blob[] = [];
+	for (let x = left; x < right; x++)
+		for (let y = from[x - left]; y < to[x - left]; y++) {
+			if (!todo[y * width + x]) continue;
+			const blob: Blob = { points: [], x0: x, x1: x, y0: y, y1: y, upper: false, lower: false, contact: 0 };
+			const stack = [y * width + x];
+			todo[stack[0]] = 0;
+			while (stack.length) {
+				const point = stack.pop()!;
+				const px = point % width;
+				const py = (point - px) / width;
+				blob.points.push(point);
+				blob.x0 = Math.min(blob.x0, px);
+				blob.x1 = Math.max(blob.x1, px);
+				blob.y0 = Math.min(blob.y0, py);
+				blob.y1 = Math.max(blob.y1, py);
+				const [high, low] = [!!above && py <= from[px - left] + 1, !!below && py >= to[px - left] - 2];
+				blob.upper ||= high;
+				blob.lower ||= low;
+				if (high || low) blob.contact++;
+				for (let dy = -1; dy <= 1; dy++)
+					for (let dx = -1; dx <= 1; dx++) {
+						const [nx, ny] = [px + dx, py + dy];
+						if (nx < left || nx >= right || ny < from[nx - left] || ny >= to[nx - left]) continue;
+						const next = ny * width + nx;
+						if (todo[next]) {
+							todo[next] = 0;
+							stack.push(next);
+						}
+					}
+			}
+			// What the left edge cuts off is the end of a bracket.
+			if (blob.x0 > left && Math.max(blob.x1 - blob.x0, blob.y1 - blob.y0) >= gap * DUST) blobs.push(blob);
+		}
+
+	const found: Zone = { upper: [], lower: [], free: [] };
+	const free = blobs.filter((blob) => !blob.upper && !blob.lower);
+	// A letter whose tip reaches a staff ("mf" close above one) still belongs to its word.
+	const letters = blobs.filter(
+		(blob) =>
+			blob.upper !== blob.lower &&
+			blob.contact <= gap * 2.5 &&
+			blob.y1 - blob.y0 <= gap * 2.5 &&
+			blob.x1 - blob.x0 <= gap * 2 &&
+			free.some((each) => each.y1 - each.y0 >= gap * 0.6 && Math.max(each.x0 - blob.x1, blob.x0 - each.x1) < gap * 0.4 && Math.min(each.y1, blob.y1) - Math.max(each.y0, blob.y0) > gap * 0.5)
+	);
+	const uppers = blobs.filter((blob) => blob.upper && !blob.lower && !letters.includes(blob));
+	const lowers = blobs.filter((blob) => blob.lower && !blob.upper && !letters.includes(blob));
+	for (const blob of uppers) for (const point of blob.points) found.upper.push(point);
+	for (const blob of lowers) for (const point of blob.points) found.lower.push(point);
+	// Notes of both staves that touch: each pixel to the staff it is nearer to.
+	for (const blob of blobs.filter((each) => each.upper && each.lower))
+		for (const point of blob.points) {
+			const x = point % width;
+			const y = (point - x) / width;
+			(y - from[x - left] < to[x - left] - y ? found.upper : found.lower).push(point);
+		}
+	for (const word of words([...free, ...letters], gap)) {
+		const toUpper = above ? Math.min(...word.map((blob) => Math.min(blob.y0 - from[blob.x0 - left], ...uppers.map((each) => apart(blob, each))))) : Infinity;
+		const toLower = below ? Math.min(...word.map((blob) => Math.min(to[blob.x0 - left] - blob.y1, ...lowers.map((each) => apart(blob, each))))) : Infinity;
+		const side = toUpper <= toLower ? 'upper' : 'lower';
+		const box = around(word);
+		if (Math.max(box.x1 - box.x0, box.y1 - box.y0) >= gap * SMALL) found.free.push({ word, box, side });
+		else for (const blob of word) for (const point of blob.points) found[side].push(point);
+	}
+	return found;
+}
+
+/** The points as a piece of the page, with everything around them left out. */
+function cutOf(points: Iterable<number>, page: Bits, box: { x0: number; x1: number; y0: number; y1: number }): Cut {
+	const [x, y] = [Math.max(0, Math.floor(box.x0)), Math.max(0, Math.floor(box.y0))];
+	const width = Math.min(page.width, Math.ceil(box.x1)) - x;
+	const height = Math.min(page.height, Math.ceil(box.y1)) - y;
+	const mask = new Uint8Array(width * height);
+	for (const point of points) {
+		const px = (point % page.width) - x;
+		const py = Math.floor(point / page.width) - y;
+		if (px >= 0 && py >= 0 && px < width && py < height) mask[py * width + px] = 1;
+	}
+	return { x, y, width, height, mask };
+}
+
+/** Whether a line runs from the staff's top line to its bottom line here. */
+function crossed({ bits, width }: Bits, staff: StaffShape, x: number): boolean {
+	const from = Math.round(topAt(staff, x));
+	const to = Math.round(bottomAt(staff, x));
+	let inked = 0;
+	for (let y = from; y <= to; y++) if (bits[y * width + x - 1] || bits[y * width + x] || bits[y * width + x + 1]) inked++;
+	return inked >= (to - from) * 0.95;
+}
+
+/** The barlines of a system: lines across nearly all of its staves at once, which no stem or chord is. Without the one it begins with. */
+export function barlines(page: Bits, system: StaffShape[]): number[] {
+	const left = Math.round(Math.max(...system.map((staff) => staff.left)));
+	const { gap } = system[0];
+	const right = Math.round(Math.min(...system.map((staff) => staff.right)));
+	const needed = system.length < 5 ? system.length : Math.ceil(system.length * 0.8);
+	const found: number[] = [];
+	let last = -Infinity;
+	for (let x = Math.round(left + gap * 3); x < Math.min(page.width - 1, right + gap * 0.5); x++) {
+		let lines = 0;
+		for (const staff of system) if (crossed(page, staff, Math.min(x, page.width - 2))) lines++;
+		if (lines < needed) continue;
+		// The two lines of a double bar are one.
+		if (x - last > gap * 1.5) found.push(x);
+		else found[found.length - 1] = x;
+		last = x;
+	}
+	return found;
+}
+
+/**
+ * Where clef and key end, in gaps from the staff's left. After the clef comes a tight group of
+ * signs between two and three and a bit gaps high, the key, or a note, which is not part of it.
+ */
+function keyEnd({ bits, width }: Bits, staff: StaffShape, left: number): number {
+	const { gap } = staff;
+	/** From the topmost to the lowest ink at a point, staff lines left out. */
+	const tall = (x: number) => {
+		const [top, bottom] = [topAt(staff, x), bottomAt(staff, x)];
+		let first = Infinity;
+		let last = -Infinity;
+		for (let y = Math.max(0, Math.round(top - gap * 1.6)); y <= bottom + gap; y++) {
+			const line = Math.round((y - top) / gap);
+			if (line >= 0 && line <= 4 && Math.abs(y - top - line * gap) <= Math.max(1.5, gap * 0.22)) continue;
+			if (!bits[y * width + x]) continue;
+			first = Math.min(first, y);
+			last = y;
+		}
+		return last - first;
+	};
+	const inked = (x: number) => tall(x) >= gap * 0.15;
+	const end = left + gap * 14;
+	let x = Math.round(left + gap * 2);
+	const skip = (while_: (x: number) => boolean) => {
+		while (x < end && while_(x)) x++;
+	};
+	// To the end of the clef: ink with no more than the space before a bass clef's dots in it.
+	let clef = x;
+	for (; x < left + gap * 5 && x - clef < gap * 0.35; x++) if (inked(x)) clef = x;
+	skip((at) => !inked(at));
+	let key = clef;
+	if (x - clef <= gap * 1.9) {
+		const start = x;
+		let highest = 0;
+		let last = x;
+		for (; x < end && x - last < gap * 0.7; x++) {
+			const height = tall(x);
+			if (height < gap * 0.15) continue;
+			last = x;
+			highest = Math.max(highest, height);
+		}
+		if (highest >= gap * 1.7 && highest <= gap * 3.3 && last - start <= gap * 8.5) key = last;
+	}
+	return (key - left) / gap + 0.35;
+}
+
+/**
+ * The keys of all lines of a part, put right by each other: what one line alone shows is more
+ * likely a rest that looked like a sharp than a new key, which would stay for the next line.
+ */
+export function settledKeys(keys: number[]): number[] {
+	const same = (a: number | undefined, b: number | undefined) => a !== undefined && b !== undefined && Math.abs(a - b) < 0.5;
+	const settled = keys.map((key, i) => same(key, keys[i - 1]) || same(key, keys[i + 1]));
+	if (!settled.some(Boolean)) return keys.map(() => Math.min(...keys));
+	return keys.map((key, i) => {
+		for (let away = 0; away < keys.length; away++) for (const at of [i - away, i + away]) if (settled[at]) return keys[at];
+		return key;
+	});
+}
+
+/** The line a system begins with: brackets left of it belong to the score only. */
+function systemLine(page: Bits, system: StaffShape[], staff: StaffShape): number {
+	const { gap, left } = staff;
+	const needed = Math.max(2, Math.ceil(system.length * 0.8));
+	let found = left;
+	if (system.length > 1)
+		for (let x = Math.max(1, Math.round(left)); x < left + gap * 2.5; x++) {
+			if (system.filter((each) => crossed(page, each, x)).length >= needed) found = x;
+		}
+	// The line itself, not only its right edge.
+	return Math.max(1, Math.round(found - gap * 0.3));
+}
+
+/**
+ * Staff `index` of `system` cut out. `before` and `after`: the staves next to the system on the
+ * page, if any, so nothing of theirs comes along.
+ */
+export function cutStaff(page: Bits, system: StaffShape[], index: number, before: StaffShape | null = null, after: StaffShape | null = null): StaffCut {
+	const staff = system[index];
+	const { gap } = staff;
+	const left = systemLine(page, system, staff);
+	const right = Math.min(page.width - 1, Math.round(staff.right + gap * 0.4));
+	const over = zone(page, system[index - 1] ?? before, staff, left, right);
+	const under = zone(page, staff, system[index + 1] ?? after, left, right);
+
+	const points: number[] = [...over.lower, ...under.upper];
+	const line = Math.max(1, gap * 0.18);
+	for (let x = left; x < right; x++)
+		for (let y = Math.max(0, Math.round(topAt(staff, x) - line)); y < Math.min(page.height, Math.round(bottomAt(staff, x) + line)); y++) if (page.bits[y * page.width + x]) points.push(y * page.width + x);
+	let y0 = Infinity;
+	let y1 = -Infinity;
+	for (const point of points) {
+		const y = Math.floor(point / page.width);
+		if (y < y0) y0 = y;
+		if (y > y1) y1 = y;
+	}
+	const pieceOf = (word: Blob[], box: Box): Cut =>
+		cutOf(
+			word.flatMap((blob) => blob.points),
+			page,
+			{ x0: box.x0, x1: box.x1 + 1, y0: box.y0, y1: box.y1 + 1 }
+		);
+	return {
+		...cutOf(points, page, { x0: left, x1: right, y0, y1: y1 + 1 }),
+		gap,
+		key: keyEnd(page, staff, left),
+		bars: barlines(page, system).map((x) => x - left),
+		loose: [
+			...over.free.map(({ word, box, side }) => ({ ...pieceOf(word, box), kept: side === 'lower', above: false })),
+			...under.free.map(({ word, box, side }) => ({ ...pieceOf(word, box), kept: side === 'upper', above: false })),
+			...(index ? aboveOf(zone(page, before, system[0], Math.max(1, Math.round(left - gap * 3)), right), system[0]).map(({ word, box }) => ({ ...pieceOf(word, box), kept: true, above: true })) : [])
+		]
+	};
+}
+
+/** From above the top staff: words, letters and numbers, not the top instrument's own dots and slurs. */
+function aboveOf({ free }: Zone, top: StaffShape) {
+	const { gap } = top;
+	return words(
+		free.filter(({ side }) => side === 'lower').flatMap(({ word }) => word),
+		gap,
+		2.5
+	)
+		.map((word) => ({ word, box: around(word) }))
+		.filter(({ word, box }) => {
+			const line = topAt(top, box.x0);
+			return box.y1 - box.y0 >= gap && box.y0 < line - gap * 1.3 && box.y1 > line - gap * REACH * 0.95 && !word.some((blob) => blob.x1 - blob.x0 > gap * 8);
+		});
+}

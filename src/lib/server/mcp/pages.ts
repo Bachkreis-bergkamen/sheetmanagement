@@ -40,6 +40,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/stuecke/[id]/bearbeiten': 'Edit a piece’s details in the archive.',
 	'/stuecke/[id]/noten': 'A piece’s sheet music for organisers: its files in Drive, what is to scan, who plays which part instead of their own.',
 	'/stuecke/[id]/stimmensatz': 'A set of parts of one piece for an orchestra.',
+	'/stuecke/[id]/aus-partitur': 'Cut a missing part out of a piece’s score into a PDF; only works in the browser.',
 	'/stuecke/angaben': 'Pieces with gaps in their details, to fill in.',
 	'/stuecke/angaben/pruefen': 'Pieces with gaps in their details one after another, with suggestions looked up online to confirm.',
 	'/stuecke/angaben/titelseiten': 'Pieces whose composer or arranger is to be read from their notes, and where the notes differ from the archive; drawing the title pages only works in the browser.',

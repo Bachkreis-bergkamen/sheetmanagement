@@ -17,9 +17,14 @@
 <PieceEditTabs piece={data.piece} current="noten" />
 <header class="head">
 	<h1>{title}</h1>
-	{#if data.piece.folderUrl}
-		<a class="btn ghost small" href={data.piece.folderUrl} target="_blank" rel="noopener noreferrer nofollow"><Icon name="folder" size={16} />{t.piece.folder}</a>
-	{/if}
+	<div class="links">
+		{#if data.cutsParts}
+			<a class="btn ghost small" href="/stuecke/{encodeURIComponent(data.piece.id)}/aus-partitur"><Icon name="parts" size={16} />{t.fromScore.link}</a>
+		{/if}
+		{#if data.piece.folderUrl}
+			<a class="btn ghost small" href={data.piece.folderUrl} target="_blank" rel="noopener noreferrer nofollow"><Icon name="folder" size={16} />{t.piece.folder}</a>
+		{/if}
+	</div>
 </header>
 
 <!-- What is missing first, then the files, then the exceptions of who plays what. -->
@@ -51,6 +56,12 @@
 
 	h1 {
 		margin: 0;
+	}
+
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 
 	#zuteilung {

@@ -6,6 +6,7 @@ import { commonInstruments, playableInstruments } from '#lib/music/my-parts.ts';
 import { partBoard } from '#lib/music/part-board.ts';
 import { isGap, priorityRank } from '#lib/repertoire/missing-parts.ts';
 import { folderUrl } from '#lib/server/catalog.ts';
+import { scoresOf } from '#lib/server/from-score.ts';
 import { getLibrary, type LibraryPiece } from '#lib/server/library.ts';
 import { assignmentEditor } from '#lib/server/part-assignments.ts';
 import { folderTools } from '#lib/server/piece-folder.ts';
@@ -36,6 +37,8 @@ export async function manageView(locals: App.Locals, id: string, url: URL) {
 		// The Stimmen board: the Besetzung row by row with the files that fill it.
 		board: detail && rights.has('archiv.bearbeiten') ? partBoard(detail.parts, sheet?.instrumentation, music) : null,
 		canEditBesetzung: rights.has('stuecke.bearbeiten'),
+		/** A missing part can be cut out of the score. */
+		cutsParts: rights.has('stuecke.bearbeiten') && scoresOf(detail?.parts ?? []).length > 0,
 		instruments: playableInstruments(config),
 		common: commonInstruments(config),
 		scans,

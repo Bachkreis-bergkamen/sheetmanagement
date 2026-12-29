@@ -103,12 +103,14 @@ function follow(strips: Piece[][], stripWidth: number): Staff[] {
 		.map(({ pieces, last }) => ({ pieces, left: [...pieces.keys()][0] * stripWidth, right: (last + 1) * stripWidth }));
 }
 
-/** The staff's true ends: outwards from the strips it was found in, as long as its lines go on. */
+/** The staff's true ends: outwards through the strips it was found in, as long as its lines go on. */
 function reach(bits: Uint8Array, width: number, height: number, staff: Staff, by: 1 | -1): number {
+	const stripWidth = Math.floor(width / STRIPS);
 	const strips = [...staff.pieces.keys()];
 	const { top, gap } = staff.pieces.get(by < 0 ? strips[0] : strips[strips.length - 1])!;
 	const slack = Math.max(1, Math.round(gap / 4));
-	let x = by < 0 ? staff.left : staff.right - 1;
+	// From the inner end of its outermost strip: the staff may begin in the middle of that one.
+	let x = by < 0 ? Math.min(width, (strips[0] + 1) * stripWidth) - 1 : strips[strips.length - 1] * stripWidth;
 	let missed = 0;
 	for (let at = x; at >= 0 && at < width && missed <= gap; at += by) {
 		let lines = 0;
@@ -151,10 +153,19 @@ function joined(bits: Uint8Array, width: number, above: Staff, below: Staff): bo
 	return false;
 }
 
-/** The lines of music on a page, from the top; none when it holds no staves (a cover, text). */
-export function musicLines({ width, height, xs, ys }: Ink): MusicLine[] {
-	const bits = new Uint8Array(width * height);
-	for (let i = 0; i < xs.length; i++) bits[ys[i] * width + xs[i]] = 1;
+/** One staff as it lies on its page, in pixels: its outer lines at the middle of each strip across the page. */
+export interface StaffShape {
+	left: number;
+	right: number;
+	/** Between two of its lines. */
+	gap: number;
+	tops: number[];
+	bottoms: number[];
+	stripWidth: number;
+}
+
+/** The staves of a page, from the top, in the systems a line at their left joins them to. */
+function foundSystems(bits: Uint8Array, width: number, height: number): Staff[][] {
 	const stripWidth = Math.floor(width / STRIPS);
 	const strips = Array.from({ length: STRIPS }, (_, i) => stavesIn(filledRows(bits, width, height, i * stripWidth, (i + 1) * stripWidth), height));
 	const staves = follow(strips, stripWidth)
@@ -167,7 +178,34 @@ export function musicLines({ width, height, xs, ys }: Ink): MusicLine[] {
 		if (system && joined(bits, width, system[system.length - 1], staff)) system.push(staff);
 		else systems.push([staff]);
 	}
-	return systems.map((system) => {
+	return systems;
+}
+
+export function bitsOf({ width, height, xs, ys }: Ink): Uint8Array {
+	const bits = new Uint8Array(width * height);
+	for (let i = 0; i < xs.length; i++) bits[ys[i] * width + xs[i]] = 1;
+	return bits;
+}
+
+/** Every staff of a page with its shape, system by system: for cutting a part out of a score. */
+export function staffSystems(ink: Ink): StaffShape[][] {
+	const stripWidth = Math.floor(ink.width / STRIPS);
+	return foundSystems(bitsOf(ink), ink.width, ink.height).map((system) =>
+		system.map((staff) => {
+			const strips = [...staff.pieces.keys()].sort((a, b) => a - b);
+			// A strip where notes hid the staff takes the nearest one's lines.
+			const at = (strip: number) => staff.pieces.get(strips.reduce((best, each) => (Math.abs(each - strip) < Math.abs(best - strip) ? each : best)))!;
+			const pieces = Array.from({ length: STRIPS }, (_, strip) => at(strip));
+			const gaps = [...staff.pieces.values()].map((piece) => piece.gap).sort((a, b) => a - b);
+			return { left: staff.left, right: staff.right, gap: gaps[gaps.length >> 1], tops: pieces.map((piece) => piece.top), bottoms: pieces.map((piece) => piece.bottom), stripWidth };
+		})
+	);
+}
+
+/** The lines of music on a page, from the top; none when it holds no staves (a cover, text). */
+export function musicLines(ink: Ink): MusicLine[] {
+	const { width, height } = ink;
+	return foundSystems(bitsOf(ink), width, height).map((system) => {
 		const gap = gapOf(system[0]);
 		const left = Math.min(...system.map((staff) => staff.left));
 		const right = Math.max(...system.map((staff) => staff.right));

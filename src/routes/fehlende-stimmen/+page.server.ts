@@ -4,6 +4,7 @@ import * as t from '#lib/i18n/texts.ts';
 import { isActiveReport } from '#lib/feedback/feedback.ts';
 import { requireRight } from '#lib/server/auth/index.ts';
 import { fileUrl } from '#lib/server/catalog.ts';
+import { scoresOf } from '#lib/server/from-score.ts';
 import { getLibrary } from '#lib/server/library.ts';
 import { confirmPartHint, dismissPartHint, getPartHints } from '#lib/server/part-checks.ts';
 import { driveWriteEnabled } from '#lib/server/services.ts';
@@ -23,10 +24,7 @@ import type { Actions, PageServerLoad } from './$types';
 const RIGHT = 'stuecke.bearbeiten';
 
 /** The score to read a piece's Besetzung from: the full score before a reduction. */
-const scoreOf = (parts: Part[]) =>
-	parts
-		.filter((part) => part.kind === 'partitur' && part.mimeType === 'application/pdf' && part.status === 'ok')
-		.sort((a, b) => Number(!a.instruments.includes('Partitur')) - Number(!b.instruments.includes('Partitur')))[0];
+const scoreOf = (parts: Part[]) => scoresOf(parts)[0];
 
 /**
  * Every gap in the archive in one list, generated from the file names (FEHLT, LEER,
@@ -103,7 +101,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			const rank = Math.min(priorityRank(undefined), ...gaps.filter((gap) => !gap.done).map((gap) => priorityRank(gap.priority)));
 			// IMSLP (#198): only where looking can help, not for film music, pop or arrangements.
 			const imslp = canMark && gaps.length > 0 && mayBeOnImslp({ composer: piece.composer, genre: piece.sheet?.genre, arranger: piece.sheet?.arranger });
-			return { id: piece.id, title: piece.title, composer: piece.composer, programs: piece.programs, gaps, reports, hints, unscored, rank, imslp };
+			return { id: piece.id, title: piece.title, composer: piece.composer, programs: piece.programs, gaps, reports, hints, unscored, rank, imslp, hasScore: canMark && !!scoreOf(piece.detail?.parts ?? []) };
 		})
 		.filter((piece) => piece.gaps.length || piece.reports.length || piece.hints.length || piece.unscored.length)
 		.sort((a, b) => a.rank - b.rank);
