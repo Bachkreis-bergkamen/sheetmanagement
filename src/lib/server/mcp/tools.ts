@@ -17,6 +17,7 @@ import type { Scope } from '../oauth/oauth.ts';
 import { fillGaps, GAP_FIELDS, listGaps, MAX_FILLED, MAX_SEARCHED, searchRecordings, USUAL_GAPS } from './piece-gaps.ts';
 import { listHistory, MAX_PROGRAMME, MAX_SAVED, saveConcerts, saveTrips, type ConcertEntry, type TripEntry } from './history.ts';
 import { nextSheets, proposeSplits, splitsEnabled, type SplitEntry } from '../part-splits.ts';
+import { MAX_REMARK, nextTitlePages, saveTitlePages, titlePagesEnabled, type TitleEntry } from '../title-pages.ts';
 import { MAX_SPLIT_PARTS } from '#lib/music/board/split-proposal.ts';
 import { appPath, PageError, pagesFor, readPage, submitForm, type FieldValue } from './pages.ts';
 
@@ -797,7 +798,67 @@ const proposeSplitsTool: Tool = {
 	}
 };
 
-export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, pieceGaps, findRecordingsTool, history, splitSheets, answerDate, logPractice, submitFormTool, fillPiecesTool, saveConcertsTool, saveTripsTool, proposeSplitsTool];
+// ---------------------------------------------------------------- title pages
+
+const titlePagesTool: Tool = {
+	name: 'title_pages',
+	title: 'Title pages to read',
+	description:
+		'The next pieces that miss a composer or arranger but have notes in the archive, up to 8, each with what is known and one picture: on the left the top of a part’s first page and of the score’s second page, on the right the score’s whole first page (what a piece doesn’t have is left out). Send what they print with save_title_pages, then call this again until "left" is 0 and no pieces come. "notPrepared" pieces first need their pictures drawn: the member does that on /stuecke/angaben/titelseiten in the browser.',
+	inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+	scope: 'read',
+	right: 'stuecke.bearbeiten',
+	async run(_args, context) {
+		if (!titlePagesEnabled()) throw new ToolError('This app has no storage for the pictures.');
+		const { left, notPrepared, pieces } = await nextTitlePages();
+		const value = { pieces: pieces.length, left, ...(notPrepared ? { notPrepared } : {}), url: `${context.origin}/stuecke/angaben/titelseiten` };
+		return new WithPictures(value, pieces.flatMap(({ about, picture }) => (picture ? [{ about, type: picture.type, data: base64(picture.bytes) }] : [])));
+	}
+};
+
+const saveTitlePagesTool: Tool = {
+	name: 'save_title_pages',
+	title: 'Save what title pages print',
+	description:
+		'Saves what you read on the pictures from title_pages. Only empty fields are filled, and each call is one step that can be undone on /stuecke/komponisten. Send every piece you were shown, also with nothing but its title when the notes add nothing (an original has no arranger): it isn’t asked about again. Ask the member before the first call; their yes may cover a whole run.',
+	inputSchema: {
+		type: 'object',
+		properties: {
+			pieces: {
+				type: 'array',
+				minItems: 1,
+				maxItems: 20,
+				items: {
+					type: 'object',
+					properties: {
+						piece: { type: 'string', description: 'Title (or id) from title_pages.' },
+						composer: { type: 'string', description: 'Full names, several with commas.' },
+						arranger: { type: 'string', description: 'Only the name, without "arr." or "bearb. von"; several with commas.' },
+						publisher: { type: 'string' },
+						subtitle: { type: 'string' },
+						remark: { type: 'string', maxLength: MAX_REMARK, description: 'Where the notes contradict what is known, e.g. another composer. For the member, German, one short sentence.' }
+					},
+					required: ['piece'],
+					additionalProperties: false
+				}
+			}
+		},
+		required: ['pieces'],
+		additionalProperties: false
+	},
+	scope: 'write',
+	right: 'stuecke.bearbeiten',
+	async run(args, context) {
+		if (!titlePagesEnabled()) throw new ToolError('This app has no storage for the pictures.');
+		const pieces = entriesOf<TitleEntry>(args, 'pieces', { piece: 'string', composer: 'string', arranger: 'string', publisher: 'string', subtitle: 'string', remark: 'string' }, 20);
+		if (pieces.some(({ piece }) => !piece)) throw new ToolError('Each entry of "pieces" needs "piece", its title.');
+		const result = await saved(() => saveTitlePages(pieces));
+		if ('problem' in result) throw new ToolError(`Nothing was saved: ${result.problem}`);
+		return { ...result, url: `${context.origin}/stuecke/angaben/titelseiten` };
+	}
+};
+
+export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, pieceGaps, findRecordingsTool, titlePagesTool, history, splitSheets, answerDate, logPractice, submitFormTool, fillPiecesTool, saveTitlePagesTool, saveConcertsTool, saveTripsTool, proposeSplitsTool];
 
 /** The tools this member's connection may see: a write tool needs the scope, others a feature or a right. */
 export const toolsFor = (scopes: readonly Scope[], access: Pick<Access, 'rights'>) =>
@@ -812,6 +873,6 @@ export function describe(tool: Tool) {
 		description: tool.description,
 		inputSchema: tool.inputSchema,
 		// submit_form reaches every action, deleting ones too.
-		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date' || ['fill_pieces', 'save_concerts', 'save_trips', 'propose_splits'].includes(tool.name), openWorldHint: false }
+		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date' || ['fill_pieces', 'save_concerts', 'save_trips', 'propose_splits', 'save_title_pages'].includes(tool.name), openWorldHint: false }
 	};
 }

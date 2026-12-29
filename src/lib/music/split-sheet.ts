@@ -23,6 +23,16 @@ export interface SplitSheet {
 
 const blobOf = (canvas: HTMLCanvasElement, type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.6));
 
+/** A small picture of a canvas, which is emptied. */
+export async function smallPicture(canvas: HTMLCanvasElement): Promise<Blob> {
+	// Safari writes no WebP and gives a PNG instead, which is far larger than a JPEG.
+	const webp = await blobOf(canvas, 'image/webp');
+	const image = webp?.type === 'image/webp' ? webp : await blobOf(canvas, 'image/jpeg');
+	canvas.width = canvas.height = 0;
+	if (!image) throw new Error('The browser gave no picture.');
+	return image;
+}
+
 export async function drawSplitSheet(fileId: string): Promise<SplitSheet> {
 	const score = await openScore(fileId);
 	try {
@@ -60,12 +70,7 @@ export async function drawSplitSheet(fileId: string): Promise<SplitSheet> {
 			context.fillText(label, x + CELL - width + 6, y + height - 6);
 		}
 		page.width = page.height = 0;
-		// Safari writes no WebP and gives a PNG instead, which is far larger than a JPEG.
-		const webp = await blobOf(sheet, 'image/webp');
-		const image = webp?.type === 'image/webp' ? webp : await blobOf(sheet, 'image/jpeg');
-		sheet.width = sheet.height = 0;
-		if (!image) throw new Error('The browser gave no picture.');
-		return { pages, image };
+		return { pages, image: await smallPicture(sheet) };
 	} finally {
 		await score.destroy();
 	}

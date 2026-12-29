@@ -42,6 +42,7 @@ export const ABOUT: Partial<Record<RouteId, string>> = {
 	'/stuecke/[id]/stimmensatz': 'A set of parts of one piece for an orchestra.',
 	'/stuecke/angaben': 'Pieces with gaps in their details, to fill in.',
 	'/stuecke/angaben/pruefen': 'Pieces with gaps in their details one after another, with suggestions looked up online to confirm.',
+	'/stuecke/angaben/titelseiten': 'Pieces whose composer or arranger is to be read from their notes, and where the notes differ from the archive; drawing the title pages only works in the browser.',
 	'/stuecke/komponisten': 'One spelling per composer, and suggestions for missing composers and genres; each step can be undone.',
 	'/scan-wunsch': 'Ask the scanning team for a part (?stueck={piece id}) or a whole piece the archive lacks; the member’s wishes so far. Uploading the part itself (PDF or photos) only works in the browser.',
 	'/meldungen': 'Problem reports about pieces and parts: triage, hand to scanning, dismiss.',

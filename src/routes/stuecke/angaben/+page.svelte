@@ -36,6 +36,7 @@
 		<a class="btn ghost" href="/stuecke/{encodeURIComponent(first.id)}/bearbeiten?liste={data.filter}"><Icon name="edit" size={16} />{t.details.start(data.pieces.length)}</a>
 	{/if}
 	<a class="btn ghost" href="/stuecke/komponisten"><Icon name="music" size={16} />{t.composerTidy.link}</a>
+	<a class="btn ghost" href="/stuecke/angaben/titelseiten"><Icon name="file" size={16} />{t.titlePages.title}</a>
 </div>
 
 <nav class="chips" aria-label={t.details.filterLabel}>

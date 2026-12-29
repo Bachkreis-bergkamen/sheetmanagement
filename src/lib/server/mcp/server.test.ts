@@ -85,7 +85,7 @@ describe('the MCP server', () => {
 	it('lists the tools for the pieces’ gaps only with the right to edit pieces', async () => {
 		const editor = { ...access, rights: new Set([...access.rights, 'stuecke.bearbeiten' as const]) };
 		const answer = (await handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { ...context(['read']), locals: { auth: 'on', access: editor } })) as { result: { tools: { name: string }[] } };
-		expect(answer.result.tools.map((each) => each.name).slice(-2)).toEqual(['piece_gaps', 'find_recordings']);
+		expect(answer.result.tools.map((each) => each.name).slice(-3)).toEqual(['piece_gaps', 'find_recordings', 'title_pages']);
 		expect(await call('tools/call', { name: 'fill_pieces', arguments: { pieces: [] } })).toMatchObject({ error: { code: -32602 } });
 	});
 

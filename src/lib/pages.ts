@@ -186,6 +186,9 @@ export const PAGES = {
 	'/stuecke/komponisten': { rights: PIECES },
 	// The same pieces one card at a time, with what Wikidata and IMSLP propose.
 	'/stuecke/angaben/pruefen': { rights: PIECES },
+	// Composer and arranger from the notes: the browser draws the title pages, an assistant reads them.
+	'/stuecke/angaben/titelseiten': { rights: PIECES },
+	'/stuecke/angaben/titelseiten/bild': { rights: PIECES, endpoint: true, apps: false },
 	'/namen': { rights: PIECES, nav: [{ group: 'pflege', label: t.nav.naming, icon: 'text' }] },
 	'/namen/umbenennen': { rights: PIECES, endpoint: true },
 	'/leihmaterial': { feature: 'loans', rights: PIECES, nav: [{ group: 'pflege', label: t.nav.loans, icon: 'loan' }] },
