@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import * as t from '#lib/i18n/texts.ts';
-	import { planPages, type PagePlan } from '#lib/music/scan-fix.ts';
+	import { planPages, wantsEvenMargins, type PagePlan } from '#lib/music/scan-fix.ts';
 	import { openCleaner } from '#lib/music/scan-cleaner.ts';
 	import { drawPlan, scanFile, type ScannedFile } from '#lib/music/scan-reader.ts';
 	import ScanFix from './ScanFix.svelte';
@@ -69,7 +69,7 @@
 				const scan = await scanFile(file.id, cleaner, () => closed);
 				if (closed || !scan) break;
 				onlooked(file.id, scan.wrong);
-				if (scan.wrong.length || scan.dirty) found = [...found, { ...scan, file, even: false, chosen: true }];
+				if (scan.wrong.length || scan.dirty) found = [...found, { ...scan, file, even: wantsEvenMargins(scan.sizes, scan.fixes), chosen: true }];
 			} catch (error) {
 				if (closed) break;
 				console.error('Reading a scan failed:', error);
@@ -120,7 +120,7 @@
 		{#if cleanable.length}
 			<label class="check"><input type="checkbox" checked={cleanable.every((item) => item.fixes.some((fix) => fix.clean))} onchange={(event) => cleanFiles(event.currentTarget.checked)} />{s.cleanAll}</label>
 		{/if}
-		<label class="check"><input type="checkbox" checked={found.every((item) => item.even)} onchange={(event) => change(() => true, { even: event.currentTarget.checked })} />{s.even}</label>
+		<label class="check"><input type="checkbox" checked={found.every((item) => item.even)} indeterminate={found.some((item) => item.even) && !found.every((item) => item.even)} onchange={(event) => change(() => true, { even: event.currentTarget.checked })} />{s.even}</label>
 		<p class="muted small">{s.keepsOld} {s.marksShift}</p>
 	{/if}
 	<div class="actions">

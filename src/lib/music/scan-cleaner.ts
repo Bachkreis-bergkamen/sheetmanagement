@@ -1,5 +1,6 @@
 import type { CleanImage } from './scan-fix.ts';
 import { pictureOf } from './scan-clean.ts';
+import type { Ink } from './scan-look.ts';
 
 /** The browser's side of cleaning scans: hands pages to the worker, one at a time. */
 
@@ -9,6 +10,8 @@ export interface CleanJob {
 	width: number;
 	height: number;
 	pictureWidth: number;
+	/** How wide the page is drawn to be measured. */
+	lookWidth: number;
 }
 
 interface Pixels {
@@ -20,7 +23,7 @@ interface Pixels {
 export interface CleanAnswer {
 	id: number;
 	/** Missing for a page in colour. */
-	page?: CleanImage & { dirty: boolean; picture: Pixels };
+	page?: CleanImage & { dirty: boolean; ink: Ink; picture: Pixels };
 	error?: string;
 }
 
@@ -28,6 +31,8 @@ export interface CleanAnswer {
 export interface CleanedPage extends CleanImage {
 	/** Whether it needed it. */
 	dirty: boolean;
+	/** What is left on it, to measure. */
+	ink: Ink;
 	picture: HTMLCanvasElement;
 }
 
@@ -44,7 +49,7 @@ export function openCleaner() {
 	const worker = new Worker(new URL('./scan-clean.worker.ts', import.meta.url), { type: 'module' });
 	let jobs = 0;
 	return {
-		clean(rgba: Uint8ClampedArray<ArrayBuffer>, width: number, height: number, pictureWidth: number): Promise<CleanedPage | null> {
+		clean(rgba: Uint8ClampedArray<ArrayBuffer>, width: number, height: number, pictureWidth: number, lookWidth: number): Promise<CleanedPage | null> {
 			const id = ++jobs;
 			return new Promise((resolve, reject) => {
 				const listening = new AbortController();
@@ -67,7 +72,7 @@ export function openCleaner() {
 					},
 					{ signal }
 				);
-				const job: CleanJob = { id, rgba, width, height, pictureWidth };
+				const job: CleanJob = { id, rgba, width, height, pictureWidth, lookWidth };
 				worker.postMessage(job, [rgba.buffer]);
 			});
 		},

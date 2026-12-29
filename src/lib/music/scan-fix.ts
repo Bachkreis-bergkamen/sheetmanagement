@@ -23,6 +23,8 @@ export interface PageFix {
 	angle: number;
 	/** Where the music is on the page turned like this; only needed for even margins. */
 	box?: Box | null;
+	/** The frame drawn by hand on the page turned like this: what lies outside is cut away. */
+	crop?: Box | null;
 	/** Put in place of the scan. */
 	clean?: CleanImage | null;
 }
@@ -37,6 +39,8 @@ export interface PagePlan {
 	matrix: Matrix;
 	/** Whether the page changes at all; one that doesn't is copied as it is. */
 	changed: boolean;
+	/** On a page larger than the frame drawn by hand: only this part shows the scan. In points, y down. */
+	clip?: { x: number; y: number; width: number; height: number } | null;
 	clean?: CleanImage | null;
 }
 
@@ -56,6 +60,10 @@ export const combine = (one: Matrix, two: Matrix): Matrix => [
 ];
 
 const turned = ({ width, height }: Size, turn: Turn): Size => (turn % 180 ? { width: height, height: width } : { width, height });
+
+/** A frame on a page that is turned once more. */
+export const turnBox = ({ left, top, right, bottom }: Box, by: 90 | 270): Box =>
+	by === 90 ? { left: 1 - bottom, top: left, right: 1 - top, bottom: right } : { left: top, top: 1 - right, right: bottom, bottom: 1 - left };
 
 const TURNS: Record<Turn, (size: Size) => Matrix> = {
 	0: () => [1, 0, 0, 1, 0, 0],
@@ -81,7 +89,11 @@ export function commonScale(sizes: Size[], fixes: PageFix[]): number {
 	return room.length ? Math.min(MOST_SCALE, Math.max(LEAST_SCALE, Math.min(...room))) : 1;
 }
 
-/** The pages as they will be. With `even`, the music is made as large as fits on all of them and put in the middle. */
+/**
+ * The pages as they will be. With `even`, the music is made as large as fits on all of them and put in
+ * the middle. A page cut by hand becomes as small as its frame; with `even` it keeps its size, as the
+ * others do, and only the frame shows on it.
+ */
 export function planPages(sizes: Size[], fixes: PageFix[], even: boolean): PagePlan[] {
 	const scale = even ? commonScale(sizes, fixes) : 1;
 	return fixes.map((fix, i) => {
@@ -90,6 +102,10 @@ export function planPages(sizes: Size[], fixes: PageFix[], even: boolean): PageP
 		const [x, y] = [width / 2, height / 2];
 		let matrix = combine(TURNS[fix.turn](sizes[i]), [cos, sin, -sin, cos, x - x * cos + y * sin, y - x * sin - y * cos]);
 		let moved = false;
+		const { crop } = fix;
+		const frame = crop && { x: crop.left * width, y: crop.top * height, width: (crop.right - crop.left) * width, height: (crop.bottom - crop.top) * height };
+		if (frame && !even) return { width: frame.width, height: frame.height, matrix: combine(matrix, [1, 0, 0, 1, -frame.x, -frame.y]), changed: true, clean: fix.clean };
+		let clip = frame;
 		if (even && fix.box) {
 			const margin = MARGIN * Math.min(width, height);
 			const { left, right, top, bottom } = fix.box;
@@ -99,9 +115,12 @@ export function planPages(sizes: Size[], fixes: PageFix[], even: boolean): PageP
 			const across = width / 2 - ((left + right) / 2) * width * scale;
 			const down = toTop - top * height * scale;
 			moved = Math.abs(scale - 1) > 0.005 || Math.abs(across) > 1 || Math.abs(down) > 1;
-			if (moved) matrix = combine(matrix, [scale, 0, 0, scale, across, down]);
+			if (moved) {
+				matrix = combine(matrix, [scale, 0, 0, scale, across, down]);
+				clip = frame && { x: frame.x * scale + across, y: frame.y * scale + down, width: frame.width * scale, height: frame.height * scale };
+			}
 		}
-		return { width, height, matrix, changed: moved || fix.turn !== 0 || fix.angle !== 0 || !!fix.clean, clean: fix.clean };
+		return { width, height, matrix, changed: moved || fix.turn !== 0 || fix.angle !== 0 || !!frame || !!fix.clean, clip, clean: fix.clean };
 	});
 }
 
@@ -147,7 +166,7 @@ async function drawClean(page: PDFPage, { width, height, data }: CleanImage, { m
 
 /** The new PDF. Pages that stay as they are are copied; the others are placed on new pages, cut at the edges of the old one. */
 export async function fixPdf(source: PDFDocument, plans: PagePlan[]): Promise<Uint8Array> {
-	const { PDFDocument: Pdf } = await import('@cantoo/pdf-lib');
+	const { PDFDocument: Pdf, clip, endPath, popGraphicsState, pushGraphicsState, rectangle } = await import('@cantoo/pdf-lib');
 	const doc = await Pdf.create();
 	const pages = source.getPages();
 	const moving = plans.flatMap((plan, i) => (plan.changed && !plan.clean ? [i] : []));
@@ -167,8 +186,10 @@ export async function fixPdf(source: PDFDocument, plans: PagePlan[]): Promise<Ui
 		}
 		const page = doc.addPage([plan.width, plan.height]);
 		const { width, height } = boxes[i];
+		if (plan.clip) page.pushOperators(pushGraphicsState(), rectangle(plan.clip.x, plan.height - plan.clip.y - plan.clip.height, plan.clip.width, plan.clip.height), clip(), endPath());
 		if (plan.clean) await drawClean(page, plan.clean, plan, rotation(i) % 180 ? { width: height, height: width } : { width, height });
 		else page.drawPage(placed[moving.indexOf(i)], { x: 0, y: 0, xScale: 1, yScale: 1 });
+		if (plan.clip) page.pushOperators(popGraphicsState());
 	}
 	return doc.save();
 }

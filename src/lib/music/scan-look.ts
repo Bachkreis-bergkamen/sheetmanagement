@@ -35,6 +35,8 @@ export interface Box {
 
 /** Scans lie at most this crooked; more is a photo or a drawing. */
 export const MAX_ANGLE = 6;
+/** By hand a page can be turned further, for the few that lie worse. */
+export const MAX_HAND_ANGLE = 15;
 /** Less than this nobody sees, and turning a page for it isn't worth it. */
 export const MIN_ANGLE = 0.3;
 /** More ink than this is a photo or a black page, not music. */
@@ -195,6 +197,20 @@ export function placer(width: number, height: number, turn: Turn, angle: number)
 		const [dx, dy] = [u - w / 2, v - h / 2];
 		return [w / 2 + dx * cos - dy * sin, h / 2 + dx * sin + dy * cos];
 	};
+}
+
+/**
+ * Only the ink inside a frame on the page turned like this. What lies around the paper, such as a
+ * table, a shadow or half of the next page, can hide the staves from `lookAt`.
+ */
+export function inkWithin(ink: Ink, turn: Turn, angle: number, { left, top, right, bottom }: Box): Ink {
+	const [width, height] = turn % 180 ? [ink.height, ink.width] : [ink.width, ink.height];
+	const place = placer(ink.width, ink.height, turn, angle);
+	const inside = Array.from(ink.xs.keys()).filter((i) => {
+		const [x, y] = place(ink.xs[i], ink.ys[i]);
+		return x >= left * width && x <= right * width && y >= top * height && y <= bottom * height;
+	});
+	return { ...ink, xs: Uint16Array.from(inside, (i) => ink.xs[i]), ys: Uint16Array.from(inside, (i) => ink.ys[i]) };
 }
 
 /** Pixels to a cell, when looking for where the music is; dust fills one or two cells. */

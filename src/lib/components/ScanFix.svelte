@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import * as t from '#lib/i18n/texts.ts';
-	import { planPages, suggestFix, wantsEvenMargins, type PageFix } from '#lib/music/scan-fix.ts';
+	import { planPages, suggestFix, turnBox, wantsEvenMargins, type PageFix } from '#lib/music/scan-fix.ts';
 	import { openCleaner, type Cleaner } from '#lib/music/scan-cleaner.ts';
-	import { contentBox, MAX_ANGLE, type Box, type Turn } from '#lib/music/scan-look.ts';
+	import { contentBox, inkWithin, MAX_HAND_ANGLE, type Box, type Turn } from '#lib/music/scan-look.ts';
 	import { drawPlan, scanPage, straightPdf, type ScannedPage } from '#lib/music/scan-reader.ts';
 	import { openScore, type OpenScore } from '#lib/music/score-reader.ts';
 	import Icon from './Icon.svelte';
 	import ScanCompare from './ScanCompare.svelte';
+	import ScanCrop from './ScanCrop.svelte';
 
 	/**
 	 * Straightens and cleans a scanned part (#455): every page measured in the browser, the suggestion shown
@@ -37,24 +38,26 @@
 
 	/** The measured pages don't change; only what is to be done with them does. */
 	let pages = $state.raw<ScannedPage[]>([]);
-	let fixes = $state<{ turn: Turn; angle: number; clean: boolean }[]>([]);
+	let fixes = $state<{ turn: Turn; angle: number; clean: boolean; crop: Box | null }[]>([]);
 	let even = $state(false);
 	let measuring = $state('');
 	let saving = $state(false);
 	let problem = $state('');
 	/** The page being looked at closely. */
 	let comparing = $state<number | null>(null);
+	/** The page being cut by hand. */
+	let cropping = $state<number | null>(null);
 
 	const sizes = $derived(pages.map((page) => page.size));
 	/** Where each page's music was found last: moving one page's slider doesn't look at all the others again. */
 	const boxes = new WeakMap<ScannedPage, { key: string; box: Box | null }>();
-	function boxOf(page: ScannedPage, turn: Turn, angle: number): Box | null {
-		const key = `${turn} ${angle}`;
+	function boxOf(page: ScannedPage, { turn, angle, crop }: { turn: Turn; angle: number; crop: Box | null }): Box | null {
+		const key = JSON.stringify([turn, angle, crop]);
 		let known = boxes.get(page);
-		if (known?.key !== key) boxes.set(page, (known = { key, box: contentBox(page.ink, turn, angle) }));
+		if (known?.key !== key) boxes.set(page, (known = { key, box: contentBox(crop ? inkWithin(page.ink, turn, angle, crop) : page.ink, turn, angle) }));
 		return known.box;
 	}
-	const boxed = $derived(fixes.map(({ turn, angle, clean }, i) => ({ turn, angle, box: boxOf(pages[i], turn, angle), clean: clean ? pages[i].clean : null })));
+	const boxed = $derived(fixes.map(({ turn, angle, clean, crop }, i) => ({ turn, angle, crop, box: boxOf(pages[i], { turn, angle, crop }), clean: clean ? pages[i].clean : null })));
 	const plans = $derived(planPages(sizes, boxed, even));
 	const changed = $derived(plans.filter((plan) => plan.changed).length);
 
@@ -62,7 +65,7 @@
 
 	function suggest() {
 		const dirty = pages.some((page) => page.clean?.dirty);
-		fixes = pages.map(({ look, clean }) => ({ ...suggestFix(look), clean: dirty && !!clean }));
+		fixes = pages.map(({ look, clean }) => ({ ...suggestFix(look), clean: dirty && !!clean, crop: null }));
 		even = wantsEvenMargins(sizes, boxed);
 	}
 
@@ -89,7 +92,7 @@
 			if (closed) return;
 			pages = found;
 			if (start?.fixes.length === found.length) {
-				fixes = start.fixes.map(({ turn, angle, clean }, i) => ({ turn, angle, clean: !!clean && !!found[i].clean }));
+				fixes = start.fixes.map(({ turn, angle, clean, crop }, i) => ({ turn, angle, clean: !!clean && !!found[i].clean, crop: crop ?? null }));
 				even = start.even;
 			} else suggest();
 		} catch (error) {
@@ -105,6 +108,8 @@
 
 	const quarter = (i: number, by: 90 | 270) => {
 		fixes[i].turn = ((fixes[i].turn + by) % 360) as Turn;
+		const { crop } = fixes[i];
+		if (crop) fixes[i].crop = turnBox(crop, by);
 	};
 
 	async function save() {
@@ -142,9 +147,10 @@
 						<button type="button" aria-label={s.turnRight(i + 1)} title={s.turnRight(i + 1)} disabled={saving} onclick={() => quarter(i, 90)}><Icon name="refresh" size={14} /></button>
 					</span>
 					<span class="bar">
-						<input type="range" min={-MAX_ANGLE} max={MAX_ANGLE} step="0.05" bind:value={fixes[i].angle} aria-label={s.angle(i + 1)} aria-valuetext={s.degrees(fixes[i].angle)} disabled={saving} />
+						<input type="range" min={-MAX_HAND_ANGLE} max={MAX_HAND_ANGLE} step="0.05" bind:value={fixes[i].angle} aria-label={s.angle(i + 1)} aria-valuetext={s.degrees(fixes[i].angle)} disabled={saving} />
 						<output>{s.degrees(fixes[i].angle)}</output>
 					</span>
+					<button class="btn ghost small" type="button" aria-label={s.cropPage(i + 1)} disabled={saving} onclick={() => (cropping = i)}><Icon name="crop" size={14} />{fixes[i].crop ? s.cropAgain : s.crop}</button>
 					{#if page.clean}<label class="check small"><input type="checkbox" bind:checked={fixes[i].clean} aria-label={s.cleanPage(i + 1)} disabled={saving} />{s.clean}</label>{/if}
 					{#if !page.look.staves}<span class="muted none">{s.noStaves}</span>{/if}
 				</li>
@@ -164,6 +170,21 @@
 		{#if pages.length}<button class="btn ghost" type="button" disabled={saving} onclick={suggest}>{s.reset}</button>{/if}
 	</div>
 </dialog>
+
+{#if cropping !== null && score}
+	{@const i = cropping}
+	<ScanCrop
+		{score}
+		number={i + 1}
+		page={pages[i]}
+		start={fixes[i]}
+		onapply={(choice) => {
+			fixes[i] = { ...fixes[i], ...choice };
+			cropping = null;
+		}}
+		onclose={() => (cropping = null)}
+	/>
+{/if}
 
 {#if comparing !== null && score}
 	{@const page = pages[comparing]}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentBox, inkOf, lookAt, placer, type Turn } from './scan-look.ts';
+import { contentBox, inkOf, inkWithin, lookAt, placer, type Turn } from './scan-look.ts';
 
 const WIDTH = 900;
 const HEIGHT = 1270;
@@ -93,5 +93,24 @@ describe('where the music is', () => {
 
 	it('is nowhere on an empty page', () => {
 		expect(contentBox(page({ staves: 0 }), 0, 0)).toBeNull();
+	});
+});
+
+describe('looking only inside a frame', () => {
+	it('finds the staves that something dark beside them hid', () => {
+		const ink = page({ angle: 2, right: 560 });
+		// Half of a black table beside the paper, more than the edge that is taken off by itself.
+		const xs: number[] = [...ink.xs];
+		const ys: number[] = [...ink.ys];
+		for (let y = 0; y < HEIGHT; y++)
+			for (let x = 600 + Math.round(y / 8); x < WIDTH; x++) {
+				xs.push(x);
+				ys.push(y);
+			}
+		const dark = { ...ink, xs: Uint16Array.from(xs), ys: Uint16Array.from(ys) };
+		expect(lookAt(dark).staves).toBe(false);
+		const look = lookAt(inkWithin(dark, 0, 0, { left: 0, top: 0, right: 0.66, bottom: 1 }));
+		expect(look).toMatchObject({ turn: 0, staves: true });
+		expect(Math.abs(look.angle + 2)).toBeLessThan(0.1);
 	});
 });
