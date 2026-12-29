@@ -99,6 +99,8 @@ export const PAGES = {
 	// Its files, scans and who plays what; each section only for whose rights cover it.
 	'/stuecke/[id]/noten': { rights: ['stuecke.bearbeiten', 'archiv.bearbeiten', 'programme.bearbeiten'] },
 	'/stuecke/[id]/stimmensatz': { rights: PIECES },
+	// A missing part cut out of the score, staff by staff; the browser reads the PDF and makes the new one.
+	'/stuecke/[id]/aus-partitur': { rights: PIECES },
 	'/stuecke/[id]/hochladen': { endpoint: true },
 	// Asking for a scan of a part or piece the archive lacks: onto the scanning team's board.
 	'/scan-wunsch': {},

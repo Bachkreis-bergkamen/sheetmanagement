@@ -65,11 +65,26 @@ export function samplePdf({
 	// Staves: five lines each, 7 pt apart; a score's closer together, its names left of them.
 	const count = staves.length || 9;
 	const gap = staves.length ? Math.min(68, 600 / count) : 68;
+	const apart = staves.length ? 5 : 7;
 	const left = staves.length ? 130 : 56;
 	for (let staff = 0; staff < count; staff++) {
 		const top = 660 - staff * gap;
 		if (staves[staff]) text(56, top - 20, 8, staves[staff]);
-		for (let line = 0; line < 5; line++) lines.push(`${left} ${top - line * 7} m ${width - 56} ${top - line * 7} l S`);
+		for (let line = 0; line < 5; line++) lines.push(`${left} ${top - line * apart} m ${width - 56} ${top - line * apart} l S`);
+	}
+	// A score's staves are one system: joined at the left, with barlines, a clef's worth of ink and some notes.
+	if (staves.length) {
+		const foot = 660 - (count - 1) * gap - 4 * apart;
+		lines.push(`${left} 660 m ${left} ${foot} l S`);
+		for (let staff = 0; staff < count; staff++) {
+			const top = 660 - staff * gap;
+			lines.push(`${left + 5} ${top - 18} 8 16 re f`);
+			for (let bar = 1; bar <= 4; bar++) lines.push(`${left + bar * 102.25} ${top} m ${left + bar * 102.25} ${top - 4 * apart} l S`);
+			for (let note = 0; note < 12; note++) {
+				const [x, y] = [left + 34 + note * 33, top - 20 + ((note * 5 + staff * 3) % 8) * 2.5];
+				lines.push(`${x} ${y - 2} 5.5 4 re f`, `${x + 5.3} ${y} m ${x + 5.3} ${y + 15} l S`);
+			}
+		}
 	}
 	if (specks) lines.push(`q ${width} 0 0 ${height} 0 0 cm /Specks Do Q`);
 	const content = `0.4 w\n${lines.join('\n')}`;

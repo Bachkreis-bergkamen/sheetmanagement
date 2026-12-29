@@ -68,6 +68,16 @@ Eigene Notizen, die Mitglieder schon in die Noten gezeichnet haben, sitzen auf b
 - **Hochgeladene Stimmen** von Mitgliedern stehen in **Meldungen** ganz oben unter **Neu**. **PDF ansehen**, dann **Ins Archiv übernehmen**: Die Datei bekommt den richtigen Namen und liegt im Stückordner, offene Scan-Wünsche dafür sind erledigt. Mit **Ablehnen** wird sie gelöscht; den Grund liest das Mitglied. Vorher sieht sie sonst niemand. Neue Dateien brauchen wie beim Hochladen auf der Stückseite das verbundene Google-Konto (**Einstellungen → Status**). Bei Stücken mit einem Ordner pro Satz geht nur der Scan-Wunsch.
 - **Komponisten & Genres** (über **Viele auf einmal** bei **Angaben ergänzen**) stellt Schreibweisen zusammen, die denselben Komponisten meinen, und schlägt den vollen Namen vor. Ein Klick ändert ihn bei allen Stücken und in den Programmen, und damit auch auf der Website. Darunter stehen Vorschläge für fehlende Komponisten und Genres, einzeln oder alle auf einmal zu übernehmen. Jeden Schritt kannst du 30 Tage lang zurücknehmen.
 
+### Eine Stimme aus der Partitur schneiden
+
+Fehlt eine Einzelstimme, aber die Partitur ist da: Am Stück unter **Noten** (oder bei **Fehlende Stimmen**) auf **Stimme aus der Partitur** gehen.
+
+1. Instrument wählen, Partitur öffnen und im ersten System auf die Zeile des Instruments tippen. Orange markierte Systeme haben weniger Zeilen als die volle Partitur: dort die richtige Zeile antippen, **Passt** oder **Pausiert hier**.
+2. Zeilen durchsehen. Ein Tipp auf ein Zeichen lässt es weg oder nimmt es dazu, **Radieren** wischt alles in einem Rahmen weg. Bei Pausen die Zahl der Takte prüfen.
+3. Zum Prüfen einreichen. Die Stimme liegt dann bei den Meldungen unter „Neu“.
+
+Die App liest keine Noten, sie schneidet sie nur aus. Deshalb transponiert sie nicht, und teilen sich zwei Stimmen eine Zeile (Klarinette 1 und 2), stehen beide in der neuen Stimme. Schlagzeug auf einer einzelnen Linie findet sie nicht.
+
 ### Drucken
 
 **Drucken** beim Stück oder **Stimmensatz** beim Konzert rechnet aus, wie viele Ausdrucke jede Stimme braucht, und macht daraus eine PDF. Spielt jemand eine fremde Stimme, etwa ein Saxophon das Fagott, trägst du das beim Stück unter **Noten** bei **Stimmenzuteilung** ein.

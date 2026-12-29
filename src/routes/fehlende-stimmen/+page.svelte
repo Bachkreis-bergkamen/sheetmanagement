@@ -81,6 +81,7 @@
 						{/if}
 						<!-- Old works only (#198): film music, pop and arrangements aren't on IMSLP. -->
 						{#if piece.imslp}<ImslpLookup pieceId={piece.id} />{/if}
+						{#if piece.hasScore}<a class="btn small ghost" href="/stuecke/{encodeURIComponent(piece.id)}/aus-partitur"><Icon name="parts" size={14} />{t.fromScore.link}</a>{/if}
 					</div>
 					<ul class="gaps">
 						{#each piece.gaps as gap (gap.id)}

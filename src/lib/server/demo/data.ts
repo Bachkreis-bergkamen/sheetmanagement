@@ -158,6 +158,7 @@ const PIECES: SamplePiece[] = [
 		publisher: 'Breitkopf & Härtel',
 		parts: ['Partitur', ...WINDS, 'Pauke', ...STRINGS],
 		gaps: { Kontrabass: 'FEHLT' },
+		pages: { all: 1, short: { Partitur: 3 } },
 		// As the score names them: with a piccolo the archive has no part for (#249).
 		staves: ['Ottavino', 'Flauti a 2', 'Oboi a 2', 'Clarinetti in B a 2', 'Fagotti a 2', 'Corni in F I. II.', 'Trombe in C', 'Timpani', 'Violino I', 'Violino II', 'Viola', 'Violoncello e Basso']
 	},
