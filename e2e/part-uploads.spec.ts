@@ -102,3 +102,19 @@ test('a voice of a flexible arrangement that is missing in one key is uploaded',
 	await page.getByRole('radio', { name: 'Es', exact: true }).click();
 	await expect(page.locator('ul.voices > li').first()).toContainText('Stimme 1 in Es');
 });
+
+test('the pages of an upload can be put in another order', async ({ page }) => {
+	await resetDemo(page, 'mitglied');
+	await open(page, '/scan-wunsch?stueck=demo-egmont&instrument=Kontrabass');
+	const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+	await page.getByLabel('Fotos oder PDF auswählen').setInputFiles([pdf('zwei.pdf'), pdf('drei.pdf'), pdf('eins.pdf')]);
+	const pages = page.getByRole('list', { name: 'Deine Seiten, in dieser Reihenfolge' }).getByRole('listitem');
+	await expect(pages).toContainText(['zwei.pdf', 'drei.pdf', 'eins.pdf']);
+	await page.getByRole('button', { name: 'eins.pdf verschieben' }).click();
+	await expectAccessible(page);
+	await page.getByRole('button', { name: 'An Stelle 1 legen' }).click();
+	await expect(pages).toContainText(['eins.pdf', 'zwei.pdf', 'drei.pdf']);
+	// With a mouse, by dragging.
+	await pages.nth(2).dragTo(pages.nth(0));
+	await expect(pages).toContainText(['drei.pdf', 'eins.pdf', 'zwei.pdf']);
+});

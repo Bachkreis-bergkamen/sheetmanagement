@@ -43,6 +43,8 @@ function open(): Promise<IDBDatabase> {
 	});
 }
 
+const marksOf = (id: string) => IDBKeyRange.bound([id], [id, []]);
+
 /** All or nothing: a full device keeps no score without its file. */
 async function run<T>(stores: Store[], mode: IDBTransactionMode, work: (store: (name: Store) => IDBObjectStore) => IDBRequest<T> | void): Promise<T> {
 	const db = await open();
@@ -83,11 +85,27 @@ export async function renameScore(score: OwnScore, names: ScoreNames): Promise<v
 	await run(['scores'], 'readwrite', (store) => store('scores').put({ ...score, ...names }));
 }
 
+/** The marks by page after the pages were put in order; `order` says which page (from 0) comes at each place. */
+export function marksInOrder(marks: Record<number, Stroke[]>, order: number[]): Record<number, Stroke[]> {
+	return Object.fromEntries(order.flatMap((page, place) => (marks[page + 1] ? [[place + 1, marks[page + 1]]] : [])));
+}
+
+/** Keeps a score under these names with its pages in another order; the marks move with their pages. */
+export async function reorderScore(score: OwnScore, names: ScoreNames, pdf: Blob, order: number[]): Promise<void> {
+	const [file, marks] = [await pdf.arrayBuffer(), marksInOrder(await readMarks(score.id), order)];
+	await run([...STORES], 'readwrite', (store) => {
+		store('scores').put({ ...score, ...names, bytes: file.byteLength });
+		store('files').put(file, score.id);
+		store('marks').delete(marksOf(score.id));
+		for (const [page, strokes] of Object.entries(marks)) store('marks').put(strokes, [score.id, Number(page)]);
+	});
+}
+
 export async function removeScore(id: string): Promise<void> {
 	await run([...STORES], 'readwrite', (store) => {
 		store('scores').delete(id);
 		store('files').delete(id);
-		store('marks').delete(IDBKeyRange.bound([id], [id, []]));
+		store('marks').delete(marksOf(id));
 	});
 }
 
@@ -99,10 +117,9 @@ export async function readFile(id: string): Promise<ArrayBuffer> {
 
 /** The marks of a whole score, by page. */
 export async function readMarks(id: string): Promise<Record<number, Stroke[]>> {
-	const range = IDBKeyRange.bound([id], [id, []]);
 	const pages: Record<number, Stroke[]> = {};
 	const cursor = (store: IDBObjectStore) => {
-		const request = store.openCursor(range);
+		const request = store.openCursor(marksOf(id));
 		request.onsuccess = () => {
 			const at = request.result;
 			if (!at) return;

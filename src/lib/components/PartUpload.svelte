@@ -5,11 +5,12 @@
 	import { OFFER_MAX_BYTES, OFFER_MAX_PAGES, OFFERS_URL } from '#lib/offers/offers.ts';
 	import { isPdfFile, pagesPdf } from '#lib/offers/pages-pdf.ts';
 	import Icon from './Icon.svelte';
+	import PageOrder from './PageOrder.svelte';
 
 	/**
 	 * "Hast du die Stimme selbst?" on /scan-wunsch: photos of the pages or a PDF, made into one PDF
-	 * on the device and sent for someone to look at. Pages come in the order they are chosen, and
-	 * can be added one by one, as with a phone in front of the music stand.
+	 * on the device and sent for someone to look at. Pages come in the order they are chosen,
+	 * can be put in another, and can be added one by one, as with a phone in front of the music stand.
 	 */
 	interface Props {
 		pieceId: string;
@@ -31,6 +32,7 @@
 		preview?: string;
 	}
 	let pages = $state.raw<Page[]>([]);
+	const name = (page: Page, i: number) => (page.preview ? tx.page(i + 1) : page.file.name);
 	let working = $state<'' | 'preparing' | 'sending'>('');
 
 	function show(next: Page[]) {
@@ -78,15 +80,11 @@
 	<h2>{tx.question}</h2>
 	{#if !pages.length}<p class="ui-hint">{tx.lead}</p>{/if}
 	{#if pages.length}
-		<ol aria-label={tx.pages}>
-			{#each pages as page, i (page)}
-				{@const name = page.preview ? tx.page(i + 1) : page.file.name}
-				<li>
-					{#if page.preview}<img src={page.preview} alt={name} />{:else}<span class="pdf"><Icon name="file" size={24} /><span>{name}</span></span>{/if}
-					<button type="button" aria-label={tx.removePage(name)} title={tx.removePage(name)} disabled={!!working} onclick={() => show(pages.filter((other) => other !== page))}><Icon name="x" size={14} /></button>
-				</li>
-			{/each}
-		</ol>
+		<PageOrder {pages} label={tx.pages} {name} disabled={!!working} onorder={(next) => show(next)} remove={{ label: tx.removePage, take: (page) => show(pages.filter((other) => other !== page)) }}>
+			{#snippet picture(page, i)}
+				{#if page.preview}<img src={page.preview} alt={name(page, i)} draggable="false" />{:else}<span class="pdf"><Icon name="file" size={24} /><span>{page.file.name}</span></span>{/if}
+			{/snippet}
+		</PageOrder>
 	{/if}
 	<div class="actions">
 		{#if pages.length}
@@ -116,26 +114,11 @@
 		margin: 0;
 	}
 
-	ol {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	li {
-		position: relative;
-	}
-
 	img,
 	.pdf {
 		display: grid;
-		width: 96px;
-		height: 128px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-s);
+		width: 100%;
+		aspect-ratio: 3 / 4;
 		background: var(--surface-2);
 		object-fit: cover;
 	}
@@ -149,21 +132,6 @@
 		font-size: var(--text-2xs);
 		text-align: center;
 		overflow-wrap: anywhere;
-	}
-
-	li button {
-		position: absolute;
-		top: calc(-1 * var(--space-2));
-		right: calc(-1 * var(--space-2));
-		display: grid;
-		place-items: center;
-		width: 32px;
-		height: 32px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		background: var(--surface);
-		color: var(--text);
-		cursor: pointer;
 	}
 
 	.actions {

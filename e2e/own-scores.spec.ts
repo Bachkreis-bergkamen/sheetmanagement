@@ -105,3 +105,71 @@ test('a PDF is named from its file, renamed and deleted; anything else is refuse
 	await expect(page.getByRole('heading', { name: 'Auf IMSLP suchen' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Popper - Etude' })).toHaveCount(0);
 });
+
+/** What the device keeps of its only score: how wide each page is, which tells them apart, and the pages with marks. */
+async function kept(page: Page) {
+	const { file, marked } = await page.evaluate(async () => {
+		const db = await new Promise<IDBDatabase>((resolve) => {
+			const request = indexedDB.open('eigene-noten');
+			request.onsuccess = () => resolve(request.result);
+		});
+		const all = <T>(request: IDBRequest<T>) => new Promise<T>((resolve) => (request.onsuccess = () => resolve(request.result)));
+		const [files, marks] = await Promise.all([all(db.transaction('files').objectStore('files').getAll()), all(db.transaction('marks').objectStore('marks').getAllKeys())]);
+		db.close();
+		return { file: [...new Uint8Array(files[0])], marked: marks.map((key) => (key as [string, number])[1]) };
+	});
+	return { widths: (await PDFDocument.load(new Uint8Array(file))).getPages().map((each) => each.getWidth()), marked };
+}
+
+test('pages in the wrong order are sorted, when added and later, and marks move with them', async ({ page }) => {
+	const doc = await PDFDocument.create();
+	for (const width of [501, 502, 503]) doc.addPage([width, 700]).drawText(String(width), { x: 60, y: 600, size: 90 });
+	await open(page, '/ueben/eigene');
+	await page.getByLabel('PDF oder Fotos hinzufügen').setInputFiles({ name: 'Etüde.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) });
+	await page.getByText('Seiten sortieren').click();
+	const pages = page.getByRole('list', { name: 'Seiten in ihrer Reihenfolge' });
+	await expect(pages.getByRole('listitem')).toHaveCount(3);
+	// The last page first.
+	await pages.getByRole('button', { name: 'Seite 3 verschieben' }).click();
+	await expect(page.getByText('Seite 3 gewählt.', { exact: false })).toBeVisible();
+	await expectAccessible(page);
+	await pages.getByRole('button', { name: 'An Stelle 1 legen' }).click();
+	await expect(page.getByText('Seite 3 ist jetzt Seite 1.')).toBeVisible();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('link', { name: 'Etüde' })).toBeVisible();
+	expect(await kept(page)).toEqual({ widths: [503, 501, 502], marked: [] });
+
+	await page.getByRole('link', { name: 'Etüde' }).click();
+	await expect(page.locator('.slot canvas').first()).toBeVisible();
+	await page.getByRole('button', { name: 'Stift', exact: true }).click();
+	await page.getByRole('button', { name: 'Abstrich' }).click();
+	await page.locator('svg.marks').first().click({ position: { x: 80, y: 80 } });
+	await expect(page.getByText('Gespeichert', { exact: true })).toBeVisible();
+	expect((await kept(page)).marked).toEqual([1]);
+
+	// Later on, step by step; folding the pages keeps the order.
+	await open(page, '/ueben/eigene');
+	await page.getByRole('button', { name: '„Etüde“ bearbeiten' }).click();
+	await page.getByText('Seiten sortieren').click();
+	await pages.getByRole('button', { name: 'Seite 1 verschieben' }).click();
+	const later = page.getByRole('button', { name: 'Weiter nach hinten' });
+	await later.click();
+	await later.click();
+	await expect(later).toBeDisabled();
+	await page.getByText('Seiten sortieren').click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByLabel('Titel')).toHaveCount(0);
+	expect(await kept(page)).toEqual({ widths: [501, 502, 503], marked: [3] });
+});
+
+test('photos of several pages show their order straight away', async ({ page }) => {
+	const photo = (name: string) => ({
+		name,
+		mimeType: 'image/png',
+		buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+	});
+	await open(page, '/ueben/eigene');
+	await page.getByLabel('PDF oder Fotos hinzufügen').setInputFiles([photo('eins.png'), photo('zwei.png')]);
+	await expect(page.getByRole('list', { name: 'Seiten in ihrer Reihenfolge' }).getByRole('listitem')).toHaveCount(2);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

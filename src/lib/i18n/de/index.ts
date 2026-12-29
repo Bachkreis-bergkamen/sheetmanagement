@@ -31,6 +31,7 @@ export { prepare } from './prepare.ts';
 export { practiceList } from './practiceList.ts';
 export { randomPiece } from './randomPiece.ts';
 export { ownScores } from './ownScores.ts';
+export { pageOrder } from './pageOrder.ts';
 export { attendance } from './attendance.ts';
 export { settings } from './settings.ts';
 export { features } from './features.ts';
