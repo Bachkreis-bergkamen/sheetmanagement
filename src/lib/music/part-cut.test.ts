@@ -98,6 +98,16 @@ describe('cutStaff', () => {
 		expect(cut(ink, 2).bars.map((x) => Math.round((x + cut(ink, 2).x) / 10))).toEqual([40, 70, 110]);
 	});
 
+	it('leaves percussion on a single line to itself', () => {
+		const ink = score((box) => {
+			box(LEFT, TOPS[1] + 80, 1000, 2);
+			for (const x of [500, 530, 560]) box(x, TOPS[1] + 62, 12, 22);
+		});
+		const found = cut(ink, 1);
+		expect(has(found, 505, TOPS[1] + 70)).toBe(false);
+		expect(found.loose.filter((word) => word.kept)).toEqual([]);
+	});
+
 	it('tells the key from the first note', () => {
 		const sharps = (box: (x: number, y: number, w: number, h: number) => void, top: number) => {
 			box(LEFT + 36, top - 14, 8, 28);

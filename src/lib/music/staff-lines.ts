@@ -58,14 +58,14 @@ function filledRows(bits: Uint8Array, width: number, height: number, from: numbe
 }
 
 /** Five rows at the same distance are a staff; rows in between (a beam, a ledger line) are passed over. */
-function stavesIn(rows: number[], height: number): Piece[] {
+function stavesIn(rows: number[], widest: number): Piece[] {
 	const found: Piece[] = [];
 	for (let first = 0; first < rows.length; first++) {
 		if (found.length && rows[first] <= found[found.length - 1].bottom) continue;
 		for (let second = first + 1; second < rows.length; second++) {
 			const gap = rows[second] - rows[first];
 			if (gap < 3) continue;
-			if (gap > height / 40) break;
+			if (gap > widest) break;
 			let last = rows[second];
 			let lines = 2;
 			for (let i = second + 1; i < rows.length && lines < 5; i++) {
@@ -167,7 +167,12 @@ export interface StaffShape {
 /** The staves of a page, from the top, in the systems a line at their left joins them to. */
 function foundSystems(bits: Uint8Array, width: number, height: number): Staff[][] {
 	const stripWidth = Math.floor(width / STRIPS);
-	const strips = Array.from({ length: STRIPS }, (_, i) => stavesIn(filledRows(bits, width, height, i * stripWidth, (i + 1) * stripWidth), height));
+	const rows = Array.from({ length: STRIPS }, (_, i) => filledRows(bits, width, height, i * stripWidth, (i + 1) * stripWidth));
+	let strips = rows.map((each) => stavesIn(each, height / 40));
+	// Percussion on single lines can look like one huge staff, and hide the next: far wider than the page's others is none.
+	const gaps = strips.flat().map((piece) => piece.gap).sort((a, b) => a - b);
+	const usual = gaps[gaps.length >> 1];
+	if (gaps.at(-1)! > usual * 1.6) strips = rows.map((each) => stavesIn(each, usual * 1.6));
 	const staves = follow(strips, stripWidth)
 		.map((staff) => ({ ...staff, left: reach(bits, width, height, staff, -1), right: reach(bits, width, height, staff, 1) }))
 		.sort((a, b) => edge(a, 'top', 'all') - edge(b, 'top', 'all'));

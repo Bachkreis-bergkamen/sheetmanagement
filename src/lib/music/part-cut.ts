@@ -447,6 +447,34 @@ export function settledKeys(keys: number[]): number[] {
 	});
 }
 
+/**
+ * Percussion on a single line between two staves: no staff to be found, but what stands on it
+ * belongs to neither neighbour. Each comes as a staff as thin as its line.
+ */
+export function singleLines({ bits, width }: Bits, above: StaffShape, below: StaffShape): StaffShape[] {
+	const { gap } = above;
+	const [left, right] = [Math.round(Math.max(above.left, below.left) + gap * 2), Math.round(Math.min(above.right, below.right) - gap)];
+	const space = topAt(below, (left + right) / 2) - bottomAt(above, (left + right) / 2);
+	if (space < gap * 7 || right - left < gap * 20) return [];
+	const found: { off: number; inked: number }[] = [];
+	for (let off = gap * 2; off < space - gap * 2; off++) {
+		let inked = 0;
+		for (let x = left; x < right; x += 2) {
+			const y = Math.round(bottomAt(above, x) + off * ((topAt(below, x) - bottomAt(above, x)) / space));
+			if (bits[(y - 1) * width + x] || bits[y * width + x] || bits[(y + 1) * width + x]) inked++;
+		}
+		const share = (inked * 2) / (right - left);
+		const last = found.at(-1);
+		if (share < 0.7) continue;
+		if (!last || off - last.off > gap) found.push({ off, inked: share });
+		else if (share > last.inked) found[found.length - 1] = { off, inked: share };
+	}
+	return found.map(({ off }) => {
+		const lines = above.bottoms.map((y, i) => y + off * ((topAt(below, (i + 0.5) * above.stripWidth) - y) / space));
+		return { ...above, tops: lines.map((y) => y - gap * 0.3), bottoms: lines.map((y) => y + gap * 0.3) };
+	});
+}
+
 /** The line a system begins with: brackets left of it belong to the score only. */
 function systemLine(page: Bits, system: StaffShape[], staff: StaffShape): number {
 	const { gap, left } = staff;
@@ -469,8 +497,9 @@ export function cutStaff(page: Bits, system: StaffShape[], index: number, before
 	const { gap } = staff;
 	const left = systemLine(page, system, staff);
 	const right = Math.min(page.width - 1, Math.round(staff.right + gap * 0.4));
-	const over = zone(page, system[index - 1] ?? before, staff, left, right);
-	const under = zone(page, staff, system[index + 1] ?? after, left, right);
+	const [above, below] = [system[index - 1] ?? before, system[index + 1] ?? after];
+	const over = zone(page, (index && singleLines(page, above!, staff).at(-1)) || above, staff, left, right);
+	const under = zone(page, staff, (system[index + 1] && singleLines(page, staff, below!)[0]) || below, left, right);
 
 	const points: number[] = [...over.lower, ...under.upper];
 	const line = Math.max(1, gap * 0.18);
@@ -508,7 +537,7 @@ export function cutStaff(page: Bits, system: StaffShape[], index: number, before
 }
 
 /** The same word over two staves ("ten."): each has its own. */
-const same = (a: Box, b: Box, gap: number) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0 && Math.abs(a.x0 - b.x0) < gap * 3 && Math.abs(a.x1 - b.x1) < gap * 3 && Math.abs(a.x1 - a.x0 - b.x1 + b.x0) < gap * 1.5;
+const same = (a: Box, b: Box, gap: number) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0 && Math.abs(a.x0 - b.x0) < gap * 3 && Math.abs(a.x1 - b.x1) < gap * 3 && Math.abs(a.x1 - a.x0 - b.x1 + b.x0) < gap * 1.5 && Math.abs(a.y1 - a.y0 - b.y1 + b.y0) < gap * 0.8;
 
 /** Whether a sign has a straight edge on all four sides: a box with its letter touching it. */
 function framed({ points, x0, x1, y0, y1 }: Blob, pageWidth: number): boolean {

@@ -71,6 +71,12 @@ describe('musicLines', () => {
 		expect(musicLines(page({ tops: [300], right: 450 }))).toHaveLength(1);
 	});
 
+	it('takes no staff far wider than the others, as single percussion lines can look', () => {
+		const [staves, wide] = [page(), page({ tops: [900], gap: 30 })];
+		const both = { ...staves, xs: Uint16Array.from([...staves.xs, ...wide.xs]), ys: Uint16Array.from([...staves.ys, ...wide.ys]) };
+		expect(musicLines(both)).toHaveLength(3);
+	});
+
 	it('finds nothing on a cover or an empty page', () => {
 		expect(musicLines(page({ tops: [] }))).toEqual([]);
 		expect(musicLines(page({ tops: [], dust: 20_000 }))).toEqual([]);
