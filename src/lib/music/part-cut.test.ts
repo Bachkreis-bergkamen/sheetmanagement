@@ -83,6 +83,21 @@ describe('cutStaff', () => {
 		expect(strip.words[0].y).toBe(0);
 	});
 
+	it('keeps a letter in its box, offers the top part’s accents only', () => {
+		const ink = score((box) => {
+			for (const [x, y, w, h] of [[700, -60, 30, 2], [700, -32, 30, 2], [700, -60, 2, 30], [728, -60, 2, 30], [712, -52, 6, 14]]) box(x, TOPS[0] + y, w, h);
+			for (const x of [300, 340, 380]) box(x, TOPS[0] - 26, 10, 11);
+		});
+		expect(cut(ink, 3).loose.filter((word) => word.above && word.kept)).toMatchObject([{ x: 700 }]);
+	});
+
+	it('takes no stems for barlines, even where all staves play together', () => {
+		const ink = score((box) => {
+			for (const top of TOPS) box(550, top, 2, 4 * GAP);
+		});
+		expect(cut(ink, 2).bars.map((x) => Math.round((x + cut(ink, 2).x) / 10))).toEqual([40, 70, 110]);
+	});
+
 	it('tells the key from the first note', () => {
 		const sharps = (box: (x: number, y: number, w: number, h: number) => void, top: number) => {
 			box(LEFT + 36, top - 14, 8, 28);

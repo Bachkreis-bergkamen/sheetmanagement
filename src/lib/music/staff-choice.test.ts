@@ -46,6 +46,10 @@ describe('mended', () => {
 		expect(sizes(mended([Array.from({ length: 12 }, () => staves(1))]))).toEqual([[12]]);
 	});
 
+	it('puts a full page together when a percussion line more or less was found', () => {
+		expect(sizes(mended([[staves(21)], [staves(6), staves(16)], [staves(21)]]))).toEqual([[21], [22], [21]]);
+	});
+
 	it('leaves smaller systems as they are', () => {
 		expect(sizes(mended([[staves(14)], [staves(9), staves(9)]]))).toEqual([[14], [9, 9]]);
 	});

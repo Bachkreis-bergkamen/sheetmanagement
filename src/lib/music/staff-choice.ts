@@ -48,6 +48,8 @@ export function mended(pages: StaffShape[][][]): StaffShape[][][] {
 		// No line found at all: all of a page's staves are one system, if there are many.
 		if (systems.length > 3 && systems.every((system) => system.length === 1)) return [systems.flat()];
 		if (!usual) return systems;
+		// Percussion on one line is found as a staff or not, so a full page may have a few more or less.
+		if (systems.length > 1 && usual >= 12 && Math.abs(systems.flat().length - usual) <= 2) return [systems.flat()];
 		const whole: StaffShape[][] = [];
 		for (let i = 0; i < systems.length; i++) {
 			let joined = systems[i];

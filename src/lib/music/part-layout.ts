@@ -48,8 +48,8 @@ const REST = { usual: 13, least: 9 };
 /** A bar of rest alone still looks like a bar. */
 const BAR = 5;
 
-/** What one more line costs: rather a little closer than another page. */
-const LINE = 0.35;
+/** What one more line costs: as printed parts do it, then closer where that saves a page. */
+const LINE = [0.35, 0.9, 2, 5];
 
 interface Size {
 	usual: number;
@@ -74,7 +74,7 @@ interface Broken {
 }
 
 /** Where the lines break so that all are about equally full. */
-function broken(items: Item[], lines: (Inked | Rests)[], sizes: Size[]): Broken[] {
+function broken(items: Item[], lines: (Inked | Rests)[], sizes: Size[], each: number): Broken[] {
 	const room = INNER / GAP;
 	const headOf = (at: number) => {
 		const bar = items.slice(at).find((item): item is Bar => 'runs' in item) ?? items.findLast((item): item is Bar => 'runs' in item);
@@ -101,7 +101,7 @@ function broken(items: Item[], lines: (Inked | Rests)[], sizes: Size[]): Broken[
 			const fill = usual / free;
 			const cost = least > free ? 100 * (least / free) : fill > 1 ? ((usual - free) / Math.max(0.1, usual - least)) ** 2 : forced ? 0.1 * (1 - fill) : 4 * (1 - fill) ** 2;
 			const may = !('runs' in item) || item.first || !(item.stuck || item.glued);
-			if (may && best[from].cost + cost + LINE < best[end].cost) best[end] = { cost: best[from].cost + cost + LINE, from };
+			if (may && best[from].cost + cost + each < best[end].cost) best[end] = { cost: best[from].cost + cost + each, from };
 			if ('runs' in item && item.breaks) break;
 		}
 	}
@@ -185,9 +185,11 @@ function reachOf(out: LineOut, lines: (Inked | Rests)[]): { over: Float32Array; 
 	return { over, under };
 }
 
-export function layout(lines: (Inked | Rests)[], items: Item[]): LineOut[][] {
+export const layout = (lines: (Inked | Rests)[], items: Item[]): LineOut[][] => LINE.map((each) => paged(lines, items, each)).reduce((best, pages) => (pages.length < best.length ? pages : best));
+
+function paged(lines: (Inked | Rests)[], items: Item[], each: number): LineOut[][] {
 	const gaps = lines.map((line) => ('gap' in line ? line.gap : 1));
-	const rows = broken(items, lines, items.map((item) => sizeOf(item, gaps)));
+	const rows = broken(items, lines, items.map((item) => sizeOf(item, gaps)), each);
 	const set = rows.map((row, i) => {
 		const next = rows[i + 1]?.items[0];
 		return spread(row, lines, !next || ('runs' in next && next.breaks));
@@ -205,13 +207,13 @@ export function layout(lines: (Inked | Rests)[], items: Item[]): LineOut[][] {
 		for (let i = from; i < to; i++) height += tall(i) + (i + 1 < to ? Math.max(apart, needed[i]) : 0);
 		return height;
 	};
-	const paged = (apart: number) => {
+	const startsAt = (apart: number) => {
 		const starts = [0];
 		for (let i = 1; i < set.length; i++) if (heightOf(starts.at(-1)!, i + 1, apart) > roomOn(starts.length - 1)) starts.push(i);
 		return starts;
 	};
 	// Closer together only where that saves a page.
-	const starts = CLOSE.map(paged).reduce((best, each) => (each.length < best.length ? each : best));
+	const starts = CLOSE.map(startsAt).reduce((best, each) => (each.length < best.length ? each : best));
 	let before = WIDE;
 	return starts.map((from, page) => {
 		const to = starts[page + 1] ?? set.length;
