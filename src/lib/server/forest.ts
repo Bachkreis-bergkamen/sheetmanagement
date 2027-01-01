@@ -26,7 +26,7 @@ function nextConcert(library: Library, member: Member, day: string) {
 	const before = library.concerts.find((concert) => isPastConcert(concert, library.today) && playsIn({ orchestras: next.orchestras }, concert.orchestra));
 	const previous = before && dayOf(before);
 	const concertDay = dayOf(next);
-	return { title: next.title, day: concertDay, orchestra: next.orchestra, start: runUpStart(concertDay, previous && /^\d{4}-\d{2}-\d{2}$/.test(previous) ? previous : undefined, day) };
+	return { title: next.title, day: concertDay, start: runUpStart(concertDay, previous && /^\d{4}-\d{2}-\d{2}$/.test(previous) ? previous : undefined, day) };
 }
 
 export async function forestPage(locals: App.Locals) {
@@ -39,11 +39,9 @@ export async function forestPage(locals: App.Locals) {
 	if (!access || !member) return null;
 	const concert = nextConcert(library, member, today());
 	const trees = await store.forest(concert?.start ?? today());
-	// Everyone who plays that concert, so all of them see the same forest and the same goal.
-	const together = trees.filter((tree) => {
-		const other = access.membersByEmail.get(tree.email);
-		return !!other && (concert ? playsIn(other, concert.orchestra) : playsIn(other, member.orchestras.join(', ')));
-	});
+	// Every member's tree, whichever orchestra plays next: with only that concert's players the forest
+	// shrank, or vanished below MIN_TREES, as soon as the next concert was one orchestra's alone.
+	const together = trees.filter((tree) => access.membersByEmail.has(tree.email));
 	return {
 		practising,
 		planted,
