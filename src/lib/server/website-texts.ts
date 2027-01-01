@@ -126,21 +126,26 @@ interface OpenWebsite {
 	/** Before a concert's slug. */
 	concerts: string;
 }
-let open: { at: number; value: Promise<OpenWebsite | null> } | undefined;
+let open: { at: number; value: OpenWebsite | null } | undefined;
 
 /**
  * The orchestra's website once everyone may open it, else null; the website says so itself with its
- * outline (#631). Asked on every page, so each Worker remembers the answer for a few minutes.
+ * outline (#631). Asked on every page, so each Worker remembers the answer for a few minutes. Only the
+ * answer, never the read under way: one begun by a request that ended first never settles, and
+ * every page of that Worker failed with a 500 until it was forgotten.
  */
-export function openWebsite(now = Date.now()): Promise<OpenWebsite | null> {
-	if (!open || now - open.at > OPEN_FOR_MS) {
-		const value = readState(OPEN_KEY, (kept) => {
+export async function openWebsite(now = Date.now()): Promise<OpenWebsite | null> {
+	if (open && now - open.at <= OPEN_FOR_MS) return open.value;
+	try {
+		const value = await readState(OPEN_KEY, (kept) => {
 			const { url, concerts } = recordIn<unknown>(kept);
 			return typeof url === 'string' && typeof concerts === 'string' ? { url, concerts } : null;
-		}).catch(() => null);
+		});
 		open = { at: now, value };
+		return value;
+	} catch {
+		return null;
 	}
-	return open.value;
 }
 
 /** A published concert's page on the website, or null while the website isn't open to everyone. */
