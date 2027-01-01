@@ -31,3 +31,6 @@ dist
 .impeccable/mocks/
 .impeccable/review/
 /coverage
+
+# Local code map (graphify), rebuilt with `graphify update .`
+/graphify-out/
