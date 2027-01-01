@@ -36,6 +36,17 @@ describe('the way to the website (#631)', () => {
 		expect(await concertOnWebsite('herbstkonzert-2026')).toBeNull();
 	});
 
+	it('doesn’t wait for a read begun by another request, which never settles once that one ended', async () => {
+		await saveOutline({ ...outline(), ...site, concerts: '/konzerte/' });
+		const get = vi.spyOn(state, 'get').mockReturnValueOnce(new Promise(() => {}) as never);
+		void openWebsite();
+		expect(await openWebsite()).toEqual({ ...site, concerts: '/konzerte/' });
+		// The answer itself is remembered.
+		await openWebsite();
+		expect(get).toHaveBeenCalledTimes(2);
+		get.mockRestore();
+	});
+
 	it('leads to the website and to a concert’s page there', async () => {
 		await saveOutline({ ...outline(), ...site, concerts: '/konzerte/' });
 		expect(await openWebsite()).toEqual({ ...site, concerts: '/konzerte/' });

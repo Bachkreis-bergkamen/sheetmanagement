@@ -1,3 +1,5 @@
+import { isCrossRequestError } from '../cross-request.ts';
+
 /**
  * Google service-account login without the googleapis package: sign a JWT with
  * WebCrypto and exchange it for an access token (OAuth 2.0 JWT bearer flow).
@@ -148,6 +150,17 @@ export function createTokenProvider(
 		return body.access_token;
 	}
 
+	function startToken(): NonNullable<typeof pending> {
+		const entry = {
+			promise: fetchToken().finally(() => {
+				if (pending === entry) pending = null;
+			}),
+			startedAt: Date.now()
+		};
+		pending = entry;
+		return entry;
+	}
+
 	return {
 		async getToken({ forceRefresh = false } = {}) {
 			const nowS = Math.floor(Date.now() / 1000);
@@ -155,19 +168,19 @@ export function createTokenProvider(
 				return cached.token;
 			}
 			// Share one token request between concurrent callers. In Workers a request started
-			// for another visitor can be cancelled with that visit and then never settles, so
-			// an old one is replaced and nobody waits longer than TOKEN_TIMEOUT_MS.
-			if (!pending || Date.now() - pending.startedAt > TOKEN_TIMEOUT_MS) {
-				const promise: Promise<string> = fetchToken().finally(() => {
-					if (pending?.promise === promise) pending = null;
-				});
-				pending = { promise, startedAt: Date.now() };
-			}
+			// for another visitor can be cancelled with that visit and then never settles: whoever
+			// still waits for it starts their own, and nobody waits longer than TOKEN_TIMEOUT_MS.
+			const shared = pending && Date.now() - pending.startedAt <= TOKEN_TIMEOUT_MS ? pending : null;
+			const token = (shared ?? startToken()).promise.catch((error: unknown) => {
+				if (!shared || !isCrossRequestError(error)) throw error;
+				if (pending === shared) pending = null;
+				return startToken().promise;
+			});
 			let timer: ReturnType<typeof setTimeout> | undefined;
 			const timeout = new Promise<never>((_, reject) => {
 				timer = setTimeout(() => reject(new Error('Google login timed out')), TOKEN_TIMEOUT_MS);
 			});
-			return Promise.race([pending.promise, timeout]).finally(() => clearTimeout(timer));
+			return Promise.race([token, timeout]).finally(() => clearTimeout(timer));
 		}
 	};
 }

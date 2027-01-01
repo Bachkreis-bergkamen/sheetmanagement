@@ -2,6 +2,7 @@ import { config, type Instrument } from '#lib/config/index.ts';
 import { buildCatalog, type Catalog } from '#lib/music/catalog.ts';
 import { getArchiveIndex } from './archive-index.ts';
 import { CacheMissError } from './cache.ts';
+import { isCrossRequestError } from './cross-request.ts';
 import type { DriveIndex } from './drive-index.ts';
 import { version } from '$app/env';
 import { appEnv, isDemo, runInBackground } from './env.ts';
@@ -60,19 +61,27 @@ export type CatalogResult =
 	/** loading: the cron job hasn't built the archive index yet (see getArchiveIndex). */
 	| { ok: false; reason: 'not-configured' | 'loading' | 'failed' };
 
+function startCatalog(index: DriveIndex, early?: ReturnType<typeof readStored>) {
+	const entry = { instruments: config.instruments, catalog: catalogFor(index, early) };
+	built.set(index, entry);
+	entry.catalog.catch(() => built.get(index) === entry && built.delete(index));
+	return entry;
+}
+
 export async function getCatalog(): Promise<CatalogResult> {
 	try {
 		const early = asked ? undefined : readStored();
 		asked = true;
 		const { value: index, storedAt } = await getArchiveIndex();
-		const cached = built.get(index);
-		let catalog = cached?.instruments === config.instruments ? cached.catalog : undefined;
-		if (!catalog) {
-			catalog = catalogFor(index, early);
-			built.set(index, { instruments: config.instruments, catalog });
-			catalog.catch(() => built.delete(index));
-		}
-		return { ok: true, catalog: await catalog, storedAt };
+		const kept = built.get(index);
+		const shared = kept?.instruments === config.instruments ? kept : undefined;
+		const catalog = await (shared ?? startCatalog(index, early)).catalog.catch((error: unknown) => {
+			// Begun by a request that ended before it did: it never settles, so build it in this one.
+			if (!shared || !isCrossRequestError(error)) throw error;
+			if (built.get(index) === shared) built.delete(index);
+			return startCatalog(index).catalog;
+		});
+		return { ok: true, catalog, storedAt };
 	} catch (error) {
 		if (error instanceof NotConfiguredError) return { ok: false, reason: 'not-configured' };
 		if (error instanceof CacheMissError) return { ok: false, reason: 'loading' };

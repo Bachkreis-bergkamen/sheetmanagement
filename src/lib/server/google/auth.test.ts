@@ -63,6 +63,17 @@ describe('createTokenProvider', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 
+	it('asks again when the request it shared died with the visit that began it', async () => {
+		const { key } = await testKey();
+		const dead = new Error('This promise was created by a request that has since ended, so it can never settle.');
+		const fetchMock = vi.fn(async () => Response.json({ access_token: 'token-2', expires_in: 3600 })).mockRejectedValueOnce(dead);
+		const provider = createTokenProvider(key, ['scope'], fetchMock as unknown as typeof fetch);
+		const first = provider.getToken().catch((error: unknown) => error);
+		expect(await provider.getToken()).toBe('token-2');
+		expect(await first).toBe(dead);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
 	it('reports Google errors clearly', async () => {
 		const { key } = await testKey();
 		const fetchMock = vi.fn(async () =>
