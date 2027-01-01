@@ -28,6 +28,9 @@ export interface Strip {
 	/** Free room left of the staff, in pixels. */
 	pad: number;
 	bars: number[];
+	/** The top and bottom staff line at each point across. */
+	top: Float32Array;
+	bottom: Float32Array;
 }
 
 /** The scan's own greys where the piece is, with the soft edges around its ink. */
@@ -55,7 +58,10 @@ export function stripOf(greys: Uint8Array, pageWidth: number, cut: StaffCut): St
 	const place = (word: Loose) => (word.above ? word.y - highest : word.y - top + band);
 	// A bar number may begin left of the staff.
 	const pad = Math.max(0, ...cut.loose.map((word) => cut.x - word.x));
+	const along = (line: Float32Array) => Float32Array.from({ length: cut.width + pad }, (_, x) => line[Math.max(0, x - pad)] + cut.y - top + band);
 	return {
+		top: along(cut.top),
+		bottom: along(cut.bottom),
 		width: cut.width + pad,
 		height: bottom - top + band,
 		staff: { x: pad, y: cut.y - top + band, ...picture(greys, pageWidth, cut) },
@@ -65,27 +71,6 @@ export function stripOf(greys: Uint8Array, pageWidth: number, cut: StaffCut): St
 		pad,
 		bars: cut.bars.map((x) => x + pad)
 	};
-}
-
-/** The rows a stretch of the strip really uses: the staff's own ink and the words that are kept. */
-export function rowsUsed(strip: Strip, from: number, to: number): [number, number] {
-	let [top, bottom] = [Infinity, -Infinity];
-	for (const piece of [strip.staff, ...strip.words.filter((word) => word.kept)]) {
-		const [left, right] = [Math.max(0, Math.floor(from - piece.x)), Math.min(piece.width, Math.ceil(to - piece.x))];
-		if (left >= right) continue;
-		const inked = (row: number) => {
-			for (let x = left; x < right; x++) if (piece.greys[row * piece.width + x] < 200) return true;
-			return false;
-		};
-		let first = 0;
-		while (first < piece.height && !inked(first)) first++;
-		if (first === piece.height) continue;
-		let last = piece.height - 1;
-		while (!inked(last)) last--;
-		top = Math.min(top, piece.y + first);
-		bottom = Math.max(bottom, piece.y + last + 1);
-	}
-	return bottom < 0 ? [0, strip.height] : [top, bottom];
 }
 
 /** The strip with a box of it wiped white: a stray sign, a pencil mark. Everything in it goes, words too. */

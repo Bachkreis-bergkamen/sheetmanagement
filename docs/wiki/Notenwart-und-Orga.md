@@ -78,6 +78,8 @@ Fehlt eine Einzelstimme, aber die Partitur ist da: Am Stück unter **Noten** (od
 2. Zeilen durchsehen. Ein Tipp auf ein Zeichen lässt es weg oder nimmt es dazu, **Radieren** wischt alles in einem Rahmen weg. Bei Pausen die Zahl der Takte prüfen.
 3. Zum Prüfen einreichen. Die Stimme liegt dann bei den Meldungen unter „Neu“.
 
+In der fertigen Stimme verteilt die App die Takte neu auf gleichmäßige Zeilen und fasst mehrere Pausentakte zu einer Zahl zusammen. Vergleiche die Pausenzahlen einmal mit der Partitur.
+
 Die App liest keine Noten, sie schneidet sie nur aus. Deshalb transponiert sie nicht, und teilen sich zwei Stimmen eine Zeile (Klarinette 1 und 2), stehen beide in der neuen Stimme. Schlagzeug auf einer einzelnen Linie findet sie nicht.
 
 ### Drucken

@@ -29,7 +29,7 @@
 		drawPicture(context, strip.staff);
 		for (const word of strip.words) {
 			context.globalAlpha = word.kept ? 1 : LEFT_OUT;
-			drawPicture(context, word, word.above ? 70 : 0);
+			drawPicture(context, word);
 		}
 	});
 	const share = (part: number, whole: number) => `${((100 * part) / whole).toFixed(2)}%`;

@@ -26,7 +26,7 @@ export const fromScore = {
 	cutting: (page: number, pages: number) => `Wird ausgeschnitten: Seite ${page} von ${pages} …`,
 	cutFailed: 'Das Ausschneiden hat nicht geklappt. Bitte versuch es noch einmal.',
 	checkTitle: '2. Zeilen durchsehen',
-	checkLead: 'Blasse Zeichen gehören wohl zur Nachbarstimme und kommen nicht mit. Tippe auf ein Zeichen, um es wegzulassen oder dazuzunehmen.',
+	checkLead: 'Blasse Zeichen gehören wohl zur Nachbarstimme und kommen nicht mit. Tippe auf ein Zeichen, um es wegzulassen oder dazuzunehmen. In der fertigen Stimme verteilt die App die Takte neu auf die Zeilen und fasst mehrere Pausentakte zu einer Zahl zusammen.',
 	erase: 'Radieren',
 	eraseHint: 'Zieh einen Rahmen um das, was weg soll, zum Beispiel eine Bleistiftnotiz.',
 	undo: 'Rückgängig',
@@ -34,7 +34,6 @@ export const fromScore = {
 	takeOut: (n: number) => `Zeichen ${n} weglassen`,
 	putIn: (n: number) => `Zeichen ${n} dazunehmen`,
 	restBars: 'Pausentakte',
-	larger: 'Kleine Noten vergrößern (teilt lange Zeilen am Taktstrich)',
 	finishTitle: '3. Fertig machen',
 	partNeeded: 'Wähle oben zuerst das Instrument.',
 	transpose: 'Die Stimme steht in der Tonart, in der sie in der Partitur steht. Ist die Partitur klingend in C notiert, müssen B-, Es- und F-Instrumente transponieren.',
@@ -44,6 +43,5 @@ export const fromScore = {
 	sent: (part: string) => `„${part}“ liegt jetzt bei den Meldungen unter „Neu“. Von dort kommt sie mit einem Tipp ins Archiv.`,
 	toReports: 'Zu den Meldungen',
 	source: 'aus der Partitur geschnitten',
-	rest: (bars: number) => (bars === 1 ? '1 Takt Pause' : `${bars} Takte Pause`),
 	pageOf: (n: number, all: number) => `Seite ${n} von ${all}`
 };

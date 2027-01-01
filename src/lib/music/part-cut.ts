@@ -38,6 +38,9 @@ export interface StaffCut extends Cut {
 	key: number;
 	/** Where its barlines stand, from the cut's left, without the line it begins with. */
 	bars: number[];
+	/** The top and bottom staff line at each point across, from the cut's top. */
+	top: Float32Array;
+	bottom: Float32Array;
 	loose: Loose[];
 }
 
@@ -67,6 +70,64 @@ function at(values: number[], stripWidth: number, x: number): number {
 }
 const topAt = (staff: StaffShape, x: number) => at(staff.tops, staff.stripWidth, x);
 const bottomAt = (staff: StaffShape, x: number) => at(staff.bottoms, staff.stripWidth, x);
+
+const median = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
+
+/**
+ * The staff with its lines measured anew, closely. Finding the staves may take the next line for
+ * the top one where a beam or ledger lines confuse it; set on new lines, its notes would then
+ * stand a step too high or low. So the lines are followed from where most of the staff agrees,
+ * and never jump.
+ */
+export function steadied({ bits, width, height }: Bits, staff: StaffShape): StaffShape {
+	const tall = median(staff.tops.map((top, i) => staff.bottoms[i] - top));
+	const space = tall / 4;
+	const step = Math.max(8, Math.round(space * 4));
+	const count = Math.ceil(width / step);
+	const middles = staff.tops.map((_, i) => (i + 0.5) * staff.stripWidth);
+	const inside = middles.flatMap((x, i) => (x >= staff.left && x <= staff.right ? [i] : []));
+	const slopes = inside.flatMap((i) => inside.filter((j) => middles[j] - middles[i] > (staff.right - staff.left) / 4).map((j) => (staff.tops[j] - staff.tops[i]) / (middles[j] - middles[i])));
+	const slope = median(slopes);
+	const base = median(inside.map((i) => staff.tops[i] - slope * middles[i]));
+	/** How much of five lines lies here if the top one is at `y`. */
+	const fits = (at: number, y: number) => {
+		let inked = 0;
+		for (let x = Math.max(0, at * step); x < Math.min(width, (at + 1) * step); x += 2)
+			for (let line = 0; line < 5; line++) {
+				const row = Math.round(y + line * space);
+				if (row >= 0 && row < height && bits[row * width + x]) inked++;
+			}
+		return inked;
+	};
+	/** The best place near `y`: the middle of the line, not its edge. */
+	const near = (at: number, y: number, reach: number) => {
+		let [most, sum, n] = [0, 0, 0];
+		for (let off = -reach; off <= reach; off += 0.5) {
+			const inked = fits(at, y + off);
+			if (inked > most * 1.03) [most, sum, n] = [inked, y + off, 1];
+			else if (inked >= most * 0.97 && inked) [sum, n] = [sum + y + off, n + 1];
+		}
+		return { y: n ? sum / n : y, share: most / (step / 2) / 5 };
+	};
+	const tops: number[] = Array.from({ length: count }, (_, at) => base + slope * (at + 0.5) * step);
+	const [first, last] = [Math.max(0, Math.ceil(staff.left / step)), Math.min(count - 1, Math.floor(staff.right / step) - 1)];
+	if (last > first) {
+		const measured = Array.from({ length: last - first + 1 }, (_, i) => ({ at: first + i, ...near(first + i, tops[first + i], space * 0.35) }));
+		const start = measured.reduce((best, each) => (each.share > best.share ? each : best)).at;
+		tops[start] = measured[start - first].y;
+		for (const way of [1, -1])
+			for (let at = start + way; at >= first && at <= last; at += way) {
+				const guess = tops[at - way] + slope * step * way;
+				const found = near(at, guess, space * 0.2);
+				tops[at] = found.share > 0.5 ? found.y : guess;
+			}
+		for (let at = 0; at < first; at++) tops[at] = tops[first] - slope * step * (first - at);
+		for (let at = last + 1; at < count; at++) tops[at] = tops[last] + slope * step * (at - last);
+	}
+	// A single stretch that is off its neighbours follows them.
+	const smooth = tops.map((top, i) => (i && i < count - 1 ? median([tops[i - 1], top, tops[i + 1]]) : top));
+	return { ...staff, gap: space, tops: smooth, bottoms: smooth.map((top) => top + tall), stripWidth: step };
+}
 
 interface Blob {
 	points: number[];
@@ -352,8 +413,11 @@ export function cutStaff(page: Bits, system: StaffShape[], index: number, before
 			page,
 			{ x0: box.x0, x1: box.x1 + 1, y0: box.y0, y1: box.y1 + 1 }
 		);
+	const cut = cutOf(points, page, { x0: left, x1: right, y0, y1: y1 + 1 });
 	return {
-		...cutOf(points, page, { x0: left, x1: right, y0, y1: y1 + 1 }),
+		...cut,
+		top: Float32Array.from({ length: cut.width }, (_, x) => topAt(staff, cut.x + x) - cut.y),
+		bottom: Float32Array.from({ length: cut.width }, (_, x) => bottomAt(staff, cut.x + x) - cut.y),
 		gap,
 		key: keyEnd(page, staff, left),
 		bars: barlines(page, system).map((x) => x - left),

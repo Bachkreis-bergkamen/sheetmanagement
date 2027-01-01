@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Ink } from './scan-look.ts';
-import { cutStaff, settledKeys, type StaffCut } from './part-cut.ts';
-import { erased, rowsUsed, stripOf } from './part-strip.ts';
+import { cutStaff, settledKeys, steadied, type StaffCut } from './part-cut.ts';
+import { erased, stripOf } from './part-strip.ts';
 import { bitsOf, staffSystems } from './staff-lines.ts';
 
 const WIDTH = 1200;
@@ -105,14 +105,14 @@ describe('cutStaff', () => {
 	});
 });
 
-describe('rowsUsed', () => {
-	it('leaves out the room a dropped sign took', () => {
-		const found = cut(score((box) => box(500, TOPS[2] + 55, 20, 20)), 2);
-		const strip = stripOf(new Uint8Array(WIDTH * HEIGHT), WIDTH, found);
-		const [, bottom] = rowsUsed(strip, 0, strip.width);
-		strip.words[0].kept = false;
-		expect(rowsUsed(strip, 0, strip.width)[1]).toBeLessThan(bottom - 10);
-		expect(rowsUsed(strip, 700, strip.width)[1]).toBeLessThan(bottom - 10);
+describe('steadied', () => {
+	it('puts a stretch right that took the next line for the top one', () => {
+		const ink = score();
+		const staff = staffSystems(ink)[0][2];
+		const slipped = { ...staff, tops: staff.tops.map((y, i) => (i === 9 || i === 10 ? y + GAP : y)), bottoms: staff.bottoms.map((y, i) => (i === 9 || i === 10 ? y + GAP : y)) };
+		const { tops, bottoms } = steadied({ bits: bitsOf(ink), width: WIDTH, height: HEIGHT }, slipped);
+		for (const y of tops) expect(Math.abs(y - TOPS[2])).toBeLessThan(GAP * 0.15);
+		for (const y of bottoms) expect(Math.abs(y - TOPS[2] - 4 * GAP)).toBeLessThan(GAP * 0.15);
 	});
 });
 

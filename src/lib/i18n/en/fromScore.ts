@@ -27,7 +27,7 @@ export const fromScore: Texts['fromScore'] = {
 	cutting: (page: number, pages: number) => `Cutting: page ${page} of ${pages} …`,
 	cutFailed: 'Cutting the part didn’t work. Please try again.',
 	checkTitle: '2. Look through the lines',
-	checkLead: 'Pale signs seem to belong to the neighbouring part and are left out. Tap a sign to leave it out or put it in.',
+	checkLead: 'Pale signs seem to belong to the neighbouring part and are left out. Tap a sign to leave it out or put it in. In the finished part the app spreads the bars over new lines and puts several bars of rest together as one number.',
 	erase: 'Eraser',
 	eraseHint: 'Draw a box around what should go, such as a pencil mark.',
 	undo: 'Undo',
@@ -35,7 +35,6 @@ export const fromScore: Texts['fromScore'] = {
 	takeOut: (n: number) => `Leave out sign ${n}`,
 	putIn: (n: number) => `Put in sign ${n}`,
 	restBars: 'Bars of rest',
-	larger: 'Enlarge small notes (cuts long lines at a barline)',
 	finishTitle: '3. Finish',
 	partNeeded: 'Choose the instrument above first.',
 	transpose: 'The part is in the key it has in the score. If the score is written at concert pitch, B flat, E flat and F instruments have to transpose.',
@@ -45,6 +44,5 @@ export const fromScore: Texts['fromScore'] = {
 	sent: (part: string) => `“${part}” is now among the reports under “New”. From there one tap puts it into the archive.`,
 	toReports: 'To the reports',
 	source: 'cut from the score',
-	rest: (bars: number) => (bars === 1 ? '1 bar rest' : `${bars} bars rest`),
 	pageOf: (n: number, all: number) => `Page ${n} of ${all}`
 };

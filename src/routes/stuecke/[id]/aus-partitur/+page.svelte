@@ -35,7 +35,6 @@
 	let pages = $state.raw<FoundPage[]>([]);
 	let picks = $state.raw<ReadonlyMap<number, Pick>>(new Map());
 	let lines = $state.raw<Line[]>([]);
-	let larger = $state(true);
 	/** Stands for the run that may go on; another one or leaving the page ends it. */
 	let run = 0;
 
@@ -140,7 +139,7 @@
 
 	async function make() {
 		const { printPart } = await import('#lib/music/part-paper.ts');
-		return printPart(lines, { part, title: data.piece.title, composer: data.piece.composer, source: tx.source, rest: tx.rest, page: tx.pageOf }, { larger });
+		return printPart(lines, { part, title: data.piece.title, composer: data.piece.composer, source: tx.source, page: tx.pageOf });
 	}
 
 	async function finish(work: () => Promise<void>) {
@@ -265,7 +264,6 @@
 		</section>
 		<section class="ui-card finish" aria-labelledby="finish-title">
 			<h2 id="finish-title">{tx.finishTitle}</h2>
-			<label class="check"><input type="checkbox" bind:checked={larger} />{tx.larger}</label>
 			<p class="ui-hint">{tx.transpose}</p>
 			<div class="actions">
 				{#if data.takesUpload}<button class="btn" type="button" disabled={!!busy} onclick={send}><Icon name="up" size={16} />{tx.send}</button>{/if}
