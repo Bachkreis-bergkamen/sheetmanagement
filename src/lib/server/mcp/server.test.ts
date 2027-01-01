@@ -20,6 +20,20 @@ vi.mock('../part-splits.ts', () => ({
 	proposeSplits: async (files: unknown[]) => ({ proposed: files.length })
 }));
 
+const { FolderError, beginUpload } = vi.hoisted(() => {
+	class FolderError extends Error {}
+	const beginUpload = vi.fn(async (_locals: unknown, _piece: string, file: { revise?: string }, _origin: string) => {
+		if (file.revise !== 'tuba') throw new FolderError('Diese Datei gibt es nicht.');
+		return { url: 'https://upload.example/1', name: 'Egmont - Tuba.pdf' };
+	});
+	return { FolderError, beginUpload };
+});
+vi.mock('../piece-folder.ts', () => ({
+	FolderError,
+	beginUpload,
+	liveBoard: async () => ({ slots: [], loose: [{ id: 'tuba', fileName: 'Egmont - Tuba.pdf', straightened: true }] })
+}));
+
 const { handleMessage, ScopeError } = await import('./server.ts');
 
 const access: Access = { user: { email: 'anna@example.org', name: 'Anna' }, member: true, bootstrapAdmin: false, rights: new Set(['ansehen', 'fahrten.bearbeiten']) };
@@ -111,6 +125,19 @@ describe('the MCP server', () => {
 		expect(await as('propose_splits', { files: [{ file: 'f1', parts: [{ part: 'Pauke', pages: '1' }], leaveOut: '2' }] })).toMatchObject({ result: { structuredContent: { proposed: 1 } } });
 		expect(await as('propose_splits', { files: [{ file: 'f1', parts: [{ part: 'Pauke' }] }] })).toMatchObject({ result: { isError: true, content: [{ text: expect.stringContaining('"pages"') }] } });
 		expect(await call('tools/call', { name: 'split_sheets', arguments: {} })).toMatchObject({ error: { code: -32602 } });
+	});
+
+	it('replaces a file of a piece in two steps, as a new version of that very file', async () => {
+		const as = (args: object, rights: Access['rights'] = new Set(['archiv.bearbeiten' as const])) =>
+			handleMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'replace_file', arguments: args } }, { ...context(), locals: { auth: 'on', access: { ...access, rights } } });
+		const url = 'https://noten.example/stuecke/p1/noten';
+		expect(await as({ piece: 'p1', file: 'tuba', size: 1000 })).toMatchObject({ result: { structuredContent: { file: 'Egmont - Tuba.pdf', uploadTo: 'https://upload.example/1', url } } });
+		expect(beginUpload).toHaveBeenCalledWith(expect.anything(), 'p1', { name: '', size: 1000, revise: 'tuba' }, 'https://noten.example');
+		expect(await as({ piece: 'p1', file: 'tuba', uploaded: true })).toMatchObject({ result: { structuredContent: { file: 'Egmont - Tuba.pdf', oldVersionKept: true, url } } });
+		for (const [args, message] of [[{ file: 'tuba' }, '"size"'], [{ file: 'x', size: 5 }, 'Diese Datei gibt es nicht'], [{ file: 'x', uploaded: true }, 'no such file']] as const) {
+			expect(await as({ piece: 'p1', ...args })).toMatchObject({ result: { isError: true, content: [{ text: expect.stringContaining(message) }] } });
+		}
+		expect(await as({ piece: 'p1', file: 'tuba', size: 5 }, access.rights)).toMatchObject({ error: { code: -32602 } });
 	});
 
 	it('runs a tool as the member, and says what’s wrong with the arguments', async () => {
