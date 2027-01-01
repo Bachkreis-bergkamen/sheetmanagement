@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inked, itemsOf, type Bar, type Item } from './part-bars.ts';
+import { headsOf, inked, itemsOf, type Bar, type Item } from './part-bars.ts';
 import { layout, PAGE, STAFF, TITLE, type LineOut } from './part-layout.ts';
 import type { Strip, Word } from './part-strip.ts';
 
@@ -7,7 +7,7 @@ const GAP = 14;
 const TOP = 100;
 const HEIGHT = 260;
 const BAR = 300;
-const HEAD = 70;
+const HEAD = 76;
 
 type Sign = 'notes' | 'rest' | 'empty';
 
@@ -20,8 +20,8 @@ function strip(bars: Sign[], { sharps = 1, words = [] as Word[] } = {}): Strip {
 	};
 	for (let line = 0; line < 5; line++) fill(0, TOP + line * GAP - 1, width, 3);
 	fill(0, TOP, 3, 4 * GAP);
-	fill(22, TOP + 4, 14, 3 * GAP);
-	for (let i = 0; i < sharps; i++) fill(42 + i * 12, TOP - 6, 8, 2 * GAP);
+	fill(12, TOP + 4, 22, 3 * GAP);
+	for (let i = 0; i < sharps; i++) fill(42 + i * 15, TOP + (i % 2 ? 1.5 : 0) * GAP - 1.4 * GAP, 11, 2.8 * GAP);
 	bars.forEach((sign, i) => {
 		const x = HEAD + i * BAR;
 		fill(x + BAR - 3, TOP, 3, 4 * GAP);
@@ -80,9 +80,22 @@ describe('the bars of a part', () => {
 	});
 });
 
+describe('clef and key', () => {
+	it('counts the sharps by their places', () => {
+		expect(headsOf([strip(['notes'], { sharps: 2 }), strip(['notes'], { sharps: 2 })]).map((head) => head.sign)).toEqual(['treble 2 sharp', 'treble 2 sharp']);
+	});
+
+	it('begins a new line where the key changes', () => {
+		const lines = [strip(['notes', 'notes']), strip(['notes', 'notes'], { sharps: 2 }), strip(['notes', 'notes'], { sharps: 2 })];
+		const heads = headsOf(lines);
+		const found = itemsOf(lines.map((each, i) => inked(each, heads[i])));
+		expect(found.map((item) => 'runs' in item && item.breaks)).toEqual([false, false, true, false, false, false]);
+	});
+});
+
 describe('the pages of a part', () => {
 	const pagesOf = (...strips: Strip[]) => {
-		const lines = strips.map(inked);
+		const lines = strips.map((each) => inked(each));
 		return layout(lines, itemsOf(lines));
 	};
 	const many = (n: number) => Array.from({ length: n }, () => strip(['notes', 'notes', 'notes', 'notes', 'notes']));

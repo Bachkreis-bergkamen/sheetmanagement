@@ -1,4 +1,4 @@
-import { inked, itemsOf, type Inked, type Rests } from './part-bars.ts';
+import { headsOf, inked, itemsOf, type Inked, type Rests } from './part-bars.ts';
 import { layout, PAGE, STAFF, type LineOut } from './part-layout.ts';
 import { cutStaff, scaled, steadied } from './part-cut.ts';
 import { stripOf, type Picture, type Strip } from './part-strip.ts';
@@ -150,7 +150,8 @@ function drawRests(context: CanvasRenderingContext2D, { y, scale, rests }: LineO
 
 /** The finished part as a PDF in A4. */
 export async function printPart(lines: (Strip | Rests)[], texts: PaperTexts): Promise<{ pdf: Blob; pages: number }> {
-	const ready = lines.map((line) => ('rest' in line ? line : inked(line)));
+	const heads = headsOf(lines.filter((line): line is Strip => !('rest' in line)));
+	const ready = lines.map((line) => ('rest' in line ? line : inked(line, heads.shift())));
 	const pages = layout(ready, itemsOf(ready));
 	const { PDFDocument } = await import('@cantoo/pdf-lib');
 	const doc = await PDFDocument.create();
@@ -165,15 +166,24 @@ export async function printPart(lines: (Strip | Rests)[], texts: PaperTexts): Pr
 		context.fillRect(0, 0, paper.width, paper.height);
 		context.fillStyle = 'black';
 		context.imageSmoothingQuality = 'high';
-		const write = (text: string, x: number, y: number, size: number, align: CanvasTextAlign, weight = 'normal') => {
+		const write = (text: string, x: number, y: number, size: number, align: CanvasTextAlign, weight = 'normal', room = PAGE.width - 2 * PAGE.margin) => {
 			context.font = `${weight} ${size * DOTS}px serif`;
 			context.textAlign = align;
-			context.fillText(text, x * DOTS, y * DOTS, (PAGE.width - 2 * PAGE.margin) * DOTS);
+			context.fillText(text, x * DOTS, y * DOTS, room * DOTS);
+			return Math.min(room, context.measureText(text).width / DOTS);
 		};
 		if (!n) {
 			write(texts.title, PAGE.width / 2, PAGE.top + 6, 7.5, 'center', 'bold');
-			write(texts.part, PAGE.margin, PAGE.top + 15, 5, 'left', 'bold');
-			write(texts.composer, PAGE.width - PAGE.margin, PAGE.top + 15, 4, 'right');
+			const free = PAGE.width - 2 * PAGE.margin - 8 - write(texts.part, PAGE.margin, PAGE.top + 15, 5, 'left', 'bold');
+			// Many composers take two lines rather than run into the part's name.
+			context.font = `${4 * DOTS}px serif`;
+			const names = [''];
+			for (const word of texts.composer.split(' ')) {
+				const longer = `${names.at(-1)} ${word}`.trim();
+				if (names.length > 1 || context.measureText(longer).width <= free * DOTS) names[names.length - 1] = longer;
+				else names.push(word);
+			}
+			names.forEach((name, i) => write(name, PAGE.width - PAGE.margin, PAGE.top + 15 - (names.length - 1 - i) * 4.6, 4, 'right', 'normal', free));
 		}
 		write(`${texts.title} · ${texts.part} · ${texts.source} · ${texts.page(n + 1, pages.length)}`, PAGE.width / 2, PAGE.height - 6, 2.6, 'center');
 		for (const row of placed) {
