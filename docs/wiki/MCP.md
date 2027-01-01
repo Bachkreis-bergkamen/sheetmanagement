@@ -67,6 +67,7 @@ Parent accounts (status "eltern") can't connect apps, because they only see the 
 | `save_concerts` | write, *archiv.bearbeiten* | Adds past concerts and fills gaps in known ones, their programmes too. Only empty fields, unless an entry says `correct` | `concerts` (1–20: `id` or a `title` and `date`, `place`, `orchestra`, `programme`, `correct`, `separate`) |
 | `save_trips` | write, *fahrten.bearbeiten*, *Fahrten* on | Adds past trips and fills gaps in known ones | `trips` (1–20: `id` or `title`, `from`, `to`, `kind`, `places`, `orchestra`, `note`, `correct`, `separate`) |
 | `propose_splits` | write, *archiv.bearbeiten*, as above | Saves which pages of a file are which part. Changes nothing in Drive: a person accepts each proposal on /stuecke/aufteilen | `files` (1–20: `file`, and `parts` (`part`, `pages`) with `leaveOut`, or `keep`; `unsure`, `note`) |
+| `replace_file` | write, *archiv.bearbeiten*, Drive write access | Puts a better version of a PDF in its place: the first call gives an address to send the PDF to (an HTTP PUT), the second, with `uploaded`, reads the folder again. Name and links stay, and the old version can be brought back on the piece's Noten page | `piece`, `file` (id from `read_page /stuecke/{id}/noten`), `size` in bytes, then `uploaded` |
 
 Every result is JSON with a `url` or `path` back into the app.
 

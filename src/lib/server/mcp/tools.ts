@@ -16,6 +16,7 @@ import { youtubeEnabled } from '../youtube.ts';
 import type { Scope } from '../oauth/oauth.ts';
 import { fillGaps, GAP_FIELDS, listGaps, MAX_FILLED, MAX_SEARCHED, searchRecordings, USUAL_GAPS } from './piece-gaps.ts';
 import { listHistory, MAX_PROGRAMME, MAX_SAVED, saveConcerts, saveTrips, type ConcertEntry, type TripEntry } from './history.ts';
+import { beginUpload, FolderError, liveBoard } from '../piece-folder.ts';
 import { nextSheets, proposeSplits, splitsEnabled, type SplitEntry } from '../part-splits.ts';
 import { MAX_REMARK, nextTitlePages, saveTitlePages, titlePagesEnabled, type TitleEntry } from '../title-pages.ts';
 import { MAX_SPLIT_PARTS } from '#lib/music/board/split-proposal.ts';
@@ -798,6 +799,48 @@ const proposeSplitsTool: Tool = {
 	}
 };
 
+// ---------------------------------------------------------------- a better version of a part
+
+const replaceFile: Tool = {
+	name: 'replace_file',
+	title: 'Replace a PDF in the archive',
+	description:
+		'Puts a better version of a part (or score) in the place of a PDF a piece already has. Name and links stay, and the old version is kept: "Original zurückholen" on the piece’s Noten page brings it back. Two calls with an upload between them: first with "size", which answers with "uploadTo"; send the PDF’s bytes there yourself with one HTTP PUT (Content-Type application/pdf, no other sign-in; the address is for this file only, so show it to nobody); then call again with "uploaded": true, so the app reads the folder again. File ids are on read_page /stuecke/{piece}/noten. Ask the member first and name the file; their yes may cover several.',
+	inputSchema: {
+		type: 'object',
+		properties: {
+			piece: { type: 'string', description: 'The piece id from search.' },
+			file: { type: 'string', description: 'The id of the PDF to replace.' },
+			size: { type: 'integer', minimum: 1, description: 'The new PDF’s size in bytes, for the first call.' },
+			uploaded: { type: 'boolean', description: 'true once the PDF has been sent.' }
+		},
+		required: ['piece', 'file'],
+		additionalProperties: false
+	},
+	scope: 'write',
+	right: 'archiv.bearbeiten',
+	async run(args, context) {
+		const piece = text(args, 'piece', { required: true })!;
+		const file = text(args, 'file', { required: true })!;
+		if (args.uploaded !== undefined && typeof args.uploaded !== 'boolean') throw new ToolError('"uploaded" must be true or false.');
+		const url = `${pieceLink(context, piece)}/noten`;
+		try {
+			if (args.uploaded) {
+				const board = await liveBoard(context.locals, piece);
+				const now = board && [...board.slots.flatMap((slot) => slot.files), ...board.loose].find((each) => each.id === file);
+				if (!now) throw new ToolError('The piece’s folder has no such file now.');
+				return { file: now.fileName, oldVersionKept: !!now.straightened, url };
+			}
+			const size = integer(args, 'size', 1, Number.MAX_SAFE_INTEGER);
+			const upload = await beginUpload(context.locals, piece, { name: '', size, revise: file }, context.origin);
+			return { file: upload.name, uploadTo: upload.url, url };
+		} catch (cause) {
+			if (cause instanceof FolderError) throw new ToolError(cause.message);
+			throw cause;
+		}
+	}
+};
+
 // ---------------------------------------------------------------- title pages
 
 const titlePagesTool: Tool = {
@@ -858,7 +901,7 @@ const saveTitlePagesTool: Tool = {
 	}
 };
 
-export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, pieceGaps, findRecordingsTool, titlePagesTool, history, splitSheets, answerDate, logPractice, submitFormTool, fillPiecesTool, saveTitlePagesTool, saveConcertsTool, saveTripsTool, proposeSplitsTool];
+export const TOOLS: Tool[] = [whoami, search, getPiece, listDates, getConcert, listPages, readPageTool, pieceGaps, findRecordingsTool, titlePagesTool, history, splitSheets, answerDate, logPractice, submitFormTool, fillPiecesTool, saveTitlePagesTool, saveConcertsTool, saveTripsTool, proposeSplitsTool, replaceFile];
 
 /** The tools this member's connection may see: a write tool needs the scope, others a feature or a right. */
 export const toolsFor = (scopes: readonly Scope[], access: Pick<Access, 'rights'>) =>
@@ -872,7 +915,7 @@ export function describe(tool: Tool) {
 		title: tool.title,
 		description: tool.description,
 		inputSchema: tool.inputSchema,
-		// submit_form reaches every action, deleting ones too.
+		// submit_form reaches every action, deleting ones too; replace_file keeps the old version.
 		annotations: { title: tool.title, readOnlyHint: !write, destructiveHint: tool.name === 'submit_form', idempotentHint: !write || tool.name === 'answer_date' || ['fill_pieces', 'save_concerts', 'save_trips', 'propose_splits', 'save_title_pages'].includes(tool.name), openWorldHint: false }
 	};
 }
